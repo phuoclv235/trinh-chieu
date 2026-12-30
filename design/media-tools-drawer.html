@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu: dời nút khung Media xuống thanh đáy</title>
+<meta name="claude:search" content="Mẫu giao diện tối của vùng giữa màn điều khiển trình chiếu: lưới trang chiếu, khung Media có các ngăn Nền, Clip, Lớp phủ và thanh đáy chuyển ngăn. So sánh cách đặt nhóm nút Tìm, Chọn, Nhập, Thùng rác, Ẩn ở đầu khung hay ở thanh đáy, với ba cỡ cửa sổ.">
+<style>
+:root{color-scheme:dark;--bg-desk:#060709;--bg-window:#0e0f13;--bg-panel:#121318;--bg-stage:#08090b;--bg-raised:#1a1c22;--bg-hover:#22252c;--bg-pressed:#2a2d35;--line:#23252c;--line-strong:#363944;--text:#ecebe9;--text-2:#a7a6aa;--text-3:#8f8e94;--accent:#f0814a;--ok:#6fcf86;--late:#e8cf55;--zoom:#e07aa8;--plan:#f0814a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg-desk);color:var(--text);font:13px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif}
+.top{padding:16px 16px 10px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.top h1{font-size:18px;margin:0;font-weight:600}
+.top p{margin:0;color:var(--text-2);flex:1 1 100%;max-width:980px}
+.grp{display:flex;gap:4px;align-items:center}
+.grp small{color:var(--text-3);margin-right:4px}
+.grp button{background:var(--bg-raised);color:var(--text-2);border:1px solid var(--line-strong);border-radius:6px;padding:6px 11px;font:inherit;cursor:pointer}
+.grp button[aria-pressed=true]{color:var(--text);background:var(--bg-pressed);border-color:var(--accent)}
+.note{padding:0 16px 10px;color:var(--text-2);max-width:1000px}
+.note b{color:var(--text)}
+.wrap{padding:0 16px 24px;overflow:hidden}
+.scaler{transform-origin:top left}
+.win{height:560px;background:var(--bg-window);border:1px solid var(--line-strong);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.center{flex:1;display:flex;min-height:0}
+.slides{background:var(--bg-stage);display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.sh{height:46px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line)}
+.sh b{font-size:14px}
+.sgrid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px;align-content:start}
+.slide{aspect-ratio:16/9;border-radius:6px;border:1px solid var(--line-strong);background:radial-gradient(ellipse at 30% 20%,#3b2a4a,#0b0d12 70%);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;text-align:center;padding:8px}
+.slide.on{outline:2px solid var(--accent)}
+.media{flex:1;display:flex;flex-direction:column;background:var(--bg-panel)}
+.mh{height:46px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+.mh b{font-size:14px}
+.tabs{display:flex;border:1px solid var(--line-strong);border-radius:6px;overflow:hidden;height:24px}
+.tabs span{padding:0 10px;display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text-2);border-left:1px solid var(--line-strong)}
+.tabs span:first-child{border-left:0}
+.tabs span.s{background:var(--bg-pressed);color:var(--text);box-shadow:inset 0 -2px var(--accent)}
+.tabs i{font-style:normal;color:var(--text-3);font-size:11px}
+.sp{flex:1}
+.ib{width:24px;height:24px;border-radius:6px;border:1px solid var(--line-strong);background:var(--bg-raised);display:inline-flex;align-items:center;justify-content:center;color:var(--text-2)}
+.ib svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.6}
+.tb{height:24px;border-radius:6px;border:1px solid var(--line-strong);background:var(--bg-raised);padding:0 9px;display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text)}
+.tb.warn{color:var(--late)}
+.tools{display:flex;gap:6px;align-items:center}
+.mbody{flex:1;display:flex;min-height:0}
+.lists{width:150px;border-right:1px solid var(--line);padding:10px;color:var(--text-2);font-size:12px;display:flex;flex-direction:column;gap:6px}
+.lists .s{color:var(--text)}
+.mgrid{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:12px;align-content:start}
+.card{aspect-ratio:16/10;border-radius:6px;border:1px solid var(--line-strong);background:linear-gradient(150deg,#26303d,#12161c)}
+.drawer{height:28px;display:flex;align-items:center;background:var(--bg-panel);border-top:1px solid var(--line);padding:0 6px}
+.dt{height:100%;display:flex;align-items:center;gap:6px;padding:0 10px;color:var(--text-2);font-size:12px;position:relative;white-space:nowrap}
+.dt.s{background:var(--bg-pressed);color:var(--text);font-weight:600}
+.dt.s::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--plan)}
+.dt.z.s::before{background:var(--zoom)}
+.dt .dot{width:6px;height:6px;border-radius:50%;background:var(--plan)}
+.dt small{color:var(--text-3);font-weight:400}
+.dt kbd{font:11px ui-monospace,Menlo,monospace;color:var(--text-3)}
+.sep{width:1px;height:16px;background:var(--line)}
+.dstat{color:var(--text-3);font-size:12px;padding-left:10px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.lamp{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.drawer .tools .ib,.drawer .tools .tb{height:20px}
+.drawer .tools .ib{width:22px;border-color:transparent;background:transparent}
+.drawer .tools .ib:hover{background:var(--bg-hover)}
+.drawer .tools .tb{font-size:11.5px}
+.dsep{width:1px;height:16px;background:var(--line);margin:0 4px}
+.hl{outline:1.5px dashed var(--accent);outline-offset:2px;border-radius:7px}
+.cap{color:var(--text-3);font-size:12px;padding:6px 2px}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Dời nút khung Media xuống thanh đáy</h1>
+  <p>Vùng giữa màn Trực tiếp: lưới Trang chiếu bên trái, khung Media bên phải, thanh đáy có hai ngăn "Trang chiếu &amp; Media" và "Bảng Zoom". Các nút ở đầu khung Media dời xuống bên phải thanh đáy, ngay dưới khung Media, nhường chỗ cho hàng ngăn Nền, Clip, Lớp phủ, Âm thanh, Nguồn vào luôn hiện đủ tên.</p>
+  <div class="grp" id="opt"><small>Phương án</small>
+    <button data-v="now">Hiện tại</button>
+    <button data-v="a">A. Chỉ biểu tượng</button>
+    <button data-v="b" aria-pressed="true">B. Cả nhóm nút (khuyến nghị)</button>
+  </div>
+  <div class="grp" id="wd"><small>Cửa sổ</small>
+    <button data-w="1180">1180</button>
+    <button data-w="1512" aria-pressed="true">1512</button>
+    <button data-w="1920">1920</button>
+  </div>
+  <div class="grp" id="zm"><small>Xem</small>
+    <button data-z="fit" aria-pressed="true">Vừa màn</button>
+    <button data-z="100">100%</button>
+  </div>
+</div>
+<div class="note" id="note"></div>
+<div class="wrap" id="wrap"><div class="scaler" id="scaler"><div class="win" id="win"></div></div></div>
+
+<script>
+const ic={
+ search:'<svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>',
+ imp:'<svg viewBox="0 0 16 16"><path d="M8 2v8M5 7l3 3 3-3M3 12v2h10v-2"/></svg>',
+ trash:'<svg viewBox="0 0 16 16"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5"/></svg>',
+ x:'<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg>'};
+const ib=(k,t)=>`<span class="ib" title="${t}">${ic[k]}</span>`;
+const notes={
+ now:'<b>Hiện tại:</b> 4 biểu tượng (Tìm, Nhập, Thùng rác, Ẩn) cùng nút "Chọn" và chip "tệp thiếu" chiếm bên phải đầu khung Media. Ở cửa sổ hẹp, hàng ngăn phải bỏ tên, chỉ còn biểu tượng.',
+ a:'<b>A. Chỉ biểu tượng:</b> dời 4 biểu tượng Tìm, Nhập, Thùng rác, Ẩn xuống thanh đáy. "Chọn" và chip "tệp thiếu" ở lại đầu khung. Ưu: đúng nguyên văn, nút theo ngữ cảnh ở gần lưới thẻ. Khuyết: đầu khung vẫn còn nút, cửa sổ 1180 vẫn có thể phải rút gọn tên ngăn.',
+ b:'<b>B. Cả nhóm nút (khuyến nghị):</b> dời cả nhóm (Tìm, chip "tệp thiếu", Chọn, Nhập, Thùng rác, Ẩn) xuống thanh đáy. Đầu khung chỉ còn tên "Media" và năm ngăn, đủ tên ở mọi cỡ cửa sổ. Ô tìm mở ngay trên thanh đáy (⌘F vẫn chạy). Khuyết: nút "Chọn" xa lưới thẻ hơn một chút; khi đang chọn, thanh "Đã chọn n thẻ" vẫn hiện ở đầu khung như cũ. Khi mở Bảng Zoom hoặc ẩn khung Media, nhóm nút tự ẩn theo.'};
+function render(){
+ const v=document.querySelector('#opt [aria-pressed=true]').dataset.v;
+ const w=+document.querySelector('#wd [aria-pressed=true]').dataset.w;
+ const narrow=w<1300;
+ const full=v==='b'||(v==='a'&&!narrow);
+ const tabs=[['Nền','12'],['Clip','8'],['Lớp phủ','5'],['Âm thanh','14'],['Nguồn vào','3']];
+ const tabsHtml=`<div class="tabs">${tabs.map((t,i)=>`<span class="${i==1?'s':''}">${(full||i==1||v==='a')&&!(v==='now'&&narrow&&i!=1)?t[0]:'▣'} <i>${t[1]}</i></span>`).join('')}</div>`;
+ const chip='<span class="tb warn">⚠ 2 tệp thiếu</span>';
+ const sel='<span class="tb">Chọn</span>';
+ const icons=ib('imp','Nhập vào ngăn đang mở…')+ib('trash','Thùng rác')+ib('x','Ẩn khung Media ⌥⌘M');
+ let headTools='',drawTools='';
+ if(v==='now'){headTools=ib('search','Tìm ⌘F')+chip+sel+icons}
+ if(v==='a'){headTools=chip+sel;drawTools=ib('search','Tìm ⌘F')+icons}
+ if(v==='b'){drawTools=ib('search','Tìm ⌘F')+chip+sel+'<span class="dsep"></span>'+icons}
+ const slidesW=Math.round((w-(narrow?280:w<1700?312:348))*0.56);
+ document.getElementById('win').style.width=(w-(narrow?280:w<1700?312:348))+'px';
+ document.getElementById('win').innerHTML=`
+ <div class="center">
+  <div class="slides" style="width:${slidesW}px">
+   <div class="sh"><b>Ngợi khen Chúa Hằng Sống</b><span class="sp"></span><span class="tb">Về đang chiếu</span></div>
+   <div class="sgrid">${['Hãy ngợi khen Chúa','Đấng tạo nên trời đất','Ngài là Vua muôn vua','Điệp khúc','Hãy ngợi khen Chúa','Kết'].map((t,i)=>`<div class="slide ${i==1?'on':''}">${t}</div>`).join('')}</div>
+  </div>
+  <div class="media">
+   <div class="mh">${w>=1500||v==='b'?'<b>Media</b>':''}${tabsHtml}<span class="sp"></span><span class="tools ${v!=='now'&&headTools?'':''}">${headTools}</span></div>
+   <div class="mbody"><div class="lists"><span class="s">Tất cả clip</span><span>Chúa Nhật 3/1</span><span>Giáng Sinh</span></div>
+   <div class="mgrid">${Array.from({length:10}).map(()=>'<div class="card"></div>').join('')}</div></div>
+  </div>
+ </div>
+ <div class="drawer">
+  <span class="dt s">▤ Trang chiếu &amp; Media <span class="dot"></span><small>Ngợi khen Chúa Hằng Sống</small></span>
+  <span class="sep"></span>
+  <span class="dt z">▦ Bảng Zoom <kbd>⌥S</kbd></span>
+  ${narrow&&v==='b'?'':'<span class="dstat"><span class="lamp"></span>8 người dự · Sân khấu chưa lên màn</span>'}
+  <span class="sp"></span>
+  <span class="tools ${drawTools?'hl':''}">${drawTools}</span>
+ </div>`;
+ document.getElementById('note').innerHTML=notes[v]+(narrow&&v==='b'?' Cửa sổ hẹp: dòng trạng thái Zoom nhường chỗ cho nhóm nút.':'');
+ fit();
+}
+function fit(){
+ const z=document.querySelector('#zm [aria-pressed=true]').dataset.z;
+ const win=document.getElementById('win'),sc=document.getElementById('scaler'),wrap=document.getElementById('wrap');
+ const avail=wrap.clientWidth-32,ww=win.offsetWidth;
+ const s=z==='fit'?Math.min(1,avail/ww):1;
+ sc.style.transform=`scale(${s})`;sc.style.height=(win.offsetHeight*s)+'px';
+ wrap.style.overflowX=z==='fit'?'hidden':'auto';
+}
+document.querySelectorAll('.grp').forEach(g=>g.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();}));
+addEventListener('resize',fit);render();
+</script>
+</body>
+</html>
