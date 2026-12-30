@@ -1,2 +1,2 @@
 patch
-Ô Lớp đang lên màn: bấm xoá một lớp hay Xoá tất cả (F1) thì nút xoá mờ đi, rồi phần tô sáng của cả dòng rút êm từ phải về trái và chìm xuống (0,66 giây). Lệnh xoá trên LED vẫn chạy ngay lúc bấm; bật lại lớp giữa chừng thì hiệu ứng nhường ngay. Bật Giảm chuyển động của macOS thì dòng chỉ mờ đi.
+Ô Lớp đang lên màn: bấm xoá một lớp hay Xoá tất cả (F1) thì nút xoá mờ đi, rồi lớp màu của cả dòng quét êm từ phải về trái và nhạt dần, hàng đứng yên (0,66 giây). F1 quét lần lượt từ dòng trên xuống, chỉ ở phần nhìn: LED vẫn xoá mọi lớp cùng lúc ngay khi bấm. Bật lại lớp giữa chừng thì hiệu ứng nhường ngay; bật Giảm chuyển động của macOS thì dòng chỉ mờ đi. Tên lớp nằm trong cột cố định nên hình nhỏ thẳng hàng ở mọi dòng.

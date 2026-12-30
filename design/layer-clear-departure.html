@@ -30,6 +30,7 @@ h1{font-size:24px;font-weight:600;letter-spacing:-.01em;margin:0 0 6px}
 .act{font:500 12px var(--font-ui);color:var(--text);background:var(--bg-raised);border:1px solid var(--line-strong);border-radius:6px;padding:6px 10px;cursor:pointer}
 .sp{flex:1}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.grid.one{grid-template-columns:minmax(0,560px)}
 @media (max-width:1000px){.grid{grid-template-columns:1fr}}
 .opt{background:var(--bg-window);border:1px solid var(--line);border-radius:10px;padding:14px}
 .opt.rec{border-color:var(--accent-line)}
@@ -91,11 +92,11 @@ h3{font-size:14px;margin:30px 0 8px}
 <body>
 <div class="page">
 <h1>Hiệu ứng xoá lớp ở ô Lớp đang lên màn</h1>
-<p class="lead">Bấm <b>✕</b> ở từng dòng hay <b>Xoá tất cả F1</b>: nút mờ đi, rồi phần tô sáng của cả dòng rút từ phải về trái và chìm xuống. Màn LED vẫn xoá ngay lúc bấm (mờ 0,8 giây như hiện nay), hiệu ứng này chỉ ở màn điều khiển. Bấm vào dòng trống để đưa lớp lên lại, kể cả khi dòng đang rút. Ba phương án chỉ khác nhịp.</p>
+<p class="lead">Bấm <b>✕</b> ở từng dòng hay <b>Xoá tất cả F1</b>: nút mờ đi, rồi phần tô sáng của cả dòng quét từ phải về trái và nhạt dần, hàng đứng yên. Màn LED vẫn xoá ngay lúc bấm (mờ 0,8 giây như hiện nay), hiệu ứng này chỉ ở màn điều khiển. Bấm vào dòng trống để đưa lớp lên lại, kể cả khi dòng đang quét. Bản này theo phương án C bạn chọn, đã bỏ dịch chuyển.</p>
 
 <div class="bar">
   <span class="lbl">Thử</span>
-  <button class="act" id="f1">Xoá tất cả (F1) cả ba</button>
+  <button class="act" id="f1">Xoá tất cả (F1)</button>
   <button class="act" id="fill">Đưa hết lên lại</button>
   <span class="sp"></span>
   <span class="lbl">Tốc độ xem</span>
@@ -106,27 +107,13 @@ h3{font-size:14px;margin:30px 0 8px}
   <div class="seg" id="rm"><button data-v="0" class="on">Tắt</button><button data-v="1">Bật</button></div>
 </div>
 
-<div class="grid">
-  <div class="opt rec" data-opt="A">
-    <h2>A. Rút mềm <span class="badge">Đề xuất</span></h2>
-    <p class="sub">0,66 giây, gần nhịp mờ 0,8 giây của LED</p>
+<div class="grid one">
+  <div class="opt rec" data-opt="C">
+    <h2>C. Lần lượt khi F1, đã chỉnh <span class="badge">Bạn chọn</span></h2>
+    <p class="sub">Hàng đứng yên: lớp màu quét từ phải về trái và nhạt dần, không dịch vị trí</p>
     <div class="stage"><div class="zoomwrap"><div class="cell"></div></div></div>
-    <div class="timeline">nút mờ 0–0,16 · rút 0,12–0,62 (ease in-out) · nhạt 0,36–0,66 · chìm 3 pt</div>
-    <ul class="pros"><li>Thấy rõ hai nhịp: nút tắt trước, dải rút sau</li><li>Xong trước LED một chút, không có cảm giác chờ</li><li class="con">F1 sáu dòng rút cùng lúc, không lần lượt</li></ul>
-  </div>
-  <div class="opt" data-opt="B">
-    <h2>B. Nhanh gọn</h2>
-    <p class="sub">0,42 giây, gọn như thao tác bấm</p>
-    <div class="stage"><div class="zoomwrap"><div class="cell"></div></div></div>
-    <div class="timeline">nút mờ 0–0,10 · rút 0,06–0,40 (ease out) · nhạt 0,22–0,42 · chìm 2 pt</div>
-    <ul class="pros"><li>Không bao giờ thấy chậm khi bấm liên tục</li><li class="con">Nhịp "nút mờ trước" khó nhận ra</li><li class="con">Chìm xuống gần như không thấy</li></ul>
-  </div>
-  <div class="opt" data-opt="C">
-    <h2>C. Lần lượt khi F1</h2>
-    <p class="sub">Nhịp như A; F1 rút từ dòng trên xuống, mỗi dòng trễ 40 ms</p>
-    <div class="stage"><div class="zoomwrap"><div class="cell"></div></div></div>
-    <div class="timeline">như A · F1: dòng thứ n bắt đầu sau n × 0,04 giây (tối đa 0,2)</div>
-    <ul class="pros"><li>F1 đẹp nhất, như một làn sóng xoá</li><li class="con">Dòng cuối xong sau 0,86 giây, chậm hơn LED</li><li class="con">Thêm một chỗ phải biết "đây là F1"</li></ul>
+    <div class="timeline">nút mờ 0–0,16 · lớp màu quét 0,12–0,62 (ease in-out) · độ rõ màu giảm 0,36–0,66 · F1: dòng thứ n trễ n × 0,04 giây (chỉ phần nhìn)</div>
+    <ul class="pros"><li>Không còn "giật xuống": bỏ hẳn dịch chuyển, chỉ màu mờ đi</li><li>F1 quét như một làn sóng từ dòng trên xuống</li><li>Lệnh xoá trên LED vẫn chạy cùng lúc cho mọi lớp ngay khi bấm; độ trễ lần lượt chỉ có ở hình trên ô Lớp</li></ul>
   </div>
 </div>
 
@@ -141,7 +128,7 @@ h3{font-size:14px;margin:30px 0 8px}
   <div class="opt rec"><h2>Mới <span class="badge">Đề xuất</span></h2><p class="sub">Cột tên 72 pt</p><div class="stage"><div class="cell" data-static="new"></div></div></div>
 </div>
 
-<p class="note"><b>Không đổi:</b> phím F1–F7 và ⇧ cắt ngay vẫn như cũ (⇧ chỉ cắt LED, dòng vẫn rút); lớp Âm thanh hết bài tự nhiên cũng rút êm; Giảm chuyển động của macOS bật thì dòng chỉ mờ 0,2 giây. Chữ không mới nên không thêm bản tiếng Anh.</p>
+<p class="note"><b>Không đổi:</b> phím F1–F7 và ⇧ cắt ngay vẫn như cũ (⇧ chỉ cắt LED, dòng vẫn quét màu); lớp Âm thanh hết bài tự nhiên cũng quét màu êm; Giảm chuyển động của macOS bật thì dòng chỉ mờ 0,2 giây. Chữ không mới nên không thêm bản tiếng Anh.</p>
 </div>
 
 <script>
@@ -156,7 +143,7 @@ const LAYERS=[
 const OPTS={
  A:{ctl:.16,rDelay:.12,rDur:.5,rEase:'cubic-bezier(.65,0,.35,1)',fDelay:.36,fDur:.3,sink:3,stagger:0},
  B:{ctl:.10,rDelay:.06,rDur:.34,rEase:'cubic-bezier(.2,.7,.3,1)',fDelay:.22,fDur:.2,sink:2,stagger:0},
- C:{ctl:.16,rDelay:.12,rDur:.5,rEase:'cubic-bezier(.65,0,.35,1)',fDelay:.36,fDur:.3,sink:3,stagger:.04},
+ C:{ctl:.16,rDelay:.12,rDur:.5,rEase:'cubic-bezier(.65,0,.35,1)',fDelay:.36,fDur:.3,sink:0,stagger:.04},
 };
 let speed=1,reduce=false,lang='vi',cellW=260;
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -204,12 +191,12 @@ function clearRow(cell,i,delay){
   else{
     ctl.style.transition=`opacity ${o.ctl*s}s ease-out ${d(0)}`;
     const m=`${o.rDur*s}s ${o.rEase} ${d(o.rDelay)}`;
-    ghost.style.transition=`-webkit-mask-size ${m}, mask-size ${m}, transform ${m}, opacity ${o.fDur*s}s ease-in ${d(o.fDelay)}`;
+    ghost.style.transition=`-webkit-mask-size ${m}, mask-size ${m}, opacity ${o.fDur*s}s ease-in ${d(o.fDelay)}`;
   }
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(cell._ids[i]!==id){ghost.remove();return}
     ghost.style.opacity='0';
-    if(!reduce){ctl.style.opacity='0';ghost.classList.add('go');ghost.style.transform=`translateY(${o.sink}px)`}
+    if(!reduce){ctl.style.opacity='0';ghost.classList.add('go')}
   }));
   const total=reduce?(.2+delay):Math.max(o.rDelay+o.rDur,o.fDelay+o.fDur)+delay;
   setTimeout(()=>ghost.remove(),total*s*1000+60);

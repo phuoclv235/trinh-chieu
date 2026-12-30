@@ -96,23 +96,24 @@ struct LayerBar: View {
             height: height, tight: isTight, onOpenEmpty: openAction(.audio),
             onSelect: summary.audioIsOwnTrack ? selectAction(.audio) : nil,
             onClear: { environment.clearAudio() },
-            isTransportActive: isActive(.audio))
+            isTransportActive: isActive(.audio), order: 0)
         mediaRow(
             .overlay, summary.overlay, target: .overlay, keys: "F6",
-            clearHelp: String(localized: "Xoá lớp phủ"), height: height)
+            clearHelp: String(localized: "Xoá lớp phủ"), height: height, order: 1)
         mediaRow(
             .clip, summary.clip, target: .clip, keys: "F5", clearHelp: String(localized: "Xoá lớp Clip"),
-            height: height)
-        row(.zoom, summary.zoom, keys: "F4", clearHelp: String(localized: "Gỡ Zoom khỏi màn"), height: height) {
+            height: height, order: 2)
+        row(.zoom, summary.zoom, keys: "F4", clearHelp: String(localized: "Gỡ Zoom khỏi màn"), height: height, order: 3)
+        {
             clearZoom()
         }
-        row(.slide, summary.slide, keys: "F3", clearHelp: String(localized: "Xoá lớp chữ"), height: height) {
+        row(.slide, summary.slide, keys: "F3", clearHelp: String(localized: "Xoá lớp chữ"), height: height, order: 4) {
             environment.clearLayerFromButton(.slide)
         }
         mediaRow(
             .background, summary.background, target: .background, keys: "F2",
             clearHelp: String(localized: "Xoá lớp nền"), height: height,
-            isPinned: summary.backgroundPinned)
+            isPinned: summary.backgroundPinned, order: 5)
     }
 
     private func isActive(_ layer: TransportLayer) -> Bool {
@@ -225,17 +226,17 @@ struct LayerBar: View {
     }
 
     private func row(
-        _ kind: LayerTagKind, _ item: LayerItem?, keys: String, clearHelp: String, height: CGFloat,
+        _ kind: LayerTagKind, _ item: LayerItem?, keys: String, clearHelp: String, height: CGFloat, order: Int,
         onClear: @escaping () -> Void
     ) -> LayerRow {
         LayerRow(
             kind: kind, item: item, keys: keys, clearHelp: clearHelp, height: height, tight: isTight,
-            onOpenEmpty: openAction(kind), onClear: onClear)
+            onOpenEmpty: openAction(kind), onClear: onClear, order: order)
     }
 
     private func mediaRow(
         _ kind: LayerTagKind, _ item: LayerItem?, target: MediaTarget, keys: String, clearHelp: String,
-        height: CGFloat, isPinned: Bool = false
+        height: CGFloat, isPinned: Bool = false, order: Int
     ) -> LayerRow {
         let layer = kind.layer ?? .background
         let transport: TransportLayer =
@@ -250,7 +251,7 @@ struct LayerBar: View {
             isPinned: isPinned, onUnpin: { _ = environment.unpinBackground() }, onOpenEmpty: openAction(kind),
             onSelect: selectAction(transport),
             onClear: { environment.clearLayerFromButton(layer) },
-            isTransportActive: isActive(transport))
+            isTransportActive: isActive(transport), order: order)
     }
 
     /// Hàng trống bấm vào: mở đúng ngăn Media của lớp; lớp Zoom mở ngăn Nguồn vào. Trang chiếu thì không làm gì.
@@ -563,7 +564,10 @@ struct LayerRow: View {
     let onClear: () -> Void
     /// Lớp đang được thanh tua điều khiển: viền cam (Phuoc 2026-12-20 "Tô dòng đang active để rõ hơn").
     var isTransportActive = false
+    /// Vị trí dòng từ trên xuống (0 là Âm thanh), cho nhịp quét lần lượt khi F1.
+    var order = 0
     @State private var isDropTargeted = false
+    @Environment(AppEnvironment.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Bóng của dòng vừa xoá (Phuoc 2026-12-30): nút xoá mờ đi, rồi phần tô sáng của cả dòng rút từ phải về trái và
     /// chìm xuống. Chỉ là hình trên màn điều khiển: lệnh xoá đã gửi lõi ngay lúc bấm, LED không chờ hiệu ứng này.
@@ -707,8 +711,8 @@ struct LayerRow: View {
     }
 
     /// Bóng của dòng vừa xoá phủ lên dòng trống: nội dung cũ, nút xoá và giờ mờ đi trước (``RowDeparture/controls``),
-    /// rồi phần tô sáng rút từ phải về trái theo mặt nạ có mép mềm (``RowDeparture/reveal``), đồng thời chìm xuống và
-    /// nhạt dần. Không nhận chuột, trình đọc màn hình bỏ qua.
+    /// rồi phần tô sáng rút từ phải về trái theo mặt nạ có mép mềm (``RowDeparture/reveal``) và nhạt dần, hàng không
+    /// dịch chỗ. Không nhận chuột, trình đọc màn hình bỏ qua.
     private func ghost(_ item: LayerItem) -> some View {
         filled(item, controlsOpacity: departure.controls)
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
@@ -725,7 +729,6 @@ struct LayerRow: View {
                     RowDeparture.mask(width: proxy.size.width, reveal: departure.reveal)
                 }
             }
-            .offset(y: departure.sink)
             .opacity(departure.opacity)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -745,6 +748,7 @@ struct LayerRow: View {
 
     private func runDeparture(_ id: Int) {
         guard departureID == id else { return }
+        let delay = departureDelay
         let finish = {
             if departureID == id { departing = nil }
         }
@@ -757,18 +761,25 @@ struct LayerRow: View {
             }
             return
         }
-        withAnimation(.easeOut(duration: RowDeparture.controlsDuration)) {
+        withAnimation(.easeOut(duration: RowDeparture.controlsDuration).delay(delay)) {
             departure.controls = 0
         }
-        withAnimation(RowDeparture.retract) {
+        withAnimation(RowDeparture.retract.delay(delay)) {
             departure.reveal = 0
-            departure.sink = RowDeparture.sinkDistance
         }
-        withAnimation(RowDeparture.fade, completionCriteria: .logicallyComplete) {
+        withAnimation(RowDeparture.fade.delay(delay), completionCriteria: .logicallyComplete) {
             departure.opacity = 0
         } completion: {
             finish()
         }
+    }
+
+    /// Trễ của dòng này khi F1 vừa xoá tất cả (``LayerClear/isAll`` trong nửa giây qua), không thì 0.
+    private var departureDelay: Double {
+        guard let clear = environment.show?.state.lastClear, clear.isAll,
+            abs(clear.at.timeIntervalSinceNow) < 0.5
+        else { return 0 }
+        return min(RowDeparture.maxStagger, Double(order) * RowDeparture.stagger)
     }
 
     private func cancelDeparture() {
@@ -857,18 +868,21 @@ struct LayerRow: View {
 }
 
 /// Nhịp của hiệu ứng khi xoá một dòng ô Lớp (Phuoc 2026-12-30 "nút mờ đi, sau đó phần highlight của nguyên dải rút
-/// từ bên phải về bên trái, chìm xuống thật mượt"). Tổng 0,66 giây, gần thời lượng mờ 0,8 giây của LED.
+/// từ bên phải về bên trái, chìm xuống thật mượt"; 05:13 "chìm cái màu nó sẽ opacity xuống, chứ không phải dịch chuyển
+/// vị trí"). Hàng đứng yên, chỉ lớp màu quét và nhạt dần; tổng 0,66 giây, gần thời lượng mờ 0,8 giây của LED.
+/// Mẫu đã duyệt: `design/layer-clear-departure.html`.
 struct RowDeparture: Equatable {
     /// Độ rõ của giờ, ghim, nút xoá.
     var controls: Double = 1
     /// Phần dòng còn tô sáng, tính từ mép trái (1 là cả dòng).
     var reveal: CGFloat = 1
-    /// Độ chìm xuống (điểm).
-    var sink: CGFloat = 0
     var opacity: Double = 1
 
     static let controlsDuration: Double = 0.16
-    static let sinkDistance: CGFloat = 3
+    /// F1: dòng thứ n (từ trên xuống) bắt đầu sau n × 0,04 giây, tối đa 0,2 (Phuoc chọn C 2026-12-30). Chỉ là phần
+    /// nhìn: lõi đã xoá mọi lớp cùng lúc.
+    static let stagger: Double = 0.04
+    static let maxStagger: Double = 0.2
     /// Rút sau khi nút đã gần mờ hẳn, ease in-out.
     static let retract = Animation.timingCurve(0.65, 0, 0.35, 1, duration: 0.5).delay(0.12)
     /// Nhạt dần ở nửa sau của lượt rút: khi về tới mép trái thì đã chìm hẳn.
