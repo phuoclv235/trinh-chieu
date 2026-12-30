@@ -440,12 +440,12 @@ struct StageCell: View {
         }
         .buttonStyle(ControlButtonStyle(small: true))
         .disabled(showing == nil)
-        .help(
-            Text(
-                flashing
-                    ? "Dừng nhấp nháy lời nhắn (⌃⇧⌘M)"
-                    : "Nhấp nháy lời nhắn 10 giây (⌃⇧⌘M). Gõ rồi ⌥↩ để gửi kèm nhấp nháy"))
+        .help(flashing ? Text("Dừng nhấp nháy lời nhắn (⌃⇧⌘M)") : flashTip)
         .accessibilityLabel(Text(flashing ? "Dừng nhấp nháy lời nhắn" : "Nhấp nháy lời nhắn"))
+    }
+
+    private var flashTip: Text {
+        Text("Nhấp nháy lời nhắn 10 giây (⌃⇧⌘M). Gõ rồi ⌥↩ để gửi kèm nhấp nháy")
     }
 
     private func sendMessage() {
