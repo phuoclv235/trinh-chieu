@@ -556,7 +556,7 @@ final class HorizontalWheelProbe: NSView {
         guard window != nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
             // NSEvent không Sendable (Swift 6.2+ báo lỗi khi đưa vào `assumeIsolated`): lấy số ra trước, trong đó chỉ
-            // trả Bool "đã cuộn" (CI-76).
+            // trả Bool "đã cuộn" (CI-77).
             let wheel = Wheel(
                 deltaX: event.scrollingDeltaX, deltaY: event.scrollingDeltaY,
                 precise: event.hasPreciseScrollingDeltas, location: event.locationInWindow,
