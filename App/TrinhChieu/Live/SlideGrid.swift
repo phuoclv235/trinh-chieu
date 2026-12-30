@@ -57,7 +57,6 @@ struct SlideGrid: NSViewRepresentable {
 
 @MainActor final class SlideGridController: NSObject, NSCollectionViewDataSource {
     private static let itemIdentifier = NSUserInterfaceItemIdentifier("SlideCard")
-    private static let markerIdentifier = NSUserInterfaceItemIdentifier("SlideSectionMarker")
 
     private let layout = SlideGridLayout()
     private var collectionView: NSCollectionView?
@@ -85,9 +84,6 @@ struct SlideGrid: NSViewRepresentable {
         collection.isSelectable = false
         collection.backgroundColors = [NSColor(Palette.bgStage)]
         collection.register(SlideCardItem.self, forItemWithIdentifier: Self.itemIdentifier)
-        collection.register(
-            SlideSectionMarkerView.self, forSupplementaryViewOfKind: SlideGridLayout.markerKind,
-            withIdentifier: Self.markerIdentifier)
         collection.setAccessibilityLabel(String(localized: "Slides"))
 
         collection.autoresizingMask = [.width]
@@ -199,23 +195,6 @@ struct SlideGrid: NSViewRepresentable {
         return item
     }
 
-    func collectionView(
-        _ collectionView: NSCollectionView,
-        viewForSupplementaryElementOfKind kind: NSCollectionView.SupplementaryElementKind,
-        at indexPath: IndexPath
-    ) -> NSView {
-        let view = collectionView.makeSupplementaryView(
-            ofKind: kind, withIdentifier: Self.markerIdentifier, for: indexPath)
-        if let marker = view as? SlideSectionMarkerView, let placed = layout.marker(at: indexPath.item),
-            layout.sections.indices.contains(placed.section),
-            cards.indices.contains(layout.sections[placed.section].start)
-        {
-            let card = cards[layout.sections[placed.section].start]
-            marker.configure(label: card.label, color: card.sectionColor, continuation: placed.isContinuation)
-        }
-        return view
-    }
-
     // MARK: - Cập nhật
 
     private func state(of index: Int) -> SlideCardView.State {
@@ -285,11 +264,10 @@ final class SlideCollectionView: NSCollectionView {
     override var acceptsFirstResponder: Bool { false }
 }
 
-/// Bố cục lưới kiểu bàn pad (Phuoc duyệt 2026-12-29, mẫu `design/slide-pads.html`): thẻ 16:9 cách đều 10 điểm theo hai
-/// chiều, nút đoạn cùng chiều cao đứng trước thẻ đầu mỗi đoạn và ở đầu hàng khi đoạn rớt xuống hàng dưới. Phép xếp
-/// thuần ở lõi `SlideGridArrangement`.
+/// Bố cục lưới (Phuoc duyệt 2026-12-30, mẫu `design/slide-section-strip.html`): thẻ cách đều 10 điểm theo hai chiều,
+/// đủ cột, thẳng hàng dọc; mỗi thẻ là hình 16:9 cộng dải màu đoạn ở đáy. Phép xếp thuần ở lõi `SlideGridArrangement`.
+/// Chữ trên dải (tên đoạn, nhắc tên khi rớt hàng) đi theo thuộc tính bố cục, nên đổi bề rộng khung là dải tự đúng.
 final class SlideGridLayout: NSCollectionViewLayout {
-    static let markerKind = "SlideSectionMarker"
     var columns = 5
     /// Đoạn của các thẻ, theo nhãn đoạn liền nhau.
     var sections: [SlideGridSection] = [] {
@@ -297,9 +275,12 @@ final class SlideGridLayout: NSCollectionViewLayout {
     }
     static let inset: CGFloat = 20
     static let gap: CGFloat = 10
-    static let markerWidth: CGFloat = 30
+    /// Cao dải màu đoạn ở đáy thẻ (Phuoc duyệt 22 điểm).
+    static let stripHeight: CGFloat = 22
     private var arrangement: SlideGridArrangement?
     private var preparedWidth: CGFloat = 0
+
+    override class var layoutAttributesClass: AnyClass { SlideGridLayoutAttributes.self }
 
     override func prepare() {
         super.prepare()
@@ -309,58 +290,36 @@ final class SlideGridLayout: NSCollectionViewLayout {
         let count = collectionView.numberOfSections > 0 ? collectionView.numberOfItems(inSection: 0) : 0
         arrangement = SlideGridArrangement(
             cardCount: count, sections: sections, width: Double(width), columns: columns, inset: Double(Self.inset),
-            gap: Double(Self.gap), markerWidth: Double(Self.markerWidth))
+            gap: Double(Self.gap), stripHeight: Double(Self.stripHeight))
     }
 
     override var collectionViewContentSize: NSSize {
         NSSize(width: preparedWidth, height: CGFloat(arrangement?.contentHeight ?? 0))
     }
 
-    func marker(at index: Int) -> SlideGridArrangement.Marker? {
-        guard let markers = arrangement?.markers, markers.indices.contains(index) else { return nil }
-        return markers[index]
-    }
-
     override func layoutAttributesForElements(in rect: NSRect) -> [NSCollectionViewLayoutAttributes] {
         guard let arrangement else { return [] }
         var result: [NSCollectionViewLayoutAttributes] = []
         for (index, frame) in arrangement.cards.enumerated() where Self.rect(frame).intersects(rect) {
-            result.append(itemAttributes(index, frame))
-        }
-        for (index, marker) in arrangement.markers.enumerated() where Self.rect(marker.frame).intersects(rect) {
-            result.append(markerAttributes(index, marker))
+            result.append(itemAttributes(index, arrangement))
         }
         return result
     }
 
     override func layoutAttributesForItem(at indexPath: IndexPath) -> NSCollectionViewLayoutAttributes? {
-        guard let cards = arrangement?.cards, cards.indices.contains(indexPath.item) else { return nil }
-        return itemAttributes(indexPath.item, cards[indexPath.item])
-    }
-
-    override func layoutAttributesForSupplementaryView(
-        ofKind elementKind: NSCollectionView.SupplementaryElementKind, at indexPath: IndexPath
-    ) -> NSCollectionViewLayoutAttributes? {
-        guard elementKind == Self.markerKind, let marker = marker(at: indexPath.item) else { return nil }
-        return markerAttributes(indexPath.item, marker)
+        guard let arrangement, arrangement.cards.indices.contains(indexPath.item) else { return nil }
+        return itemAttributes(indexPath.item, arrangement)
     }
 
     override func shouldInvalidateLayout(forBoundsChange newBounds: NSRect) -> Bool {
         abs(newBounds.width - preparedWidth) > 0.5
     }
 
-    private func itemAttributes(_ index: Int, _ frame: SlideGridArrangement.Frame) -> NSCollectionViewLayoutAttributes {
-        let attributes = NSCollectionViewLayoutAttributes(forItemWith: IndexPath(item: index, section: 0))
-        attributes.frame = Self.rect(frame)
-        return attributes
-    }
-
-    private func markerAttributes(
-        _ index: Int, _ marker: SlideGridArrangement.Marker
-    ) -> NSCollectionViewLayoutAttributes {
-        let attributes = NSCollectionViewLayoutAttributes(
-            forSupplementaryViewOfKind: Self.markerKind, with: IndexPath(item: index, section: 0))
-        attributes.frame = Self.rect(marker.frame)
+    private func itemAttributes(_ index: Int, _ arrangement: SlideGridArrangement) -> NSCollectionViewLayoutAttributes {
+        let attributes = SlideGridLayoutAttributes(forItemWith: IndexPath(item: index, section: 0))
+        attributes.frame = Self.rect(arrangement.cards[index])
+        attributes.stripHeight = CGFloat(arrangement.stripHeight)
+        attributes.stripLabel = arrangement.stripLabels.indices.contains(index) ? arrangement.stripLabels[index] : .none
         return attributes
     }
 
@@ -369,16 +328,51 @@ final class SlideGridLayout: NSCollectionViewLayout {
     }
 }
 
+/// Thuộc tính bố cục của thẻ: thêm cao dải đáy và chữ tên đoạn trên dải.
+final class SlideGridLayoutAttributes: NSCollectionViewLayoutAttributes {
+    var stripHeight: CGFloat = 22
+    var stripLabel: SlideGridArrangement.StripLabel = .none
+
+    override func copy(with zone: NSZone? = nil) -> Any {
+        let copy = super.copy(with: zone)
+        if let copy = copy as? SlideGridLayoutAttributes {
+            copy.stripHeight = stripHeight
+            copy.stripLabel = stripLabel
+        }
+        return copy
+    }
+
+    override func isEqual(_ object: Any?) -> Bool {
+        guard let other = object as? SlideGridLayoutAttributes, other.stripHeight == stripHeight,
+            other.stripLabel == stripLabel
+        else { return false }
+        return super.isEqual(object)
+    }
+
+    override var hash: Int {
+        var hasher = Hasher()
+        hasher.combine(super.hash)
+        hasher.combine(stripHeight)
+        hasher.combine(stripLabel == .name ? 1 : stripLabel == .continuation ? 2 : 0)
+        return hasher.finalize()
+    }
+}
+
 /// Nút đoạn (mẫu `design/slide-pads.html`): cùng chiều cao thẻ, tên đoạn in hoa chạy dọc từ dưới lên.
-final class SlideSectionMarkerView: NSView, NSCollectionViewElement {
+/// Dải màu đoạn ở đáy thẻ (Phuoc duyệt 2026-12-30): tô đặc màu đoạn, tên đoạn in hoa bên trái (thẻ đầu đoạn rõ, thẻ
+/// đầu hàng của đoạn rớt hàng mờ), số trang bên phải. Không thuộc đoạn nào hay đoạn tên riêng: dải xám, chỉ có số.
+final class SlideSectionStripView: NSView {
     private var label = ""
-    private var color = NSColor.gray
-    private var continuation = false
+    private var labelStyle: SlideGridArrangement.StripLabel = .none
+    private var number = ""
+    private var color: NSColor?
+
+    override var isFlipped: Bool { true }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
+        wantsLayer = true
+        layerContentsRedrawPolicy = .onSetNeedsDisplay
     }
 
     @available(*, unavailable)
@@ -386,69 +380,82 @@ final class SlideSectionMarkerView: NSView, NSCollectionViewElement {
         return nil
     }
 
-    func configure(label: String, color: NSColor?, continuation: Bool) {
+    func configure(label: String, style: SlideGridArrangement.StripLabel, number: String, color: NSColor?) {
+        guard label != self.label || style != labelStyle || number != self.number || color != self.color else { return }
         self.label = label
-        self.color = color ?? NSColor(Palette.lineStrong)
-        self.continuation = continuation
-        toolTip = label
-        setAccessibilityLabel(
-            continuation ? String(format: String(localized: "%@, phần tiếp"), label) : label)
+        labelStyle = style
+        self.number = number
+        self.color = color
         needsDisplay = true
     }
 
+    override func setFrameSize(_ newSize: NSSize) {
+        let changed = newSize != frame.size
+        super.setFrameSize(newSize)
+        if changed { needsDisplay = true }
+    }
+
+    /// Chữ tối trên dải màu, chữ sáng xám trên dải xám.
+    static let ink = NSColor(srgbRed: 0.063, green: 0.067, blue: 0.075, alpha: 1)
+    static let neutralFill = NSColor(srgbRed: 0.149, green: 0.149, blue: 0.165, alpha: 1)
+    static let neutralInk = NSColor(srgbRed: 0.725, green: 0.722, blue: 0.741, alpha: 1)
+
     override func draw(_ dirtyRect: NSRect) {
-        let style = SlideSectionMarkerStyle(color: color, continuation: continuation)
-        let path = NSBezierPath(roundedRect: bounds, xRadius: SlideCardView.radius, yRadius: SlideCardView.radius)
-        style.fill.setFill()
-        path.fill()
-        if let glow = style.topBar {
-            NSGraphicsContext.saveGraphicsState()
-            path.addClip()
-            glow.setFill()
-            NSRect(x: 0, y: bounds.height - 3, width: bounds.width, height: 3).fill()
-            NSGraphicsContext.restoreGraphicsState()
-        }
-        let text = label.uppercased(with: Locale(identifier: "vi_VN"))
-        guard !text.isEmpty, bounds.height > 24 else { return }
-        let font = NSFont.systemFont(ofSize: 11, weight: .heavy)
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = .center
-        paragraph.lineBreakMode = .byTruncatingTail
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: font, .foregroundColor: style.text, .kern: 1.0, .paragraphStyle: paragraph,
+        (color ?? Self.neutralFill).setFill()
+        bounds.fill()
+        guard bounds.width > 12, bounds.height > 8 else { return }
+        let ink = color == nil ? Self.neutralInk : Self.ink
+        let small = bounds.width < SlideCardView.smallCardWidth
+        let inset: CGFloat = small ? 6 : 8
+        let size: CGFloat = small ? 9.5 : 10.5
+        let numberFont = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .bold)
+        let numberAttributes: [NSAttributedString.Key: Any] = [
+            .font: numberFont, .foregroundColor: color == nil ? ink : ink.withAlphaComponent(0.72),
         ]
-        let lineHeight = ceil(font.ascender - font.descender)
-        NSGraphicsContext.saveGraphicsState()
-        // Quay 90° ngược chiều kim đồng hồ: chữ đọc từ dưới lên, đầu chữ quay về trái.
-        let transform = NSAffineTransform()
-        transform.translateX(by: (bounds.width + lineHeight) / 2, yBy: 0)
-        transform.rotate(byDegrees: 90)
-        transform.concat()
-        let inset: CGFloat = 8
+        let numberSize = (number as NSString).size(withAttributes: numberAttributes)
+        let numberRect = NSRect(
+            x: bounds.width - inset - ceil(numberSize.width), y: (bounds.height - numberSize.height) / 2,
+            width: ceil(numberSize.width), height: numberSize.height)
+        (number as NSString).draw(in: numberRect, withAttributes: numberAttributes)
+        guard labelStyle != .none, !label.isEmpty else { return }
+        let text = label.uppercased(with: Locale.current)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+        let nameFont = NSFont.systemFont(ofSize: size, weight: .heavy)
+        let nameAttributes: [NSAttributedString.Key: Any] = [
+            .font: nameFont, .foregroundColor: labelStyle == .continuation ? ink.withAlphaComponent(0.5) : ink,
+            .kern: 0.6, .paragraphStyle: paragraph,
+        ]
+        let lineHeight = ceil(nameFont.ascender - nameFont.descender)
+        let nameWidth = numberRect.minX - inset - 6
+        guard nameWidth > 8 else { return }
         (text as NSString).draw(
-            with: NSRect(x: inset, y: 0, width: max(0, bounds.height - inset * 2), height: lineHeight),
-            options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: attributes)
-        NSGraphicsContext.restoreGraphicsState()
+            with: NSRect(x: inset, y: (bounds.height - lineHeight) / 2, width: nameWidth, height: lineHeight),
+            options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: nameAttributes)
     }
 }
 
-/// Màu của nút đoạn theo kiểu Phuoc chọn (mẫu `design/slide-pads.html`); nút tiếp nối nhạt hơn.
-struct SlideSectionMarkerStyle {
-    let fill: NSColor
-    let text: NSColor
-    /// Dải đèn ở đỉnh nút; `nil` là không có.
-    let topBar: NSColor?
-
-    init(color: NSColor, continuation: Bool) {
-        let base = NSColor(srgbRed: 0.122, green: 0.122, blue: 0.129, alpha: 1)
-        if continuation {
-            fill = base.blended(withFraction: 0.30, of: color) ?? base
-            text = color.blended(withFraction: 0.15, of: .white) ?? color
-        } else {
-            fill = base.blended(withFraction: 0.82, of: color) ?? color
-            text = NSColor(srgbRed: 0.063, green: 0.067, blue: 0.075, alpha: 1)
+/// Chín màu dải đoạn (Phuoc duyệt 2026-12-30, mẫu `design/slide-section-strip.html`): tươi, chữ tối đè lên đạt tương
+/// phản 7 đến 14; mọi cặp cách xa nhau (đã đo ΔE OKLab, kiểm cả mù màu đỏ lục), không gần cam "đang lên màn".
+enum SectionStripPalette {
+    static func color(_ slot: SectionColorSlot) -> NSColor {
+        switch slot {
+        case .intro: return rgb(0xEEF0F5)
+        case .verse1: return rgb(0x7F9ED9)
+        case .verse2: return rgb(0xE5B650)
+        case .verse3: return rgb(0x3FB785)
+        case .verse4: return rgb(0xDCBFFD)
+        case .prechorus: return rgb(0x4CCBDF)
+        case .chorus: return rgb(0xE08FA8)
+        case .bridge: return rgb(0xC9E070)
+        case .ending: return rgb(0xB39463)
         }
-        topBar = nil
+    }
+
+    private static func rgb(_ hex: Int) -> NSColor {
+        NSColor(
+            srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
     }
 }
 
@@ -460,19 +467,12 @@ extension SlideCard {
                 srgbRed: CGFloat(custom.red) / 255, green: CGFloat(custom.green) / 255,
                 blue: CGFloat(custom.blue) / 255, alpha: CGFloat(custom.alpha) / 255)
         }
-        return Self.sectionColor(groupKind)
+        return Self.sectionColor(groupKind, number: groupNumber)
     }
 
-    /// Màu theo loại đoạn; `nil` khi loại đoạn không có màu (tên riêng).
-    @MainActor static func sectionColor(_ kind: GroupLabelKind?) -> NSColor? {
-        switch kind {
-        case .verse: return NSColor(Palette.groupVerse)
-        case .chorus, .prechorus: return NSColor(Palette.groupChorus)
-        case .bridge: return NSColor(Palette.groupBridge)
-        case .ending, .tag: return NSColor(Palette.groupEnding)
-        case .intro: return NSColor(Palette.groupIntro)
-        case .custom, nil: return nil
-        }
+    /// Màu theo loại đoạn (Câu theo số câu); `nil` khi đoạn tên riêng.
+    @MainActor static func sectionColor(_ kind: GroupLabelKind?, number: Int? = nil) -> NSColor? {
+        SectionColorSlot.slot(kind: kind, number: number).map(SectionStripPalette.color)
     }
 }
 
@@ -483,14 +483,19 @@ final class SlideCardItem: NSCollectionViewItem {
         view = cardView
     }
 
+    override func apply(_ layoutAttributes: NSCollectionViewLayoutAttributes) {
+        super.apply(layoutAttributes)
+        if let attributes = layoutAttributes as? SlideGridLayoutAttributes {
+            cardView.setStrip(height: attributes.stripHeight, label: attributes.stripLabel)
+        }
+    }
+
     override func prepareForReuse() {
         super.prepareForReuse()
         cardView.resetForReuse()
     }
 }
 
-/// Một thẻ trang chiếu (`.slide-card`): hình 16:9 bo 6 px, vạch màu đoạn ở đáy hình, nhãn "Trên màn"/"Kế tiếp",
-/// dòng số thứ tự và nhãn đoạn.
 /// Chữ trang trên nút: màu trầm ấm chuyển sắc nhẹ từ trên xuống (Phuoc 2026-12-30 "Màu text slide đầm hơn để hợp với
 /// style hiện tại, có gradient nhẹ"; mẫu `design/slide-text-font.html`). Vẽ một lần vào lớp của view (chữ rồi tô dải
 /// màu bằng `sourceIn`), cuộn lưới không vẽ lại. Điểm tối nhất `#B9B4AC` trên nút `#1F1F21` tương phản ~8:1.
@@ -627,8 +632,10 @@ final class SlideCardView: NSView {
     private let actionMark = ActionMark()
     /// Vòng đếm tự sang trang (`.ring`), dưới nhãn "Trên màn".
     private let countdownRing = CountdownRing()
-    /// Số trang trong nút, góc dưới trái; cũng là chỗ nắm để kéo thẻ (T1.31).
-    private let numberLabel = NSTextField(labelWithString: "")
+    /// Dải màu đoạn ở đáy thẻ: tên đoạn, số trang; cũng là chỗ nắm để kéo thẻ (T1.31).
+    private let strip = SlideSectionStripView()
+    private var stripHeight: CGFloat = SlideGridLayout.stripHeight
+    private var stripLabel: SlideGridArrangement.StripLabel = .none
 
     private var card: SlideCard?
     /// Ảnh thu nhỏ đang hiện, cho hình đi theo con trỏ khi kéo thẻ.
@@ -678,20 +685,11 @@ final class SlideCardView: NSView {
         badge.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
         badge.isHidden = true
 
-        numberLabel.font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .bold)
-        numberLabel.wantsLayer = true
-        numberLabel.alignment = .center
-        // Làm mờ chữ trang nằm dưới nhãn số (Core Image trên lớp; lỗi bộ lọc thì nhãn vẫn có nền đục).
-        numberLabel.layerUsesCoreImageFilters = true
-        if let blur = CIFilter(name: "CIGaussianBlur", parameters: [kCIInputRadiusKey: 2.5]) {
-            numberLabel.layer?.backgroundFilters = [blur]
-        }
-
         addSubview(frameView)
         frameView.addSubview(imageView)
         frameView.addSubview(fallbackText)
         frameView.addSubview(tint)
-        frameView.addSubview(numberLabel)
+        frameView.addSubview(strip)
         frameView.addSubview(badge)
         frameView.addSubview(actionMark)
         frameView.addSubview(countdownRing)
@@ -723,12 +721,13 @@ final class SlideCardView: NSView {
         self.card = card
         applyTextMode(textOnly)
         self.state = state
-        numberLabel.stringValue = card.number
+        applyStrip()
         fallbackText.stringValue = card.text
         setImage(image)
         let disabled = card.enabled ? 1.0 : 0.3
         imageView.alphaValue = disabled
         fallbackText.alphaValue = disabled
+        strip.alphaValue = card.enabled ? 1 : 0.5
         let label = String(format: String(localized: "Slide %@, %@"), card.number, card.label)
         setAccessibilityLabel(card.enabled ? label : label + ", " + String(localized: "disabled"))
         actionMark.configure(
@@ -737,6 +736,22 @@ final class SlideCardView: NSView {
         setAccessibilityHelp(Self.markTooltip(card))
         applyAppearance()
         needsLayout = true
+    }
+
+    /// Cao dải và chữ tên đoạn theo chỗ của thẻ trong lưới (đầu đoạn, đầu hàng).
+    func setStrip(height: CGFloat, label: SlideGridArrangement.StripLabel) {
+        guard height != stripHeight || label != stripLabel else { return }
+        stripHeight = height
+        stripLabel = label
+        applyStrip()
+        needsLayout = true
+    }
+
+    private func applyStrip() {
+        guard let card else { return }
+        strip.configure(
+            label: card.label, style: card.label.isEmpty ? .none : stripLabel, number: card.number,
+            color: card.label.isEmpty ? nil : card.sectionColor)
     }
 
     func setState(_ state: State) {
@@ -783,47 +798,28 @@ final class SlideCardView: NSView {
         shownImage = image
         imageView.layer?.contents = image
         fallbackText.isHidden = image != nil
-        applyNumberStyle()
-    }
-
-    /// Số trang nằm trên nhãn cùng màu nền nút, đè lên chữ trang (Phuoc 2026-12-30); chữ trang chạy hết nút, không né
-    /// số. Cho dễ đọc khi chồng chữ ("Nhãn số dễ nhìn hơn khi chồng chữ"): chữ dưới nhãn làm mờ, nền nhãn đục ~78%, số
-    /// sáng và đậm. Trên ảnh thu nhỏ nhãn tối; thẻ đang lên màn chữ cam, nhãn theo màu phủ cam.
-    private func applyNumberStyle() {
-        let onImage = shownImage != nil
-        let idle = NSColor(srgbRed: 0.82, green: 0.82, blue: 0.84, alpha: 1)
-        numberLabel.textColor = state == .live ? NSColor(Palette.accent) : idle
-        let plate: NSColor =
-            onImage
-            ? NSColor.black.withAlphaComponent(0.6)
-            : (state == .live
-                ? NSColor(srgbRed: 0.19, green: 0.11, blue: 0.07, alpha: 0.78) : Self.padColor.withAlphaComponent(0.78))
-        numberLabel.layer?.backgroundColor = plate.cgColor
-        numberLabel.layer?.cornerRadius = 3
-        needsLayout = true
     }
 
     // MARK: - Bố cục
 
     override func layout() {
         super.layout()
-        let frameHeight = bounds.height
+        // Hình 16:9 ở trên, dải đoạn ở đáy; cả thẻ bo góc chung (frameView cắt theo góc bo).
+        let band = min(stripHeight, max(0, bounds.height - 20))
+        let frameHeight = bounds.height - band
         let frameRect = bounds
+        let imageRect = NSRect(x: 0, y: 0, width: bounds.width, height: frameHeight)
         frameView.frame = frameRect
-        imageView.frame = frameView.bounds
-        tint.frame = frameView.bounds
+        imageView.frame = imageRect
+        tint.frame = imageRect
+        strip.frame = NSRect(x: 0, y: frameHeight, width: bounds.width, height: band)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         tintGradient.frame = tint.bounds
         layer?.shadowPath = CGPath(
             roundedRect: frameRect, cornerWidth: Self.radius, cornerHeight: Self.radius, transform: nil)
         CATransaction.commit()
-        fallbackText.frame = frameView.bounds.insetBy(dx: isTextOnly ? 12 : 10, dy: 10)
-        numberLabel.sizeToFit()
-        let numberPad: CGFloat = 6
-        numberLabel.frame = NSRect(
-            x: 5, y: frameHeight - numberLabel.frame.height - 7,
-            width: numberLabel.frame.width + numberPad, height: numberLabel.frame.height + 2)
+        fallbackText.frame = imageRect.insetBy(dx: isTextOnly ? 12 : 10, dy: isTextOnly ? 8 : 10)
         // Thẻ nhỏ (khung Trang chiếu hẹp, nhiều cột): nhãn "Trên màn" nhỏ lại và không rộng quá nửa thẻ, để không che
         // hết chữ trên hình (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn").
         let isSmallCard = bounds.width < Self.smallCardWidth
@@ -841,6 +837,10 @@ final class SlideCardView: NSView {
         removeAllToolTips()
         if let card, let tooltip = Self.markTooltip(card) {
             addToolTip(actionMark.frame, owner: tooltip as NSString, userData: nil)
+        }
+        // Tên đoạn dài bị cắt "…" trên dải: di chuột lên dải xem đủ.
+        if let card, !card.label.isEmpty {
+            addToolTip(strip.frame, owner: card.label as NSString, userData: nil)
         }
         ring.frame = frameRect.insetBy(dx: -1.5, dy: -1.5)
         dropBorder.frame = bounds
@@ -902,7 +902,6 @@ final class SlideCardView: NSView {
             badge.isHidden = true
         }
         setAccessibilityValue(state == .live ? String(localized: "On screen") : nil)
-        applyNumberStyle()
     }
 
     /// Thẻ đang lên màn thở 2,6 giây (Phuoc 2026-12-29 "thở ok"): lớp phủ cam mờ rõ 0,35 ↔ 1 và quầng cam lan ra theo
@@ -1000,9 +999,9 @@ final class SlideCardView: NSView {
 
     private static let dragThreshold: CGFloat = 4
 
-    /// Vùng số trang ở góc dưới trái nút (rộng hơn chữ số cho dễ nắm).
+    /// Chỗ nắm để kéo thẻ: cả dải đoạn ở đáy (trước là số trang ở góc dưới trái).
     private func isHandle(_ point: NSPoint) -> Bool {
-        point.x < 64 && point.y > bounds.height - 24
+        point.y > bounds.height - max(stripHeight, 16)
     }
 
     /// Hình trang mờ đi theo con trỏ; chưa có ảnh thu nhỏ thì là ô xám.

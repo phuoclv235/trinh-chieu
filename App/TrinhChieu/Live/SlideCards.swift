@@ -45,6 +45,8 @@ struct SlideCard: Equatable, Sendable, Identifiable {
     var hasOwnBackground = false
     /// Giây tự sang trang của trang (để vẽ vòng đếm trên thẻ đang lên màn); `nil` khi trang không tự sang.
     var autoAdvanceAfter: Double?
+    /// Số câu của đoạn ("Câu 2" là 2), để chọn màu dải đoạn riêng cho từng câu.
+    var groupNumber: Int?
 
     var id: Int { index }
 
@@ -71,7 +73,8 @@ enum SlideCards {
                 thumbnail: ThumbnailKey(slide: slide, theme: theme),
                 actionCount: slide.actions.count,
                 hasOwnBackground: slide.background.kind != .none,
-                autoAdvanceAfter: slide.actions.lazy.compactMap(\.autoAdvanceSeconds).first
+                autoAdvanceAfter: slide.actions.lazy.compactMap(\.autoAdvanceSeconds).first,
+                groupNumber: entry.groupLabel?.number
             )
         }
     }

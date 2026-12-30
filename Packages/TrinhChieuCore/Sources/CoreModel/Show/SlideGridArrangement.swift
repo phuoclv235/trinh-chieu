@@ -28,9 +28,10 @@ public struct SlideGridSection: Equatable, Sendable {
     }
 }
 
-/// Cách xếp lưới trang chiếu kiểu bàn pad (Phuoc duyệt 2026-12-29, mẫu `design/slide-pads.html`): thẻ 16:9 cách đều
-/// nhau theo hai chiều; đầu mỗi đoạn có một nút dẹp cùng chiều cao; đoạn rớt xuống hàng dưới thì hàng mới mở đầu bằng
-/// nút dẹp tiếp nối. Tính thuần để test được trên Linux; lưới AppKit chỉ đọc khung.
+/// Cách xếp lưới trang chiếu (Phuoc duyệt 2026-12-30, mẫu `design/slide-section-strip.html`): thẻ cách đều nhau theo
+/// hai chiều, đủ số cột, thẳng hàng dọc. Mỗi thẻ là hình 16:9 nguyên vẹn cộng một dải màu đoạn ở đáy (cao `stripHeight`),
+/// nên thẻ cao hơn khung chiếu. Dải của thẻ đầu đoạn ghi tên đoạn; đoạn rớt xuống hàng dưới thì thẻ đầu hàng nhắc tên
+/// mờ. Tính thuần để test được trên Linux; lưới AppKit chỉ đọc khung.
 public struct SlideGridArrangement: Equatable, Sendable {
     public struct Frame: Equatable, Sendable {
         public var x: Double
@@ -48,69 +49,92 @@ public struct SlideGridArrangement: Equatable, Sendable {
         public var maxX: Double { x + width }
     }
 
-    /// Nút dẹp đánh dấu đoạn.
-    public struct Marker: Equatable, Sendable {
-        /// Vị trí trong `sections`.
-        public let section: Int
-        /// Nút ở đầu hàng của đoạn đã bắt đầu từ hàng trên.
-        public let isContinuation: Bool
-        public let frame: Frame
+    /// Chữ tên đoạn trên dải đáy của một thẻ.
+    public enum StripLabel: Equatable, Sendable {
+        /// Chỉ màu và số trang.
+        case none
+        /// Thẻ đầu đoạn: tên đoạn rõ.
+        case name
+        /// Thẻ đầu hàng của đoạn bắt đầu từ hàng trên: tên đoạn mờ.
+        case continuation
     }
 
-    /// Khung của từng thẻ, theo thứ tự chiếu.
+    /// Khung cả thẻ (hình + dải), theo thứ tự chiếu.
     public let cards: [Frame]
-    public let markers: [Marker]
+    /// Chữ trên dải của từng thẻ, cùng thứ tự với `cards`.
+    public let stripLabels: [StripLabel]
+    /// Phần hình 16:9 ở trên; dải đáy chiếm phần còn lại của thẻ.
+    public let imageHeight: Double
+    public let stripHeight: Double
+    /// Số thẻ mỗi hàng thật sự dùng (ít hơn `columns` khi khung quá hẹp).
+    public let columns: Int
     public let contentHeight: Double
 
     public init(
         cardCount: Int, sections: [SlideGridSection], width: Double, columns: Int, inset: Double, gap: Double,
-        markerWidth: Double, minimumCardWidth: Double = 60
+        stripHeight: Double, minimumCardWidth: Double = 60
     ) {
         let count = max(0, cardCount)
-        var sectionOf = [Int?](repeating: nil, count: count)
-        var starts = Set<Int>()
-        for (number, section) in sections.enumerated() where section.count > 0 && section.start >= 0 {
-            starts.insert(section.start)
-            for card in section.start..<min(count, section.start + section.count) {
-                sectionOf[card] = number
-            }
-        }
-        let columnCount = Double(max(1, columns))
-        let reserve = sections.isEmpty ? 0 : markerWidth + gap
-        let available = width - inset * 2 - reserve - gap * (columnCount - 1)
-        let cardWidth = max(minimumCardWidth, (available / columnCount).rounded(.down))
-        let cardHeight = (cardWidth * 9 / 16).rounded()
-        let rightEdge = width - inset + 0.5
+        let strip = max(0, stripHeight)
+        let wanted = max(1, columns)
+        let room = max(0, width - inset * 2)
+        let cardWidth = max(minimumCardWidth, ((room - gap * Double(wanted - 1)) / Double(wanted)).rounded(.down))
+        // Khung hẹp tới mức thẻ chạm bề rộng tối thiểu: bớt cột cho thẻ không tràn lề phải.
+        let fits = Int(saturating: ((room + gap) / (cardWidth + gap)).rounded(.down))
+        let perRow = max(1, min(wanted, fits))
+        let image = (cardWidth * 9 / 16).rounded()
+        let cardHeight = image + strip
 
-        var cards: [Frame] = []
-        cards.reserveCapacity(count)
-        var markers: [Marker] = []
-        var x = inset
-        var y = inset
-        func newRow() {
-            x = inset
-            y += cardHeight + gap
-        }
-        func placeMarker(_ section: Int, continuation: Bool) {
-            markers.append(
-                Marker(
-                    section: section, isContinuation: continuation,
-                    frame: Frame(x: x, y: y, width: markerWidth, height: cardHeight)))
-            x += markerWidth + gap
-        }
-        for card in 0..<count {
-            if let section = sectionOf[card], starts.contains(card) {
-                if x > inset, x + markerWidth + gap + cardWidth > rightEdge { newRow() }
-                placeMarker(section, continuation: false)
-            } else if x > inset, x + cardWidth > rightEdge {
-                newRow()
-                if let section = sectionOf[card] { placeMarker(section, continuation: true) }
+        var labels = [StripLabel](repeating: .none, count: count)
+        for section in sections where section.count > 0 && section.start >= 0 && section.start < count {
+            let end = min(count, section.start + section.count)
+            labels[section.start] = .name
+            for card in (section.start + 1)..<max(section.start + 1, end) where card % perRow == 0 {
+                labels[card] = .continuation
             }
-            cards.append(Frame(x: x, y: y, width: cardWidth, height: cardHeight))
-            x += cardWidth + gap
         }
-        self.cards = cards
-        self.markers = markers
-        contentHeight = count == 0 ? inset * 2 : y + cardHeight + inset
+
+        cards = (0..<count).map { index in
+            Frame(
+                x: inset + Double(index % perRow) * (cardWidth + gap),
+                y: inset + Double(index / perRow) * (cardHeight + gap), width: cardWidth, height: cardHeight)
+        }
+        stripLabels = labels
+        imageHeight = image
+        self.stripHeight = strip
+        self.columns = perRow
+        let rows = (count + perRow - 1) / perRow
+        contentHeight = count == 0 ? inset * 2 : inset * 2 + Double(rows) * cardHeight + Double(rows - 1) * gap
+    }
+}
+
+/// Màu dải đoạn trên lưới (Phuoc duyệt 2026-12-30 "tất cả đều khác để đặt ngẫu nhiên cạnh nhau vẫn phân biệt được"):
+/// chín màu riêng cho chín loại đoạn. Câu 5 trở đi lặp màu từ Câu 1 (mắt người khó tách chắc chắn hơn chừng chín màu
+/// tươi); tên đoạn vẫn in ở thẻ đầu đoạn. Màu cụ thể ở giao diện, lõi chỉ chọn ô màu.
+public enum SectionColorSlot: Int, CaseIterable, Sendable {
+    case intro
+    case verse1
+    case verse2
+    case verse3
+    case verse4
+    case prechorus
+    case chorus
+    case bridge
+    case ending
+
+    /// Ô màu của một đoạn; `nil` cho đoạn tên riêng hay trang không thuộc đoạn nào (dải xám).
+    public static func slot(kind: GroupLabelKind?, number: Int?) -> SectionColorSlot? {
+        switch kind {
+        case .verse:
+            let verses: [SectionColorSlot] = [.verse1, .verse2, .verse3, .verse4]
+            let position = max(0, (number ?? 1) - 1) % verses.count
+            return verses[position]
+        case .prechorus: return .prechorus
+        case .chorus: return .chorus
+        case .bridge: return .bridge
+        case .intro: return .intro
+        case .ending, .tag: return .ending
+        case .custom, nil: return nil
+        }
     }
 }
