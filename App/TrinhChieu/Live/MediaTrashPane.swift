@@ -583,14 +583,15 @@ extension Notification.Name {
 /// Thông báo sau khi xoá một media ở khung Media (mẫu `design/media-trash.html` trạng thái `deleted`): Mở thùng rác,
 /// Hoàn tác (`⌘Z`). Tự ẩn sau 6 giây.
 struct MediaDeletedToast: View {
-    let name: String
+    /// Câu báo đã soạn sẵn (``MediaDeleteText/deleted(count:name:)``).
+    let message: String
     let onOpen: () -> Void
     let onUndo: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "trash").foregroundStyle(Palette.text3).accessibilityHidden(true)
-            Text(verbatim: UIText.s("Đã chuyển “%@” vào thùng rác", "\(name)"))
+            Text(verbatim: message)
                 .font(Typography.body).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.middle)
             Button(action: onOpen) {
                 Text("Mở thùng rác")

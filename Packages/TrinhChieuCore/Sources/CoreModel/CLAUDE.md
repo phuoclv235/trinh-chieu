@@ -88,6 +88,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Editing/DocumentEditor.swift` | `DocumentEditor`: Soạn một tài liệu với hoàn tác và làm lại theo ảnh chụp giá trị. |
 | `Editing/DraftPolicy.swift` | `LiveEditMode`, `DraftRoute`, `DraftPolicy`, `ShowState` (mở rộng): Quy tắc chung cho trình soạn bài và trình soạn Cảnh đầu ra: khi nào thay đổi vào bản nháp. |
 | `Editing/EditGuard.swift` | `GuardedEdit`, `EditVerdict`, `ShowState` (mở rộng), `LockReminder`: Một thao tác sửa mà Khoá khi đang nhóm có thể chặn (TD.2). |
+| `Editing/EditorLayout.swift` | `EditorMode`, `EditorLayout`: Hai chế độ Lời, Thiết kế của cửa sổ Soạn thảo (T1.32): chế độ mặc định theo loại bộ, khung mở sẵn, bề rộng cột lời, cột Trang, số cột lưới trang. |
 | `Editing/EditorSessions.swift` | `EditorSessions`: Quy tắc "một bộ trình chiếu chỉ có một phiên soạn" (T1.14): chế độ Soạn thảo của cửa sổ chính và các Cửa sổ Soạn thảo. |
 | `Editing/ImageSlides.swift` | `ImageSlideSource`, `Slide` (mở rộng), `Presentation` (mở rộng): Một ảnh sẽ thành một trang chiếu (TN.1): media đã nhập và tên trang. |
 | `Editing/ItemActionsEditing.swift` | `ItemActionsEditing`: Sửa hành động của mục chương trình (TD.9 PR 2, mẫu `design/service-flow.html?state=item-actions`). |

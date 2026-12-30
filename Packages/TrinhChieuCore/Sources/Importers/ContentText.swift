@@ -52,36 +52,68 @@ public enum ContentText {
 
     /// Phân tích chữ. Không ném lỗi; luôn có ít nhất một đoạn (chữ trống là một đoạn không tên, không trang).
     public static func parse(_ text: String) -> [Section] {
+        parseTracingPages(text).sections
+    }
+
+    /// Như ``parse(_:)``, kèm chỗ đứng của từng trang trong chữ (cho ``SlideTextMap``).
+    static func parseTracingPages(_ text: String) -> (sections: [Section], traces: [PageTrace]) {
         var sections: [Section] = [Section(name: nil, pages: [])]
+        var traces: [PageTrace] = []
         var page = Page()
+        var pageStart: Int?
+        var pageEnd = 0
+        var labelLine: Int?
 
         func flushPage() {
-            if !page.isEmpty { sections[sections.count - 1].pages.append(page) }
+            if !page.isEmpty {
+                let index = sections[sections.count - 1].pages.count
+                sections[sections.count - 1].pages.append(page)
+                let lines = (pageStart ?? pageEnd)...pageEnd
+                traces.append(PageTrace(section: sections.count - 1, page: index, lines: lines, labelLine: labelLine))
+                labelLine = nil
+            }
             page = Page()
+            pageStart = nil
         }
 
-        for raw in VietText.normalize(text).splitLines() {
+        func flushLabel() {
+            // Đoạn chỉ có dòng tên: dòng đó thuộc trang đầu (trống) của đoạn.
+            if let line = labelLine {
+                let section = sections.count - 1
+                traces.append(PageTrace(section: section, page: 0, lines: line...line, labelLine: line))
+            }
+            labelLine = nil
+        }
+
+        for (number, raw) in VietText.normalize(text).splitLines().enumerated() {
             let line = raw.trimmingSpaces()
             if line.isEmpty {
                 flushPage()
             } else if line.count > 2, line.hasPrefix("["), line.hasSuffix("]") {
                 flushPage()
+                flushLabel()
                 let name = String(line.dropFirst().dropLast()).trimmingSpaces()
                 // Đoạn không tên ở đầu chưa có gì thì bỏ, để "[Tên]" đứng đầu không sinh đoạn thừa.
                 if sections.count == 1, sections[0].name == nil, sections[0].pages.isEmpty {
                     sections.removeAll()
                 }
                 sections.append(Section(name: name, pages: []))
+                labelLine = number
             } else if line.hasPrefix("#") {
                 if !page.body.isEmpty { flushPage() }
                 let title = String(line.drop(while: { $0 == "#" })).trimmingSpaces()
                 if !title.isEmpty { page.title.append(title) }
+                if pageStart == nil { pageStart = number }
+                pageEnd = number
             } else {
                 page.body.append(line)
+                if pageStart == nil { pageStart = number }
+                pageEnd = number
             }
         }
         flushPage()
-        return sections
+        flushLabel()
+        return (sections, traces)
     }
 
     // MARK: - Viết
@@ -157,7 +189,7 @@ public enum ContentText {
         return result
     }
 
-    private static func matchGroup(_ section: Section, in groups: [SlideGroup], used: Set<Int>) -> Int? {
+    static func matchGroup(_ section: Section, in groups: [SlideGroup], used: Set<Int>) -> Int? {
         let free = groups.indices.filter { !used.contains($0) }
         guard let name = section.name else {
             return free.first { index in
@@ -169,11 +201,17 @@ public enum ContentText {
         return free.first { VietText.fold(LyricsText.labelName(groups[$0].label)) == folded }
     }
 
+    /// Trang của đoạn ứng với các trang trong chữ, theo vị trí. Đoạn chưa có chữ nào (bộ mới): trang có phần tử chữ
+    /// đầu tiên, để được điền trước khi tạo trang mới.
+    static func writtenSlides(of group: SlideGroup) -> [Int] {
+        let written = group.slides.indices.filter { !page(of: group.slides[$0]).isEmpty }
+        if !written.isEmpty { return written }
+        return Array(group.slides.indices.filter { group.slides[$0].hasTextElement }.prefix(1))
+    }
+
     private static func mergeGroup(_ group: SlideGroup, pages: [Page]) -> SlideGroup {
         var slides = group.slides
-        var candidates = slides.indices.filter { !page(of: slides[$0]).isEmpty }
-        // Đoạn chưa có chữ nào (bộ mới): điền vào trang có phần tử chữ trước khi tạo trang mới.
-        if candidates.isEmpty { candidates = slides.indices.filter { slides[$0].hasTextElement }.prefix(1).map { $0 } }
+        let candidates = writtenSlides(of: group)
         let pages = pages.isEmpty && !candidates.isEmpty ? [Page()] : pages
         for (position, index) in candidates.enumerated() where position < pages.count {
             apply(pages[position], to: &slides[index])

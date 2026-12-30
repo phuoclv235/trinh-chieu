@@ -113,6 +113,42 @@ struct SlideEditStoreTests {
         await store.close()
     }
 
+    @Test("Chuyển bộ Nội dung có nháp thành Bài hát (Phuoc 30/12): thư viện thành bài hát ngay, nháp cũng đổi theo")
+    func convertContentWithDraft() async throws {
+        let dir = try TemporaryDirectory()
+        let (store, drafts, song) = try await open(dir)
+        var content = song
+        content.id = UUID()
+        content.kind = .generic
+        content.category = .announcement
+        content.pinned = true
+        content.song = nil
+        content.arrangements = []
+        content.activeArrangementID = nil
+        store.save(content)
+        let base = try #require(store.presentations[content.id])
+        // Bộ đang lên màn ở chế độ nháp: lần sửa trước còn nằm trong nháp.
+        _ = try store.applySlideEdit(
+            presentationID: content.id, route: .holdAsDraft, drafts: drafts,
+            edit: attachBackground(base.groups[0].slides[0].id))
+
+        let convert: (inout Presentation) -> Bool = { presentation in
+            let before = presentation
+            presentation.convertToSong()
+            return presentation != before
+        }
+        _ = try store.applySlideEdit(presentationID: content.id, route: .saveToLibrary, drafts: drafts, edit: convert)
+        let stored = try #require(store.presentations[content.id])
+        #expect(stored.kind == .song && stored.category == nil && !stored.pinned)
+        #expect(stored.arrangements.count == 1 && stored.song != nil)
+        #expect(stored.groups[0].slides[0].background.mediaID != Self.photo)
+        let draft = try #require(drafts.load(content.id))
+        #expect(draft.presentation.kind == .song)
+        #expect(draft.presentation.groups[0].slides[0].background.mediaID == Self.photo)
+        #expect(drafts.status(for: stored) == .restorable(draft))
+        await store.close()
+    }
+
     @Test("Nháp đã có đúng thay đổi đó: thư viện lưu, nháp không ghi lại; Hoàn tác chỉ trả thư viện")
     func libraryRouteDraftAlreadyHasChange() async throws {
         let dir = try TemporaryDirectory()

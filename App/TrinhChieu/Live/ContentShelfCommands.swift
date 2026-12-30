@@ -9,18 +9,27 @@ private let shelfLog = Logger(.lib, "ContentShelf")
 /// này, Đổi tên, Dọn nội dung cũ. Bộ đang mở trong trình soạn thì sửa qua trình soạn (một bước hoàn tác, theo luật bản
 /// nháp); bộ khác thì lưu thẳng vào thư viện.
 extension AppEnvironment {
-    /// Sửa bộ `id` trong thư viện.
+    /// Sửa thông tin bộ `id` trong thư viện (loại, Giữ lâu dài, Chuyển thành Bài hát, tên): lưu thư viện ngay, kể cả
+    /// khi bộ đang lên màn ở chế độ nháp. Bộ đang mở trong trình soạn thì thêm một bước hoàn tác ở đó và bản giữ (nếu
+    /// có) nhận cùng thay đổi; bộ khác có tệp nháp thì tệp nháp cũng nhận, để mở lại không trả về bản cũ.
     func editLibraryPresentation(_ id: UUID, actionName: String, _ change: @escaping (inout Presentation) -> Void) {
         if presentationEditing.editor?.document.id == id {
-            editPresentation(actionName, change)
+            editPresentationNow(actionName, change)
             return
         }
-        guard let library, var presentation = library.presentations[id] else { return }
-        let before = presentation
-        change(&presentation)
-        guard presentation != before else { return }
-        presentation.modifiedAt = Date()
-        library.save(presentation)
+        guard let library, library.presentations[id] != nil else { return }
+        let drafts = DraftStore(libraryURL: library.root, log: OSLogSink())
+        do {
+            try library.applySlideEdit(presentationID: id, route: .saveToLibrary, drafts: drafts) { presentation in
+                let before = presentation
+                change(&presentation)
+                return presentation != before
+            }
+        } catch {
+            if error != .unchanged {
+                shelfLog.error("Không sửa được bộ trong thư viện: \(String(describing: error), privacy: .public)")
+            }
+        }
     }
 
     func setContentCategory(_ id: UUID, _ category: PresentationCategory?) {
