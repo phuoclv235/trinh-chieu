@@ -811,10 +811,6 @@ private struct UpcomingBox: View {
                     .font(Typography.small)
                     .foregroundStyle(line.isMissing ? Palette.late : Palette.text3)
                 }
-                Text("Bấm giữ ⌥ để chiếu trần, không chạy hành động.")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(Palette.text3)
-                    .padding(.top, 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10)
@@ -964,7 +960,7 @@ private struct PlanRow: View {
                                     .frame(height: 16)
                                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accentLine))
                             }
-                            subtitleText(info)
+                            fittingSubtitle(info)
                         }
                     }
                     Spacer(minLength: 4)
@@ -1034,8 +1030,21 @@ private struct PlanRow: View {
     }
 
     /// Dấu hành động theo mục (TD.9): mỗi loại một biểu tượng, bấm mở bảng, di chuột thấy câu đầy đủ.
-    private func subtitleText(_ info: PlanItemInfo) -> some View {
-        Text(verbatim: info.subtitle)
+    /// Dòng thường: nhãn phụ rút dần theo chỗ trống, không để còn một chữ cái (Phuoc duyệt mẫu
+    /// `nhan-loai-muc` 30/12): đủ thì "Bài hát · 8 trang", hẹp thì "8 trang", hẹp nữa thì ẩn. Biểu tượng bên trái và
+    /// chú giải khi rê vẫn cho biết đủ.
+    private func fittingSubtitle(_ info: PlanItemInfo) -> some View {
+        ViewThatFits(in: .horizontal) {
+            subtitleText(info).fixedSize()
+            if !info.shortSubtitle.isEmpty {
+                subtitleText(info, text: info.shortSubtitle).fixedSize()
+            }
+            Color.clear.frame(width: 0, height: 0)
+        }
+    }
+
+    private func subtitleText(_ info: PlanItemInfo, text: String? = nil) -> some View {
+        Text(verbatim: text ?? info.subtitle)
             .font(Typography.small)
             .foregroundStyle(info.isMissing ? Palette.late : Palette.text3)
             .lineLimit(1)
@@ -1281,6 +1290,13 @@ private struct LiveItemProgress: View {
     var layer: LayerTagKind?
     /// Tên tệp của mục media (rê chuột lên tên đã đổi thì hiện).
     var fileName: String?
+
+    /// Nhãn phụ bỏ phần loại đầu ("Bài hát · 8 trang" thành "8 trang") cho dòng hẹp; mục thiếu giữ nguyên.
+    var shortSubtitle: String {
+        if isMissing { return subtitle }
+        let parts = subtitle.components(separatedBy: " · ")
+        return parts.count > 1 ? parts.dropFirst().joined(separator: " · ") : ""
+    }
 
     /// Chú thích khi rê chuột lên tên: tên tệp nếu mục media đã đổi tên.
     var fileHelp: String {

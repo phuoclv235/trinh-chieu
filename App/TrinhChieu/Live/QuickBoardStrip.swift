@@ -32,10 +32,11 @@ struct QuickBoardStrip: View {
         VStack(alignment: .leading, spacing: 6) {
             header(all: all)
             if slots.isEmpty {
-                Text("Media in today's service plan appears here. Right-click a media card to pin it.")
+                Text("Chưa có ô nào")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
-                    .lineLimit(2)
+                    .lineLimit(1)
+                    .help(Text("Media in today's service plan appears here. Right-click a media card to pin it."))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contextMenu { QuickBoardAddMenu(index: nil) }
                     .dropDestination(for: String.self) { values, _ in

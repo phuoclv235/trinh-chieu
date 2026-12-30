@@ -81,11 +81,10 @@ struct SlideStage: View {
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                EmptyStateView(
-                    systemImage: "rectangle.on.rectangle", title: "Nothing selected",
-                    message: "Choose a song, Bible passage or media in the library to see its slides here."
-                )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Bớt chữ (Phuoc duyệt mẫu `design/nhan-loai-muc.html` 30/12): chỉ tiêu đề, câu hướng dẫn ở chú giải khi rê.
+                EmptyStateView(systemImage: "rectangle.on.rectangle", title: "Nothing selected")
+                    .help(Text("Choose a song, Bible passage or media in the library to see its slides here."))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(Palette.bgPanel)

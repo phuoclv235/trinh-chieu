@@ -125,7 +125,7 @@ struct PreServiceLoopSheet: View {
     private var list: some View {
         VStack(spacing: 0) {
             if rows.isEmpty {
-                Text("Chưa có media. Bấm “Thêm media” để chọn ảnh, video từ thư viện.")
+                Text("Chưa có media")
                     .font(Typography.small)
                     .foregroundStyle(Palette.text3)
                     .frame(maxWidth: .infinity, minHeight: 60)

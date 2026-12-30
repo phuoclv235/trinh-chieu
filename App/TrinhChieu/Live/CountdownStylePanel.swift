@@ -55,10 +55,6 @@ struct CountdownStylePanel: View {
             Text(verbatim: UIText.s("Kiểu đếm ngược · %@", "\(TimerNames.title(slot))"))
                 .font(Typography.blockTitle)
                 .foregroundStyle(Palette.text)
-            Text("Lưu theo máy và theo tệp cấu hình xuất ra. Mỗi khe Đồng hồ chọn một kiểu.")
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text2)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.bottom, 12)
     }

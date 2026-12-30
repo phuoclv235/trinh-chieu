@@ -200,8 +200,7 @@ private struct EditorStart: View {
         VStack(spacing: 20) {
             EmptyStateView(
                 systemImage: "square.and.pencil",
-                title: "Nothing to edit yet",
-                message: "Create a song, start a blank presentation, import files, or pick a recent one below."
+                title: "Nothing to edit yet"
             ) {
                 HStack(spacing: 8) {
                     Button("New song") { environment.createSong() }

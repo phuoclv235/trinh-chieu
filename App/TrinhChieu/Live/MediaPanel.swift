@@ -451,9 +451,6 @@ struct MediaPanel: View {
         return HStack(spacing: 8) {
             if count == 0 {
                 Text("Chọn thẻ để xoá").font(Typography.controlStrong).foregroundStyle(Palette.text)
-                Text("Bấm thẻ để chọn, không lên màn · ⇧ bấm chọn cả dãy · ⌘A chọn hết")
-                    .font(Typography.caption).foregroundStyle(Palette.text3)
-                    .lineLimit(1).truncationMode(.tail)
             } else {
                 Text(verbatim: UIText.s("Đã chọn %@ tệp", "\(count)"))
                     .font(Typography.controlStrong).foregroundStyle(Palette.text)
@@ -2154,7 +2151,7 @@ private struct AudioList: View {
                 .id(info.id)
             }
             if items.isEmpty {
-                Text("No audio files. Import MP3, M4A or WAV into the library.")
+                Text("Chưa có âm thanh")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
                     .padding(.vertical, 12)

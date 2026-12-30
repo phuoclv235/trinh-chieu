@@ -36,7 +36,7 @@ struct StageBlocksPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Khối thông tin trên màn nhắc").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text("Khối thông tin").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                 Spacer(minLength: 8)
                 Text("Áp cho mọi bố cục").font(Typography.caption).foregroundStyle(Palette.text3)
             }
@@ -241,9 +241,6 @@ struct LEDOutputPanel: View {
                 .buttonStyle(ControlButtonStyle(kind: pattern == nil ? .standard : .danger, small: true))
                 .fixedSize()
             }
-            Text("Bấm đúp khung màn nhắc để đổi chỗ với khung LED.")
-                .font(Typography.caption).foregroundStyle(Palette.text3)
-                .fixedSize(horizontal: false, vertical: true)
             Hairline()
             Button {
                 close()

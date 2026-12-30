@@ -248,10 +248,6 @@ struct MediaCueEditor: View {
 
     private var foot: some View {
         HStack(spacing: 8) {
-            Text("Tua nhảy qua mốc thì mốc không chạy · tạm dừng thì chờ")
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text3)
-                .lineLimit(1)
             Spacer(minLength: 8)
             Button {
                 onClose()
@@ -440,7 +436,7 @@ private struct MediaCueDetail: View {
             }
             HStack(spacing: 10) {
                 Toggle(isOn: $cue.everyLoop) {
-                    Text("Clip lặp: chạy ở mọi vòng").font(Typography.small)
+                    Text("Chạy ở mọi vòng").font(Typography.small)
                 }
                 .toggleStyle(.checkbox)
                 Spacer(minLength: 0)

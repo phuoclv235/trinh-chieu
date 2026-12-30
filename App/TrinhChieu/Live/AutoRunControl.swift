@@ -169,7 +169,7 @@ struct AutoRunPanel: View {
                 }
             }
         } else {
-            Text("Trang đang lên màn không tự sang trang.")
+            Text("Không tự sang trang")
                 .font(Typography.small)
                 .foregroundStyle(Palette.text3)
         }

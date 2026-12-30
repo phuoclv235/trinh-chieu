@@ -410,13 +410,6 @@ struct SourceAdjustSheet: View {
                 chromaRow(String(localized: "Độ rộng màu"), $chroma.similarity, ChromaKey.similarityRange)
                 chromaRow(String(localized: "Viền mềm"), $chroma.smoothness, ChromaKey.smoothnessRange)
                 chromaRow(String(localized: "Khử ám màu"), $chroma.spill, ChromaKey.spillRange)
-                Text("Còn sót mảng xanh thì tăng Độ rộng màu. Tóc, vai bị ăn mất thì giảm lại và tăng Viền mềm.")
-                    .font(.system(size: 11)).foregroundStyle(Palette.text3)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if matte == .person {
-                Text("Tách người tự nhận ra người, hợp khi không dựng phông. Mức tách chỉnh ở Thiết lập camera.")
-                    .font(.system(size: 11)).foregroundStyle(Palette.text3)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -701,8 +694,6 @@ private struct SourceAdjustCopySheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Chép chỉnh hình sang nguồn khác").font(Typography.blockTitle)
                 .foregroundStyle(Palette.text)
-            Text("Chép Sáng, Tương phản, Bão hoà, Nhiệt màu, Xanh – hồng. Không chép Xoay 180° và vùng cắt.")
-                .font(Typography.caption).foregroundStyle(Palette.text2)
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(others) { source in
                     let isCamera = source.kind.isCamera

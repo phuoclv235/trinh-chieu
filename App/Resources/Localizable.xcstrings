@@ -76272,6 +76272,248 @@
         }
       }
     },
+    "‹ Thu gọn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹ Collapse"
+          }
+        }
+      }
+    },
+    "+ Danh sách mới": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ New list"
+          }
+        }
+      }
+    },
+    "Tạo danh sách phát mới. Kéo media thả vào đây để tạo danh sách có sẵn media đó.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a new playlist. Drop media here to create a list that already has it."
+          }
+        }
+      }
+    },
+    "Chưa chọn trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No slide selected"
+          }
+        }
+      }
+    },
+    "Chưa có bước nào": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No steps yet"
+          }
+        }
+      }
+    },
+    "Chưa có hành động": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No actions yet"
+          }
+        }
+      }
+    },
+    "Chưa có media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No media yet"
+          }
+        }
+      }
+    },
+    "Chưa có vị trí nhớ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No saved positions"
+          }
+        }
+      }
+    },
+    "Chưa có âm thanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No audio yet"
+          }
+        }
+      }
+    },
+    "Chưa có ô nào": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No slots yet"
+          }
+        }
+      }
+    },
+    "Chưa lưu phòng nào": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No saved rooms"
+          }
+        }
+      }
+    },
+    "Chưa nghe được câu nào": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No verses heard yet"
+          }
+        }
+      }
+    },
+    "Chạy ở mọi vòng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run on every loop"
+          }
+        }
+      }
+    },
+    "Chỉ clip này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This clip only"
+          }
+        }
+      }
+    },
+    "Giữ 30 ngày": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept for 30 days"
+          }
+        }
+      }
+    },
+    "Khoá khi đang nhóm?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock during the service?"
+          }
+        }
+      }
+    },
+    "Không tự sang trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doesn't advance on its own"
+          }
+        }
+      }
+    },
+    "Kéo bốn cạnh để cắt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag the four edges to crop"
+          }
+        }
+      }
+    },
+    "Ngoài khối Zoom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outside the Zoom block"
+          }
+        }
+      }
+    },
+    "Đang lên LED: người xem thấy camera quay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the LED: viewers will see the camera move"
+          }
+        }
+      }
+    },
+    "Đã dừng nhịp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timing paused"
+          }
+        }
+      }
+    },
+    "điểm ảnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pixels"
+          }
+        }
+      }
+    },
     "Mất màn đầu ra": {
       "extractionState": "manual",
       "localizations": {
