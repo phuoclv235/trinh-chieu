@@ -163,6 +163,8 @@ struct SourceHeader: View {
     /// Bề rộng đầu khung đủ cho tên bài, chip thứ tự hát và các nút có chữ (chụp app thật 2026-12-30: 1512 trở xuống
     /// thiếu chỗ, 1920 đủ).
     static let compactWidth: CGFloat = 820
+    /// Bề rộng tối thiểu của khối tên bài (cả chip nguồn, chấm phím, ⓘ): đọc được khoảng 14 chữ.
+    static let titleFloor: CGFloat = 190
 
     var body: some View {
         let presentation = presentationID.flatMap { environment.library?.presentations[$0] }
@@ -188,8 +190,11 @@ struct SourceHeader: View {
                     .accessibilityLabel(Text(verbatim: meta(presentation)))
             }
             .frame(height: 26)
-            // Không `fixedSize`: tên bài nhận tối đa nửa phần còn lại sau các nút, dài thì cắt đuôi "…" chứ không đẩy
-            // cả hàng tràn hai bên làm mất đầu tên (chụp app thật 2026-12-30: 1280 chỉ còn "ột").
+            // Tên bài ưu tiên hơn chip và nút phụ: luôn giữ ít nhất ``titleFloor`` (tên ngắn hơn thì đủ tên), dài thì
+            // cắt đuôi "…"; không `fixedSize` nữa vì cả hàng từng tràn hai bên làm mất đầu tên (chụp app thật
+            // 2026-12-30: 1280 chỉ còn "ột", rồi "Bà…").
+            .modifier(TitleFloor(floor: Self.titleFloor))
+            .layoutPriority(1)
             if let presentation, presentation.kind == .song || !presentation.arrangements.isEmpty,
                 presentation.groups.count > 0, let target = environment.songOrderTarget(for: source)
             {
@@ -275,6 +280,35 @@ struct SourceHeader: View {
     }
 }
 
+/// Khối tên bài không co dưới `floor` (hay dưới bề rộng đủ chữ nếu tên ngắn hơn), không giãn quá bề rộng đủ chữ.
+private struct TitleFloor: ViewModifier {
+    let floor: CGFloat
+
+    func body(content: Content) -> some View {
+        TitleFloorLayout(floor: floor) { content }
+    }
+}
+
+private struct TitleFloorLayout: Layout {
+    let floor: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let subview = subviews.first else { return .zero }
+        let ideal = subview.sizeThatFits(.unspecified)
+        let minimum = min(ideal.width, floor)
+        let width = max(minimum, min(proposal.width ?? ideal.width, ideal.width))
+        return CGSize(width: width, height: subview.sizeThatFits(ProposedViewSize(width: width, height: nil)).height)
+    }
+
+    func placeSubviews(
+        in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+        subviews.first?.place(
+            at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
+            proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+    }
+}
+
 /// Thứ tự hát: chip từng đoạn theo thứ tự (đoạn đang chiếu viền cam đất) và menu chọn thứ tự hát.
 private struct ArrangementControls: View {
     let presentation: Presentation
@@ -300,21 +334,33 @@ private struct ArrangementControls: View {
             // Chuỗi chip dài thì xuống dòng, không cắt đuôi (Phuoc 2026-12-30: "dài quá thì nó bị cắt mất... không có
             // điều chỉnh được ở cái đuôi phía sau"). Dải chip nhận phần bề rộng còn lại, nút chọn thứ tự và công tắc
             // giữ nguyên chỗ bên phải.
-            ChipFlow(spacing: 6) {
-                ForEach(occurrences) { occurrence in
-                    SongOrderChip(
-                        group: occurrence.group, position: occurrence.position, count: occurrences.count,
-                        isLive: occurrence.position == liveChip, editable: editable, source: source,
-                        groups: presentation.groups
-                    )
-                    // Lưới đang hiện trang gốc: chip mờ hơn, như bản nháp của lần bật Chiếu theo thứ tự.
-                    .opacity(target.follows ? 1 : 0.62)
-                }
-                if editable {
-                    addMenu
+            // Đầu khung hẹp (cửa sổ 1512 trở xuống): một hàng cuộn ngang, đầu khung giữ một dòng như mẫu "gọn tối đa";
+            // tự cuộn tới chip đang chiếu, kéo ngang tới được đuôi (chụp app thật 2026-12-30: chip xếp thành cột).
+            Group {
+                if compact {
+                    ScrollViewReader { proxy in
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 6) {
+                                chips(occurrences: occurrences, liveChip: liveChip, editable: editable)
+                            }
+                            .padding(.vertical, 1)
+                        }
+                        .scrollIndicators(.never)
+                        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                        .onChange(of: liveChip) { _, chip in
+                            guard let chip else { return }
+                            withAnimation(SlideGridMotion.reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                                proxy.scrollTo(chip, anchor: .center)
+                            }
+                        }
+                    }
+                } else {
+                    ChipFlow(spacing: 6) {
+                        chips(occurrences: occurrences, liveChip: liveChip, editable: editable)
+                    }
+                    .padding(.vertical, 1)
                 }
             }
-            .padding(.vertical, 1)
             .frame(minWidth: 60, maxWidth: .infinity, alignment: .leading)
             .layoutPriority(-1)
             .animation(
@@ -334,6 +380,23 @@ private struct ArrangementControls: View {
                     environment.renameSongOrder(source, to: name)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func chips(occurrences: [Occurrence], liveChip: Int?, editable: Bool) -> some View {
+        ForEach(occurrences) { occurrence in
+            SongOrderChip(
+                group: occurrence.group, position: occurrence.position, count: occurrences.count,
+                isLive: occurrence.position == liveChip, editable: editable, source: source,
+                groups: presentation.groups
+            )
+            // Lưới đang hiện trang gốc: chip mờ hơn, như bản nháp của lần bật Chiếu theo thứ tự.
+            .opacity(target.follows ? 1 : 0.62)
+            .id(occurrence.position)
+        }
+        if editable {
+            addMenu
         }
     }
 
