@@ -16,8 +16,6 @@ Quick reference for the keys used when presenting and editing.
 | F7 | Clear Audio |
 | ⇧F3 to ⇧F7 | Cut the layer instantly, no fade |
 | ⌥Space | Pause, resume Audio |
-| J, K, L | Back 10 seconds, pause, forward 10 seconds |
-| ⇧J, ⇧L | Back, forward 30 seconds |
 | ⌃1 to ⌃9 | Quick board slots |
 | ⌃⌥1 to ⌃⌥9 | Change Output look |
 | ⌃⌘L | Back to live |

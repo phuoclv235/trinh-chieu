@@ -1,9 +1,10 @@
 /// Phím mặc định, chép đúng bảng `LiveKeyMap` của App (T1.8, T1.24, T1.25, TD.3, TD.7, TZ.12). Người không mở tab
 /// Phím tắt thì không thấy gì đổi. Test `KeyBindingDefaultsTests` khoá từng dòng.
 public enum KeyBindingDefaults {
-    /// Bước tua của `J`, `L` (giây).
+    /// Bước tua ngắn (giây). Phím J, K, L đã bỏ (Phuoc 2026-12-30 "Huỷ phím J K L luôn"): hành động vẫn gán được
+    /// ở Cài đặt › Phím tắt, MIDI, Stream Deck, nhưng không có phím mặc định.
     public static let transportStep: Double = 10
-    /// Bước tua của `⇧J`, `⇧L` (giây).
+    /// Bước tua dài (giây).
     public static let transportLongStep: Double = 30
 
     public static let table: [ControlBinding] = live + stageBoard
@@ -30,12 +31,7 @@ public enum KeyBindingDefaults {
             .key(K.f6, .shift, .cutLayer(.overlay)),
             .key(K.f7, .shift, .cutAudio),
             .key(K.space, .option, .toggleAudioPause),
-            .key(K.j, [], .nudgeTransport(seconds: -transportStep)),
-            .key(K.k, [], .toggleTransportPause),
-            .key(K.l, [], .nudgeTransport(seconds: transportStep)),
             .key(K.m, [], .addMediaCue),
-            .key(K.j, .shift, .nudgeTransport(seconds: -transportLongStep)),
-            .key(K.l, .shift, .nudgeTransport(seconds: transportLongStep)),
             .key(K.s, .option, .toggleStageBoard),
             .key(K.d, [.control, .command], .toggleLedCountdown),
             .key(K.u, [.control, .command], .toggleZoomRibbon),

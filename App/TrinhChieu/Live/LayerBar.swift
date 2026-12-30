@@ -98,7 +98,7 @@ struct LayerBar: View {
             onSelect: summary.audioIsOwnTrack ? selectAction(.audio) : nil,
             onClear: { environment.clearAudio() },
             isTransportActive: isActive(.audio), order: 0,
-            onSeek: summary.audioIsOwnTrack ? seekAction(.audio) : nil)
+            onSeek: summary.audioIsOwnTrack ? seekAction(.audio) : nil, transportLayer: .audio)
         mediaRow(
             .overlay, summary.overlay, target: .overlay, keys: "F6",
             clearHelp: String(localized: "Xoá lớp phủ"), height: height, order: 1)
@@ -253,15 +253,17 @@ struct LayerBar: View {
             isPinned: isPinned, onUnpin: { _ = environment.unpinBackground() }, onOpenEmpty: openAction(kind),
             onSelect: selectAction(transport),
             onClear: { environment.clearLayerFromButton(layer) },
-            isTransportActive: isActive(transport), order: order, onSeek: seekAction(transport))
+            isTransportActive: isActive(transport), order: order, onSeek: seekAction(transport),
+            transportLayer: transport)
     }
 
-    /// Kéo ngang trên dòng đang phát rồi thả: tua lớp đó tới chỗ thả (Phuoc 2026-12-30, thay vạch tua ở đáy dòng).
+    /// Kéo ngang trên dòng đang phát rồi thả: tua lớp đó tới chỗ thả (Phuoc 2026-12-30, thay vạch tua ở đáy dòng);
+    /// lệch từ 2 giây thì có nút "Quay lại" 5 giây.
     private func seekAction(_ layer: TransportLayer) -> ((Double) -> Void)? {
         guard tracksTransport else { return nil }
         let environment = environment
         return { seconds in
-            environment.seekTransport(layer, to: seconds)
+            environment.seekTransportFromDrag(layer, to: seconds, source: .layerRow)
         }
     }
 
@@ -579,8 +581,19 @@ struct LayerRow: View {
     var order = 0
     /// Kéo ngang trên dòng đang phát để tua (giây); `nil` thì dòng không tua được.
     var onSeek: ((Double) -> Void)?
-    /// Vị trí đang kéo (0...1), hiện mốc giờ theo tay; thả tay mới tua.
+    /// Lớp của dải tua ứng với dòng: hình thu nhỏ khi kéo, nút "Quay lại" sau khi thả.
+    var transportLayer: TransportLayer?
+    /// Vị trí đang kéo (0...1), hiện ô hình và giờ theo tay; thả tay mới tua.
     @State private var dragFraction: Double?
+    /// Chuột đã ra khỏi dòng (lên, xuống quá ``cancelMargin``): thả tay lúc này không tua; kéo vào lại là tua tiếp.
+    @State private var dragOutside = false
+    /// Đã nhấn Esc trong lần kéo này: thả tay không tua (Phuoc chọn A 2026-12-30).
+    @State private var dragCancelled = false
+    /// Chuột còn giữ sau khi bắt đầu kéo (kể cả sau Esc), để lần kéo của cùng cú giữ không mở lại.
+    @State private var dragActive = false
+    /// "Đã huỷ tua" hiện chừng một giây sau khi thả tay ở lần kéo đã huỷ.
+    @State private var cancelNotice = false
+    @State private var thumbnails = ClipFrameThumbnailer()
     @State private var rowWidth: CGFloat = 1
     /// Phần màu đã quét vào (0...1) khi lớp vừa lên.
     @State private var entry: CGFloat = 1
@@ -614,19 +627,72 @@ struct LayerRow: View {
         withAnimation(.easeOut(duration: 0.5)) { entry = 1 }
     }
 
-    /// Kéo ngang tối thiểu 4 điểm mới là tua; bấm không kéo vẫn là chọn lớp.
+    /// Ra khỏi dòng quá chừng này (điểm, lên hay xuống) là huỷ khi thả tay.
+    static let cancelMargin: CGFloat = 14
+
+    /// Lần kéo đang có hiệu lực (chưa Esc, chuột còn trong dòng): vị trí đích để vẽ phần tô và vạch.
+    private var liveDragFraction: Double? {
+        dragCancelled || dragOutside ? nil : dragFraction
+    }
+
+    /// Kéo ngang tối thiểu 4 điểm mới là tua; bấm không kéo vẫn là chọn lớp. Esc hoặc kéo ra khỏi dòng là huỷ.
     private func seekGesture(_ playback: LayerItem.Playback?) -> some Gesture {
         DragGesture(minimumDistance: 4)
             .onChanged { value in
-                guard rowWidth > 0 else { return }
+                if !dragActive {
+                    dragActive = true
+                    dragCancelled = false
+                    // Esc đi qua bộ nghe phím Trực tiếp trước (Esc của khung Media, của lớp): giao cho lần kéo.
+                    SeekDragCancel.handler = { dragCancelled = true }
+                }
+                guard !dragCancelled, rowWidth > 0 else { return }
                 dragFraction = min(max(Double(value.location.x / rowWidth), 0), 1)
+                dragOutside =
+                    value.location.y < -Self.cancelMargin || value.location.y > height + Self.cancelMargin
             }
             .onEnded { _ in
-                if let dragFraction, let playback, playback.duration.isFinite {
-                    onSeek?(dragFraction * playback.duration)
-                }
+                let cancelled = dragCancelled || dragOutside
+                let fraction = dragFraction
                 dragFraction = nil
+                dragOutside = false
+                dragCancelled = false
+                dragActive = false
+                SeekDragCancel.handler = nil
+                if cancelled {
+                    showCancelNotice()
+                } else if let fraction, let playback, playback.duration.isFinite {
+                    onSeek?(fraction * playback.duration)
+                }
             }
+    }
+
+    private func showCancelNotice() {
+        cancelNotice = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.1))
+            cancelNotice = false
+        }
+    }
+
+    /// Ô hình khi kéo: khung của điểm sẽ tới (video), giờ và khoảng lệch; huỷ thì mờ và ghi lý do.
+    @ViewBuilder private func seekPeek(_ fraction: Double, playback: LayerItem.Playback) -> some View {
+        if let layer = transportLayer, let info = environment.transportInfos.first(where: { $0.layer == layer }) {
+            let seconds = fraction * playback.duration
+            FramePeek(
+                info: info, seconds: seconds, delta: seconds - info.position(at: .now), thumbnails: thumbnails,
+                notice: dragCancelled
+                    ? String(localized: "Đã huỷ tua") : dragOutside ? String(localized: "Thả tay: không tua") : nil
+            )
+            .fixedSize()
+            .offset(x: min(max(0, rowWidth * fraction - FramePeek.width / 2), max(0, rowWidth - FramePeek.width)))
+            .alignmentGuide(.top) { $0[.bottom] + 6 }
+            .allowsHitTesting(false)
+        }
+    }
+
+    private var isUndoShown: Bool {
+        guard let transportLayer, let offer = environment.seekUndo else { return false }
+        return offer.source == .layerRow && offer.layer == transportLayer
     }
 
     /// Lớp không chiếu: cả dòng mờ (Phuoc 2026-12-29 "Nếu lớp đang không chiếu thì mờ").
@@ -657,7 +723,7 @@ struct LayerRow: View {
                 text += " · " + String(localized: "Bấm để tua lớp này")
             }
             if onSeek != nil, item.playback != nil {
-                text += " · " + String(localized: "Kéo ngang trên dòng để tua")
+                text += " · " + String(localized: "Kéo ngang trên dòng để tua; Esc hoặc kéo ra ngoài để huỷ")
             }
             return text
         }
@@ -700,7 +766,7 @@ struct LayerRow: View {
                     }
                     if let playback, !ended {
                         // Tiến độ phát là phần màu đậm từ trái sang; phần còn lại nhạt (~40%), vạch trắng ở mốc.
-                        ProgressShade(playback: playback, override: dragFraction, base: Self.padOn)
+                        ProgressShade(playback: playback, override: liveDragFraction, base: Self.padOn)
                     }
                 }
             }
@@ -728,7 +794,7 @@ struct LayerRow: View {
             // dòng kéo tua được và đang tới đâu; rê chuột hay đang kéo thì rõ.
             if let playback, !ended, onSeek != nil {
                 SeekHint(
-                    playback: playback, override: dragFraction, strong: isHovered || dragFraction != nil
+                    playback: playback, override: liveDragFraction, strong: isHovered || liveDragFraction != nil
                 )
                 .frame(height: SeekHint.height)
                 .padding(.horizontal, 3)
@@ -739,15 +805,31 @@ struct LayerRow: View {
         .onHover { isHovered = $0 }
         .overlay(alignment: .topLeading) {
             if let dragFraction, let playback {
-                Text(verbatim: "\(Self.clock(dragFraction * playback.duration)) / \(Self.clock(playback.duration))")
-                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 6)
-                    .frame(height: 18)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(.black))
-                    .fixedSize()
-                    .offset(x: max(0, rowWidth * dragFraction - 40), y: -20)
+                seekPeek(dragFraction, playback: playback)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            // Lỡ thả tay: "Quay lại 1:23" 5 giây ngay trên dòng (Phuoc chọn A 2026-12-30).
+            if let transportLayer {
+                SeekUndoButton(source: .layerRow, layer: transportLayer)
+                    .alignmentGuide(.top) { $0[.bottom] + 4 }
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if cancelNotice {
+                SeekCancelNotice()
+                    .alignmentGuide(.top) { $0[.bottom] + 4 }
                     .allowsHitTesting(false)
+            }
+        }
+        .background {
+            if dragFraction != nil {
+                // Esc khi đang kéo: huỷ, không tua (dự phòng khi bộ nghe phím Trực tiếp không chạy).
+                Button("") { dragCancelled = true }
+                    .keyboardShortcut(.cancelAction)
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
         .onGeometryChange(for: CGFloat.self) {
@@ -785,6 +867,8 @@ struct LayerRow: View {
         .modifier(MediaDropModifier(target: dropTarget, isTargeted: $isDropTargeted))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: rowHelp))
+        // Ô hình, nút Quay lại nổi lên trên các dòng khác của ô.
+        .zIndex(dragFraction != nil || cancelNotice || isUndoShown ? 1 : 0)
     }
 
     /// Hàng trống: nhãn lớp, tên lớp, phím ở mép phải; cả dòng mờ (``emptyOpacity``).
