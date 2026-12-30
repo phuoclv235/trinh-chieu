@@ -16429,17 +16429,6 @@
         }
       }
     },
-    "‹ Thu gọn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "‹ Collapse"
-          }
-        }
-      }
-    },
     "Mở cột danh sách phát": {
       "extractionState": "manual",
       "localizations": {
@@ -16469,28 +16458,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Playlists"
-          }
-        }
-      }
-    },
-    "+ Danh sách mới": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+ New list"
-          }
-        }
-      }
-    },
-    "Tạo danh sách phát mới. Kéo media thả vào đây để tạo danh sách có sẵn media đó.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create a new playlist. Drop media here to create a list that already has it."
           }
         }
       }
@@ -76059,6 +76026,248 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move down"
+          }
+        }
+      }
+    },
+    "%@: dịch từng câu, giữ nguyên các câu Kinh Thánh đã chọn bản dịch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: translates each sentence, keeps Bible verses in the chosen translation word for word"
+          }
+        }
+      }
+    },
+    "%@: nhận tiếng từ nguồn tiếng, trả lời gốc theo từng câu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: listens to the audio source, returns the spoken words sentence by sentence"
+          }
+        }
+      }
+    },
+    "Buổi này: dưới %@ USD tiền dịch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session: under %@ USD for translation"
+          }
+        }
+      }
+    },
+    "Buổi này: khoảng %@ USD tiền dịch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session: about %@ USD for translation"
+          }
+        }
+      }
+    },
+    "Chưa có khoá": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No key yet"
+          }
+        }
+      }
+    },
+    "Câu dịch gần nhất": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest translated lines"
+          }
+        }
+      }
+    },
+    "Dòng này đã lên màn rồi được sửa lại cho đúng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This line was already on screen and has been corrected"
+          }
+        }
+      }
+    },
+    "Dịch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation"
+          }
+        }
+      }
+    },
+    "Dịch vụ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Services"
+          }
+        }
+      }
+    },
+    "Hai việc khác nhau, mỗi việc một dịch vụ và một khoá. Tiếng chỉ rời máy khi phiên dịch đang bật và có tiếng nói.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two separate jobs, each with its own service and key. Audio leaves this Mac only while interpretation is on and someone is speaking."
+          }
+        }
+      }
+    },
+    "Hệ thống không gửi tiếng đi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No audio is being sent"
+          }
+        }
+      }
+    },
+    "Hệ thống không nghe và không gửi tiếng đi khi phiên dịch tắt.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While interpretation is off, nothing is heard or sent."
+          }
+        }
+      }
+    },
+    "Lấy nguyên văn từ bản dịch Kinh Thánh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taken word for word from the Bible translation"
+          }
+        }
+      }
+    },
+    "Nhận dạng tiếng nói": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speech recognition"
+          }
+        }
+      }
+    },
+    "Thay khoá…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace Key…"
+          }
+        }
+      }
+    },
+    "Tiếng đang được gửi lên dịch vụ nhận dạng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio is being sent to the speech recognition service"
+          }
+        }
+      }
+    },
+    "Tính theo token thật của bộ dịch Claude từ lúc Bật; chưa gồm phí nhận dạng tiếng nói Gemini": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counted from the real Claude translation tokens since you turned it on; Gemini speech recognition is not included"
+          }
+        }
+      }
+    },
+    "Đã lưu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        }
+      }
+    },
+    "Đã sửa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corrected"
+          }
+        }
+      }
+    },
+    "Đặt khoá…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Key…"
+          }
+        }
+      }
+    },
+    "Danh sách": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playlists"
+          }
+        }
+      }
+    },
+    "Danh sách mới (thả media để thêm)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New playlist (drop media to add)"
           }
         }
       }

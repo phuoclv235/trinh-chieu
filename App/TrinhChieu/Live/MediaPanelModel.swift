@@ -395,6 +395,9 @@ enum MediaPlaylistRules {
         if folded { return 30 }
         return panelWidth >= 640 ? 150 : 124
     }
+
+    /// Danh sách tự tạo thụt thêm so với "Tất cả" (Phuoc 2026-12-30 "phân level dễ nhìn").
+    static let childIndent: CGFloat = 12
 }
 
 /// Một ô trong lưới của danh sách phát.
