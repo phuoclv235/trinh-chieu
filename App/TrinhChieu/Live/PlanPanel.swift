@@ -1459,6 +1459,10 @@ enum LibraryDrag {
 /// của SwiftUI (T1.16: dòng đang chiếu hiện suốt buổi nhóm, nên đây là chi phí lúc đứng yên). Giảm chuyển động thì
 /// sóng đứng yên.
 struct LiveRowSweep: View {
+    /// `false`: không mờ về mép phải, cam giữ 18% tới hết dòng (nút lớp ở ô Lớp, Phuoc 2026-12-30 "Đặc tới cuối nút").
+    var fades = true
+    /// `false`: sóng đứng yên (lớp tạm dừng).
+    var moves = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Đỏ cam ở đầu dải, đi cùng màu cam chủ đạo (không dùng hồng của Tập dượt).
@@ -1484,11 +1488,11 @@ struct LiveRowSweep: View {
                 stops: [
                     .init(color: Self.redOrange.opacity(0.30), location: 0),
                     .init(color: Palette.accent.opacity(0.18), location: 0.45),
-                    .init(color: Palette.accent.opacity(0.06), location: 1),
+                    .init(color: Palette.accent.opacity(fades ? 0.06 : 0.18), location: 1),
                 ], startPoint: .leading, endPoint: .trailing
             )
-            .mask { LiveRowWaveView.fadeGradient }
-            LiveRowWaveRepresentable(animates: !reduceMotion)
+            .mask { fades ? LiveRowWaveView.fadeGradient : LiveRowWaveView.solidGradient }
+            LiveRowWaveRepresentable(animates: moves && !reduceMotion, fades: fades)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -1497,6 +1501,7 @@ struct LiveRowSweep: View {
 
 struct LiveRowWaveRepresentable: NSViewRepresentable {
     var animates: Bool
+    var fades = true
 
     func makeNSView(context: Context) -> LiveRowWaveView {
         LiveRowWaveView()
@@ -1504,6 +1509,7 @@ struct LiveRowWaveRepresentable: NSViewRepresentable {
 
     func updateNSView(_ view: LiveRowWaveView, context: Context) {
         view.animates = animates
+        view.fades = fades
     }
 }
 
@@ -1522,10 +1528,23 @@ final class LiveRowWaveView: NSView {
             ], startPoint: .leading, endPoint: .trailing)
     }
 
+    /// Mặt nạ không mờ (nút lớp ở ô Lớp).
+    static var solidGradient: LinearGradient {
+        LinearGradient(colors: [.black, .black], startPoint: .leading, endPoint: .trailing)
+    }
+
     var animates = true {
         didSet {
             guard animates != oldValue else { return }
             restartAnimation()
+        }
+    }
+
+    /// `false`: sóng không mờ về mép phải.
+    var fades = true {
+        didSet {
+            guard fades != oldValue else { return }
+            layer?.mask = fades ? fade : nil
         }
     }
 
