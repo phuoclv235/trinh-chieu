@@ -239,8 +239,6 @@ struct StageBoard: View {
                         .disabled(pageInfo.index >= pageInfo.count - 1)
                     }
                 }
-                Text("Bấm khung: tiêu điểm · bấm lại: về Lưới · chuột phải: ẩn, đổi tên · kéo: đổi chỗ")
-                    .font(Typography.small).foregroundStyle(Palette.text3).lineLimit(1)
                 Spacer(minLength: 0)
             }
         }
@@ -384,7 +382,7 @@ private struct StageBoardCanvas: View {
             }
             .fill(Palette.bgWindow.opacity(0.55), style: FillStyle(eoFill: true))
             if below >= 18 {
-                Text("Ngoài khối Zoom trên LED")
+                Text("Ngoài khối Zoom")
                     .font(Typography.small).foregroundStyle(Palette.text3)
                     .frame(width: size.width, height: below)
                     .offset(y: shown.maxY)
@@ -662,8 +660,6 @@ struct StageMotionPanel: View {
             row(String(localized: "Khe giữa ô"), Self.options(StageGap.allCases, \.title), \.gap, motion)
             row(String(localized: "Bo góc"), Self.options(StageCorner.allCases, \.title), \.corner, motion)
             HStack {
-                Text("Lưu bố cục thì giữ cả chuyển động này.")
-                    .font(Typography.caption).foregroundStyle(Palette.text3)
                 Spacer(minLength: 8)
                 Button {
                     meeting.setStageMotion(.standard)

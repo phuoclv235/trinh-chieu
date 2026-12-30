@@ -113,7 +113,7 @@ struct PageTimingStrip: View {
                 HStack(spacing: 6) {
                     Image(systemName: "pause.circle").font(.system(size: 11)).foregroundStyle(Palette.text3)
                     if !compact {
-                        Text("Đã dừng nhịp vì bạn bấm tay")
+                        Text("Đã dừng nhịp")
                             .font(Typography.caption)
                             .foregroundStyle(Palette.text3)
                             .fixedSize()

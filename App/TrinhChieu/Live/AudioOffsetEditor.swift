@@ -127,7 +127,7 @@ struct AudioOffsetEditor: View {
                         background: Palette.bgRaised)
                 }
             }
-            Text("Chỉ clip này. Hệ thống nhớ cho mọi lần phát sau.")
+            Text("Chỉ clip này")
                 .font(Typography.caption).foregroundStyle(Palette.text3)
         }
     }

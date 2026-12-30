@@ -78,7 +78,7 @@ struct WebPageSheet: View {
                         TextField("1920", text: $customWidth).frame(width: 64)
                         Text(verbatim: "×").foregroundStyle(Palette.text3)
                         TextField("1080", text: $customHeight).frame(width: 64)
-                        Text("điểm ảnh, mỗi cạnh 320 đến 3840").font(.system(size: 11)).foregroundStyle(Palette.text3)
+                        Text("điểm ảnh").font(.system(size: 11)).foregroundStyle(Palette.text3)
                     }
                     .textFieldStyle(.roundedBorder)
                     .onChange(of: customWidth) { _, _ in applyCustomSize() }
@@ -114,7 +114,7 @@ struct WebPageSheet: View {
                 "Đi cùng đường với tiếng clip: hội trường và người dự Zoom đều nghe.")
             DisclosureGroup(isExpanded: $showsMore) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("CSS riêng để ẩn bớt phần của trang (tối đa 4.096 ký tự)").font(Typography.caption)
+                    Text("CSS riêng").font(Typography.caption)
                         .foregroundStyle(Palette.text2)
                     TextEditor(text: $draft.customCSS).font(.system(size: 11, design: .monospaced))
                         .frame(height: 90)
