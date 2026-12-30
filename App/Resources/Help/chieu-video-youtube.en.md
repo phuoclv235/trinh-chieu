@@ -32,4 +32,4 @@ Paste a YouTube link into a Web page input and the screens show just the video, 
 - **Video removed or private**: check the link, or sign in to the channel account in the page control window.
 - Turn off **Video only** in **Page settings: address, frame size, text size…** to use the normal YouTube watch page, as before.
 
-See also: Presenting, When something goes wrong
+See also: Presenting · When something goes wrong

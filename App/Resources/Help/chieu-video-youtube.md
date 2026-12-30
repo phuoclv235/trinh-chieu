@@ -32,4 +32,4 @@ Dán link YouTube vào Nguồn trang web, màn chiếu chỉ hiện video đầy
 - **Video bị xoá hoặc riêng tư**: xem lại link, hoặc đăng nhập tài khoản kênh trong cửa sổ điều khiển trang.
 - Tắt **Chỉ video** trong **Thiết lập trang: địa chỉ, cỡ khung, cỡ chữ…** để dùng trang xem YouTube thường như trước.
 
-Xem thêm: Trình chiếu, Khi có sự cố
+Xem thêm: Trình chiếu · Khi có sự cố
