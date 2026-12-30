@@ -300,7 +300,7 @@ extension AppEnvironment {
                 SlideCardMenuEntry(
                     title: label.displayName, action: assign,
                     isChecked: current.map { $0.isSameSection(as: label) } ?? false,
-                    dot: SlideCard.sectionColor(label.kind),
+                    dot: SlideCard.sectionColor(label.kind, number: label.number),
                     separatorBefore: label == GroupLabel(kind: .chorus)))
         }
         children.append(

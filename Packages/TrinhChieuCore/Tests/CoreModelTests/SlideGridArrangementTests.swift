@@ -3,8 +3,9 @@ import Testing
 
 @testable import CoreModel
 
-/// Lưới trang chiếu kiểu bàn pad (Phuoc duyệt 2026-12-29): nút đoạn, đoạn rớt hàng, khoảng cách đều.
-@Suite("SlideGridArrangement: xếp thẻ và nút đoạn")
+/// Lưới trang chiếu có dải màu đoạn ở đáy thẻ (Phuoc duyệt 2026-12-30): lưới đều, tên đoạn ở thẻ đầu đoạn, nhắc tên
+/// khi đoạn rớt hàng, màu riêng cho từng loại đoạn.
+@Suite("SlideGridArrangement: xếp thẻ và dải đoạn")
 struct SlideGridArrangementTests {
     private static let labels = [
         "Dạo đầu", "Câu 1", "Câu 1", "Điệp khúc", "Điệp khúc", "Điệp khúc", "Câu 2", "Câu 2", "Kết",
@@ -13,10 +14,10 @@ struct SlideGridArrangementTests {
     private func arrange(_ labels: [String], width: Double = 1000, columns: Int = 4) -> SlideGridArrangement {
         SlideGridArrangement(
             cardCount: labels.count, sections: SlideGridSection.runs(labels: labels), width: width,
-            columns: columns, inset: 20, gap: 10, markerWidth: 30)
+            columns: columns, inset: 20, gap: 10, stripHeight: 22)
     }
 
-    @Test("Gom thẻ liền nhau cùng nhãn thành đoạn, bỏ nhãn rỗng")
+    @Test("Gom nhãn liền nhau thành đoạn, nhãn rỗng không thành đoạn")
     func runs() {
         let runs = SlideGridSection.runs(labels: ["A", "A", "", "", "B", "A"])
         #expect(
@@ -27,83 +28,63 @@ struct SlideGridArrangementTests {
         #expect(SlideGridSection.runs(labels: []).isEmpty)
     }
 
-    @Test("Mỗi đoạn có một nút ở đầu, nút nằm ngay trước thẻ đầu đoạn và cao bằng thẻ")
-    func markerBeforeFirstCard() {
-        let grid = arrange(Self.labels)
-        let starts = grid.markers.filter { !$0.isContinuation }
-        #expect(starts.map(\.section) == [0, 1, 2, 3, 4])
-        let sections = SlideGridSection.runs(labels: Self.labels)
-        for marker in starts {
-            let card = grid.cards[sections[marker.section].start]
-            #expect(marker.frame.y == card.y)
-            #expect(marker.frame.height == card.height)
-            #expect(marker.frame.maxX + 10 == card.x)
+    @Test("Lưới đủ cột, thẳng hàng dọc, cách đều 10 điểm hai chiều")
+    func uniformGrid() {
+        let grid = arrange(Self.labels, columns: 4)
+        #expect(grid.columns == 4)
+        #expect(grid.cards.prefix(4).allSatisfy { $0.y == 20 })
+        #expect(grid.cards[4].x == 20)
+        let xs = Set(grid.cards.map(\.x))
+        #expect(xs.count == 4)
+        for (a, b) in zip(grid.cards.prefix(3), grid.cards.dropFirst().prefix(3)) {
+            #expect(b.x - a.maxX == 10)
         }
+        #expect(grid.cards[4].y - grid.cards[0].y == grid.cards[0].height + 10)
     }
 
-    @Test("Không thẻ, nút nào tràn ra ngoài lề phải, không chồng lên nhau")
+    @Test("Thẻ = hình 16:9 nguyên vẹn + dải đáy")
+    func cardHeight() {
+        let grid = arrange(Self.labels)
+        let card = grid.cards[0]
+        #expect(grid.imageHeight == (card.width * 9 / 16).rounded())
+        #expect(card.height == grid.imageHeight + 22)
+        #expect(grid.stripHeight == 22)
+    }
+
+    @Test("Tên đoạn ở thẻ đầu đoạn; đoạn rớt xuống hàng dưới thì thẻ đầu hàng nhắc tên mờ")
+    func stripLabels() {
+        // 4 cột: hàng 2 mở đầu bằng thẻ 4 (Điệp khúc thứ hai), hàng 3 bằng thẻ 8 (Kết, đầu đoạn).
+        let grid = arrange(Self.labels, columns: 4)
+        #expect(
+            grid.stripLabels == [
+                .name, .name, .none, .name, .continuation, .none, .name, .none, .name,
+            ])
+    }
+
+    @Test("Thẻ không thuộc đoạn nào không có tên")
+    func unlabeled() {
+        let grid = arrange(["", "", "", "", ""], columns: 2)
+        #expect(grid.stripLabels.allSatisfy { $0 == .none })
+    }
+
+    @Test("Không thẻ nào tràn lề phải, kể cả khung hẹp")
     func staysInside() {
-        for columns in 3...8 {
-            let grid = arrange(Self.labels, width: 900, columns: columns)
-            let frames = grid.cards + grid.markers.map(\.frame)
-            for frame in frames {
-                #expect(frame.x >= 20)
-                #expect(frame.maxX <= 900 - 20 + 0.5)
-            }
-            for (i, a) in frames.enumerated() {
-                for b in frames[(i + 1)...] where a.y == b.y {
-                    #expect(a.maxX <= b.x || b.maxX <= a.x)
+        for columns in 1...8 {
+            for width in [200.0, 500, 900] {
+                let grid = arrange(Self.labels, width: width, columns: columns)
+                for frame in grid.cards {
+                    #expect(frame.x >= 20)
+                    #expect(frame.maxX <= width - 20 + 0.5 || grid.columns == 1)
                 }
             }
         }
     }
 
-    @Test("Đoạn rớt xuống hàng dưới thì hàng mới mở đầu bằng nút tiếp nối")
-    func continuation() {
-        let grid = arrange(Self.labels, width: 1000, columns: 3)
-        let sections = SlideGridSection.runs(labels: Self.labels)
-        for (index, card) in grid.cards.enumerated() where card.x == 20 {
-            // Thẻ đứng sát lề trái chỉ khi hàng không có nút đoạn, mà mọi thẻ ở đây đều thuộc đoạn.
-            Issue.record("Thẻ \(index) không có nút đoạn ở đầu hàng")
-        }
-        let rowStarts = Set(grid.cards.map(\.y))
-        for y in rowStarts {
-            let first = grid.markers.filter { $0.frame.y == y }.min { $0.frame.x < $1.frame.x }
-            #expect(first?.frame.x == 20)
-        }
-        let continuations = grid.markers.filter(\.isContinuation)
-        #expect(!continuations.isEmpty)
-        for marker in continuations {
-            let section = sections[marker.section]
-            let next = grid.cards.firstIndex { $0.y == marker.frame.y && $0.x == marker.frame.maxX + 10 }
-            #expect(next.map { $0 > section.start && $0 < section.start + section.count } == true)
-        }
-    }
-
-    @Test("Khoảng cách giữa các ô đều nhau theo cả hai chiều")
-    func equalGaps() {
-        let grid = arrange(Self.labels)
-        let rows = Array(Set(grid.cards.map(\.y))).sorted()
-        #expect(rows.count >= 2)
-        let height = grid.cards[0].height
-        for (a, b) in zip(rows, rows.dropFirst()) {
-            #expect(b - a == height + 10)
-        }
-        let frames = (grid.cards + grid.markers.map(\.frame)).filter { $0.y == rows[0] }.sorted { $0.x < $1.x }
-        for (a, b) in zip(frames, frames.dropFirst()) {
-            #expect(b.x - a.maxX == 10)
-        }
-    }
-
-    @Test("Không có đoạn: lưới thường đủ số cột, không chừa chỗ nút")
-    func noSections() {
-        let grid = SlideGridArrangement(
-            cardCount: 10, sections: [], width: 1000, columns: 5, inset: 20, gap: 10, markerWidth: 30)
-        #expect(grid.markers.isEmpty)
-        #expect(grid.cards.prefix(5).allSatisfy { $0.y == 20 })
-        #expect(grid.cards[5].y > 20)
-        #expect(grid.cards[5].x == 20)
-        #expect(grid.cards[0].height == (grid.cards[0].width * 9 / 16).rounded())
+    @Test("Chiều cao nội dung khớp số hàng")
+    func contentHeight() {
+        let grid = arrange(Self.labels, columns: 4)
+        let last = grid.cards[grid.cards.count - 1]
+        #expect(grid.contentHeight == last.y + last.height + 20)
     }
 
     @Test("Khung quá hẹp hay danh sách rỗng không văng")
@@ -113,10 +94,37 @@ struct SlideGridArrangementTests {
         #expect(empty.contentHeight == 40)
         let narrow = arrange(Self.labels, width: 50, columns: 8)
         #expect(narrow.cards.count == Self.labels.count)
+        #expect(narrow.columns == 1)
         #expect(narrow.contentHeight > 0)
         let odd = SlideGridArrangement(
-            cardCount: 3, sections: [SlideGridSection(start: 1, count: 9)], width: 600, columns: 0, inset: 0,
-            gap: 0, markerWidth: 30)
+            cardCount: 3, sections: [SlideGridSection(start: 1, count: 9), SlideGridSection(start: 7, count: 2)],
+            width: 600, columns: 0, inset: 0, gap: 0, stripHeight: -4)
         #expect(odd.cards.count == 3)
+        #expect(odd.stripHeight == 0)
+        #expect(odd.stripLabels == [.none, .name, .continuation])
+    }
+
+    @Test("Mỗi loại đoạn một màu; Câu 5 trở đi lặp từ Câu 1; tên riêng không màu")
+    func colorSlots() {
+        #expect(SectionColorSlot.slot(kind: .intro, number: nil) == .intro)
+        #expect(SectionColorSlot.slot(kind: .verse, number: nil) == .verse1)
+        #expect(SectionColorSlot.slot(kind: .verse, number: 1) == .verse1)
+        #expect(SectionColorSlot.slot(kind: .verse, number: 2) == .verse2)
+        #expect(SectionColorSlot.slot(kind: .verse, number: 3) == .verse3)
+        #expect(SectionColorSlot.slot(kind: .verse, number: 4) == .verse4)
+        #expect(SectionColorSlot.slot(kind: .verse, number: 5) == .verse1)
+        #expect(SectionColorSlot.slot(kind: .verse, number: 0) == .verse1)
+        #expect(SectionColorSlot.slot(kind: .prechorus, number: nil) == .prechorus)
+        #expect(SectionColorSlot.slot(kind: .chorus, number: 2) == .chorus)
+        #expect(SectionColorSlot.slot(kind: .bridge, number: nil) == .bridge)
+        #expect(SectionColorSlot.slot(kind: .ending, number: nil) == .ending)
+        #expect(SectionColorSlot.slot(kind: .tag, number: nil) == .ending)
+        #expect(SectionColorSlot.slot(kind: .custom, number: nil) == nil)
+        #expect(SectionColorSlot.slot(kind: nil, number: nil) == nil)
+        let used = Set(
+            [GroupLabelKind.intro, .prechorus, .chorus, .bridge, .ending].compactMap {
+                SectionColorSlot.slot(kind: $0, number: nil)
+            } + (1...4).compactMap { SectionColorSlot.slot(kind: .verse, number: $0) })
+        #expect(used.count == SectionColorSlot.allCases.count)
     }
 }
