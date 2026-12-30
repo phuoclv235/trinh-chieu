@@ -7,8 +7,12 @@ struct MainToolbar: View {
     @Binding var mode: WorkspaceMode
     @Binding var showsBand: Bool
     @State private var isFullScreen = false
-    /// Cửa sổ hẹp hơn 1400: cụm máy con và nút "Gửi tiếng" cần chỗ, ô tìm co lại.
+    /// Cửa sổ hẹp hơn `narrowBelow`: cụm máy con và nút "Gửi tiếng" cần chỗ, ô tìm co lại.
     @State private var isNarrow = false
+    /// Ngưỡng thanh công cụ gọn. Từ 1400 nâng lên 1600 (Mac Studio 30/12, PR 670): ở 1512 chế độ rộng (ô tìm 220, phím
+    /// in trên nút, nút Kiểm tra đủ chữ) cần khoảng 1556 điểm nên nút cuối "Ẩn hoặc hiện dải màn hình" bị ép còn 3 điểm.
+    /// 1920 vẫn rộng, còn dư chỗ cho chấm Từ xa, máy con và "Gửi tiếng".
+    static let narrowBelow: CGFloat = 1600
 
     var body: some View {
         HStack(spacing: 8) {
@@ -31,7 +35,7 @@ struct MainToolbar: View {
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .frame(height: Metrics.toolbarHeight)
         .onGeometryChange(for: Bool.self) {
-            $0.size.width < 1400
+            $0.size.width < Self.narrowBelow
         } action: {
             isNarrow = $0
         }
@@ -262,7 +266,8 @@ struct PaletteLauncher: View {
 }
 
 extension EnvironmentValues {
-    /// Thanh công cụ đang ở cửa sổ hẹp (dưới 1400 điểm): các nút bỏ phím tắt in trên nút để vừa bề rộng.
+    /// Thanh công cụ đang ở cửa sổ hẹp (dưới `MainToolbar.narrowBelow`, 1600 điểm): các nút bỏ phím tắt in trên nút
+    /// để vừa bề rộng.
     @Entry var toolbarIsCompact = false
 }
 
