@@ -75964,6 +75964,39 @@
         }
       }
     },
+    "Sửa bài, Theo nhịp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit, follow timing"
+          }
+        }
+      }
+    },
+    "Khung hẹp: tên ô hiện ở dòng dưới hàng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narrow panel: slot names show on the line below the row"
+          }
+        }
+      }
+    },
+    "đang lên màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on screen"
+          }
+        }
+      }
+    },
     "%@: dịch từng câu, giữ nguyên các câu Kinh Thánh đã chọn bản dịch": {
       "extractionState": "manual",
       "localizations": {

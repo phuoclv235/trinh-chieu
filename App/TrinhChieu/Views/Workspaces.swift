@@ -83,9 +83,10 @@ struct LiveWorkspace: View {
                 .frame(maxHeight: .infinity)
             }
             // Các khung là khay bo góc trên mặt bàn đen, cách nhau khe kéo được (mẫu `design/khong-vien/`, Phuoc duyệt
-            // 2026-12-30); thanh công cụ là khay riêng ở trên.
+            // 2026-12-30). Thanh công cụ ở trên liền với mặt bàn (không khay): nút của nó đã cách đáy thanh 12, nên
+            // khe trên chỉ còn 2.
             .padding([.horizontal, .bottom], LiveTray.gap)
-            .padding(.top, LiveTray.gap - MainToolbar.trayInset)
+            .padding(.top, 2)
             .background(Palette.bgDesk)
         }
         .background {
@@ -293,35 +294,42 @@ struct LiveWorkspace: View {
         }
     }
 
-    /// Vùng giữa: Trang chiếu & Media, hoặc Bảng Zoom trượt lên thay chỗ; ngăn kéo đổi hai ngăn ở đáy (Phuoc 2026-12-20).
+    /// Vùng giữa: Trang chiếu & Media, hoặc Bảng Zoom thay chỗ (Phuoc 2026-12-20). Thanh đổi hai ngăn nằm ở đáy khay
+    /// khung giữa (khay Trang chiếu, hay khay Bảng Zoom); khay Media có thanh đáy riêng (Phuoc 2026-12-30, việc 15).
+    /// Đổi ngăn chỉ mờ dần: Bảng trượt lên sẽ kéo theo thanh đáy của nó, nhìn như thanh nhảy.
     private func center(sizes: PaneSizes, bucket: String) -> some View {
-        VStack(spacing: 0) {
-            ZStack {
-                if showsStageBoard {
+        ZStack {
+            if showsStageBoard {
+                VStack(spacing: 0) {
                     StageBoard { LiveCenterPane.set(boardOpen: false) }
-                        .liveTray()
-                        // Viền hồng màu lớp Zoom (mục 5 mẫu `design/ui-fix-0926.html`).
-                        .overlay {
-                            Rectangle().strokeBorder(Palette.layerZoom.opacity(0.7), lineWidth: 1)
-                                .allowsHitTesting(false)
-                        }
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                        .zIndex(1)
-                } else {
-                    slidesAndMedia(sizes: sizes, bucket: bucket)
-                        .transition(.opacity)
+                    LiveCenterDrawer()
                 }
+                .liveTray()
+                // Viền hồng màu lớp Zoom (mục 5 mẫu `design/ui-fix-0926.html`), bo theo góc khay.
+                .overlay {
+                    RoundedRectangle(cornerRadius: LiveTray.radius, style: .continuous).strokeBorder(
+                        Palette.layerZoom.opacity(0.7), lineWidth: 1
+                    )
+                    .allowsHitTesting(false)
+                }
+                .transition(.opacity)
+                .zIndex(1)
+            } else {
+                slidesAndMedia(sizes: sizes, bucket: bucket)
+                    .transition(.opacity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipped()
-            .animation(.easeInOut(duration: 0.18), value: showsStageBoard)
-            Color.clear.frame(height: LiveCenterDrawer.height + LiveTray.gap)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // Ngăn kéo vẽ ở lớp phủ để nhận nhóm nút khung Media gửi lên (Phuoc 2026-12-30); chỗ trống ở trên giữ chiều cao.
-        .overlayPreferenceValue(LiveDrawerToolsKey.self, alignment: .bottom) { tools in
-            LiveCenterDrawer(trailing: tools)
-                .liveTray()
+        .clipped()
+        .animation(.easeInOut(duration: 0.18), value: showsStageBoard)
+    }
+
+    /// Khay Trang chiếu: lưới trang, thanh đáy đổi ngăn ở dưới cùng.
+    private func slidesTray() -> some View {
+        VStack(spacing: 0) {
+            SlideStage(onEdit: onEdit)
+                .overlay { SlideNumberBadge() }
+            LiveCenterDrawer()
         }
     }
 
@@ -334,10 +342,9 @@ struct LiveWorkspace: View {
                     HStack(spacing: 0) {
                         // Cắt phần thừa: hàng nút đầu khung lỡ rộng hơn khung cũng không vẽ lấn dưới khung Media
                         // (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn": "Về đang chiếu" mất phím ⌃⌘L).
-                        SlideStage(onEdit: onEdit)
+                        slidesTray()
                             .frame(width: slidesWidth)
                             .liveTray()
-                            .overlay { SlideNumberBadge() }
                             .environment(\.paneHasKeys, !mediaKeysActive)
                             .simultaneousGesture(TapGesture().onEnded { mediaHasKeys = false })
                         PaneDivider(
@@ -356,10 +363,9 @@ struct LiveWorkspace: View {
                     }
                 } else {
                     HStack(spacing: 0) {
-                        SlideStage(onEdit: onEdit)
+                        slidesTray()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .liveTray()
-                            .overlay { SlideNumberBadge() }
                         // Phuoc 2026-12-20 "Làm sao để bật lên khung Media nếu lỡ đóng": dải mỏng mở lại.
                         MediaFoldRail { showsMediaPanel = true }
                     }
