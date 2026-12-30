@@ -13,6 +13,11 @@ public struct WebPageDraft: Sendable, Hashable, Identifiable {
     public var keepAlive: Bool
     public var reloadOnAir: Bool
     public var customCSS: String
+    /// Công tắc "Chỉ video" (TH.2): chỉ có tác dụng khi địa chỉ là video YouTube. Trang mới bật sẵn; trang cũ đã lưu
+    /// trước TH.2 giữ như cũ (tắt).
+    public var videoOnlyOn: Bool
+    /// Tuỳ chọn Chỉ video (bắt đầu từ, dừng sớm, khi hết, tự phát).
+    public var videoOptions: VideoOnlyOptions
     /// Phần không có ô trong hộp, giữ nguyên khi sửa (khung cắt, tần số, chỉnh hình…).
     private var base: InputSource?
 
@@ -28,6 +33,8 @@ public struct WebPageDraft: Sendable, Hashable, Identifiable {
         keepAlive = false
         reloadOnAir = false
         customCSS = ""
+        videoOnlyOn = true
+        videoOptions = VideoOnlyOptions(start: YouTubeLink.parse(address)?.start ?? 0)
         base = nil
     }
 
@@ -44,7 +51,25 @@ public struct WebPageDraft: Sendable, Hashable, Identifiable {
         keepAlive = page.keepAlive
         reloadOnAir = page.reloadOnAir
         customCSS = page.customCSS
+        videoOnlyOn = page.videoOnly != nil
+        videoOptions = page.videoOnly ?? VideoOnlyOptions(start: YouTubeLink.parse(page.url)?.start ?? 0)
         base = source
+    }
+
+    /// Link YouTube nhận ra trong ô địa chỉ (hiện dải Chỉ video); `nil` khi không phải video YouTube.
+    public var youTubeLink: YouTubeLink? {
+        normalizedAddress.flatMap(YouTubeLink.parse)
+    }
+
+    /// Đang ở chế độ Chỉ video: ẩn Cỡ chữ trang và CSS riêng.
+    public var isVideoOnly: Bool {
+        videoOnlyOn && youTubeLink != nil
+    }
+
+    /// Đổi địa chỉ: lấy giây bắt đầu theo link mới (gọi khi ô địa chỉ đổi).
+    public mutating func syncStartFromAddress() {
+        guard let link = youTubeLink else { return }
+        videoOptions.start = link.start
     }
 
     /// Lời báo dưới ô địa chỉ; `nil` khi địa chỉ dùng được. Ô còn trống thì chưa báo gì.
@@ -68,9 +93,10 @@ public struct WebPageDraft: Sendable, Hashable, Identifiable {
     /// Nguồn để lưu; `nil` khi địa chỉ chưa dùng được. Tên để trống thì lấy tên máy chủ.
     public func source() -> InputSource? {
         guard let url = normalizedAddress else { return nil }
+        let videoOnly = isVideoOnly ? videoOptions : nil
         let page = WebPageRef(
             url: url, viewport: viewport, pageZoom: pageZoom, customCSS: customCSS, muted: !playsSound,
-            keepAlive: keepAlive, reloadOnAir: reloadOnAir)
+            keepAlive: keepAlive, reloadOnAir: reloadOnAir, videoOnly: videoOnly)
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let title = trimmed.isEmpty ? page.host : trimmed
         guard var source = base else {

@@ -36,7 +36,7 @@ import os
     /// Ảnh thu nhỏ từng nguồn: lúc thêm, và mỗi 0,2 giây khi đang chụp mà khung Media đang hiện bộ lọc Nguồn vào.
     private(set) var thumbnails: [InputSourceID: CGImage] = [:]
     /// Quyền Ghi màn hình (đọc lại mỗi lần cập nhật thẻ).
-    private(set) var hasPermission = CGPreflightScreenCaptureAccess()
+    private(set) var hasPermission = ScreenCaptureAccess.isGranted
     /// Nguồn đang mở hộp thiết lập (nguồn mới vừa chọn, hoặc nguồn có sẵn).
     var editing: InputSource?
     /// Nguồn mới chưa lưu vào danh sách (bấm Huỷ thì bỏ).
@@ -111,7 +111,7 @@ import os
         let supervisor = ScreenCaptureSupervisor(hub: hub, device: device)
         supervisor.onStatusChange = { [weak self] id, status in
             self?.statuses[id] = status
-            self?.hasPermission = CGPreflightScreenCaptureAccess()
+            self?.hasPermission = ScreenCaptureAccess.isGranted
             self?.publishAudioDelay()
         }
         self.supervisor = supervisor
@@ -618,7 +618,7 @@ import os
             return
         case .failed(let message):
             logger.error("Bảng chọn lỗi: \(message, privacy: .public)")
-            hasPermission = CGPreflightScreenCaptureAccess()
+            hasPermission = ScreenCaptureAccess.isGranted
             notice = hasPermission ? String(localized: "Không mở được bảng chọn của macOS. Bạn thử lại.") : nil
         case .chosen(let choice):
             var source =
@@ -639,7 +639,7 @@ import os
     func setThumbnailsVisible(_ visible: Bool, hub: InputFrameHub) {
         thumbnailTask?.cancel()
         thumbnailTask = nil
-        hasPermission = CGPreflightScreenCaptureAccess()
+        hasPermission = ScreenCaptureAccess.isGranted
         guard visible else { return }
         thumbnailTask = Task { [weak self] in
             while !Task.isCancelled {

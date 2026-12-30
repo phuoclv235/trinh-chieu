@@ -53,6 +53,7 @@ Thiết bị Metal, bộ trộn lớp, dựng chữ Core Text, ảnh, video AVFo
 | `RenderStatistics.swift` | `OutputStatistics`, `RenderStatistics`: Thống kê phát ra mỗi giây qua `RenderEngine.statistics`. |
 | `RenderSupport.swift` | `OutputID`, `OutputRole`, `VideoPlaybackState`, `NoMediaLocator`, `PixelRect` (mở rộng), `PixelSize` (mở rộng), `RGBA` (mở rộng): Mã của một đầu ra, do bên gắn đặt (ví dụ mã màn hình). |
 | `SceneMailbox.swift` | `MailboxEntry`, `SceneMailbox`: Hộp thư giữ cảnh mới nhất. |
+| `ScreenCaptureAccess.swift` | `ScreenCaptureAccess`: Quyền Ghi màn hình, đọc đúng cả khi bạn vừa bật công tắc trong Cài đặt hệ thống lúc app đang chạy. |
 | `ScreenCaptureSupervisor.swift` | `ScreenCaptureSupervisor`, `CaptureTarget`: Chạy các Nguồn bắt hình (TZ.4 PR 2) theo ``CaptureSupervisor``: chỉ chụp nguồn đang được cần, nhận lại cửa sổ theo ``WindowMatcher``, thử lại 1, 2, 5 giây khi hỏng, dừng sau 2 giây khi thôi cần, mọi l |
 | `Shaders/Compose.metal` | `QuadParams`, `QuadOut`, `quad_vertex`, `quad_fragment`, `dissolve_fragment`, `MaskParams`, ... |
 | `SourceHealth.swift` | `RenderIssue`, `RenderWarning`, `SourceHealth`: Ghi nhận nguồn lỗi. |
