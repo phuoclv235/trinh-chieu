@@ -10,7 +10,7 @@ Gốc cửa sổ chính, thanh công cụ, chuyển chế độ, bản xem trư�
 
 ## Kiểu chính
 
-`RootView`, `MainWindowView`, `MainToolbar`, `OutputPreview`, `WarningBanner`, `LiveWorkspace`
+`RootView`, `MainWindowView`, `MainToolbar`, `OutputPreview`, `WarningRows`, `LiveWorkspace`
 
 ## Tệp nguy hiểm
 
@@ -34,7 +34,7 @@ Gốc cửa sổ chính, thanh công cụ, chuyển chế độ, bản xem trư�
 | `RecordButton.swift` | `RecordButton`, `RecordDot`, `ElapsedText`, `RecordingFormat`: Nút Ghi trên thanh công cụ (TG.1 PR 3, mẫu `design/recording.html`): bốn trạng thái Sẵn sàng, Đang ghi, Cảnh báo (vẫn ghi), Lỗi (đã dừng). |
 | `RecordingPanel.swift` | `RecordingPanel`: Bảng chi tiết của nút Ghi (mẫu `design/recording.html`): đầu bảng theo trạng thái, các dòng sự thật (ghi gì, lưu vào đâu, còn trống, tiếng, tên tệp), cảnh báo vàng hay lỗi đỏ, hàng nút cuối. |
 | `TickingViews.swift` | `TickingCanvas`, `TickingCanvasView`, `TickingText`, `TickingProgressStripe`: ô tự hẹn giờ và tự vẽ bằng AppKit (đồng hồ, thời gian còn lại, vạch tiến độ, thanh tua), nhịp không đụng đồ thị SwiftUI nên cửa sổ chính không dàn lại mỗi nhịp. |
-| `WarningBanner.swift` | `WarningBanner`, `WarningList`: Thanh cảnh báo dưới thanh công cụ: cảnh báo khẩn nhất, cách khắc phục, và danh sách đầy đủ khi có nhiều cảnh báo. |
+| `WarningBanner.swift` | `performRemedy`, `remedyTitle`, `WarningRows`: Cách sửa của từng cảnh báo và các dòng "Đang xảy ra" trong bảng của nút Kiểm tra (dải cảnh báo dưới thanh công cụ đã bỏ 30/12). |
 | `WelcomeView.swift` | `WelcomeView`: Màn chào ba bước khi thư viện còn trống, nằm trong cửa sổ chính. |
 | `WindowChrome.swift` | `WindowConfigurator`, `WindowDragArea`, `FilePicker`, `WindowFullScreen`, `FullScreenReader`: Toàn màn hình thì ẩn thanh công cụ rỗng (nếu không nó phủ nền đặc lên thanh tự vẽ) và bỏ khoảng chừa ba nút. Đặt kiểu cửa sổ chính: thanh tiêu đề trong suốt, nội dung tràn lên vùng tiêu đề, thanh công cụ rỗng kiểu unified để ba nút đỏ vàng xanh nằm giữa thanh công cụ tự vẽ cao 52 điểm (mẫu `design/live.html` |
 | `WindowCloseGuard.swift` | `WindowCloseGuard`, `WindowCloseGuardView`: Chặn đóng cửa sổ chứa view này khi `shouldClose` trả `false` (nút đỏ và `⌘W`), để hỏi bạn trước (T1.14, hộp đóng Cửa sổ Soạn thảo). |

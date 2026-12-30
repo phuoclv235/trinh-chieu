@@ -150,7 +150,7 @@ struct SlideStage: View {
     }
 }
 
-/// Thanh trên lưới (`.src-head`): tiêu đề nguồn 26, dòng thông tin, thứ tự hát, nút Soạn.
+/// Thanh trên lưới (`.src-head`), gọn tối đa (30/12): tên nguồn 18, nút ⓘ thông tin, thứ tự hát cùng hàng, nút Soạn.
 struct SourceHeader: View {
     let source: LiveSource
     let sequence: SlideSequence
@@ -160,33 +160,40 @@ struct SourceHeader: View {
 
     var body: some View {
         let presentation = presentationID.flatMap { environment.library?.presentations[$0] }
-        // Khung Trang chiếu hẹp lại khi khung Media hiện cạnh (T1.17): tên bài một dòng, thứ tự hát xuống dòng dưới
-        // như mẫu, không chen ngang làm chữ "Thứ tự hát" bị bẻ dọc.
-        VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .center, spacing: 10) {
-                    let origin = BrowseOrigin(source)
-                    BrowseOriginChip(origin: origin, position: environment.planPosition(of: origin))
-                    Text(verbatim: sequence.title)
-                        .font(Typography.sourceTitle)
-                        .tracking(-0.6)
-                        .foregroundStyle(Palette.text)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .help(Text(verbatim: sequence.title))
-                }
-                Text(verbatim: meta(presentation))
-                    .font(Typography.caption)
-                    .foregroundStyle(Palette.text3)
+        // Đầu khung gọn tối đa (Phuoc chọn 2026-12-30, mẫu `design/status-check-button.html`): tên bài và chip thứ tự
+        // hát chung một hàng; dải chip nhận phần bề rộng còn lại, dài thì xuống dòng (PR 631). Tập thánh ca, tác giả, số
+        // trang nằm ở nút ⓘ (rê chuột là hiện).
+        HStack(alignment: .top, spacing: 8) {
+            let origin = BrowseOrigin(source)
+            HStack(alignment: .center, spacing: 8) {
+                BrowseOriginChip(origin: origin, position: environment.planPosition(of: origin))
+                Text(verbatim: sequence.title)
+                    .font(.system(size: 18, weight: .bold))
+                    .tracking(-0.3)
+                    .foregroundStyle(Palette.text)
                     .lineLimit(1)
+                    .truncationMode(.tail)
+                    .help(Text(verbatim: sequence.title))
+                Image(systemName: "info.circle")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Palette.text3)
+                    .help(Text(verbatim: meta(presentation)))
+                    .accessibilityLabel(Text(verbatim: meta(presentation)))
+            }
+            .frame(height: 26)
+            .frame(maxWidth: 420, alignment: .leading)
+            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(1)
+            if let presentation, presentation.kind == .song || !presentation.arrangements.isEmpty,
+                presentation.groups.count > 0, let target = environment.songOrderTarget(for: source)
+            {
+                ArrangementControls(
+                    presentation: presentation, source: source, target: target, liveIndex: liveIndex,
+                    showsLabel: false)
+            } else {
+                Spacer(minLength: 0)
             }
             HStack(spacing: 6) {
-                if let presentation, presentation.kind == .song || !presentation.arrangements.isEmpty,
-                    presentation.groups.count > 0, let target = environment.songOrderTarget(for: source)
-                {
-                    ArrangementControls(
-                        presentation: presentation, source: source, target: target, liveIndex: liveIndex)
-                }
                 if let presentationID {
                     IconButton(
                         systemImage: "pencil", label: "Edit this presentation", shortcutHint: "⌘E", small: true
@@ -197,19 +204,17 @@ struct SourceHeader: View {
                     // Nút không đổi nhãn khi sang bộ khác nên SwiftUI giữ hành động cũ cho ⌘E: chọn bộ trống sau khi
                     // xem bài đang chiếu thì ⌘E mở bài cũ (thử tay PR 547 bước 4). Đổi định danh theo bộ để dựng lại.
                     .id(presentationID)
-                }
-                Spacer(minLength: 0)
-                if let presentationID {
                     LyricFollowBadge(presentationID: presentationID)
                     PageTimingStrip(presentationID: presentationID)
                 }
                 RevealLiveButton()
             }
+            .frame(height: 26)
+            .fixedSize()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
-        .padding(.top, 16)
-        .padding(.bottom, 12)
+        .padding(.vertical, 10)
         .background(Palette.bgPanel)
         .contextMenu {
             if let presentationID {
@@ -262,6 +267,8 @@ private struct ArrangementControls: View {
     let source: LiveSource
     let target: AppEnvironment.SongOrderTarget
     let liveIndex: Int?
+    /// Nhãn "Thứ tự hát" đầu dải; đầu khung gọn tối đa (30/12) bỏ nhãn vì chip nằm ngay sau tên bài.
+    var showsLabel = true
     @Environment(AppEnvironment.self) private var environment
     @State private var naming: ArrangementNaming?
 
@@ -270,8 +277,10 @@ private struct ArrangementControls: View {
         let liveChip = target.follows ? chipIndex(containing: liveIndex, occurrences: occurrences) : nil
         let editable = !environment.isShowLocked
         HStack(alignment: .top, spacing: 6) {
-            Text("Song order").font(Typography.caption).foregroundStyle(Palette.text3).fixedSize()
-                .frame(height: 24)
+            if showsLabel {
+                Text("Song order").font(Typography.caption).foregroundStyle(Palette.text3).fixedSize()
+                    .frame(height: 24)
+            }
             // Chuỗi chip dài thì xuống dòng, không cắt đuôi (Phuoc 2026-12-30: "dài quá thì nó bị cắt mất... không có
             // điều chỉnh được ở cái đuôi phía sau"). Dải chip nhận phần bề rộng còn lại, nút chọn thứ tự và công tắc
             // giữ nguyên chỗ bên phải.
