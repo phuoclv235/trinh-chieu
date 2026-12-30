@@ -62,7 +62,9 @@ struct InterpretationSettingsTab: View {
                     HStack(spacing: 10) {
                         InputLevelMeter(level: isListening ? controller.inputLevel : testLevel)
                         Button(action: toggleTest) {
-                            Text(verbatim: tester == nil ? "Thử 5 giây" : "Dừng thử")
+                            Text(
+                                verbatim: tester == nil
+                                    ? String(localized: "Thử 5 giây") : String(localized: "Dừng thử"))
                         }
                         .buttonStyle(ControlButtonStyle(small: true))
                         .disabled(isListening)
@@ -147,9 +149,6 @@ struct InterpretationSettingsTab: View {
                     }
                 }
             }
-            Text(verbatim: controller.status)
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text3)
         }
         .onAppear { devices = AudioDevices.inputs() }
         .task(id: controller.keysRevision) {
@@ -182,6 +181,8 @@ struct InterpretationSettingsTab: View {
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
             }
+            // Không cho bố trí bóp nút ("Đặt kho…", "Set Ke…", Mac Studio 30/12): phần mô tả bên trái xuống dòng.
+            .fixedSize()
         }
     }
 
@@ -198,7 +199,7 @@ struct InterpretationSettingsTab: View {
         let result = checks[service]
         let isChecking = checking.contains(service)
         return SettingsRow(
-            title: "Kết nối", detail: connectionDetail(service, hasKey: hasKey, result: result),
+            title: "Trạng thái kết nối", detail: connectionDetail(service, hasKey: hasKey, result: result),
             detailColor: result == .keyRejected ? Palette.warn : Palette.text3, showsDivider: false
         ) {
             HStack(spacing: 8) {
@@ -215,6 +216,7 @@ struct InterpretationSettingsTab: View {
                 .buttonStyle(ControlButtonStyle(small: true))
                 .disabled(isChecking || hasKey != true)
             }
+            .fixedSize()
         }
     }
 
@@ -286,7 +288,7 @@ struct InterpretationSettingsTab: View {
     }
 
     private var paraphraseDetail: String {
-        if hasAnthropicKey == false { return "Cần khoá Anthropic (menu Phiên dịch › Đặt khoá Anthropic…)." }
+        if hasAnthropicKey == false { return String(localized: "Cần khoá Anthropic: đặt ở Dịch vụ › Dịch") }
         return String(
             localized: """
                 Chỉ câu có dấu hiệu nhắc Kinh Thánh mới được gửi tới Claude để đoán câu, tối đa 120 lần mỗi giờ, \

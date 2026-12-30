@@ -76854,6 +76854,28 @@
           }
         }
       }
+    },
+    "Cần khoá Anthropic: đặt ở Dịch vụ › Dịch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs an Anthropic key: set it under Services › Translation"
+          }
+        }
+      }
+    },
+    "Trạng thái kết nối": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection status"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

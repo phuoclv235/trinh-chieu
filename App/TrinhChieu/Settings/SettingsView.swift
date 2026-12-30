@@ -708,7 +708,7 @@ struct SettingsRow<Control: View>: View {
                     Text(verbatim: detail)
                         .font(Typography.caption)
                         .foregroundStyle(detailColor)
-                        .lineLimit(3)
+                        .lineLimit(4)
                         .truncationMode(.middle)
                         .help(Text(verbatim: detail))
                 }
