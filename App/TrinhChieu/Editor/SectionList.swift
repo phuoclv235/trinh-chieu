@@ -421,6 +421,7 @@ private struct SlideMenu: View {
         }
         .disabled(isLast)
         Divider()
+        SectionAssignMenu(slide: slide, group: group, presentation: presentation)
         GroupMenuItems(group: group, onRelabel: onRelabel)
         Divider()
         Button("Delete slide…", role: .destructive) {
@@ -432,6 +433,36 @@ private struct SlideMenu: View {
             String(format: String(localized: "Delete section \"%@\"…"), group.label.displayName), role: .destructive
         ) {
             SlideActions.deleteGroup(group, environment: environment)
+        }
+    }
+}
+
+/// Mục "Đoạn ›" của trang (Phuoc 2026-12-30): chọn nhãn có sẵn, trang này mở đầu đoạn đó tới hết đoạn cũ; chọn lại nhãn
+/// đoạn trước là gộp về. Cùng danh sách với chuột phải thẻ trang ở màn Trực tiếp.
+private struct SectionAssignMenu: View {
+    let slide: Slide
+    let group: SlideGroup
+    let presentation: Presentation?
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        Menu("Đoạn") {
+            ForEach(Array((presentation?.sectionChoices ?? []).enumerated()), id: \.offset) { _, label in
+                if label == GroupLabel(kind: .chorus) { Divider() }
+                Toggle(
+                    isOn: Binding(
+                        get: { group.label.isSameSection(as: label) },
+                        set: { _ in
+                            environment.editPresentation(String(localized: "Đổi đoạn")) {
+                                $0.assignSection(label, startingAt: slide.id)
+                            }
+                        })
+                ) {
+                    Text(verbatim: label.displayName)
+                }
+            }
+            Divider()
+            Text("Áp từ trang này đến hết đoạn")
         }
     }
 }

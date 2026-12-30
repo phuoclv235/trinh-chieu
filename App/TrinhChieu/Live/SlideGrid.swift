@@ -441,7 +441,12 @@ extension SlideCard {
                 srgbRed: CGFloat(custom.red) / 255, green: CGFloat(custom.green) / 255,
                 blue: CGFloat(custom.blue) / 255, alpha: CGFloat(custom.alpha) / 255)
         }
-        switch groupKind {
+        return Self.sectionColor(groupKind)
+    }
+
+    /// Màu theo loại đoạn; `nil` khi loại đoạn không có màu (tên riêng).
+    @MainActor static func sectionColor(_ kind: GroupLabelKind?) -> NSColor? {
+        switch kind {
         case .verse: return NSColor(Palette.groupVerse)
         case .chorus, .prechorus: return NSColor(Palette.groupChorus)
         case .bridge: return NSColor(Palette.groupBridge)
@@ -707,8 +712,10 @@ final class SlideCardView: NSView {
         fallbackText.alphaValue = disabled
         let label = String(format: String(localized: "Slide %@, %@"), card.number, card.label)
         setAccessibilityLabel(card.enabled ? label : label + ", " + String(localized: "disabled"))
-        actionMark.configure(count: card.actionCount, missing: card.actionsMissing, muted: card.actionsMuted)
-        setAccessibilityHelp(card.actionCount > 0 ? card.actionTooltip : nil)
+        actionMark.configure(
+            count: card.actionCount, missing: card.actionsMissing, muted: card.actionsMuted,
+            background: card.hasOwnBackground)
+        setAccessibilityHelp(Self.markTooltip(card))
         applyAppearance()
         needsLayout = true
     }
@@ -813,8 +820,8 @@ final class SlideCardView: NSView {
         countdownRing.frame = NSRect(x: bounds.width - ringSide - 6, y: 26, width: ringSide, height: ringSide)
         // Câu đọc bằng lời hiện khi di chuột lên dấu (cả thẻ là một nút nên dùng vùng gợi ý thay cho `toolTip`).
         removeAllToolTips()
-        if let card, card.actionCount > 0 {
-            addToolTip(actionMark.frame, owner: card.actionTooltip as NSString, userData: nil)
+        if let card, let tooltip = Self.markTooltip(card) {
+            addToolTip(actionMark.frame, owner: tooltip as NSString, userData: nil)
         }
         ring.frame = frameRect.insetBy(dx: -1.5, dy: -1.5)
         dropBorder.frame = bounds
@@ -1016,6 +1023,18 @@ final class SlideCardView: NSView {
         super.hitTest(point) != nil ? self : nil
     }
 
+    /// Câu của dấu góc trên trái: nền riêng (cách gỡ) rồi các hành động; `nil` khi không có dấu.
+    static func markTooltip(_ card: SlideCard) -> String? {
+        var lines: [String] = []
+        if card.hasOwnBackground {
+            lines.append(String(localized: "Có nền riêng. Chuột phải › Gỡ nền riêng để về nền mẫu"))
+        }
+        if card.actionCount > 0 {
+            lines.append(card.actionTooltip)
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
     private func activate(bare: Bool) {
         guard let card else { return }
         onActivate?(card.index, bare)
@@ -1034,6 +1053,7 @@ final class SlideCardView: NSView {
         if !extra.isEmpty {
             if !menu.items.isEmpty { menu.addItem(.separator()) }
             for entry in extra {
+                if entry.separatorBefore { menu.addItem(.separator()) }
                 menu.addItem(Self.menuItem(entry))
             }
         }
@@ -1042,6 +1062,14 @@ final class SlideCardView: NSView {
 
     private static func menuItem(_ entry: SlideCardMenuEntry) -> NSMenuItem {
         let item = NSMenuItem(title: entry.title, action: nil, keyEquivalent: "")
+        item.state = entry.isChecked ? .on : .off
+        if let dot = entry.dot {
+            item.image = dotImage(dot)
+        }
+        if entry.isCaption {
+            item.isEnabled = false
+            return item
+        }
         if entry.children.isEmpty {
             let target = SlideCardMenuTarget(entry.action)
             item.action = #selector(SlideCardMenuTarget.run)
@@ -1051,11 +1079,23 @@ final class SlideCardView: NSView {
         } else {
             let submenu = NSMenu()
             for child in entry.children {
+                if child.separatorBefore { submenu.addItem(.separator()) }
                 submenu.addItem(menuItem(child))
             }
             item.submenu = submenu
         }
         return item
+    }
+
+    /// Chấm tròn 8 pt màu đoạn cho mục trình đơn.
+    private static func dotImage(_ color: NSColor) -> NSImage {
+        let image = NSImage(size: NSSize(width: 8, height: 8), flipped: false) { rect in
+            color.setFill()
+            NSBezierPath(ovalIn: rect).fill()
+            return true
+        }
+        image.isTemplate = false
+        return image
     }
 
     @objc private func pinFromMenu() {
@@ -1125,6 +1165,14 @@ struct SlideCardMenuEntry {
     var title: String
     var action: (@MainActor () -> Void)?
     var children: [SlideCardMenuEntry] = []
+    /// Dấu ✓ (đoạn hiện tại của trang ở mục Đoạn).
+    var isChecked = false
+    /// Chấm màu trước chữ (màu đoạn).
+    var dot: NSColor?
+    /// Dòng chú thích mờ, không bấm được.
+    var isCaption = false
+    /// Vạch ngăn đứng trước mục.
+    var separatorBefore = false
 }
 
 /// Đích của mục trình đơn thẻ trang, giữ sống theo mục (`representedObject`).
@@ -1141,10 +1189,14 @@ struct SlideCardMenuEntry {
 }
 
 /// Dấu số hành động theo trang (`.act-badge`): nền đen 66 %, biểu tượng danh sách và số. Có hành động trỏ tới thứ
-/// không còn: chữ màu trễ (cam). Công tắc tổng tắt: mờ đi.
+/// không còn: chữ màu trễ (cam). Công tắc tổng tắt: mờ đi. Trang có nền riêng: thêm biểu tượng ảnh ở đầu dấu
+/// (2026-12-30), trang chỉ có nền riêng thì dấu chỉ có biểu tượng ảnh.
 final class ActionMark: NSView {
+    private let backgroundIcon = NSImageView()
     private let icon = NSImageView()
     private let label = NSTextField(labelWithString: "")
+    private var showsBackground = false
+    private var showsActions = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -1153,7 +1205,11 @@ final class ActionMark: NSView {
         layer?.backgroundColor = NSColor.black.withAlphaComponent(0.66).cgColor
         icon.image = NSImage(systemSymbolName: "list.bullet", accessibilityDescription: nil)
         icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
+        backgroundIcon.image = NSImage(systemSymbolName: "photo", accessibilityDescription: nil)
+        backgroundIcon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
+        backgroundIcon.contentTintColor = .white
         label.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
+        addSubview(backgroundIcon)
         addSubview(icon)
         addSubview(label)
         setAccessibilityElement(false)
@@ -1164,12 +1220,20 @@ final class ActionMark: NSView {
         return nil
     }
 
+    private var backgroundWidth: CGFloat { showsBackground ? 11 + (showsActions ? 4 : 0) : 0 }
+
     var fittingWidth: CGFloat {
-        5 + 11 + 3 + label.intrinsicContentSize.width.rounded(.up) + 5
+        let actions = showsActions ? 11 + 3 + label.intrinsicContentSize.width.rounded(.up) : 0
+        return 5 + backgroundWidth + actions + 5
     }
 
-    func configure(count: Int, missing: Bool, muted: Bool) {
-        isHidden = count == 0
+    func configure(count: Int, missing: Bool, muted: Bool, background: Bool = false) {
+        showsBackground = background
+        showsActions = count > 0
+        isHidden = count == 0 && !background
+        backgroundIcon.isHidden = !background
+        icon.isHidden = count == 0
+        label.isHidden = count == 0
         label.stringValue = "\(count)"
         let color = missing ? NSColor(Palette.late) : NSColor.white
         label.textColor = color
@@ -1180,10 +1244,12 @@ final class ActionMark: NSView {
 
     override func layout() {
         super.layout()
-        icon.frame = NSRect(x: 5, y: (bounds.height - 11) / 2, width: 11, height: 11)
+        backgroundIcon.frame = NSRect(x: 5, y: (bounds.height - 11) / 2, width: 11, height: 11)
+        let start = 5 + backgroundWidth
+        icon.frame = NSRect(x: start, y: (bounds.height - 11) / 2, width: 11, height: 11)
         let size = label.intrinsicContentSize
         label.frame = NSRect(
-            x: 19, y: ((bounds.height - size.height) / 2).rounded(), width: size.width.rounded(.up),
+            x: start + 14, y: ((bounds.height - size.height) / 2).rounded(), width: size.width.rounded(.up),
             height: size.height)
     }
 }
