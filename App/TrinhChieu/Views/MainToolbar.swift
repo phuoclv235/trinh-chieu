@@ -10,9 +10,6 @@ struct MainToolbar: View {
     /// Cửa sổ hẹp hơn 1400: cụm máy con và nút "Gửi tiếng" cần chỗ, ô tìm co lại.
     @State private var isNarrow = false
 
-    /// Khe giữa khay thanh công cụ và mép cửa sổ.
-    static let trayInset: CGFloat = 6
-
     var body: some View {
         HStack(spacing: 8) {
             ModeSwitcher(mode: $mode)
@@ -38,14 +35,11 @@ struct MainToolbar: View {
         } action: {
             isNarrow = $0
         }
-        // Khay riêng trên mặt bàn đen (Phuoc 2026-12-30 "tách ra task bar một block riêng"): khay cao 40 giữa thanh 52 nên
-        // ba nút đỏ vàng xanh vẫn nằm giữa khay; khe 6 trên dưới hai bên.
+        // Liền một dải trên mặt bàn đen, không khay nền (Phuoc 2026-12-30 19:49 "Toolbar đầu trên có thể theo kiểu liền
+        // lạc, không có ô nền dưới", thay khay riêng của PR 638): nút đứng thẳng trên nền #000 như các khay bên dưới.
         .background {
             ZStack {
                 Palette.bgDesk
-                RoundedRectangle(cornerRadius: LiveTray.radius, style: .continuous)
-                    .fill(Palette.bgPanel)
-                    .padding(Self.trayInset)
                 WindowDragArea()
                 FullScreenReader(isFullScreen: $isFullScreen)
             }
@@ -60,9 +54,6 @@ struct MainToolbar: View {
         // 1180 tiếng Việt: ô 88 → 30 trả lại 58 điểm, nút Kiểm tra gọn (biểu tượng + số) chiếm khoảng 50.
         PaletteLauncher(isIconOnly: isNarrow)
             .frame(minWidth: isNarrow ? Metrics.controlHeight : 220, maxWidth: isNarrow ? Metrics.controlHeight : 440)
-        // Nút Kiểm tra gom cảnh báo (Phuoc 2026-12-30, mẫu `design/status-check-button.html`).
-        StatusCheckButton()
-            .fixedSize()
         Spacer(minLength: isNarrow ? 8 : 12)
         HStack(spacing: 8) {
             ToolbarClock()
@@ -74,6 +65,9 @@ struct MainToolbar: View {
                 NodeIndicator()
                 ProgramAudioToggle(isCompact: isNarrow)
             }
+            // Nút Kiểm tra gom cảnh báo (PR 636), đứng ngay trước nút LIVE (Phuoc 2026-12-30 19:49 "Nút kiểm tra
+            // hiện kế bên nút Trực Tiếp. bấm vào mở ra cửa sổ"; mẫu tổng dòng 30).
+            StatusCheckButton()
             LiveOutputToggle()
             RehearsalToggle()
             FreezeToggle()

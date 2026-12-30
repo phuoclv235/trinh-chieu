@@ -150,6 +150,18 @@ struct TrinhChieuApp: App {
         .restorationBehavior(.disabled)
         .commandsRemoved()
 
+        // Kiểm tra (Phuoc 2026-12-30 "Nút kiểm tra hiện kế bên nút Trực Tiếp. bấm vào mở ra cửa sổ"): cửa sổ nhỏ nổi
+        // trên cùng như Đồng hồ, mở bằng nút Kiểm tra cạnh LIVE; kéo đi được, không tự tắt khi bấm vào cửa sổ chính.
+        Window(Text("Kiểm tra trước buổi nhóm"), id: StatusWindow.windowID) {
+            StatusWindow()
+                .environment(environment)
+        }
+        .windowLevel(.floating)
+        .windowResizability(.contentSize)
+        .defaultPosition(.topTrailing)
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
+
         // Hướng dẫn sử dụng (T1.11b, Phuoc chọn A 2026-12-22, mẫu `design/help-window.html`): đọc song song màn Trực
         // tiếp; mở bằng ⌘? hay ô Tìm của menu Trợ giúp.
         Window(Text("Hướng dẫn sử dụng"), id: HelpWindow.windowID) {
