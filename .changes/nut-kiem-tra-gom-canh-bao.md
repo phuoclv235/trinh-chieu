@@ -1,0 +1,2 @@
+minor
+Nút Kiểm tra lên thanh công cụ, có biểu tượng tích xanh hay chấm than ngay trước chữ và tự kiểm lúc mở app. Dải cảnh báo dưới thanh công cụ và dải "Live đang tắt" gom vào bảng của nút; sự cố nặng khi đang chiếu làm nút đỏ và hiện thẻ báo nổi có nút sửa. Đầu khung Chương trình và Trang chiếu gọn hơn: số giờ không còn bị cắt chữ, thông tin bài hát chuyển vào nút ⓘ, chip thứ tự hát nằm cùng hàng tên bài.

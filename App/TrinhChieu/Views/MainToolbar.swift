@@ -10,6 +10,9 @@ struct MainToolbar: View {
     /// Cửa sổ hẹp hơn 1400: cụm máy con và nút "Gửi tiếng" cần chỗ, ô tìm co lại.
     @State private var isNarrow = false
 
+    /// Khe giữa khay thanh công cụ và mép cửa sổ.
+    static let trayInset: CGFloat = 6
+
     var body: some View {
         HStack(spacing: 8) {
             ModeSwitcher(mode: $mode)
@@ -22,7 +25,7 @@ struct MainToolbar: View {
         .environment(\.toolbarIsCompact, isNarrow)
         // Toàn màn hình không có ba nút đỏ vàng xanh: bỏ khoảng chừa cho chúng.
         .padding(.leading, isFullScreen ? 12 : Metrics.trafficLightInset)
-        .padding(.trailing, 12)
+        .padding(.trailing, 16)
         // Canh trái: nếu nội dung vẫn rộng hơn cửa sổ thì chỉ tràn về phía phải, không bao giờ trượt sang trái nằm dưới
         // ba nút đỏ vàng xanh (thử tay 26/12 ở cửa sổ 1180: nút Trực tiếp bị đè, nút Khoá chạm mép phải).
         // `minWidth: 0`: thanh công cụ không đặt bề rộng tối thiểu cho cửa sổ. Thiếu nó thì bề rộng tối thiểu của nội dung
@@ -35,22 +38,31 @@ struct MainToolbar: View {
         } action: {
             isNarrow = $0
         }
+        // Khay riêng trên mặt bàn đen (Phuoc 2026-12-30 "tách ra task bar một block riêng"): khay cao 40 giữa thanh 52 nên
+        // ba nút đỏ vàng xanh vẫn nằm giữa khay; khe 6 trên dưới hai bên.
         .background {
             ZStack {
-                Palette.bgPanel
+                Palette.bgDesk
+                RoundedRectangle(cornerRadius: LiveTray.radius, style: .continuous)
+                    .fill(Palette.bgPanel)
+                    .padding(Self.trayInset)
                 WindowDragArea()
                 FullScreenReader(isFullScreen: $isFullScreen)
             }
         }
-        .overlay(alignment: .bottom) { Hairline() }
     }
 
     @ViewBuilder private var liveItems: some View {
         // Cửa sổ hẹp: ô tìm và khoảng trống co thêm. Thử tay 26/12 ở 1180 tiếng Việt: nút cuối còn tràn 10 điểm qua lề
         // phải 12 khi ô tìm tối thiểu 120 và khoảng trống 12.
         Spacer(minLength: isNarrow ? 8 : 12)
-        PaletteLauncher()
-            .frame(minWidth: isNarrow ? 88 : 220, maxWidth: 440)
+        // Cửa sổ hẹp: ô tìm chỉ còn kính lúp vuông (⌘K ở lời nhắc) để nhường chỗ cho nút Kiểm tra (30/12). Ước tính ở
+        // 1180 tiếng Việt: ô 88 → 30 trả lại 58 điểm, nút Kiểm tra gọn (biểu tượng + số) chiếm khoảng 50.
+        PaletteLauncher(isIconOnly: isNarrow)
+            .frame(minWidth: isNarrow ? Metrics.controlHeight : 220, maxWidth: isNarrow ? Metrics.controlHeight : 440)
+        // Nút Kiểm tra gom cảnh báo (Phuoc 2026-12-30, mẫu `design/status-check-button.html`).
+        StatusCheckButton()
+            .fixedSize()
         Spacer(minLength: isNarrow ? 8 : 12)
         HStack(spacing: 8) {
             ToolbarClock()
@@ -132,7 +144,7 @@ struct ModeSwitcher: View {
         .frame(height: Metrics.controlHeight)
         .background(Palette.bgRaised)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
         .fixedSize()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Mode"))
@@ -215,6 +227,8 @@ struct ToolbarClock: View {
 
 /// Ô tìm trên thanh công cụ: bấm để mở Bảng lệnh (cũng mở bằng `⌘K`).
 struct PaletteLauncher: View {
+    /// Cửa sổ hẹp: chỉ kính lúp.
+    var isIconOnly = false
     @Environment(AppEnvironment.self) private var environment
     @State private var isHovered = false
 
@@ -227,14 +241,17 @@ struct PaletteLauncher: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Palette.text3)
                     .accessibilityHidden(true)
-                Text("Search songs, Bible verses, commands…")
-                    .font(Typography.body)
-                    .foregroundStyle(Palette.text3)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                KeyCap(keys: "⌘K")
+                if !isIconOnly {
+                    Text("Search songs, Bible verses, commands…")
+                        .font(Typography.body)
+                        .foregroundStyle(Palette.text3)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    KeyCap(keys: "⌘K")
+                }
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, isIconOnly ? 0 : 10)
+            .frame(maxWidth: .infinity)
             .frame(height: Metrics.controlHeight)
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
             .overlay(

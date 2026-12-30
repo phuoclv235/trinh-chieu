@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Huỷ tua nhầm trên hàng lớp</title>
+<meta name="claude:search" content="Mẫu thử ô Lớp đang lên màn của app trình chiếu: kéo ngang trên dòng Clip hay Âm thanh để tua, có hình thu nhỏ của điểm sẽ tới. Nhấn Esc hoặc kéo chuột ra khỏi dòng là huỷ; lỡ thả tay thì có nút Quay lại hiện vài giây. Giao diện tối, nút phẳng không viền.">
+<style>
+:root{
+  --desk:#000;--tray:#17181d;--well:#0a0b0d;--raised:#2a2c33;--pad:#2c2c30;--pad-off:#222225;
+  --t1:#ecebe9;--t2:#a7a6aa;--t3:#9a999f;--dis:#5a5a61;--ac:#f0814a;--late:#e8cf55;--ok:#6fcf86;--danger:#b8332c;
+  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  --num:ui-monospace,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--t1);font:14px/1.5 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:clip}
+.page{max-width:1320px;margin:0 auto;padding:22px 16px 60px}
+h1{font-size:26px;line-height:1.1;font-weight:650;margin:0 0 6px}
+.lead{color:var(--t2);margin:0 0 14px;max-width:860px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.btn{font:500 13px var(--ui);color:var(--t1);background:var(--raised);border:0;border-radius:3px;padding:0 12px;min-height:36px;cursor:pointer}
+.btn.on{background:#3a3c44;box-shadow:inset 0 -2px 0 var(--ac)}
+.btn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.sp{flex:1}
+.lbl{font-size:12px;color:var(--t3)}
+
+/* khung thu nhỏ nguyên khối */
+.vp{width:100%;overflow:hidden;border-radius:10px;background:var(--desk);position:relative}
+.vp.full{overflow-x:auto}
+.app{width:1280px;height:430px;transform-origin:0 0;position:relative;background:var(--desk);padding:8px;display:grid;grid-template-columns:330px minmax(0,1fr) 260px;gap:8px;user-select:none;-webkit-user-select:none}
+.tray{background:var(--tray);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;position:relative}
+.th{font:700 11px var(--ui);letter-spacing:.02em;color:var(--t2);text-transform:uppercase;display:flex;align-items:center;gap:6px}
+.th .dot{width:6px;height:6px;border-radius:50%;background:var(--ac)}
+.th .r{margin-left:auto;font:500 11px var(--num);color:var(--t3);text-transform:none}
+.screen{background:var(--well);border-radius:4px;position:relative;overflow:hidden}
+.screen canvas{width:100%;height:100%;display:block}
+.prev{aspect-ratio:16/9}
+.led{flex:1}
+.ledwrap{position:relative;flex:1;display:flex;align-items:center;justify-content:center}
+.ledwrap .screen{width:100%;aspect-ratio:16/9;max-height:100%}
+.note{font-size:11px;color:var(--t3)}
+.slidetxt{position:absolute;left:0;right:0;top:22%;text-align:center;font:600 22px/1.25 var(--ui);color:#fff;text-shadow:0 2px 8px rgb(0 0 0/.6);pointer-events:none}
+/* thanh tua trên khung LED: ẩn tới khi rê */
+.ledbar{position:absolute;left:12px;right:12px;bottom:10px;height:26px;border-radius:4px;background:rgb(10 11 13/.72);opacity:0;transition:opacity .18s ease-out;display:flex;align-items:center;gap:8px;padding:0 8px;touch-action:none;cursor:pointer}
+.ledwrap:hover .ledbar,.ledbar.hot{opacity:1}
+.ledbar .tr{flex:1;height:4px;border-radius:2px;background:rgb(255 255 255/.22);position:relative}
+.ledbar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--ac)}
+.ledbar .tr b{position:absolute;top:-4px;width:2px;height:12px;background:#fff;border-radius:1px}
+.ledbar span{font:500 11px var(--num);color:var(--t1)}
+
+/* ô Lớp */
+.clr{font:600 13px var(--ui);color:var(--t1);background:var(--pad);border:0;border-radius:4px;height:32px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.clr b,.x b{font:700 11px var(--num);padding:1px 5px;border-radius:3px;background:rgb(0 0 0/.25)}
+.clr:hover,.x:hover{background:var(--danger);color:#fff}
+.rows{display:flex;flex-direction:column;gap:6px;flex:1}
+.row{position:relative;height:44px;border-radius:4px;background:var(--pad-off);display:flex;align-items:center;gap:6px;padding:0 5px 0 8px;overflow:hidden}
+.row.on{background:var(--pad)}
+.row.off>*:not(.fx){opacity:.42}
+.row.seek{touch-action:none;cursor:ew-resize}
+.fx{position:absolute;inset:0;pointer-events:none}
+.shade{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgb(240 129 74/.30),rgb(240 129 74/.14));}
+.row.cancel .shade{background:rgb(255 255 255/.06)}
+.mark{position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:.85}
+.ghostmark{position:absolute;top:0;bottom:0;width:2px;background:var(--ac);box-shadow:0 0 0 1px rgb(0 0 0/.4)}
+.hint{position:absolute;left:3px;right:3px;bottom:2px;height:2px;border-radius:1px;background:rgb(255 255 255/.12);overflow:hidden}
+.hint i{position:absolute;left:0;top:0;bottom:0;background:rgb(240 129 74/.45)}
+.row:hover .hint{background:rgb(255 255 255/.24)}.row:hover .hint i{background:rgb(240 129 74/.95)}
+.row>*:not(.fx){position:relative;z-index:1}
+.tag{width:15px;height:15px;border-radius:3px;flex:none}
+.name{font-size:12px;font-weight:600;width:72px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb{width:43px;height:24px;border-radius:3px;flex:none;overflow:hidden;background:#000}
+.thumb canvas{width:100%;height:100%;display:block}
+.wave{width:43px;height:24px;flex:none;display:flex;align-items:center;justify-content:center;gap:2px}
+.wave i{width:2px;border-radius:1px;background:rgb(255 255 255/.7)}
+.gap{flex:1}
+.time{font:500 12px var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.slot{display:flex;gap:1px;height:44px}
+.slot .row{flex:1;border-radius:4px 1px 1px 4px;padding-left:0}
+.slot .name{width:auto;flex:0 1 72px;margin-left:2px}.slot .time{flex:none}
+.row.off .fx{display:none}.row.off .time{visibility:hidden}
+.seg{position:relative;overflow:hidden;flex:none;width:52px;border:0;border-radius:1px 4px 4px 1px;background:#303136;color:var(--t1);font:600 12px var(--num);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.seg{box-shadow:inset 0 1px 3px rgb(0 0 0/.5),inset 0 -1px 0 rgb(255 255 255/.04)}
+.seg svg,.s2 .x2 svg{position:absolute;inset:12% 18%;width:64%;height:76%;fill:none;stroke-linecap:round;overflow:visible}
+.seg svg .hi,.s2 .x2 svg .hi{stroke:rgb(255 255 255/.07);stroke-width:2.6;transform:translateY(.7px)}
+.seg svg .lo,.s2 .x2 svg .lo{stroke:rgb(0 0 0/.5);stroke-width:2.6}
+.seg b,.s2 .x2 b{position:relative;font:600 12px var(--num);padding:1px 6px;border-radius:3px;background:#1d1e22;box-shadow:0 1px 2px rgb(0 0 0/.4)}
+.seg:hover svg .lo{stroke:rgb(0 0 0/.32)}.seg:hover b{background:rgb(0 0 0/.32)}
+@keyframes lv{0%{transform:scaleY(.3)}100%{transform:scaleY(1)}}
+.seg:hover{background:var(--danger);color:#fff}
+.slot.offs .seg{background:var(--pad-off);color:var(--t3);opacity:.42;cursor:default}.slot.offs .seg svg{display:none}.slot.offs .seg:hover{background:var(--pad-off);color:var(--t3)}
+
+/* nút xoá vòng 3: X mảnh chìm, chữ phím nằm trên dải cùng màu nút cắt ngang dấu X */
+.seg svg .hi,.s2 .x2 svg .hi{display:none}
+.seg svg .lo,.s2 .x2 svg .lo{stroke:rgb(255 255 255/.24);stroke-width:1.25;vector-effect:non-scaling-stroke}
+.seg,.s2 .x2{box-shadow:none!important}
+.seg svg,.s2 .x2 svg{inset:0!important;width:100%!important;height:100%!important}
+.seg b,.s2 .x2 b{background:inherit;box-shadow:none;border-radius:0;padding:2px 7px;font-weight:600;letter-spacing:.02em}
+.seg:hover svg .lo,.s2 .x2.hot svg .lo{stroke:rgb(255 255 255/.35)}
+.seg:hover b,.s2 .x2.hot b{background:inherit}
+
+/* nút xoá vòng 4: phẳng, X đen khắc chìm phủ hết nút, chữ phím đen khắc chìm. Mặc định = B */
+.row .lead,.slc .lead{margin:0;max-width:none}
+.seg,.s2 .x2{background:#38393f;box-shadow:none!important;color:rgb(0 0 0/.78)}
+.seg svg,.s2 .x2 svg{inset:0!important;width:100%!important;height:100%!important}
+.seg svg .hi,.s2 .x2 svg .hi{display:block!important;stroke:rgb(255 255 255/.07);stroke-width:1px;transform:translateY(1px);vector-effect:non-scaling-stroke}
+.seg svg .lo,.s2 .x2 svg .lo{stroke:rgb(0 0 0/.62);stroke-width:1.2px;vector-effect:non-scaling-stroke}
+.seg b,.s2 .x2 b{background:inherit;box-shadow:none;border-radius:2px;padding:1px 6px;font:700 12.5px var(--num);letter-spacing:.03em;color:inherit;text-shadow:0 1px 0 rgb(255 255 255/.09)}
+.seg:hover,.s2 .x2.hot{background:var(--danger);color:rgb(0 0 0/.8)}
+.seg:hover svg .lo,.s2 .x2.hot svg .lo{stroke:rgb(0 0 0/.5)}
+.seg:hover svg .hi,.s2 .x2.hot svg .hi{stroke:rgb(255 255 255/.12)}
+.seg:hover b,.s2 .x2.hot b{background:inherit}
+/* A: cùng màu nút lớp */
+.vA .seg{background:var(--pad);color:rgb(0 0 0/.7)}
+.vA .seg svg .lo{stroke:rgb(0 0 0/.55)}
+/* C: X đen chìm, phím xám đọc rõ */
+.vC .seg{background:#323338;color:#8e8d93}
+.vC .seg b{text-shadow:0 -1px 0 rgb(0 0 0/.6)}
+.vA .seg:hover,.vC .seg:hover{background:var(--danger);color:rgb(0 0 0/.8)}
+.slot.offs .seg{background:var(--pad-off)!important;color:var(--dis)!important}
+.slot.offs .seg b{text-shadow:none}
+.cv3{display:grid;grid-template-columns:repeat(3,260px);gap:18px;min-width:816px}
+.cv3wrap{overflow-x:auto;padding-bottom:6px}
+.cv3 .col h3{margin:0 0 6px;font:700 12px var(--ui);color:var(--t1)}.cv3 .col h3 small{display:block;font-weight:400;color:var(--t3);margin-top:2px;line-height:1.4}
+.cv3 .col.sel .tray{box-shadow:0 0 0 2px var(--ac)}
+.cv3 .tray{cursor:pointer}
+.cv3.z2{transform:scale(2);transform-origin:0 0;margin-bottom:560px}
+/* đầu dòng: biểu tượng lớp hoặc hình nhỏ cao hết dòng */
+.lead{position:relative;flex:none;height:100%;width:68px;overflow:hidden}
+.lead .tag{position:absolute;left:50%;top:50%;margin:-7.5px 0 0 -7.5px;transition:opacity .16s,transform .24s}
+.lead .pic{position:absolute;inset:0 auto 0 0;width:68px;transform:translateX(-100%);transition:transform .24s cubic-bezier(.22,.9,.24,1);background:#000;overflow:hidden;border-radius:4px 0 0 4px}
+.lead .pic canvas{width:100%;height:100%;display:block;object-fit:cover}
+.lead .pic.wavebox{display:flex;align-items:center;justify-content:center;gap:2px;background:#1b2a33}
+.lead .pic.wavebox i{width:2px;border-radius:1px;background:rgb(255 255 255/.75);transition:height .08s linear}
+.lead .pic.slidebox{display:flex;align-items:center;justify-content:center;background:#141519;font:600 7px var(--ui);color:#fff;text-align:center;padding:2px;line-height:1.2}
+.row.on .lead .pic{transform:none}
+.row.on .lead .tag{opacity:0;transform:scale(.6)}
+@media(prefers-reduced-motion:reduce){.lead,.lead .pic,.lead .tag{transition:none}}
+
+/* ô hình khi tua */
+.peek{position:absolute;z-index:20;width:152px;padding:4px;border-radius:6px;background:#1f2026;box-shadow:0 8px 24px rgb(0 0 0/.6);pointer-events:none;display:none}
+.peek .img{width:144px;height:81px;border-radius:4px;overflow:hidden;background:#000;position:relative}
+.peek .img canvas{width:100%;height:100%;display:block;transition:opacity .12s,filter .12s}
+.peek .ln{display:flex;justify-content:space-between;font:600 12px var(--num);padding:4px 2px 0}
+.peek .ln .d{color:var(--t2);font-weight:500}
+.peek .msg{display:none;font:600 12px var(--ui);color:var(--t1);padding:4px 2px 0;text-align:center}
+.peek.cancel .img canvas{opacity:.25;filter:grayscale(1)}
+.peek.cancel .ln{display:none}.peek.cancel .msg{display:block}
+.peek.noimg .img{display:none}
+.peek.noimg{width:132px}
+
+/* nút Quay lại */
+.undo{position:absolute;z-index:19;display:none;align-items:center;gap:8px;height:30px;padding:0 10px 0 8px;border:0;border-radius:4px;background:#3a3c44;color:var(--t1);font:600 12px var(--ui);cursor:pointer;box-shadow:0 6px 18px rgb(0 0 0/.55);overflow:hidden;white-space:nowrap}
+.undo:hover{background:#45474f}
+.undo .ic{font-size:14px;line-height:1}
+.undo .tm{font:600 12px var(--num);color:var(--ac)}
+.undo .cd{position:absolute;left:0;bottom:0;height:2px;background:var(--ac)}
+.undo.show{display:flex;animation:pop .16s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(4px)}}
+.toast{position:absolute;z-index:21;display:none;height:26px;align-items:center;padding:0 10px;border-radius:4px;background:#1f2026;color:var(--t2);font:500 12px var(--ui);box-shadow:0 6px 18px rgb(0 0 0/.5);pointer-events:none;white-space:nowrap}
+.toast.show{display:flex}
+
+/* phần giải thích */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin-top:16px}
+.card{background:var(--tray);border-radius:10px;padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 8px}
+.card ol,.card ul{margin:0;padding-left:20px;color:var(--t2)}
+.card li{margin:4px 0}
+.card li b{color:var(--t1);font-weight:600}
+kbd{font:600 12px var(--num);background:var(--raised);border-radius:3px;padding:1px 6px;color:var(--t1)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:5px 6px 5px 0;vertical-align:top;color:var(--t2);border-top:1px solid #23252c}
+td:first-child{color:var(--t1)}
+.q{color:var(--late)}
+
+/* so sánh nút xoá */
+.cmp{margin-top:16px;background:var(--tray);border-radius:10px;padding:14px 16px}
+.cmp h2{font-size:15px;margin:0 0 4px}.cmp p{color:var(--t2);margin:0 0 12px;font-size:13px}
+.cmpwrap{overflow-x:auto}
+.cmpg{display:grid;grid-template-columns:70px repeat(4,260px);gap:12px 16px;align-items:center;min-width:1130px}
+.cmpg .hd{font:600 12px var(--ui);color:var(--t2)}.cmpg .hd.rec{color:var(--ac)}
+.cmpg .hl{font:500 11px var(--num);color:var(--t3)}
+.cr{position:relative;border-radius:4px;background:var(--pad);display:flex;align-items:center;gap:6px;padding-left:8px;overflow:hidden}
+.cr .shade{width:46%}
+.cr .cx{margin-left:auto;display:flex;align-items:center;justify-content:center;gap:4px;min-width:48px;border-radius:4px;background:rgb(0 0 0/.3);font:600 12px var(--num);color:var(--t1);position:relative;z-index:1;cursor:pointer}
+.cr .cx:hover,.cr .cx.hov{background:var(--danger);color:#fff}
+.cr .cx i{font:700 9px var(--ui);font-style:normal}
+.cr .cx.flush{border-radius:0;min-width:54px;background:#303136;box-shadow:-1px 0 0 var(--tray)}
+.cr .cx.flush:hover,.cr .cx.flush.hov{background:var(--danger);color:#fff}
+.cr .gd{position:absolute;z-index:2;background:rgb(111 207 134/.55);pointer-events:none}
+
+/* bảng trạng thái */
+.st{margin-top:16px;background:var(--tray);border-radius:10px;padding:14px 16px}
+.st h2{font-size:15px;margin:0 0 4px}.st>p{color:var(--t2);margin:0 0 12px;font-size:13px}
+.stwrap{overflow-x:auto}
+
+.sl{margin-top:28px}
+.slg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.slc{background:var(--tray);border-radius:10px;padding:12px}
+.slc h3{margin:0 0 4px;font:700 11px var(--ui);text-transform:uppercase;letter-spacing:.04em;color:var(--t2)}
+.slc p{margin:0 0 10px;color:var(--t3);font-size:12px;line-height:1.45}
+.slc .slot{width:244px}
+.slc .bt{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.slc .bt button{font:600 12px var(--ui);color:var(--t1);background:#2a2c33;border:0;border-radius:3px;padding:5px 10px;cursor:pointer}
+.slc .bt button:hover{background:#34363e}
+.slc .bt button.on{background:var(--ac);color:#111}
+.film{display:flex;gap:6px;margin-top:10px}
+.film figure{margin:0;flex:1;min-width:0}
+.film figcaption{font:500 10px var(--num);color:var(--t3);text-align:center;margin-top:3px}
+.film .mini{height:30px;border-radius:3px;background:var(--pad);position:relative;overflow:hidden;display:flex;align-items:center}
+.film .mini .ld{position:relative;flex:none;height:100%;overflow:hidden}
+.film .mini .ic{position:absolute;left:13px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:2px}
+.film .mini .im{position:absolute;left:0;top:0;bottom:0;width:34px;opacity:.85}
+.film .mini .nm{margin-left:4px;font:600 9px var(--ui);color:var(--t1);white-space:nowrap;overflow:hidden;min-width:0}
+.slow .lead .pic,.slow .lead .tag,.slow .pic.old{transition-duration:.96s!important}
+.lead .pic.old{transform:none;transition:transform .24s cubic-bezier(.22,.9,.24,1),opacity .24s}
+.lead .pic.old.go{transform:translateX(40%);opacity:0}
+.lead .pic.zoombox{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#0b0c0f}
+.lead .pic.zoombox i{background:linear-gradient(160deg,#2c3f5e,#16233a);position:relative}
+.lead .pic.zoombox i::after{content:"";position:absolute;left:50%;top:30%;width:28%;height:40%;margin-left:-14%;border-radius:50% 50% 40% 40%;background:rgb(255 255 255/.18)}
+.lead .pic.ovbox{background:repeating-conic-gradient(#202127 0 25%,#2a2b31 0 50%) 0 0/8px 8px}
+.lead .pic.ovbox::after{content:"";position:absolute;left:12%;right:12%;bottom:14%;height:26%;border-radius:2px;background:linear-gradient(90deg,#6b4f9e,#b48ad6)}
+.stg{display:grid;grid-template-columns:150px repeat(3,240px);gap:14px 18px;align-items:end;min-width:930px}
+.stg .hd{font:600 12px var(--ui);color:var(--t2)}
+.stg .lb{font:600 12px var(--ui);color:var(--t1);align-self:end;padding-bottom:4px}.stg .lb small{display:block;font-weight:400;color:var(--t3);margin-top:2px}
+.cell{position:relative}.rw{position:relative}
+.cell.tall{padding-top:122px}.cell.mid{padding-top:40px}
+.s2{display:flex;gap:1px}
+.s2 .p{position:relative;flex:1;display:flex;align-items:center;gap:6px;background:var(--pad);border-radius:4px 1px 1px 4px;overflow:hidden}
+.s2.off .p{background:var(--pad-off)}.s2.off .p>*:not(.sh){opacity:.42}
+.s2 .sh{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgb(240 129 74/.30),rgb(240 129 74/.14))}
+.s2.ended .sh{background:linear-gradient(90deg,rgb(232 207 85/.26),rgb(232 207 85/.05));width:100%!important}
+.s2 .mk{position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:.85}
+.s2 .gm{position:absolute;top:0;bottom:0;width:2px;background:var(--ac);box-shadow:0 0 0 1px rgb(0 0 0/.4)}
+.s2 .ld{position:relative;z-index:1;flex:none;height:100%;overflow:hidden;border-radius:4px 0 0 4px}
+.s2 .ld.icon{width:68px;display:flex;align-items:center;justify-content:center}
+.s2 .ld.icon i{width:15px;height:15px;border-radius:3px}
+.s2 .nm{position:relative;z-index:1;font-size:12px;font-weight:600;flex:0 1 72px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s2 .tm{position:relative;z-index:1;margin-left:auto;padding-right:6px;font:500 12px var(--num);white-space:nowrap}
+.s2 .x2{position:relative;overflow:hidden;flex:none;width:52px;border-radius:1px 4px 4px 1px;background:#303136;display:flex;align-items:center;justify-content:center;font:600 12px var(--num);color:var(--t1)}
+.s2 .x2{box-shadow:inset 0 1px 3px rgb(0 0 0/.5),inset 0 -1px 0 rgb(255 255 255/.04)}
+.s2 .x2.hot{background:var(--danger);color:#fff}.s2 .x2.hot svg .lo{stroke:rgb(0 0 0/.32)}.s2 .x2.hot b{background:rgb(0 0 0/.32)}
+.s2 .wv i{animation:lv var(--d) ease-in-out infinite alternate;transform-origin:center}
+.s2.off .x2{background:var(--pad-off);color:var(--t3);opacity:.42}.s2.off .x2 svg{display:none}
+.s2.drop .p{box-shadow:inset 0 0 0 1px var(--ac);background:#2f2a27}
+.s2 .hn{position:absolute;left:3px;right:3px;bottom:2px;height:2px;border-radius:1px;background:rgb(255 255 255/.24);z-index:1}
+.s2 .hn i{position:absolute;left:0;top:0;bottom:0;background:var(--ac);border-radius:1px}
+.fpk{position:absolute;bottom:calc(100% + 6px);width:152px;padding:4px;border-radius:6px;background:#1f2026;box-shadow:0 8px 24px rgb(0 0 0/.6);z-index:3}
+.fpk .im{height:81px;border-radius:4px;background:radial-gradient(circle at 62% 42%,#ffd29a 0 9%,transparent 10%),linear-gradient(#5a2a18,#3a1a10 70%,#120806);}
+.fpk .ln{display:flex;justify-content:space-between;font:600 12px var(--num);padding:4px 2px 0}.fpk .ln span+span{color:var(--t2);font-weight:500}
+.fpk.cx .im{filter:grayscale(1);opacity:.25}.fpk .ms{font:600 12px var(--ui);text-align:center;padding:4px 2px 0}
+.fpk.au .im{display:none}.fpk.au{width:120px}
+.ub{position:absolute;right:52px;bottom:calc(100% + 4px);display:flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:4px;background:#3a3c44;font:600 12px var(--ui);box-shadow:0 6px 18px rgb(0 0 0/.55);white-space:nowrap;overflow:hidden;z-index:3}
+.ub .ic{color:var(--ac)}.ub .cd{position:absolute;left:0;bottom:0;height:2px;width:62%;background:var(--ac)}
+.tst{position:absolute;right:52px;bottom:calc(100% + 4px);height:26px;display:flex;align-items:center;padding:0 10px;border-radius:4px;background:#1f2026;color:var(--t2);font:500 12px var(--ui);box-shadow:0 6px 18px rgb(0 0 0/.5);z-index:3}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Huỷ tua nhầm trên hàng lớp</h1>
+  <p class="lead">Phương án A bạn chọn. Kéo ngang trên dòng <b>Clip</b> hay <b>Âm thanh</b> để tua: ô hình hiện điểm sẽ tới. Nhấn <kbd>Esc</kbd> hoặc kéo chuột lên, xuống ra khỏi dòng là huỷ. Lỡ thả tay rồi thì bấm nút <b>Quay lại</b> hiện 5 giây.</p>
+  <div class="bar">
+    <button class="btn" id="dFit">Vừa màn</button>
+    <button class="btn" id="d100">100%</button>
+    <span class="sp"></span>
+    <span class="lbl">Thử nhanh:</span>
+    <button class="btn" id="demoCancel">Kéo rồi huỷ</button>
+    <button class="btn" id="demoUndo">Lỡ thả, bấm Quay lại</button>
+    <button class="btn" id="demoToggle">Bật, tắt Clip</button>
+  </div>
+
+  <div class="vp" id="vp">
+    <div class="app" id="app">
+      <section class="tray">
+        <div class="th"><span>Xem trước</span><span class="r">Trang 3 / 6</span></div>
+        <div class="screen prev"><canvas id="cPrev" width="620" height="349"></canvas><div class="slidetxt" style="font-size:14px">Ngợi khen Chúa, Đấng ban ơn phước</div></div>
+        <div class="note">Thả chuột trên dòng lớp mới tua. Đang giữ chuột thì đầu ra chưa đổi.</div>
+      </section>
+      <section class="tray">
+        <div class="th"><span class="dot"></span><span>Màn LED</span><span class="r" id="ledClock"></span></div>
+        <div class="ledwrap" id="ledwrap">
+          <div class="screen"><canvas id="cLed" width="1152" height="648"></canvas><div class="slidetxt">Chúa là nơi nương náu và sức lực chúng ta</div></div>
+          <div class="ledbar" id="ledbar" data-layer="clip"><span id="ledPos">0:00</span><div class="tr"><i></i><b></b></div><span id="ledDur">4:12</span></div>
+        </div>
+      </section>
+      <section class="tray vC" id="layers">
+        <div class="th"><span>Lớp</span><span class="r">4 lớp đang lên</span></div>
+        <button class="clr" type="button">Xoá tất cả <b>F1</b></button>
+        <div class="rows" id="rows"></div>
+      </section>
+      <div class="peek" id="peek"><div class="img"><canvas id="cPeek" width="288" height="162"></canvas></div><div class="ln"><span id="pkT">0:00</span><span class="d" id="pkD">+0:00</span></div><div class="msg" id="pkM">Thả tay: không tua</div></div>
+      <button class="undo" id="undo" type="button"><span class="ic">↩</span><span>Quay lại</span><span class="tm" id="undoT">0:00</span><span class="cd" id="undoCd"></span></button>
+      <div class="toast" id="toast">Đã huỷ tua</div>
+    </div>
+  </div>
+  <p class="lbl" style="margin:8px 0 0">Nội dung mẫu. Khung app vẽ ở bề rộng 1280, thu nhỏ nguyên khối khi xem trên điện thoại.</p>
+
+
+
+  <div class="st" id="states">
+    <h2>Mọi trạng thái của dòng lớp</h2>
+    <p>Dòng lớp cao 26 đến 48 điểm tuỳ chiều cao ô Lớp (ô Lớp rộng 260). Hình nhỏ cao hết dòng, rộng 16:9 nhưng tối đa 68 điểm (cắt giữa). Nút xoá nối liền, khe 1 điểm, nút phẳng, dấu X mảnh phủ hết nút từ góc tới góc; chữ phím nằm trên dải cùng màu nút, cắt ngang dấu X. Khối sóng Âm thanh nhảy theo tiếng.</p>
+    <div class="stwrap"><div class="stg" id="stg"></div></div>
+  </div>
+  <div class="cmp" id="clear-pad">
+    <h2>Nút xoá cách đều các cạnh của nút lớp</h2>
+    <p>Vạch xanh là khoảng cách tới mép trên, dưới, phải. Rê chuột lên nút xoá để thấy màu đỏ; ô B và C ở dòng 48 hiện sẵn trạng thái rê chuột. C (bạn chọn): nút xoá là nút riêng nối liền nút lớp, cao hết dòng, cách khe 1 điểm; khung app phía trên có dấu X to chìm. Dòng lớp cao từ 26 tới 48 điểm tuỳ chiều cao ô Lớp.</p>
+    <div class="cmpwrap"><div class="cmpg" id="cmpg"></div></div>
+  </div>
+  <div class="st" id="clear-variants">
+    <h2>Nút xoá: bạn chọn C</h2>
+    <p>Chung cho cả ba: nút phẳng, liền nút lớp khe 1 điểm, cao bằng dòng; dấu X đen mảnh, vuông, cao hết nút, khắc chìm (vệt sáng 1 điểm dưới nét đen); chữ phím nằm trên dải cùng màu nút, cắt ngang dấu X. Rê chuột: cả nút đỏ. Bấm vào một ô Lớp để áp cho khung app phía trên. <button class="btn" id="cvZoom" type="button">Phóng 2×</button></p>
+    <div class="cv3wrap"><div class="cv3" id="cv3"></div></div>
+  </div>
+  <div class="st sl" id="slide-in">
+    <h2>Hình nhỏ trượt ra ở từng lớp</h2>
+    <p>Chung một chuyển động cho mọi lớp: ô đầu dòng luôn rộng cố định (bằng hình nhỏ, tối đa 68 điểm) nên tên lớp mọi dòng luôn thẳng một hàng, không bị đẩy. Lớp lên màn thì hình nhỏ trượt từ mép trái vào phủ chỗ biểu tượng, biểu tượng (nằm giữa ô) mờ và thu nhỏ đi; xoá lớp thì hình rút ra trái, biểu tượng hiện lại. Thời gian 240 ms, đường cong ra nhanh vào êm (giống phiến chọn trượt). Đổi sang nội dung khác khi lớp đang lên thì hình mới trượt vào đè, hình cũ lùi sang phải và mờ đi. Bấm "Chậm ×4" để xem kỹ. Máy bật Giảm chuyển động thì đổi tức thì, không trượt.</p>
+    <div class="slg" id="slg"></div>
+  </div>
+  <div class="cols">
+    <div class="card">
+      <h2>Cách hoạt động</h2>
+      <ul>
+        <li><b>Khi kéo:</b> ô hình thu nhỏ hiện khung của điểm sẽ tới, giờ đích và khoảng lệch (+0:45). Lớp Âm thanh không có hình, chỉ hiện giờ. Dùng lại đúng ô hình của thanh tua trên khung LED.</li>
+        <li><b>Huỷ khi còn giữ chuột:</b> nhấn <kbd>Esc</kbd>, hoặc kéo chuột lên, xuống ra khỏi dòng. Ra khỏi dòng thì ô hình mờ đi, ghi "Thả tay: không tua"; kéo vào lại là tua tiếp.</li>
+        <li><b>Lỡ thả tay:</b> nút <b>↩ Quay lại 1:23</b> hiện ngay trên dòng 5 giây. Bấm là clip về chỗ nó lẽ ra đang phát nếu không bị tua (giờ trên nút chạy theo).</li>
+        <li><b>Hình nhỏ đầu dòng:</b> lớp đang lên thì hình nhỏ cao hết dòng trượt ra từ mép trái, thế chỗ biểu tượng lớp; tắt lớp thì hình rút vào, biểu tượng trở lại. Âm thanh không có hình nên là khối sóng nhảy theo mức tiếng đang phát. Bấm nút xoá hay bấm dòng trống, hoặc nút "Bật, tắt Clip" để xem.</li>
+        <li><b>Nút xoá</b> nối liền nút lớp (phương án C bạn chọn), cao hết dòng. Nút phẳng (không chìm), dấu X mảnh phủ hết nút từ góc tới góc; chữ phím nằm trên dải cùng màu nút nên dải và nút liền một khối, chỉ cắt ngang dấu X. Rê chuột: cả nút, cả dải chuyển đỏ.</li>
+        <li>Tua lệch dưới 2 giây thì không hiện nút. Kéo trên thanh tua của khung LED cũng có nút Quay lại như vậy.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Cần xác nhận</h2>
+      <ul>
+        <li class="q">Đã chốt: Quay lại về chỗ lẽ ra đang phát; nút hiện 5 giây; bỏ hẳn phím J, K, L.</li>
+        <li class="q">Hình nhỏ cao hết dòng nên ở dòng cao 48 điểm, hình 16:9 rộng tới 85 điểm và chiếm chỗ tên lớp. Mình cắt giữa cho rộng tối đa 68 điểm. Được chứ?</li>
+        <li class="q">Nút xoá: chọn A, B hay C ở mục "Nút xoá: chọn một trong ba". Phím đen chìm đọc kém hơn phím sáng (B tương phản khoảng 1,7:1, C khoảng 3,5:1); khi đang chiếu mình khuyên B nếu bạn chủ yếu bấm phím F, C nếu cần đọc phím từ xa.</li>
+        <li class="q">Clip tạm dừng vẫn giữ hình nhỏ (lớp vẫn đang lên); chỉ khi xoá lớp mới trả biểu tượng. Đúng ý bạn không?</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Chữ tiếng Anh</h2>
+      <table>
+        <tr><td>Quay lại 1:23</td><td>Go back to 1:23</td></tr>
+        <tr><td>Thả tay: không tua</td><td>Release to cancel</td></tr>
+        <tr><td>Đã huỷ tua</td><td>Seek cancelled</td></tr>
+        <tr><td>Kéo ngang để tua · Esc hoặc kéo ra ngoài để huỷ</td><td>Drag to seek · Esc or drag away to cancel</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const app=$('app'),vp=$('vp');
+let scale=1,fit=true;
+function layout(){scale=fit?Math.min(1,vp.clientWidth/1280):1;app.style.transform=`scale(${scale})`;vp.style.height=(430*scale)+'px';vp.classList.toggle('full',!fit);$('dFit').classList.toggle('on',fit);$('d100').classList.toggle('on',!fit)}
+$('dFit').onclick=()=>{fit=true;layout()};$('d100').onclick=()=>{fit=false;layout()};
+const vro=new ResizeObserver(layout);vro.observe(vp);
+
+const clock=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const now=()=>performance.now()/1000;
+// media đang phát: vị trí = base + (now - t0)
+const media={
+  clip:{dur:252,base:83,t0:now(),video:true},
+  audio:{dur:185,base:41,t0:now(),video:false}
+};
+const pos=m=>Math.min(m.dur,m.base+(now()-m.t0));
+function seek(m,s){m.base=Math.min(Math.max(0,s),m.dur);m.t0=now()}
+
+// khung hình giả theo giờ: 4 cảnh màu khác nhau, mặt trời đi ngang
+const scenes=[[210,'#0b2540','#e9b86b'],[18,'#3a1a10','#ffd29a'],[150,'#0d2a22','#bfe8c9'],[265,'#1d1433','#d6c4ff']];
+function frame(cv,t,dur){
+  const c=cv.getContext('2d'),w=cv.width,h=cv.height,k=Math.min(3,Math.floor(t/63)),[hue,deep,sun]=scenes[k],f=(t%63)/63;
+  const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,`hsl(${hue} 45% ${30+f*12}%)`);g.addColorStop(1,deep);c.fillStyle=g;c.fillRect(0,0,w,h);
+  c.fillStyle=sun;c.globalAlpha=.9;c.beginPath();c.arc(w*(.15+.7*f),h*(.55-.25*Math.sin(f*Math.PI)),h*.09,0,7);c.fill();c.globalAlpha=1;
+  c.fillStyle='rgb(0 0 0/.55)';c.beginPath();c.moveTo(0,h);for(let x=0;x<=w;x+=w/12)c.lineTo(x,h*(.72+.06*Math.sin(x/w*9+k*2)));c.lineTo(w,h);c.fill();
+  c.fillStyle='rgb(0 0 0/.75)';c.fillRect(0,h*.86,w,h*.14);
+  c.fillStyle='rgb(255 255 255/.55)';c.font=`600 ${Math.round(h*.07)}px ui-monospace,Menlo,monospace`;c.fillText('Cảnh '+(k+1),w*.03,h*.95);
+}
+
+// dòng lớp: Âm thanh, Lớp phủ, Clip, Zoom, Trang chiếu, Nền
+const rows=[
+  {id:'audio',name:'Âm thanh',col:'#6fb4cf',key:'F7',play:'audio'},
+  {id:'overlay',name:'Lớp phủ',col:'#b48ad6',key:'F6',off:true},
+  {id:'clip',name:'Clip',col:'#e07a5f',key:'F5',play:'clip'},
+  {id:'zoom',name:'Zoom',col:'#5d8ce0',key:'F4',off:true},
+  {id:'slide',name:'Trang chiếu',col:'#e8cf55',key:'F3',txt:'3/6'},
+  {id:'bg',name:'Nền',col:'#7fa37a',key:'F2',txt:''}
+];
+const pic=r=>r.play==='clip'?'<span class="pic"><canvas width="136" height="88" id="cThumb"></canvas></span>'
+  :r.play==='audio'?'<span class="pic wavebox">'+[.35,.7,.5,.9,.6,.8,.4,.55].map(l=>`<i style="height:${l*22}px"></i>`).join('')+'</span>'
+  :r.id==='bg'?'<span class="pic"><canvas width="136" height="88" id="cBg"></canvas></span>'
+  :r.id==='slide'?'<span class="pic slidebox">Chúa là nơi nương náu</span>'
+  :r.id==='overlay'?'<span class="pic" style="background:linear-gradient(135deg,#2a1f3d,#6b4f9e)"></span>'
+  :'<span class="pic" style="background:linear-gradient(135deg,#13233f,#3b6fc9)"></span>';
+$('rows').innerHTML=rows.map(r=>`<div class="slot ${r.off?'offs':''}" id="slot-${r.id}"><div class="row ${r.off?'off':'on'} ${r.play?'seek':''}" id="row-${r.id}" data-layer="${r.play||''}">
+  <div class="fx">${r.play?'<div class="shade"></div><div class="mark"></div><div class="ghostmark" hidden></div><div class="hint"><i></i></div>':''}</div>
+  <span class="lead"><span class="tag" style="background:${r.col}"></span>${pic(r)}</span><span class="name">${r.name}</span>
+  <span class="gap"></span><span class="time" style="padding-right:6px" ${r.play?`id="tm-${r.id}"`:''}>${r.txt||''}</span>
+</div><button class="seg" type="button" data-row="${r.id}"><svg viewBox="0 0 20 20"><path class="hi" d="M2.5 2.5L17.5 17.5M17.5 2.5L2.5 17.5"/><path class="lo" d="M2.5 2.5L17.5 17.5M17.5 2.5L2.5 17.5"/></svg><b>${r.key}</b></button></div>`).join('');
+// khối sóng Âm thanh nhảy theo mức tiếng (mẫu: mức tiếng giả, mượt dần)
+{
+const bars=[...document.querySelectorAll('#row-audio .wavebox i')],lv=bars.map(()=>.4);
+setInterval(()=>{const beat=.55+.45*Math.abs(Math.sin(performance.now()/260));bars.forEach((b,i)=>{const t=Math.min(1,Math.max(.15,beat*(.5+Math.random()*.6)));lv[i]+=(t-lv[i])*.5;b.style.height=Math.round(4+lv[i]*28)+'px'})},80);
+}
+// bật, tắt lớp để xem hình nhỏ trượt ra, trả biểu tượng
+function setOn(id,on){const row=$('row-'+id),slot=$('slot-'+id);row.classList.toggle('on',on);row.classList.toggle('off',!on);slot.classList.toggle('offs',!on)}
+document.querySelectorAll('.seg').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.row;if($('row-'+id).classList.contains('on'))setOn(id,false)}));
+document.querySelectorAll('.row').forEach(r=>r.addEventListener('click',()=>{if(r.classList.contains('off'))setOn(r.id.slice(4),true)}));
+frame($('cBg'),30,252);window.__frame=frame;
+
+// kéo tua
+let drag=null; // {layer,el,kind:'row'|'bar',frac,cancel,start}
+const peek=$('peek'),undo=$('undo'),toast=$('toast');
+function appXY(cx,cy){const r=app.getBoundingClientRect();return[(cx-r.left)/scale,(cy-r.top)/scale]}
+function elRect(el){const r=el.getBoundingClientRect(),a=app.getBoundingClientRect();return{x:(r.left-a.left)/scale,y:(r.top-a.top)/scale,w:r.width/scale,h:r.height/scale}}
+function trackEl(d){return d.kind==='bar'?d.el.querySelector('.tr'):d.el}
+function update(cx,cy){
+  const d=drag,t=trackEl(d).getBoundingClientRect();
+  d.frac=Math.min(1,Math.max(0,(cx-t.left)/t.width));
+  const r=d.el.getBoundingClientRect(),gap=(d.kind==='bar'?28:14)*scale;
+  d.cancel=d.escaped||cy<r.top-gap||cy>r.bottom+gap;
+  showPeek();
+}
+function showPeek(){
+  const d=drag,m=media[d.layer],s=d.frac*m.dur,rr=elRect(d.el),tr=elRect(trackEl(d));
+  peek.classList.toggle('noimg',!m.video);peek.classList.toggle('cancel',d.cancel);
+  if(m.video)frame($('cPeek'),s,m.dur);
+  $('pkT').textContent=clock(s);const dl=s-pos(m);$('pkD').textContent=(dl>=0?'+':'−')+clock(Math.abs(dl));
+  $('pkM').textContent=d.escaped?'Đã huỷ tua':'Thả tay: không tua';
+  peek.style.display='block';
+  const pw=m.video?152:132,ph=m.video?118:34;
+  let x=tr.x+tr.w*d.frac-pw/2;x=Math.max(8,Math.min(1280-pw-8,x));
+  let y=rr.y-ph-8;if(y<4)y=rr.y+rr.h+8;
+  peek.style.left=x+'px';peek.style.top=y+'px';
+  d.el.classList.toggle('cancel',d.cancel);
+  if(d.kind==='bar')d.el.classList.add('hot');
+}
+function endDrag(commit){
+  const d=drag;if(!d)return;drag=null;
+  peek.style.display='none';d.el.classList.remove('cancel','hot');
+  if(!commit||d.cancel){if(d.escaped||d.cancel)flash('Đã huỷ tua',d);return}
+  const m=media[d.layer],old=pos(m),to=d.frac*m.dur;
+  seek(m,to);
+  if(Math.abs(to-old)>=2)offerUndo(d,old);
+}
+function flash(text,d){
+  const rr=elRect(d.el);toast.textContent=text;toast.classList.add('show');
+  toast.style.left=Math.max(8,Math.min(1280-130,rr.x+rr.w-120))+'px';toast.style.top=Math.max(4,rr.y-34)+'px';
+  clearTimeout(flash.t);flash.t=setTimeout(()=>toast.classList.remove('show'),1100);
+}
+// Quay lại: về chỗ lẽ ra đang phát nếu không bị tua
+let pending=null;const HOLD=5;
+function offerUndo(d,old){
+  pending={layer:d.layer,old,at:now(),el:d.el};
+  const rr=elRect(d.el);
+  undo.classList.remove('show');void undo.offsetWidth;undo.classList.add('show');
+  const w=150;undo.style.left=Math.max(8,Math.min(1280-w-8,rr.x+rr.w-w))+'px';
+  undo.style.top=Math.max(4,rr.y-38)+'px';
+}
+undo.onclick=()=>{if(!pending)return;const m=media[pending.layer];seek(m,pending.old+(now()-pending.at));pending=null;undo.classList.remove('show')};
+
+function bind(el,kind){
+  el.addEventListener('pointerdown',e=>{
+    if(e.target.closest('.x'))return;
+    const layer=el.dataset.layer;if(!layer)return;
+    const sx=e.clientX,sy=e.clientY;let started=kind==='bar';
+    el.setPointerCapture(e.pointerId);
+    if(started){drag={layer,el,kind,frac:0,cancel:false,escaped:false};update(sx,sy)}
+    const mv=ev=>{
+      if(!started){if(Math.abs(ev.clientX-sx)<4*scale)return;started=true;drag={layer,el,kind,frac:0,cancel:false,escaped:false}}
+      if(drag&&!drag.escaped)update(ev.clientX,ev.clientY);
+    };
+    const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);if(drag)endDrag(true)};
+    el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  });
+}
+document.querySelectorAll('.row.seek').forEach(el=>bind(el,'row'));
+bind($('ledbar'),'bar');
+addEventListener('keydown',e=>{if(e.key==='Escape'&&drag&&!drag.escaped){drag.escaped=true;drag.cancel=true;showPeek()}});
+
+// vẽ theo nhịp
+function tick(){
+  const c=media.clip,a=media.audio,pc=pos(c),pa=pos(a);
+  frame($('cLed'),pc,c.dur);frame($('cPrev'),pc,c.dur);frame($('cThumb'),pc,c.dur);
+  $('ledClock').textContent='Clip '+clock(pc)+' / '+clock(c.dur);
+  $('ledPos').textContent=clock(pc);
+  const bf=pc/c.dur;$('ledbar').querySelector('i').style.width=bf*100+'%';$('ledbar').querySelector('b').style.left=`calc(${bf*100}% - 1px)`;
+  for(const [id,m,p] of [['clip',c,pc],['audio',a,pa]]){
+    const row=$('row-'+id),f=p/m.dur,g=drag&&drag.kind==='row'&&drag.layer===id&&!drag.cancel?drag.frac:null;
+    row.querySelector('.shade').style.width=((g??f)*100)+'%';
+    row.querySelector('.mark').style.left=`calc(${f*100}% - 1px)`;
+    const gm=row.querySelector('.ghostmark');gm.hidden=g==null;if(g!=null)gm.style.left=`calc(${g*100}% - 1px)`;
+    row.querySelector('.hint i').style.width=(f*100)+'%';
+    $('tm-'+id).textContent=clock(m.dur-p);
+  }
+  if(pending){
+    const left=HOLD-(now()-pending.at);
+    if(left<=0){pending=null;undo.classList.remove('show')}
+    else{$('undoT').textContent=clock(pending.old+(now()-pending.at));$('undoCd').style.width=(left/HOLD*100)+'%'}
+  }
+  requestAnimationFrame(tick);
+}
+tick();
+
+// thử nhanh: tự diễn
+function demo(kind){
+  if(drag)return;
+  const el=$('row-clip'),m=media.clip,from=pos(m)/m.dur,to=Math.min(.95,from+.35);
+  drag={layer:'clip',el,kind:'row',frac:from,cancel:false,escaped:false};
+  const t0=now();
+  const step=()=>{
+    if(!drag)return;const k=Math.min(1,(now()-t0)/1.4);
+    drag.frac=from+(to-from)*k;
+    if(kind==='cancel'&&k>.75&&!drag.escaped){drag.cancel=true}
+    showPeek();
+    if(k<1)return requestAnimationFrame(step);
+    setTimeout(()=>{if(kind==='cancel'){drag.escaped=true;showPeek();setTimeout(()=>endDrag(true),700)}else endDrag(true)},500);
+  };
+  step();
+}
+$('demoCancel').onclick=()=>demo('cancel');
+$('demoUndo').onclick=()=>demo('undo');
+$('demoToggle').onclick=()=>setOn('clip',!$('row-clip').classList.contains('on'));
+}
+
+// so sánh nút xoá: hiện tại / A cách đều 4 / B nút tối đa 28, cạnh phải bằng trên dưới
+{
+const g=document.getElementById('cmpg');
+const variants=[
+  ['Hiện tại',h=>{const bh=Math.min(28,h-6);return{bh,r:4}}],
+  ['A · cách đều 4 điểm',h=>({bh:h-8,r:4})],
+  ['B · nút cao tối đa 28',h=>{const bh=Math.min(28,h-8);return{bh,r:(h-bh)/2}}],
+  ['C · nút xoá nối liền nút lớp',h=>({bh:h,r:0,flush:true})]
+];
+let out='<span></span>'+variants.map((v,i)=>`<span class="hd ${i==3?'rec':''}">${v[0]}</span>`).join('');
+for(const h of [26,38,48]){
+  out+=`<span class="hl">Dòng ${h}</span>`;
+  variants.forEach(([_,f],i)=>{
+    const {bh,r,flush}=f(h),tb=(h-bh)/2;
+    out+=`<div class="cr" style="height:${h}px;padding-right:${r}px"><div class="fx"><div class="shade"></div></div>
+      <span class="tag" style="background:#e07a5f;position:relative;z-index:1"></span><span class="name" style="position:relative;z-index:1">Clip</span>
+      <span class="time" style="margin-left:auto;position:relative;z-index:1">2:48</span>
+      <span class="cx ${flush?'flush':''} ${(i==2||i==3)&&h==48?'hov':''}" style="height:${bh}px;margin-left:5px"><i>✕</i>F5</span>
+      ${flush?'':`<span class="gd" style="right:${r+16}px;top:0;width:2px;height:${tb}px"></span>
+      <span class="gd" style="right:${r+16}px;bottom:0;width:2px;height:${tb}px"></span>
+      <span class="gd" style="right:0;top:${h/2-1}px;height:2px;width:${r}px"></span>`}
+    </div>`;
+  });
+}
+g.innerHTML=out;
+}
+
+// bảng trạng thái tĩnh
+{
+const scene='radial-gradient(circle at 40% 38%,#ffd29a 0 10%,transparent 11%),linear-gradient(#5a2a18,#3a1a10 70%,#120806)';
+const night='radial-gradient(circle at 55% 30%,#d6c4ff 0 9%,transparent 10%),linear-gradient(#2a1f45,#1d1433 70%,#0b0816)';
+const X='<svg viewBox="0 0 20 20"><path class="hi" d="M2.5 2.5L17.5 17.5M17.5 2.5L2.5 17.5"/><path class="lo" d="M2.5 2.5L17.5 17.5M17.5 2.5L2.5 17.5"/></svg>';
+const wave=h=>'<span class="wv" style="display:flex;align-items:center;justify-content:center;gap:2px;height:100%;background:#1b2a33">'+[.35,.7,.5,.9,.6,.8,.4,.55].map((l,i)=>`<i style="--d:${(0.28+((i*37)%9)/20).toFixed(2)}s;width:2px;border-radius:1px;background:rgb(255 255 255/.75);height:${Math.round(h*.62)}px"></i>`).join('')+'</span>';
+const states=[
+  {k:'play',lb:'Clip đang phát',sub:'hình nhỏ thay biểu tượng, phần cam là tiến độ',name:'Clip',key:'F5',bg:scene,p:.42,tm:'2:48',hint:true},
+  {k:'pause',lb:'Clip tạm dừng',sub:'giữ hình nhỏ, giờ vàng',name:'Clip',key:'F5',bg:scene,p:.42,tm:'⏸ 2:48',tmc:'var(--late)'},
+  {k:'ended',lb:'Đã hết, giữ khung cuối',sub:'phủ vàng chanh',name:'Clip',key:'F5',bg:night,tm:'Hết',cls:'ended'},
+  {k:'audio',lb:'Âm thanh đang phát',sub:'không có hình: khối sóng',name:'Âm thanh',key:'F7',wave:true,p:.3,tm:'2:23',hint:true},
+  {k:'slide',lb:'Trang chiếu, ảnh đang lên',sub:'không có tiến độ',name:'Trang chiếu',key:'F3',slide:true,tm:'3/6'},
+  {k:'empty',lb:'Lớp trống',sub:'biểu tượng lớp, cả dòng mờ',name:'Lớp phủ',key:'F6',cls:'off',col:'#b48ad6'},
+  {k:'drop',lb:'Kéo media thả vào',sub:'viền cam',name:'Lớp phủ',key:'F6',cls:'off drop',col:'#b48ad6'},
+  {k:'hover',lb:'Rê chuột nút xoá',sub:'cả nút đỏ',name:'Clip',key:'F5',bg:scene,p:.42,tm:'2:48',hot:true},
+  {k:'drag',lb:'Đang kéo tua',sub:'ô hình điểm sẽ tới',name:'Clip',key:'F5',bg:scene,p:.42,g:.7,tm:'2:48',peek:'go',tall:true},
+  {k:'dragA',lb:'Kéo tua Âm thanh',sub:'chỉ giờ, không hình',name:'Âm thanh',key:'F7',wave:true,p:.3,g:.62,tm:'2:23',peek:'audio',mid:true},
+  {k:'out',lb:'Kéo ra khỏi dòng',sub:'thả lúc này: không tua',name:'Clip',key:'F5',bg:scene,p:.42,tm:'2:48',peek:'out',tall:true},
+  {k:'esc',lb:'Vừa thả sau khi huỷ',sub:'"Đã huỷ tua" 1 giây',name:'Clip',key:'F5',bg:scene,p:.42,tm:'2:48',toast:true,mid:true},
+  {k:'undo',lb:'Lỡ thả: Quay lại',sub:'5 giây, vạch cam rút dần',name:'Clip',key:'F5',bg:night,p:.62,tm:'0:42',undo:true,mid:true}
+];
+const cell=(st,h)=>{
+  const tw=Math.min(68,Math.round(h*16/9));
+  const lead=st.cls&&st.cls.includes('off')?`<span class="ld icon"><i style="background:${st.col}"></i></span>`
+    :st.wave?`<span class="ld" style="width:${tw}px">${wave(h)}</span>`
+    :st.slide?`<span class="ld" style="width:${tw}px;background:#141519;display:flex;align-items:center;justify-content:center;font:600 ${h<30?6:7}px var(--ui);color:#fff;text-align:center;padding:2px">Chúa là nơi nương náu</span>`
+    :`<span class="ld" style="width:${tw}px;background:${st.bg};background-size:cover"></span>`;
+  const peek=st.peek==='go'?`<div class="fpk" style="left:${Math.round(188*st.g-76)}px"><div class="im"></div><div class="ln"><span>3:24</span><span>+1:12</span></div></div>`
+    :st.peek==='audio'?`<div class="fpk au" style="left:${Math.round(188*st.g-60)}px"><div class="ln"><span>1:55</span><span>+0:59</span></div></div>`
+    :st.peek==='out'?`<div class="fpk cx" style="left:60px"><div class="im"></div><div class="ms">Thả tay: không tua</div></div>`:'';
+  return `<div class="cell ${st.tall?'tall':st.mid?'mid':''}"><div class="rw">${peek}${st.undo?'<div class="ub"><span class="ic">↩</span>Quay lại 2:09<span class="cd"></span></div>':''}${st.toast?'<div class="tst">Đã huỷ tua</div>':''}
+  <div class="s2 ${st.cls||''}" style="height:${h}px"><div class="p">${st.p!=null?`<span class="sh" style="width:${(st.g&&st.peek!=='out'?st.g:st.p)*100}%"></span><span class="mk" style="left:${st.p*100}%"></span>`:''}${st.cls==='ended'?'<span class="sh"></span>':''}${st.g&&st.peek!=='out'?`<span class="gm" style="left:${st.g*100}%"></span>`:''}
+  ${lead}<span class="nm">${st.name}</span><span class="tm" style="${st.tmc?'color:'+st.tmc:''}">${st.tm||''}</span>${st.hint?`<span class="hn"><i style="width:${st.p*100}%"></i></span>`:''}</div>
+  <div class="x2 ${st.hot?'hot':''}">${X}<b>${st.key}</b></div></div></div></div>`;
+};
+let out='<span></span>'+[26,38,48].map(h=>`<span class="hd">Dòng ${h} điểm</span>`).join('');
+for(const st of states){out+=`<span class="lb">${st.lb}<small>${st.sub}</small></span>`+[26,38,48].map(h=>cell(st,h)).join('')}
+document.getElementById('stg').innerHTML=out;
+
+// mục trượt hình nhỏ từng lớp
+{
+const $=id=>document.getElementById(id),frame=(...a)=>window.__frame(...a),clock=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const kinds=[
+ {id:'clip',name:'Clip',col:'#e07a5f',key:'F5',tm:'1:23',d:'Khung hình đang phát, cập nhật theo clip (không phải ảnh bìa). Tạm dừng vẫn giữ khung đứng.',pic:i=>`<span class="pic"><canvas width="136" height="88" class="cv" data-t="${i}"></canvas></span>`},
+ {id:'bg',name:'Nền',col:'#7fa37a',key:'F2',tm:'',d:'Ảnh hay video nền: một khung đại diện, không chạy theo để nhẹ máy.',pic:i=>`<span class="pic"><canvas width="136" height="88" class="cv" data-t="${30+i*70}"></canvas></span>`},
+ {id:'overlay',name:'Lớp phủ',col:'#b48ad6',key:'F6',tm:'',d:'Hình lớp phủ (PNG trong suốt) đặt trên nền ô vuông để thấy phần trong suốt.',pic:()=>`<span class="pic ovbox"></span>`},
+ {id:'slide',name:'Trang chiếu',col:'#e8cf55',key:'F3',tm:'3/6',d:'Bản thu nhỏ trang đang chiếu. Chuyển trang thì hình mới trượt vào đè hình cũ.',pic:i=>`<span class="pic slidebox">${['Chúa là nơi nương náu','Sức lực tôi trong cơn khốn khó','Tôi chẳng sợ chi'][i%3]}</span>`},
+ {id:'zoom',name:'Zoom',col:'#5d8ce0',key:'F4',tm:'',d:'Lưới người dự Zoom đang lên LED (theo Sân khấu đang chọn).',pic:()=>`<span class="pic zoombox"><i></i><i></i><i></i><i></i></span>`},
+ {id:'audio',name:'Âm thanh',col:'#6fb4cf',key:'F7',tm:'0:41',d:'Không có hình: khối sóng nhảy theo mức tiếng đang phát. Tạm dừng thì sóng nằm yên.',pic:()=>`<span class="pic wavebox">${Array.from({length:8},()=>'<i style="height:8px"></i>').join('')}</span>`}
+];
+const seg=k=>`<button class="seg" type="button"><svg viewBox="0 0 20 20"><path class="lo" d="M2.5 2.5L17.5 17.5M17.5 2.5L2.5 17.5"/></svg><b>${k}</b></button>`;
+$('slg').innerHTML=kinds.map(k=>`<div class="slc" id="sk-${k.id}"><h3>${k.name}</h3><p>${k.d}</p>
+ <div class="slot offs"><div class="row off"><div class="fx"></div><span class="lead"><span class="tag" style="background:${k.col}"></span>${k.pic(0)}</span><span class="name">${k.name}</span><span class="gap"></span><span class="time" style="padding-right:6px">${k.tm}</span></div>${seg(k.key)}</div>
+ <div class="bt"><button data-a="on">Lên màn</button><button data-a="off">Xoá</button>${k.id==='audio'?'':'<button data-a="swap">Đổi nội dung</button>'}<button data-a="slow">Chậm ×4</button></div>
+ <div class="film">${[0,60,120,180,240].map((ms,j)=>{const f=j/4,e=1-Math.pow(1-f,3),w=34;return `<figure><div class="mini"><span class="ld" style="width:${w}px"><span class="ic" style="background:${k.col};opacity:${1-e};transform:scale(${1-.4*e})"></span><span class="im" style="transform:translateX(${(e-1)*100}%);background:${k.col}"></span></span><span class="nm">${k.name}</span></div><figcaption>${ms} ms</figcaption></figure>`}).join('')}</div></div>`).join('');
+const draw=root=>root.querySelectorAll('canvas.cv').forEach(c=>frame(c,+c.dataset.t,252));
+kinds.forEach(k=>{
+  const card=$('sk-'+k.id),slot=card.querySelector('.slot'),row=slot.querySelector('.row'),lead=row.querySelector('.lead');let n=0;
+  draw(card);
+  const set=on=>{row.classList.toggle('on',on);row.classList.toggle('off',!on);slot.classList.toggle('offs',!on)};
+  card.querySelector('[data-a=on]').onclick=()=>set(true);
+  card.querySelector('[data-a=off]').onclick=()=>set(false);
+  slot.querySelector('.seg').onclick=()=>set(false);
+  row.onclick=()=>{if(row.classList.contains('off'))set(true)};
+  card.querySelector('[data-a=slow]').onclick=e=>{card.classList.toggle('slow');e.target.classList.toggle('on')};
+  const sw=card.querySelector('[data-a=swap]');
+  if(sw)sw.onclick=()=>{if(!row.classList.contains('on')){set(true);return}
+    const old=lead.querySelector('.pic:not(.old)');n++;
+    const tmp=document.createElement('span');tmp.innerHTML=k.pic(n*60);const nw=tmp.firstChild;
+    nw.style.transition='none';nw.style.transform='translateX(-100%)';lead.appendChild(nw);draw(lead);
+    old.classList.add('old');void nw.offsetWidth;
+    nw.style.transition='';nw.style.transform='';requestAnimationFrame(()=>old.classList.add('go'));
+    if(k.id==='slide')row.querySelector('.time').textContent=(3+n%3)+'/6';
+    setTimeout(()=>old.remove(),card.classList.contains('slow')?1000:300)};
+  if(k.id==='clip'){let t=83;setInterval(()=>{t=(t+1)%252;const c=lead.querySelector('.pic:not(.old) canvas');if(c&&row.classList.contains('on')){frame(c,t,252);row.querySelector('.time').textContent=clock(t)}},1000)}
+  if(k.id==='audio'){const lv=Array(8).fill(.4);setInterval(()=>{if(!row.classList.contains('on'))return;const beat=.55+.45*Math.abs(Math.sin(performance.now()/260));lead.querySelectorAll('.wavebox i').forEach((b,i)=>{const t=Math.min(1,Math.max(.15,beat*(.5+Math.random()*.6)));lv[i]+=(t-lv[i])*.5;b.style.height=Math.round(4+lv[i]*28)+'px'})},80)}
+});
+// tự chạy một vòng cho người xem trên điện thoại
+setTimeout(()=>kinds.forEach((k,i)=>setTimeout(()=>$('sk-'+k.id).querySelector('[data-a=on]').click(),i*220)),900);
+}
+}
+
+// ba biến thể nút xoá đặt cạnh nhau trong ô Lớp thật
+{
+const $=id=>document.getElementById(id);
+const vs=[['vA','A · Cùng màu nút lớp','Nút xoá cùng màu nút lớp, liền một khối. Phím đen trên xám tối: đọc được khi nhìn gần, chìm nhất.'],
+          ['vB','B · Sáng hơn một bậc','Nút xoá sáng hơn nút lớp một bậc để thấy là nút riêng. X và phím đen chìm rõ nét hơn A.'],
+          ['vC','C · Phím xám đọc rõ (bạn chọn)','X đen chìm như B, nhưng chữ phím xám sáng khắc lõm để đọc từ xa khi đang chiếu.']];
+const src=$('layers');
+$('cv3').innerHTML=vs.map(([c,t,d])=>`<div class="col ${c==='vC'?'sel':''}" data-v="${c}"><h3>${t}<small>${d}</small></h3><div class="${c}">${src.outerHTML.replace(/ id="[^"]*"/g,'')}</div></div>`).join('');
+// vẽ lại khung hình trong bản sao
+$('cv3').querySelectorAll('canvas').forEach(cv=>{try{window.__frame(cv,83,252)}catch(e){}});
+$('cv3').querySelectorAll('.col').forEach(col=>col.addEventListener('click',()=>{
+  $('cv3').querySelectorAll('.col').forEach(x=>x.classList.toggle('sel',x===col));
+  src.classList.remove('vA','vB','vC');src.classList.add(col.dataset.v)}));
+$('cvZoom').onclick=e=>{const z=$('cv3').classList.toggle('z2');e.target.textContent=z?'Cỡ thật':'Phóng 2×'};
+}
+</script>
+</body>
+</html>

@@ -301,7 +301,7 @@ struct StandbyBadge: View {
             .foregroundStyle(Palette.text2)
             .padding(.horizontal, 6)
             .frame(height: 17)
-            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
             .fixedSize()
     }
 }
@@ -367,7 +367,7 @@ struct StandbyReturnOverlay: View {
         .padding(20)
         .frame(width: 520)
         .background(RoundedRectangle(cornerRadius: Metrics.radiusPop).fill(Palette.bgOverlay))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radiusPop).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radiusPop).fill(Palette.bgRaised))
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
     }
@@ -454,7 +454,7 @@ struct StandbyControlRequestOverlay: View {
         .padding(20)
         .frame(width: 520)
         .background(RoundedRectangle(cornerRadius: Metrics.radiusPop).fill(Palette.bgOverlay))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radiusPop).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radiusPop).fill(Palette.bgRaised))
         .accessibilityElement(children: .contain)
     }
 }

@@ -705,6 +705,7 @@ struct MediaPanel: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
                 Text("Media").font(Typography.columnTitle).foregroundStyle(Palette.text).fixedSize()
+                PaneKeyDot(active: hasKeys)
                 tabSwitch(.all)
                 Spacer(minLength: 0)
             }
@@ -1080,7 +1081,7 @@ struct MediaPanel: View {
 }
 
 /// Bốn ngăn ở đầu khung Media (mẫu `design/ui-fix-0926.html`, Phuoc duyệt 2026-12-20): chữ phẳng, không số, không
-/// hộp phím; ngăn đang mở chữ cam + gạch chân cam 2 điểm; chấm cam khi lớp của ngăn đang có trên màn. Hàng co lại
+/// hộp phím; ngăn đang mở chữ sáng, vạch xám trượt dưới ngăn (`slidingTabIndicator`); chấm cam khi lớp của ngăn đang có trên màn. Hàng co lại
 /// được khi khung hẹp (không `fixedSize`) để khung Media không rộng quá cửa sổ. Kéo thẻ media thả lên một ngăn hình
 /// là chuyển media sang ngăn đó.
 private struct RoleTabs: View {
@@ -1106,6 +1107,8 @@ private struct RoleTabs: View {
             inputsSegment
         }
         .layoutPriority(1)
+        // Vạch xám trượt giữa các ngăn (mẫu `design/khong-vien/`: tab gạch chân xám, không vạch cam dưới mục chọn).
+        .slidingTabIndicator(selected: inputsOpen ? nil : tab, color: Palette.text2, inset: 6)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Ngăn media"))
     }
@@ -1148,6 +1151,7 @@ private struct RoleTabs: View {
             inputsOpen = false
         } label: {
             label(tag: value.layerTag, title: value.title, selected: selected, targeted: targeted, live: isLive(value))
+                .tabIndicatorAnchor(value)
         }
         .buttonStyle(.plain)
         .help(Text(verbatim: UIText.s("%@ · phím %@", helpHint(value, selected: selected), "\(value.key)")))
@@ -1162,7 +1166,7 @@ private struct RoleTabs: View {
         return showsTitle ? value.hint : "\(value.title): \(value.hint)"
     }
 
-    /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ cam và gạch chân cam.
+    /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ sáng, vạch xám trượt ở hàng ngăn (`slidingTabIndicator`).
     private func label(tag: LayerTagKind, title: String, selected: Bool, targeted: Bool, live: Bool) -> some View {
         HStack(spacing: 5) {
             LayerTag(kind: tag, size: 13)
@@ -1173,19 +1177,12 @@ private struct RoleTabs: View {
                     .fixedSize()
             }
         }
-        .foregroundStyle(selected ? Palette.accent : (targeted ? Palette.text : Palette.text2))
+        .foregroundStyle(selected || targeted ? Palette.text : Palette.text2)
         .padding(.horizontal, 8)
         .frame(height: Metrics.controlHeightSmall + 4)
         .background(
             RoundedRectangle(cornerRadius: Metrics.radius).fill(targeted ? Palette.accentSoft : Color.clear)
         )
-        .overlay(alignment: .bottom) {
-            if selected {
-                Rectangle().fill(Palette.accent).frame(height: 2)
-                    .clipShape(RoundedRectangle(cornerRadius: 1))
-                    .padding(.horizontal, 6)
-            }
-        }
         .overlay {
             if targeted {
                 RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.accent, lineWidth: 1)

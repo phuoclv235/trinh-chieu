@@ -168,7 +168,7 @@ struct CameraSetupSheet: View {
                         }
                         .padding(.horizontal, 5)
                         .frame(height: 17)
-                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Palette.lineStrong, lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 3).fill(Palette.bgRaised))
                     }
                     Spacer(minLength: 0)
                 }

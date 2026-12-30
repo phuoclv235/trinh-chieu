@@ -78,15 +78,16 @@ struct LiveMonitorBand: View {
                     Spacer(minLength: 0)
                 }
                 ForEach(cells, id: \.self) { cell in
+                    // Mỗi ô một khay, cách nhau khe đen (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30).
                     if folded.contains(cell) {
                         FoldedBar(title: cell.title, lamp: lamp(for: cell)) { toggleFold(cell) }
+                            .liveTray()
                     } else {
                         content(for: cell, looksGrows: looksGrows)
                             .environment(\.bandFold, BandFoldAction { toggleFold(cell) })
+                            .liveTray()
                     }
-                    divider(
-                        strong: (cell == .interpretation && !lighting) || cell == .lighting || cell == .tools
-                            || cell == .stage)
+                    Color.clear.frame(width: LiveTray.gap)
                 }
             }
             // Khung LED sát mép phải, ngay dưới các nút Tập dượt, Đóng băng (Phuoc 2026-12-03).
@@ -111,11 +112,10 @@ struct LiveMonitorBand: View {
             )
             .layoutPriority(isLEDExpanded ? 0 : 1)
             // Nội dung thẻ (hàng Chỉnh vị trí) lỡ rộng hơn thẻ cũng không đè sang ô bên cạnh.
-            .clipped()
+            .liveTray()
         }
         .frame(height: height)
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .background(Palette.bgPanel)
         .clipped()
         .background {
             if isLEDExpanded {
@@ -224,14 +224,6 @@ struct LiveMonitorBand: View {
 
     private var zoomPhase: ZoomSourceController.Phase {
         environment.zoomSource.phase
-    }
-
-    /// Vạch chia ô; vạch đậm giữa các nhóm.
-    private func divider(strong: Bool) -> some View {
-        Rectangle()
-            .fill(strong ? Palette.lineStrong : Palette.line)
-            .frame(width: 1)
-            .frame(maxHeight: .infinity)
     }
 }
 
@@ -1095,7 +1087,7 @@ private struct ZoomMeetingFrame: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
     }
 
     private func speakerName(_ meeting: ZoomMeetingController) -> String? {
@@ -1136,7 +1128,7 @@ private struct ZoomReceiveFrame: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
     }
 
     private var needsPermission: Bool {
@@ -1162,7 +1154,7 @@ private struct SegmentPair: View {
         .frame(height: 20)
         .background(Palette.bgRaised)
         .clipShape(RoundedRectangle(cornerRadius: 4))
-        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
         .fixedSize()
     }
 

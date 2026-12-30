@@ -80,7 +80,7 @@ struct AgentApprovalCard: View {
         .padding(16)
         .frame(width: 360, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 12).fill(Palette.bgOverlay))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.lineStrong))
+        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.bgRaised))
         .shadow(color: .black.opacity(0.35), radius: 18, y: 8)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Claude muốn kết nối"))

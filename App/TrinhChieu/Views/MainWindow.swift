@@ -155,8 +155,7 @@ struct MainWindowView: View {
                 // Nền các cột tràn lên vùng an toàn trên cùng: thanh công cụ phải vẽ sau để không bị đè.
                 .zIndex(1)
             StartupBanners()
-            LiveOffReminder()
-            WarningBanner()
+            // Dải cảnh báo và dải "Live đang tắt" nay nằm trong bảng của nút Kiểm tra trên thanh công cụ (Phuoc 2026-12-30).
             LockStrip()
             PlannedStartStrip()
             Group {

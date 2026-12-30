@@ -42,54 +42,6 @@ extension AppEnvironment {
     }
 }
 
-/// Thanh nhắc khi mở app mà nút LIVE đang tắt (T1.25): lần trước bạn đã gỡ màn LED, Hệ thống giữ nguyên lựa chọn.
-/// Bấm "Gắn màn LED" hay đóng thanh; bật Live ở chỗ khác thì thanh tự ẩn.
-struct LiveOffReminder: View {
-    @Environment(AppEnvironment.self) private var environment
-    /// Chỉ nhắc một lần mỗi lần mở app.
-    @State private var dismissed = false
-    @State private var wasOffAtLaunch: Bool?
-
-    var body: some View {
-        // Khung luôn có (kể cả rỗng) để `onAppear` chạy một lần lúc mở cửa sổ.
-        VStack(spacing: 0) {
-            if wasOffAtLaunch == true, !dismissed, !environment.isMainOutputLive {
-                HStack(spacing: 12) {
-                    Text("LIVE TẮT")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Palette.text2)
-                    Text("Màn LED chưa gắn: hình chỉ hiện ở khung xem trước, chưa ra LED.")
-                        .font(Typography.control)
-                        .foregroundStyle(Palette.text)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button {
-                        environment.setMainOutputLive(true)
-                    } label: {
-                        Text("Gắn màn LED")
-                    }
-                    .buttonStyle(ControlButtonStyle(small: true))
-                    IconButton(systemImage: "xmark", label: "Hide warning", small: true) {
-                        dismissed = true
-                    }
-                }
-                .padding(.leading, 16)
-                .padding(.trailing, 12)
-                .padding(.vertical, 4)
-                .frame(minHeight: 38)
-                .background(Palette.bgRaised)
-                .overlay(alignment: .bottom) { Hairline() }
-                .accessibilityElement(children: .contain)
-            }
-        }
-        .onAppear {
-            if wasOffAtLaunch == nil {
-                wasOffAtLaunch = !environment.isMainOutputLive
-            }
-        }
-    }
-}
-
 extension AppEnvironment {
     /// Lệnh ⌘K "Tắt kéo góc mọi đầu ra" (N8.2): lối thoát khi lỡ kéo góc làm không thấy gì trên màn. Chỉ tắt công tắc,
     /// giữ số đã chỉnh để bật lại được.

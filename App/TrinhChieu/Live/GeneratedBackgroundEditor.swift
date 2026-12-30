@@ -143,7 +143,7 @@ struct GeneratedBackgroundEditor: View {
             }
             .aspectRatio(16 / 9, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong))
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
             HStack(spacing: 8) {
                 Image(systemName: "eye").font(.system(size: 11)).foregroundStyle(Palette.text3)
                 Text("Chữ mẫu trắng như trên trang chiếu").font(Typography.caption).foregroundStyle(

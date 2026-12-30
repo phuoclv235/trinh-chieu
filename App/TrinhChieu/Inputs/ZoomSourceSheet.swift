@@ -284,7 +284,7 @@ struct CropCanvas: View {
         }
         .aspectRatio(aspect, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusLarge))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radiusLarge).fill(Palette.bgRaised))
     }
 
     /// Theo tỉ lệ ảnh nguồn (16:10 khi chưa có ảnh), để vùng cắt khớp đúng điểm ảnh.

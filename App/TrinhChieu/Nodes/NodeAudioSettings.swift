@@ -447,7 +447,7 @@ struct NodeFarLabel: View {
             .fixedSize()
             .padding(.horizontal, 6)
             .frame(height: 18)
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
             .help(Text(verbatim: NodeHostText.farHelp))
     }
 }

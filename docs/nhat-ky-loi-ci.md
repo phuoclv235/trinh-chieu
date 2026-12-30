@@ -508,10 +508,10 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-59. Mã App viết ở container: giá trị mặc định thuộc main actor trong hàm `nonisolated`, subscript không có
 
 - **Dấu hiệu:** `main actor-isolated default value in a nonisolated context|extraneous argument label 'id:' in subscript`
-- **Lần gặp:** 1 (26/12, PR 547, `check.sh --full` trên Mac Studio: `MediaThumbnails.swift:224`, `SlideActionText.swift:83`).
+- **Lần gặp:** 2 (26/12, PR 547, `check.sh --full` trên Mac Studio: `MediaThumbnails.swift:224`, `SlideActionText.swift:83`; 30/12, PR 638: `Workspaces.swift:426`, `enum LiveTray { static let gap = PaneDivider.gutterThickness }`).
 - **Nguyên nhân:** (1) thêm tham số `timeout: Duration = deadline` cho `nonisolated static func withDeadline`, mà `deadline` là `static let` của lớp `@MainActor`; (2) dùng `inputSources[id: id]` như `IdentifiedArray`, nhưng `InputSourceList` chỉ có mảng `sources`. Container không biên dịch App nên không bắt được.
 - **Cách sửa:** `nonisolated static let deadline`; `inputSources.sources.first(where: { $0.id == id })`.
-- **Phòng:** hàm `nonisolated` trong kiểu `@MainActor` chỉ dùng hằng `nonisolated` (kể cả ở giá trị mặc định); gọi API của kiểu chưa đọc thì mở định nghĩa của nó trước, không đoán theo kiểu khác.
+- **Phòng:** hằng `static let` của enum/struct thường (không cách ly) không được lấy giá trị từ hằng của kiểu `View` (main actor): ghi số thẳng hoặc đánh dấu `nonisolated`. Hàm `nonisolated` trong kiểu `@MainActor` chỉ dùng hằng `nonisolated` (kể cả ở giá trị mặc định); gọi API của kiểu chưa đọc thì mở định nghĩa của nó trước, không đoán theo kiểu khác.
 
 ### CI-60. Test Media viết ở container: `PixelRect` nhận `Double`, truyền biến `Int`
 
@@ -634,6 +634,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** lớp cha (AppKit) bị suy là `@MainActor` nên thuộc tính lưu thêm ở lớp con cũng thuộc main actor, còn `isEqual(_:)`, `hash`, `copy(with:)` kế thừa từ NSObject là nonisolated. Swift 6.1 (Xcode 16.4) chặn đọc chéo; trình biên dịch mới hơn cho qua. Cùng họ CI-72: Mac Studio và runner GitHub khác bản Xcode.
 - **Cách sửa:** khai báo `nonisolated(unsafe) var` cho các thuộc tính thêm (giá trị Sendable, chỉ dùng trên luồng chính trong bố cục), kèm chú thích lý do.
 - **Phòng:** ghi đè `isEqual`/`hash`/`copy` ở lớp con kiểu AppKit có thuộc tính lưu thì đánh dấu `nonisolated(unsafe)` (hay để thuộc tính `let` Sendable) ngay từ đầu; PR đụng lớp con AppKit chờ cả job macos của GitHub lẫn `check.sh --full` local.
+
+### CI-75. Kiểu lồng tên `Body` trong `ButtonStyle` (hay `View`): trùng associatedtype `Body`, kiểu không còn khớp giao thức
+
+- **Dấu hiệu:** `does not conform to protocol 'ButtonStyle'|struct 'Body' must be as accessible as its enclosing type`
+- **Lần gặp:** 1 (30/12, PR 639 `SeekUndoButtonStyle` trong `App/TrinhChieu/Live/ClipTransportStrip.swift`; lộ ở `check.sh --full` trên Mac Studio, Linux không build app).
+- **Nguyên nhân:** `private struct Body: View` lồng trong kiểu theo `ButtonStyle` bị Swift lấy làm associatedtype `Body` của giao thức, nên `makeBody` trả `some View` không khớp và `Body` riêng tư thấp hơn kiểu bọc.
+- **Cách sửa:** đổi tên kiểu lồng (`StyledLabel`), không dùng `Body`.
+- **Phòng:** không đặt tên kiểu lồng trùng associatedtype của giao thức đang theo (`Body`, `Content`, `Configuration`, `Label`); mã App không kiểm được trên Linux (mục 3).
 
 ## 5. Mẫu thêm mục mới
 

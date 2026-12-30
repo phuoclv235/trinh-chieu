@@ -325,7 +325,7 @@ private struct HelpArticleView: View {
                             .font(Typography.numberSmall.weight(.semibold))
                             .foregroundStyle(Palette.text2)
                             .frame(width: 20, height: 20)
-                            .overlay(Circle().strokeBorder(Palette.lineStrong, lineWidth: 1))
+                            .background(Circle().fill(Palette.bgRaised))
                         HelpInline.text(item, query: query)
                             .font(.system(size: 14))
                             .foregroundStyle(Palette.text2)

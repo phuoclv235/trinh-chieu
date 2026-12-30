@@ -4,21 +4,29 @@ import SwiftUI
 /// Màu của hướng "Bàn trộn", chép đúng từ `design/tokens.css` (nguồn sự thật, xem `docs/ui-rules.md`).
 /// Mỗi màu có bản tối và bản sáng; cửa sổ đổi sáng tối thì màu tự đổi theo.
 enum Palette {
-    static let bgWindow = dynamic(dark: 0x0E0F13, light: 0xEFEDEA)
-    static let bgPanel = dynamic(dark: 0x121318, light: 0xF8F7F5)
-    static let bgStage = dynamic(dark: 0x08090B, light: 0xE5E2DE)
-    static let bgRaised = dynamic(dark: 0x1A1C22, light: 0xFFFFFF)
-    static let bgHover = dynamic(dark: 0x22252C, light: 0xEBE8E4)
-    static let bgPressed = dynamic(dark: 0x2A2D35, light: 0xE0DDD8)
-    static let bgOverlay = dynamic(dark: 0x17191E, light: 0xFFFFFF)
+    // Tầng màu "không viền" (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30): các khay một màu trên mặt bàn đen,
+    // điều khiển phân biệt bằng nền xám sáng hơn, không viền, không bóng.
+    /// Mặt bàn: khe đen giữa các khay.
+    static let bgDesk = dynamic(dark: 0x000000, light: 0xD6D3CF)
+    static let bgWindow = dynamic(dark: 0x17181D, light: 0xEFEDEA)
+    static let bgPanel = dynamic(dark: 0x17181D, light: 0xF8F7F5)
+    /// Giếng chìm: rãnh nhóm nút, khung hình thu nhỏ, vùng soạn chữ.
+    static let bgStage = dynamic(dark: 0x0A0B0D, light: 0xE5E2DE)
+    /// Nút, ô nhập: xám sáng hơn khay, không viền.
+    static let bgRaised = dynamic(dark: 0x2A2C33, light: 0xFFFFFF)
+    static let bgHover = dynamic(dark: 0x33363E, light: 0xEBE8E4)
+    static let bgPressed = dynamic(dark: 0x3A3D46, light: 0xE0DDD8)
+    static let bgOverlay = dynamic(dark: 0x202228, light: 0xFFFFFF)
     static let scrim = dynamic(dark: 0x030406, light: 0x141210, darkAlpha: 0.66, lightAlpha: 0.32)
 
-    static let line = dynamic(dark: 0x23252C, light: 0xDCD8D3)
-    static let lineStrong = dynamic(dark: 0x363944, light: 0xC9C4BE)
+    /// Đường chia vùng: gần đen, đọc như khe giữa hai khay.
+    static let line = dynamic(dark: 0x060709, light: 0xDCD8D3)
+    /// Trùng nền nút: chỗ còn vẽ viền điều khiển thì viền chìm vào nền nút (bỏ viền sáng, Phuoc 2026-12-30).
+    static let lineStrong = dynamic(dark: 0x2A2C33, light: 0xC9C4BE)
 
     static let text = dynamic(dark: 0xECEBE9, light: 0x17161A)
     static let text2 = dynamic(dark: 0xA7A6AA, light: 0x504E55)
-    static let text3 = dynamic(dark: 0x8F8E94, light: 0x64616A)
+    static let text3 = dynamic(dark: 0x9A999F, light: 0x64616A)
     static let textDisabled = dynamic(dark: 0x5A5A61, light: 0xA9A5A0)
 
     /// Cam đất: nghĩa duy nhất là "đang hoạt động, đang lên màn".
@@ -106,7 +114,9 @@ enum Metrics {
     static let railRight: CGFloat = 320
     /// Bo góc phím, nhãn nhỏ (`--r-xs`).
     static let radiusXS: CGFloat = 4
-    /// Bo góc điều khiển, thẻ trang chiếu, nút lớp.
+    /// Bo góc nút, ô nhập, nhóm nút: phẳng, bo ít (Phuoc 2026-12-30 "Nút bo ít lại, phẳng hơn").
+    static let radiusControl: CGFloat = 3
+    /// Bo góc thẻ trang chiếu, nút lớp, khung hình.
     static let radius: CGFloat = 6
     /// Bo góc phiến chọn, nhóm biểu mẫu.
     static let radiusLarge: CGFloat = 8
@@ -137,6 +147,10 @@ enum Motion {
     static func standard(reduceMotion: Bool) -> Animation? {
         reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.16)
     }
+
+    /// Phiến chọn trượt "kéo giãn" của nhóm nút (như Slate): cạnh đi trước 230 ms, cạnh theo sau 430 ms.
+    static let indicatorLead = Animation.timingCurve(0.22, 0.9, 0.24, 1, duration: 0.23)
+    static let indicatorTrail = Animation.timingCurve(0.22, 0.9, 0.24, 1, duration: 0.43)
 
     /// Một nhịp thở của đèn trạng thái (giây).
     static let breath: CFTimeInterval = 2.6

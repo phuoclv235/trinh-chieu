@@ -235,7 +235,7 @@ struct CountdownStylePanel: View {
                         blue: Double(color.blue) / 255)
                 )
                 .frame(width: 24, height: 24)
-                .overlay(Circle().strokeBorder(Palette.lineStrong, lineWidth: 1))
+                .background(Circle().fill(Palette.bgRaised))
                 .padding(3)
                 .overlay(Circle().strokeBorder(isOn ? Palette.accent : Color.clear, lineWidth: 2))
         }
@@ -407,7 +407,6 @@ struct CountdownStylePanel: View {
                 .padding(.horizontal, 10)
                 .frame(height: 24)
                 .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-                .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -537,6 +536,6 @@ struct SegmentRow<Value: Hashable>: View {
         }
         .background(Palette.bgRaised)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
     }
 }

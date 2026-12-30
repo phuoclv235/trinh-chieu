@@ -3,63 +3,6 @@ import CoreModel
 import NodeSync
 import SwiftUI
 
-/// Đèn cạnh tên chương trình theo mức nặng nhất của lần kiểm (TD.8): xanh là sạch, vàng là Nên sửa, đỏ là Chặn,
-/// vòng rỗng là chưa kiểm.
-struct PreflightLamp: View {
-    let planID: UUID?
-    @Environment(AppEnvironment.self) private var environment
-
-    var body: some View {
-        let state = environment.preflight.lampState(for: planID)
-        Lamp(style: style(state))
-            .help(Text(verbatim: help(state)))
-    }
-
-    private func style(_ state: (checked: Bool, worst: PreflightFinding.Severity?)) -> Lamp.Style {
-        guard state.checked else { return .idle }
-        switch state.worst {
-        case nil, .info: return .steady(Palette.ok)
-        case .shouldFix: return .steady(Palette.late)
-        case .blocking: return .steady(Palette.danger)
-        }
-    }
-
-    private func help(_ state: (checked: Bool, worst: PreflightFinding.Severity?)) -> String {
-        guard state.checked else { return String(localized: "Chưa kiểm tra") }
-        switch state.worst {
-        case nil, .info: return String(localized: "Kiểm tra: sẵn sàng")
-        case .shouldFix: return String(localized: "Kiểm tra: có điểm nên sửa")
-        case .blocking: return String(localized: "Kiểm tra: có điểm sẽ hỏng trên màn")
-        }
-    }
-}
-
-/// Nút "Kiểm tra" ở đầu khung Chương trình; tấm kết quả mở ngay dưới nút.
-struct PreflightButton: View {
-    @Environment(AppEnvironment.self) private var environment
-
-    var body: some View {
-        @Bindable var preflight = environment.preflight
-        Button {
-            environment.preflight.runFull(environment)
-        } label: {
-            Label {
-                Text("Kiểm tra")
-            } icon: {
-                Image(systemName: "checkmark.circle")
-            }
-        }
-        .buttonStyle(ControlButtonStyle(small: true))
-        .fixedSize()
-        .disabled(environment.activePlan == nil)
-        .help(Text("Kiểm tra trước buổi nhóm (⌥⌘P)"))
-        .popover(isPresented: $preflight.isPanelShown, arrowEdge: .bottom) {
-            PreflightPanel()
-                .environment(environment)
-        }
-    }
-}
-
 /// Tấm kết quả: đang kiểm, sẵn sàng, hoặc các điểm cần xem gộp theo loại, nặng nhất lên đầu.
 struct PreflightPanel: View {
     @Environment(AppEnvironment.self) private var environment

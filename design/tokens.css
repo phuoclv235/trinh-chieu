@@ -19,22 +19,22 @@
   color-scheme: dark;
 
   /* Mặt nền: than chì ngả xanh đêm, bốn tầng, càng lên càng sáng */
-  --bg-desk: #060709;        /* nền ngoài cửa sổ (chỉ dùng trong mẫu) */
-  --bg-window: #0e0f13;      /* thân cửa sổ, thanh công cụ */
-  --bg-panel: #121318;       /* cột trái, cột phải */
-  --bg-stage: #08090b;       /* vùng lưới trang chiếu, khung vẽ: tối nhất để trang chiếu nổi lên */
-  --bg-raised: #1a1c22;      /* nút, ô nhập, nút lớp đang có nội dung */
-  --bg-hover: #22252c;
-  --bg-pressed: #2a2d35;
-  --bg-overlay: #17191e;     /* hộp thoại, bảng lệnh, chú giải */
+  --bg-desk: #000000;        /* mặt bàn: khe đen giữa các khay (mẫu khong-vien, 2026-12-30) */
+  --bg-window: #17181d;      /* khay: thân cửa sổ, thanh công cụ (một màu với --bg-panel) */
+  --bg-panel: #17181d;       /* khay: cột trái, cột phải */
+  --bg-stage: #0a0b0d;       /* giếng chìm: rãnh nhóm nút, khung hình thu nhỏ, vùng soạn chữ */
+  --bg-raised: #2a2c33;      /* nút, ô nhập: xám sáng hơn khay, không viền */
+  --bg-hover: #33363e;
+  --bg-pressed: #3a3d46;
+  --bg-overlay: #202228;     /* hộp thoại, bảng lệnh, chú giải */
   --scrim: rgb(3 4 6 / 0.66);
 
-  --line: #23252c;           /* đường chia vùng */
-  --line-strong: #363944;    /* viền mọi điều khiển: một độ dày, một màu */
+  --line: #060709;           /* đường chia vùng: gần đen, đọc như khe giữa hai khay */
+  --line-strong: #2a2c33;    /* trùng nền nút: điều khiển không còn viền sáng (2026-12-30) */
 
   --text: #ecebe9;
   --text-2: #a7a6aa;         /* chữ phụ */
-  --text-3: #8f8e94;         /* chữ phụ cấp ba, vẫn đạt AA trên --bg-panel */
+  --text-3: #9a999f;         /* chữ phụ cấp ba, vẫn đạt AA trên --bg-raised */
   --text-disabled: #5a5a61;  /* chỉ cho điều khiển bị tắt (WCAG miễn trừ) */
   --text-on-media: #ffffff;
 
@@ -113,7 +113,8 @@
 
   /* Bo góc: nhẹ và đều */
   --r-xs: 4px;      /* phím, ô đánh dấu */
-  --r: 6px;         /* mọi điều khiển, thẻ trang chiếu, nút lớp */
+  --r-ctl: 3px;     /* nút, ô nhập, nhóm nút: phẳng, bo ít (2026-12-30) */
+  --r: 6px;         /* thẻ trang chiếu, nút lớp, khung hình */
   --r-lg: 8px;      /* phiến chọn trong danh sách */
   --r-pop: 10px;    /* hộp thoại, bảng lệnh */
 

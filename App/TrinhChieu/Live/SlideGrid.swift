@@ -82,7 +82,7 @@ struct SlideGrid: NSViewRepresentable {
         collection.collectionViewLayout = layout
         collection.dataSource = self
         collection.isSelectable = false
-        collection.backgroundColors = [NSColor(Palette.bgStage)]
+        collection.backgroundColors = [NSColor(Palette.bgPanel)]
         collection.register(SlideCardItem.self, forItemWithIdentifier: Self.itemIdentifier)
         collection.setAccessibilityLabel(String(localized: "Slides"))
 

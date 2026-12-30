@@ -150,7 +150,7 @@ struct StandbyStepsSheet: View {
             Text(verbatim: "\(index + 1)")
                 .font(Typography.small).monospacedDigit().foregroundStyle(Palette.text2)
                 .frame(minWidth: 18, minHeight: 18)
-                .overlay(Circle().strokeBorder(Palette.lineStrong, lineWidth: 1))
+                .background(Circle().fill(Palette.bgRaised))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: StandbyText.stepTitle(draft.step.command, device: target?.name))
@@ -161,7 +161,7 @@ struct StandbyStepsSheet: View {
                     Text(verbatim: StandbyText.stepKind(draft.step.command))
                         .font(Typography.small).foregroundStyle(Palette.text2)
                         .padding(.horizontal, 5)
-                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
                         .fixedSize()
                     let detail = StandbyText.stepDetail(draft.step.command, link: target?.link)
                     Text(verbatim: detail)

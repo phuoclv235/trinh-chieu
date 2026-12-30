@@ -50,9 +50,12 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var zoomStageLeaving = false
     /// Dải tua dưới khung LED (T1.24): lớp người dùng chọn để tua; `nil` thì tự chọn (Clip, Nền, Lớp phủ, Âm thanh).
     var transportChoice: TransportLayer?
-    /// Đích tua đang gộp từ phím J, L (chưa gửi): dải tua hiện kim mờ ở đó.
+    /// Đích tua đang gộp từ lệnh tua bước (chưa gửi): dải tua hiện kim mờ ở đó.
     var transportPending: TransportPending?
     @ObservationIgnored var transportPendingTask: Task<Void, Never>?
+    /// Nút "Quay lại" hiện 5 giây sau khi kéo chuột tua (hàng lớp, thanh tua LED), Phuoc chọn A 2026-12-30.
+    var seekUndo: SeekUndoOffer?
+    @ObservationIgnored var seekUndoTask: Task<Void, Never>?
     /// Gửi hình gửi Zoom lên phòng qua Cầu nối (TZ.14).
     @ObservationIgnored private(set) lazy var zoomSend = ZoomSendController()
     /// Ghi hình (TG.1): ghi "hình gửi Zoom" hoặc Màn LED ra tệp .mov kèm tiếng.

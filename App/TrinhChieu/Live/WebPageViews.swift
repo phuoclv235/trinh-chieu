@@ -118,7 +118,7 @@ struct WebPageSheet: View {
                         .foregroundStyle(Palette.text2)
                     TextEditor(text: $draft.customCSS).font(.system(size: 11, design: .monospaced))
                         .frame(height: 90)
-                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong))
+                        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
                         .accessibilityLabel(Text("CSS riêng"))
                     Text("Nền trong suốt chưa dùng được: trang có phông xanh thì bật Khoá màu ở Chỉnh hình nguồn.")
                         .font(.system(size: 11)).foregroundStyle(Palette.text3)

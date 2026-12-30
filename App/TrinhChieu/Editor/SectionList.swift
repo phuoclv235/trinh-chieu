@@ -252,7 +252,7 @@ private struct SlideRow: View {
             SlideThumbnail(slide: slide, card: card)
                 .frame(width: showsText ? 92 : 104, height: showsText ? 52 : 58.5)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
             if showsText {
                 Text(verbatim: summary)
                     .font(Typography.small)

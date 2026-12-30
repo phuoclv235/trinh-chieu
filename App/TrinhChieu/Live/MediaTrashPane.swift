@@ -262,7 +262,7 @@ struct MediaTrashPane: View {
         .padding(.trailing, 6)
         .frame(minHeight: 40)
         .background(RoundedRectangle(cornerRadius: 10).fill(Palette.bgOverlay))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Palette.bgRaised))
         .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
         .transition(.opacity)
     }
@@ -609,7 +609,7 @@ struct MediaDeletedToast: View {
         .padding(.trailing, 6)
         .frame(minHeight: 40)
         .background(RoundedRectangle(cornerRadius: 10).fill(Palette.bgOverlay))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Palette.bgRaised))
         .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
         .transition(.opacity)
     }

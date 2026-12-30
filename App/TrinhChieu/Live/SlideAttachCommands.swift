@@ -472,7 +472,6 @@ struct SlideAttachNoticeBar: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
         .padding(.bottom, 12)
         .task(id: notice.id) {
             try? await Task.sleep(for: .seconds(6))

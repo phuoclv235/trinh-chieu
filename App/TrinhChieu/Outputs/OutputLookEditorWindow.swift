@@ -1651,7 +1651,7 @@ private struct LookCanvas: View {
                 }
             }
             .frame(width: size.width, height: size.height)
-            .overlay(Rectangle().strokeBorder(Palette.lineStrong, lineWidth: 1))
+            .background(Rectangle().fill(Palette.bgRaised))
             .overlay(alignment: .top) {
                 if cropping {
                     Text("⌥ Đang cắt: kéo tay nắm để cắt, thả chuột để giữ")

@@ -354,7 +354,7 @@ private struct EverythingContentRow: View {
                     .foregroundStyle(Palette.text3)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
-                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(Palette.lineStrong, lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 3).fill(Palette.bgRaised))
                     .fixedSize()
             }
             Spacer(minLength: 6)
