@@ -310,9 +310,13 @@ struct LiveWorkspace: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
             .animation(.easeInOut(duration: 0.18), value: showsStageBoard)
-            LiveCenterDrawer()
+            Color.clear.frame(height: LiveCenterDrawer.height)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Ngăn kéo vẽ ở lớp phủ để nhận nhóm nút khung Media gửi lên (Phuoc 2026-12-30); chỗ trống ở trên giữ chiều cao.
+        .overlayPreferenceValue(LiveDrawerToolsKey.self, alignment: .bottom) { tools in
+            LiveCenterDrawer(trailing: tools)
+        }
     }
 
     private func slidesAndMedia(sizes: PaneSizes, bucket: String) -> some View {

@@ -48,8 +48,9 @@ struct MediaPanel: View {
     @State private var isDropTargeted = false
     /// Bề rộng thẻ đã kéo trong lần mở này, theo ngăn (đọc lại từ cài đặt máy khi chưa có).
     @State private var cardWidths: [MediaRoleTab: Double] = [:]
-    @FocusState private var searchFocused: Bool
-    /// Ô tìm đang mở. Đóng thì đầu khung chỉ còn biểu tượng kính lúp (Phuoc 2026-12-20 "thay bằng icon"); bấm hoặc
+    /// Tăng để ô tìm ở ngăn kéo dưới nhận con trỏ (ô tìm giữ `FocusState` riêng vì nằm ngoài cây của khung).
+    @State private var searchFocusTick = 0
+    /// Ô tìm đang mở. Đóng thì ngăn kéo chỉ còn biểu tượng kính lúp (Phuoc 2026-12-20 "thay bằng icon"); bấm hoặc
     /// `⌘F` mở ô, ô trống mà mất con trỏ thì thu về biểu tượng.
     @State private var isSearchOpen = false
     /// "Về đang chiếu" (`⌃⌘L`): thẻ chờ cuộn tới khi lưới có nó.
@@ -696,17 +697,16 @@ struct MediaPanel: View {
 
     // MARK: - Đầu khung
 
-    /// Một hàng: tiêu đề, năm ngăn, ô tìm, Nhập, Ẩn. Khung hẹp thì bỏ tiêu đề; hẹp nữa thì chỉ ngăn đang mở giữ tên,
-    /// các ngăn khác còn biểu tượng (tên ở `help`), thay vì cắt tên thành "Cli…", "Âm…" (Phuoc 2026-12-28 "Giao diện
-    /// bị cắt, bể, chồng lấn", cửa sổ 1180).
+    /// Một hàng: tiêu đề và năm ngăn. Nhóm nút (Tìm, tệp thiếu, Chọn, Nhập, Thùng rác, Ẩn) nằm ở bên phải ngăn kéo dưới
+    /// cùng, ngang hàng Bảng Zoom, để đầu khung đủ chỗ cho tên ngăn (Phuoc 2026-12-30 "đưa những cái icon nút bấm ...
+    /// xuống dưới cái thanh dưới cùng ngang với lại cái bảng zoom", mẫu `design/media-tools-drawer.html`).
+    /// Khung hẹp thì bỏ tiêu đề; hẹp nữa thì chỉ ngăn đang mở giữ tên (Phuoc 2026-12-28, cửa sổ 1180).
     private var header: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
                 Text("Media").font(Typography.columnTitle).foregroundStyle(Palette.text).fixedSize()
                 tabSwitch(.all)
-                Spacer(minLength: 8)
-                compactSearch
-                tools
+                Spacer(minLength: 0)
             }
             headerRow(.all)
             headerRow(.selected)
@@ -715,12 +715,19 @@ struct MediaPanel: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .overlay(alignment: .bottom) { Hairline() }
+        .preference(key: LiveDrawerToolsKey.self, value: LiveDrawerTools(content: AnyView(drawerTools)))
     }
 
     private func headerRow(_ titles: RoleTabs.Titles) -> some View {
         HStack(spacing: 8) {
             tabSwitch(titles)
-            Spacer(minLength: 4)
+            Spacer(minLength: 0)
+        }
+    }
+
+    /// Nhóm nút của khung ở ngăn kéo dưới: ô tìm trước, rồi các nút như cũ.
+    private var drawerTools: some View {
+        HStack(spacing: 6) {
             compactSearch
             tools
         }
@@ -740,6 +747,7 @@ struct MediaPanel: View {
                 }
                 selectButton
             }
+            Rectangle().fill(Palette.line).frame(width: 1, height: 14).padding(.horizontal, 2)
             if !inputsOpen {
                 IconButton(systemImage: "square.and.arrow.down", label: "Nhập vào ngăn đang mở…", small: true) {
                     environment.chooseLibraryMedia(playlist: selection.playlistID, role: tab.role)
@@ -761,10 +769,12 @@ struct MediaPanel: View {
     /// Kính lúp khi ô tìm đóng, ô tìm khi đang mở hay còn chữ.
     @ViewBuilder private var compactSearch: some View {
         if isSearchOpen || !query.isEmpty {
-            searchField.frame(minWidth: 150, maxWidth: 240)
-                .onChange(of: searchFocused) { _, focused in
-                    if !focused && query.isEmpty { isSearchOpen = false }
-                }
+            MediaDrawerSearch(
+                query: $query, focusTick: searchFocusTick,
+                onBlur: { if query.isEmpty { isSearchOpen = false } },
+                onMove: { moveResult($0) }, onReturn: { searchReturn(secondary: $0) }
+            )
+            .frame(minWidth: 150, maxWidth: 240)
         } else {
             IconButton(systemImage: "magnifyingglass", label: "Search everything", shortcutHint: "⌘F", small: true) {
                 openSearch()
@@ -775,34 +785,28 @@ struct MediaPanel: View {
 
     private func openSearch() {
         isSearchOpen = true
+        requestSearchFocus()
+    }
+
+    /// Xin con trỏ cho ô tìm sau khi ô đã dựng ở ngăn kéo dưới.
+    private func requestSearchFocus() {
         Task { @MainActor in
-            // Chờ ô tìm dựng xong rồi mới đưa con trỏ vào.
             try? await Task.sleep(for: .milliseconds(30))
-            searchFocused = true
+            searchFocusTick += 1
         }
     }
 
-    private var searchField: some View {
-        SearchField(text: $query, prompt: "Search everything", isFocused: $searchFocused)
-            .onKeyPress(.upArrow) { moveResult(-1) }
-            .onKeyPress(.downArrow) { moveResult(1) }
-            .onKeyPress(.return, phases: .down) { press in
-                guard isSearching else { return .ignored }
-                let secondary = press.modifiers.contains(.command)
-                guard everythingQuery == query else {
-                    // Kết quả còn của chữ cũ (đang chờ 120 ms): tìm ngay chữ đang gõ rồi mới làm (G4).
-                    performAfterSearch(secondary: secondary)
-                    return .handled
-                }
-                guard let row = selectedRow else { return .ignored }
-                perform(row, secondary: secondary)
-                return .handled
-            }
-            .onKeyPress(.escape) {
-                guard !query.isEmpty else { return .ignored }
-                query = ""
-                return .handled
-            }
+    /// `Enter` ở ô tìm: làm như bấm dòng đang chọn; `⌘Enter` là việc phụ.
+    private func searchReturn(secondary: Bool) -> KeyPress.Result {
+        guard isSearching else { return .ignored }
+        guard everythingQuery == query else {
+            // Kết quả còn của chữ cũ (đang chờ 120 ms): tìm ngay chữ đang gõ rồi mới làm (G4).
+            performAfterSearch(secondary: secondary)
+            return .handled
+        }
+        guard let row = selectedRow else { return .ignored }
+        perform(row, secondary: secondary)
+        return .handled
     }
 
     private var sectionTitle: some View {
@@ -1022,7 +1026,7 @@ struct MediaPanel: View {
         case .fill(let text):
             query = text
             isSearchOpen = true
-            searchFocused = true
+            requestSearchFocus()
         case .done, .unavailable:
             break
         }
