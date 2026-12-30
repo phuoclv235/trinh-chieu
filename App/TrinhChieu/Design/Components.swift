@@ -248,6 +248,8 @@ struct SegmentedChoice<Value: Hashable>: View {
     /// Mục không chọn được (mờ 40%, như `.seg button:disabled`), kèm câu giải thích khi rê chuột.
     var disabled: Set<Value> = []
     var disabledHelp: String?
+    /// Chấm màu 6 điểm sau tên mục (thanh đáy khung giữa: màu nguồn của khung trang cạnh "Trang chiếu").
+    var marks: [Value: Color] = [:]
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Khung từng mục trong rãnh (toạ độ `space`).
@@ -267,13 +269,18 @@ struct SegmentedChoice<Value: Hashable>: View {
                 Button {
                     selection = option.value
                 } label: {
-                    Text(verbatim: option.title)
-                        .font(Typography.controlStrong)
-                        .foregroundStyle(selected ? Palette.text : Palette.text2)
-                        .lineLimit(1)
-                        .padding(.horizontal, fills ? 4 : (small ? 9 : 11))
-                        .frame(maxWidth: fills ? .infinity : nil, maxHeight: .infinity)
-                        .contentShape(Rectangle())
+                    HStack(spacing: 5) {
+                        Text(verbatim: option.title)
+                            .font(Typography.controlStrong)
+                            .foregroundStyle(selected ? Palette.text : Palette.text2)
+                            .lineLimit(1)
+                        if let mark = marks[option.value] {
+                            Circle().fill(mark).frame(width: 6, height: 6)
+                        }
+                    }
+                    .padding(.horizontal, fills ? 4 : (small ? 9 : 11))
+                    .frame(maxWidth: fills ? .infinity : nil, maxHeight: .infinity)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(isDisabled)
