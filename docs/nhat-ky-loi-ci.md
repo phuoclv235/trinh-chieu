@@ -343,7 +343,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-38. Test kết nối tiếng chương trình hết hạn chờ khi máy CI bận
 
 - **Dấu hiệu:** `NodeProgramAudioTests\.swift:[0-9]+.*sink\.text.*hasPrefix`
-- **Lần gặp:** 1 (22/12, PR 426 chỉ có tài liệu, job core): test "Đường GET /node/program-audio…" chạy 72 giây, `sink.text` rỗng.
+- **Lần gặp:** 2 (22/12, PR 426 chỉ có tài liệu, job core): test "Đường GET /node/program-audio…" chạy 72 giây, `sink.text` rỗng; 30/12, tsan bấm tay của PR 602: 1.565 giây, gốc là bể luồng bị khoá dưới TSan, xem CI-71).
 - **Nguyên nhân:** test chờ `NodeConnection.serve` ghi phần đầu trả lời trong vòng lặp có hạn 20 giây theo đồng hồ thật; máy CI đang chạy song song bộ "Biến thể hỏng của một tệp hợp lệ" (70 giây) nên tác vụ phục vụ chưa được chạy tới.
 - **Cách sửa:** hạn chỉ còn là chốt chống treo (180 giây); vòng chờ vẫn thoát ngay khi có dữ liệu nên máy rảnh không chậm đi.
 - **Phòng:** test chờ một tác vụ nền thì chờ theo tín hiệu hoặc đặt hạn chống treo thật rộng; đừng dùng hạn đồng hồ thật ngắn làm điều kiện đạt.
@@ -598,6 +598,15 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** lỗi của test, không phải của phiên đèn. Dây cắm lại vẫn cùng số máy nên vẫn là `EnttecProTransport` cũ, và đường gửi này chỉ thử mở lại cổng mỗi `reopenInterval` (1 giây) để khỏi dò liên tục khi dây rời. Đo trên container lúc máy rảnh (29/12): từ lúc cắm lại tới `.sending` mất 0,98 đến 1,02 giây, nên hạn 2 giây chỉ dư khoảng 1 giây cho nhịp dò dây, nhịp `tick` và vòng gửi. Dưới TSan, cả bộ test chạy cùng lúc nên các nhịp này tới muộn nhiều giây. Cùng kiểu với CI-51 và CI-65.
 - **Cách sửa:** ba bước chờ không phải tiêu chí thời gian (dây được nhận, bắt đầu gửi, cắm lại gửi tiếp) dùng hạn `stepDeadline` 60 giây; vòng chờ trả về ngay khi đúng nên test không chậm hơn. Bước "báo rớt trong 2 giây" là tiêu chí của TL.5 nên giữ hạn 2 giây.
 - **Phòng:** hạn chờ trong test phải lớn hơn hẳn nhịp cố định của mã (ở đây là mở lại mỗi 1 giây), không chỉ lớn hơn thời gian đo lúc máy rảnh; chỉ bước nào là tiêu chí đã duyệt mới giữ hạn sát.
+
+### CI-71. Job tsan quá 40 phút: dưới TSan runtime Swift khoá mọi `swift_once`, một bộ thử nặng làm cả bể luồng async đứng chờ
+
+- **Dấu hiệu:** `The job has exceeded the maximum execution time of 40m0s`
+- **Lần gặp:** 2 (29/12, job tsan trên main `20be0c3` chạy 39 phút, bước test 1.831 giây; 30/12, tsan bấm tay của PR 602 bị huỷ ở phút 40, kèm `NodeProgramAudioTests.swift:398` đỏ sau 1.565 giây dù hạn chống treo là 180 giây).
+- **Cách nhận ra:** trong log, suốt hơn 1.500 giây chỉ khoảng 60 test báo xong (gần hết là test đồng bộ của Gợi ý câu Kinh Thánh), rồi hơn 3.000 test báo xong cùng lúc; test nhẹ báo "after 1.560 seconds". Thời gian in trong log GitHub đến theo khối nên không dùng được, phải xem số giây của từng test.
+- **Nguyên nhân:** chạy cả bộ dưới TSan trên container (30/12) thì tải CPU chỉ khoảng 1 trên 4 nhân. `gdb` chụp ngăn xếp cho thấy cả 4 luồng của bể async đứng ở `swift::threading_impl::once_slow` (khoá futex) trong `swift_getTupleTypeMetadata`. Dưới TSan, runtime Swift trên Linux không bao giờ đánh dấu `swift_once` là xong cho đường nhanh, nên lần gọi nào cũng phải lấy khoá. Bản debug không chuyên biệt hoá hàm generic, nên mỗi vòng `Dictionary`, `map` hay `Range` đều tra metadata tuple và lấy cùng một khoá; mọi luồng phải xếp hàng sau test đang chạy vòng lặp nóng. Thủ phạm lớn nhất là bộ thử ngẫu nhiên "Phát Cảnh đèn" (`LightingPlaybackTests.fuzz`, 150 chuỗi × 200 lệnh, mỗi khung dựng một máy đèn mới). Chạy riêng dưới TSan nó mất 632 giây, ở bản debug thường 145 giây, và nó có mặt trong mọi lần chụp ngăn xếp. Lỗi nằm ở test: app chỉ dựng lại máy đèn khi cảnh đổi, và mã máy đèn không đổi từ 16/12.
+- **Cách sửa:** bộ thử đó theo `TRINHCHIEU_FUZZ_LIMIT` như các bộ thử khác: dưới TSan chạy 5×N chuỗi (10 chuỗi với N = 2). Chạy cả bộ dưới TSan trên container sau khi sửa: 4.259 test đạt trong 1.392 giây (lúc đó máy còn đang build song song), trước khi sửa thì chưa xong sau 32 phút. Hạn job giữ 40 phút.
+- **Phòng:** bộ thử ngẫu nhiên hay vòng lặp nặng mới trong test phải đọc `TRINHCHIEU_FUZZ_LIMIT` và chạy ít đi dưới TSan. Muốn biết test nào đang giữ khoá: chạy `swift test --sanitize=thread` rồi `gdb -p <pid> -batch -ex "thread apply all bt 40"` và đếm tên test trong ngăn xếp. Sau khi sửa, cách này còn thấy `DraftStabilizerRobustness.longUtteranceKeepsCommitting`, `NodeFarBudgetTests` và `CaptureSupervisorTests.fuzz`, nên xem tiếp nếu job lại gần 40 phút. Hướng gốc đã thử: build TSan có tối ưu (`swift test -c release -Xswiftc -enable-testing --sanitize=thread`) chạy test trong 192 giây thay vì 1.392 giây, nhưng build mất 15 phút thay vì 6, ba test hẹn giờ đỏ và TSan báo 6 cảnh báo ở `RecordingTransport` của test đèn. Chưa đổi job sang cách này; cần xem riêng các cảnh báo đó trước.
 
 ## 5. Mẫu thêm mục mới
 
