@@ -71,12 +71,24 @@ public struct SlideSequence: Sendable, Equatable {
     }
 
     /// Chỉ số của vị trí đang chiếu. Một trang có thể lặp lại trong chuỗi (điệp khúc hát lại), nên ưu tiên
-    /// `slideIndex` khi trang ở đó vẫn đúng là `slideID`; không thì lấy lần xuất hiện đầu của `slideID`.
+    /// `slideIndex` khi trang ở đó vẫn đúng là `slideID`; không thì lấy lần xuất hiện của `slideID` gần `slideIndex`
+    /// nhất (bằng nhau thì lần trước). Sửa thứ tự hát hay bật tắt Chiếu theo thứ tự khi đang chiếu: phủ cam ở lại
+    /// đúng lần hát gần chỗ cũ, không nhảy về điệp khúc đầu bài.
     public func index(of live: LivePosition) -> Int? {
         if slides.indices.contains(live.slideIndex), slides[live.slideIndex].slide.id == live.slideID {
             return live.slideIndex
         }
-        return index(ofSlide: live.slideID)
+        var best: Int?
+        for index in slides.indices where slides[index].slide.id == live.slideID {
+            guard let current = best else {
+                best = index
+                continue
+            }
+            if abs(index - live.slideIndex) < abs(current - live.slideIndex) {
+                best = index
+            }
+        }
+        return best
     }
 }
 

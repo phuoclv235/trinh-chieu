@@ -5,6 +5,8 @@ import Foundation
 /// Nguồn nội dung có thể lên màn.
 public enum LiveSource: Sendable, Hashable, Codable {
     case planItem(planID: UUID, itemID: UUID)
+    /// `arrangementID` `nil` (hoặc ``Arrangement/originalOrderID``) là trang gốc, mỗi đoạn một lần; có mã là chiếu
+    /// theo thứ tự hát đó (Phuoc 2026-12-30).
     case presentation(id: UUID, arrangementID: UUID?)
     /// `reference` là chuỗi địa chỉ đã chuẩn hoá bởi `Scripture`.
     case scripture(translation: String, reference: String)
