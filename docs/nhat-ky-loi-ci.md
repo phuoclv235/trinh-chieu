@@ -610,11 +610,11 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 
 ### CI-72. Nạp rãnh AVFoundation trong hàm `@MainActor`: Xcode mới đạt, Xcode 16.4 của GitHub báo kết quả không Sendable
 
-- **Dấu hiệu:** `non-sendable result type '\[AVAssetTrack\]' cannot be sent from nonisolated context`
+- **Dấu hiệu:** `non-sendable result type '\[AVAssetTrack\]' cannot be sent from nonisolated context|main actor-isolated initializer 'init\(asset:\)' cannot be called`
 - **Lần gặp:** 1 (30/12, PR 608 `VideoPlayerPool.audioOffsetItem`, lộ ở job macos của main sau khi merge; `check.sh --full` trên Mac Studio đạt vì Xcode mới hơn).
 - **Nguyên nhân:** `asset.loadTracks(withMediaType:)` là hàm async nonisolated trả `[AVAssetTrack]` (không Sendable). Gọi từ hàm `@MainActor` thì kết quả phải qua ranh giới cách ly; Swift 6.1 (Xcode 16.4) chặn, trình biên dịch mới hơn chấp nhận.
-- **Cách sửa:** hàm dựng bản phát bỏ `@MainActor`, khai `nonisolated static func … async -> sending AVPlayerItem?`: nạp rãnh, dựng `AVMutableComposition` và `AVPlayerItem` trong cùng hàm, trao item cho bên gọi trên main bằng `sending`.
-- **Phòng:** mã gọi `load`/`loadTracks` của AVFoundation để ở hàm nonisolated, không đặt trong `@MainActor`. Mac Studio chạy Xcode mới hơn runner GitHub, nên PR đụng async AVFoundation phải chờ cả job macos của GitHub biên dịch được, không chỉ `check.sh --full` local.
+- **Cách sửa:** tách hai hàm. `nonisolated static func audioOffsetComposition(…) async -> sending AVMutableComposition?` nạp rãnh và dựng composition ở cùng một nơi; hàm `@MainActor audioOffsetItem` chờ composition rồi mới gọi `AVPlayerItem(asset:)`. Lần sửa đầu (PR 611 @11b22ef) tạo cả `AVPlayerItem` trong hàm nonisolated thì Xcode 16.4 đạt nhưng SDK mới trên Mac Studio (Swift 6.4) báo `main actor-isolated initializer 'init(asset:)' cannot be called from outside of the actor`.
+- **Phòng:** mã gọi `load`/`loadTracks` của AVFoundation để ở hàm nonisolated, không đặt trong `@MainActor`. `AVPlayerItem`, `AVPlayer` tạo trên main. Mac Studio chạy Xcode mới hơn runner GitHub (16.4), nên PR đụng async AVFoundation phải biên dịch được ở cả hai: chờ cả job macos của GitHub lẫn `check.sh --full` local.
 
 ## 5. Mẫu thêm mục mới
 

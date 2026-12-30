@@ -650,10 +650,18 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
     }
 
     /// Bản phát của `url` với rãnh tiếng dời `milliseconds` (``AudioOffsetPlan``); giờ của bản phát là giờ của hình.
-    /// `nil` khi không cần hay không dựng được (không có hình, không có tiếng, đọc lỗi). Chạy ngoài luồng chính
-    /// (`nonisolated`): rãnh `AVAssetTrack` không Sendable nên phải nạp và dùng cùng một nơi, rồi trao item cho bên gọi
-    /// bằng `sending` (CI-72: Xcode 16.4 báo lỗi khi nạp rãnh trong hàm `@MainActor`).
-    nonisolated static func audioOffsetItem(url: URL, milliseconds: Int) async -> sending AVPlayerItem? {
+    /// `nil` khi không cần hay không dựng được (không có hình, không có tiếng, đọc lỗi). Nạp rãnh và dựng composition
+    /// ngoài luồng chính (``audioOffsetComposition(url:milliseconds:)``), còn `AVPlayerItem(asset:)` tạo trên main vì
+    /// SDK mới đánh dấu hàm đó `@MainActor` (CI-72).
+    @MainActor
+    static func audioOffsetItem(url: URL, milliseconds: Int) async -> AVPlayerItem? {
+        guard let composition = await audioOffsetComposition(url: url, milliseconds: milliseconds) else { return nil }
+        return AVPlayerItem(asset: composition)
+    }
+
+    /// Composition dời rãnh tiếng của `url`. `nonisolated`: rãnh `AVAssetTrack` không Sendable nên nạp và dùng cùng
+    /// một nơi, rồi trao composition cho bên gọi bằng `sending` (CI-72: phải biên dịch được trên Xcode 16.4 lẫn mới).
+    nonisolated static func audioOffsetComposition(url: URL, milliseconds: Int) async -> sending AVMutableComposition? {
         let asset = AVURLAsset(url: url)
         guard let videoTrack = try? await asset.loadTracks(withMediaType: .video).first,
             let audioTracks = try? await asset.loadTracks(withMediaType: .audio), !audioTracks.isEmpty,
@@ -697,7 +705,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             errorLogger.notice("Dời rãnh tiếng hỏng: \(reason, privacy: .public)")
             return nil
         }
-        return AVPlayerItem(asset: composition)
+        return composition
     }
 
     /// Lệch tiếng của media trong thư viện vừa đổi (`LibraryMediaLocator` cập nhật). Clip đang mở mà lệch khác bản
