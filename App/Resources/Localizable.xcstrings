@@ -76271,6 +76271,116 @@
           }
         }
       }
+    },
+    "Mất màn đầu ra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output screen lost"
+          }
+        }
+      }
+    },
+    "Màn đầu ra bị chặn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output screen blocked"
+          }
+        }
+      }
+    },
+    "Màn đầu ra lỗi": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Output screen failed"
+          }
+        }
+      }
+    },
+    "Mất thiết bị âm thanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio device lost"
+          }
+        }
+      }
+    },
+    "Zoom mất hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom picture lost"
+          }
+        }
+      }
+    },
+    "Zoom không nhận tiếng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom not receiving audio"
+          }
+        }
+      }
+    },
+    "Mất ổ thư viện": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library drive lost"
+          }
+        }
+      }
+    },
+    "Cửa sổ phát bị ẩn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Broadcast window hidden"
+          }
+        }
+      }
+    },
+    "Cần xử lý ngay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs action now"
+          }
+        }
+      }
+    },
+    "đang xảy ra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "happening now"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

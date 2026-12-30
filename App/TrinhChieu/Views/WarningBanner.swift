@@ -73,11 +73,23 @@ struct WarningRows: View {
             HStack(alignment: .top, spacing: 10) {
                 StatusSymbol(level: warning.isCritical ? .critical : .warn, onFill: false)
                     .padding(.top, 1)
-                Text(verbatim: warning.message)
-                    .font(Typography.control)
-                    .foregroundStyle(Palette.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                // Tên ngắn đậm một dòng, lời báo nhỏ tối đa hai dòng (lời đủ ở lời nhắc), để cửa sổ Kiểm tra thấy đủ
+                // không phải cuộn (mẫu `design/status-window-merge.html`).
+                VStack(alignment: .leading, spacing: 1) {
+                    if let title = warning.shortTitle {
+                        Text(verbatim: title)
+                            .font(Typography.controlStrong)
+                            .foregroundStyle(Palette.text)
+                            .lineLimit(1)
+                    }
+                    Text(verbatim: warning.message)
+                        .font(warning.shortTitle == nil ? Typography.control : Typography.small)
+                        .foregroundStyle(warning.shortTitle == nil ? Palette.text : Palette.text3)
+                        .lineLimit(warning.shortTitle == nil ? 3 : 2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .help(Text(verbatim: warning.message))
                 if let remedy = warning.remedy {
                     Button {
                         perform(remedy)
