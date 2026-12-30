@@ -585,6 +585,8 @@ struct LayerRow: View {
     /// Phần màu đã quét vào (0...1) khi lớp vừa lên.
     @State private var entry: CGFloat = 1
     @State private var isDropTargeted = false
+    /// Chuột trên dòng: dải tua ở đáy nút rõ hơn.
+    @State private var isHovered = false
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Bóng của dòng vừa xoá (Phuoc 2026-12-30): nút xoá mờ đi, rồi phần tô sáng của cả dòng rút từ phải về trái và
@@ -721,6 +723,20 @@ struct LayerRow: View {
                 RoundedRectangle(cornerRadius: Self.padRadius).strokeBorder(Palette.accent, lineWidth: 1)
             }
         }
+        .overlay(alignment: .bottom) {
+            // Dải tua mờ ở đáy nút đang phát (Phuoc 2026-12-30 "hiện mờ mờ, chứ bây giờ nó đang trơn tuột"): cho thấy
+            // dòng kéo tua được và đang tới đâu; rê chuột hay đang kéo thì rõ.
+            if let playback, !ended, onSeek != nil {
+                SeekHint(
+                    playback: playback, override: dragFraction, strong: isHovered || dragFraction != nil
+                )
+                .frame(height: SeekHint.height)
+                .padding(.horizontal, 3)
+                .padding(.bottom, 2)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isHovered)
+            }
+        }
+        .onHover { isHovered = $0 }
         .overlay(alignment: .topLeading) {
             if let dragFraction, let playback {
                 Text(verbatim: "\(Self.clock(dragFraction * playback.duration)) / \(Self.clock(playback.duration))")
@@ -878,18 +894,34 @@ struct LayerRow: View {
 
     /// Hàng có nội dung: nhãn lớp, tên lớp, hình nhỏ, giờ còn lại (lớp đang phát), ghim nền, nút xoá to.
     /// `controlsOpacity` < 1 chỉ dùng cho bóng của dòng vừa xoá (giờ, ghim, nút xoá mờ đi trước).
+    /// Dòng có nội dung. Ô hẹp hay dòng nhiều nút (Nền đang ghim có giờ, ghim, hình nhỏ) thì bớt dần cho vừa bề
+    /// rộng ô thay vì tràn ra hai bên (Phuoc 2026-12-30 "Bị bể layout"): đủ cả → bỏ hình nhỏ → bỏ cả giờ còn lại
+    /// (giờ vẫn ở thanh tua trên khung LED và tooltip).
     private func filled(_ item: LayerItem, controlsOpacity: Double = 1) -> some View {
+        ViewThatFits(in: .horizontal) {
+            if !tight {
+                filledRow(item, controlsOpacity: controlsOpacity, thumb: true, clock: true)
+            }
+            filledRow(item, controlsOpacity: controlsOpacity, thumb: false, clock: true)
+            filledRow(item, controlsOpacity: controlsOpacity, thumb: false, clock: false)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func filledRow(_ item: LayerItem, controlsOpacity: Double, thumb: Bool, clock: Bool) -> some View {
         HStack(spacing: 5) {
             LayerTag(kind: kind, size: 16, dimmed: false)
                 .frame(width: 18, height: 18)
-            // Cột tên cố định: hình nhỏ và nút thẳng hàng ở mọi lớp, mọi thứ tiếng (Phuoc 2026-12-30).
+            // Cột tên cố định: hình nhỏ và nút thẳng hàng ở mọi lớp, mọi thứ tiếng (Phuoc 2026-12-30). Biến thể chật
+            // nhất cho tên co lại "…" để không bao giờ tràn ô.
             Text(verbatim: kind.title)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .frame(width: LayerRow.titleWidth, alignment: .leading)
-            if !tight {
+                .frame(
+                    minWidth: clock ? LayerRow.titleWidth : 24, maxWidth: LayerRow.titleWidth, alignment: .leading)
+            if thumb {
                 Group {
                     if kind == .audio {
                         // Âm thanh không có hình: vạch sóng ở đúng cột hình nhỏ (Phuoc 2026-12-30 "Lớp âm thanh ko có
@@ -903,16 +935,16 @@ struct LayerRow: View {
                 .padding(.leading, 2)
             }
             Spacer(minLength: 2)
-            controls(item).opacity(controlsOpacity)
+            controls(item, clock: clock).opacity(controlsOpacity)
         }
         .padding(.leading, 8)
         .padding(.trailing, 4)
     }
 
     /// Giờ còn lại, ghim nền và nút xoá ở mép phải của dòng có nội dung.
-    @ViewBuilder private func controls(_ item: LayerItem) -> some View {
+    @ViewBuilder private func controls(_ item: LayerItem, clock: Bool = true) -> some View {
         HStack(spacing: 5) {
-            if let playback = item.playback {
+            if clock, let playback = item.playback {
                 if let end = item.end, end.ended {
                     Text("Hết")
                         .font(.system(size: 11, weight: .semibold))
@@ -947,8 +979,6 @@ struct LayerRow: View {
             .help(Text(verbatim: clearHelpText))
             .accessibilityLabel(Text(verbatim: clearHelp))
         }
-        .padding(.leading, 8)
-        .padding(.trailing, 4)
     }
 
     /// "1:42".
@@ -1260,6 +1290,40 @@ private struct ProgressShade: View {
             context.fill(CGRect(x: x, y: 0, width: size.width - x, height: size.height))
             context.setFillColor(mark)
             context.fill(CGRect(x: max(0, x - 1), y: 0, width: 2, height: size.height))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Dải tua mờ ở đáy nút lớp đang phát: rãnh trắng rất nhạt, phần đã phát cam. Bình thường mờ (rãnh 12%, cam 45%),
+/// rê chuột hay đang kéo thì rõ (rãnh 24%, cam 95%). Nhịp 1 giây như ``ProgressShade``, không vẽ lại mỗi khung.
+private struct SeekHint: View {
+    let playback: LayerItem.Playback
+    var override: Double?
+    var strong: Bool
+
+    static let height: CGFloat = 2
+
+    var body: some View {
+        let track = NSColor.white.withAlphaComponent(strong ? 0.24 : 0.12).cgColor
+        let fill = NSColor(Palette.accent).withAlphaComponent(strong ? 0.95 : 0.45).cgColor
+        let playback = playback
+        let override = override
+        TickingCanvas(interval: 1) { context, size, date in
+            let value = override ?? playback.progress(at: date).fraction
+            let fraction = value.isFinite ? min(max(0, value), 1) : 0
+            let radius = size.height / 2
+            let whole = CGRect(origin: .zero, size: size)
+            context.setFillColor(track)
+            context.addPath(CGPath(roundedRect: whole, cornerWidth: radius, cornerHeight: radius, transform: nil))
+            context.fillPath()
+            let done = CGRect(x: 0, y: 0, width: (size.width * fraction).rounded(), height: size.height)
+            if done.width > 0 {
+                context.setFillColor(fill)
+                context.addPath(CGPath(roundedRect: done, cornerWidth: radius, cornerHeight: radius, transform: nil))
+                context.fillPath()
+            }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
