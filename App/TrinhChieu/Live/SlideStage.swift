@@ -269,23 +269,32 @@ private struct ArrangementControls: View {
         let occurrences = self.occurrences
         let liveChip = target.follows ? chipIndex(containing: liveIndex, occurrences: occurrences) : nil
         let editable = !environment.isShowLocked
-        HStack(spacing: 6) {
+        HStack(alignment: .top, spacing: 6) {
             Text("Song order").font(Typography.caption).foregroundStyle(Palette.text3).fixedSize()
-            // Đủ chỗ thì hiện trọn chuỗi chip (tối đa 420); khung hẹp thì dải chip co lại và cuộn ngang, không đẩy
-            // hàng nút tràn khỏi khung Trang chiếu (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn").
-            ViewThatFits(in: .horizontal) {
-                chips(occurrences, liveChip: liveChip, editable: editable)
-                    .frame(maxWidth: 420)
-                    .fixedSize(horizontal: true, vertical: false)
-                chips(occurrences, liveChip: liveChip, editable: editable)
-                    .frame(minWidth: 60, maxWidth: 420)
+                .frame(height: 24)
+            // Chuỗi chip dài thì xuống dòng, không cắt đuôi (Phuoc 2026-12-30: "dài quá thì nó bị cắt mất... không có
+            // điều chỉnh được ở cái đuôi phía sau"). Dải chip nhận phần bề rộng còn lại, nút chọn thứ tự và công tắc
+            // giữ nguyên chỗ bên phải.
+            ChipFlow(spacing: 6) {
+                ForEach(occurrences) { occurrence in
+                    SongOrderChip(
+                        group: occurrence.group, position: occurrence.position, count: occurrences.count,
+                        isLive: occurrence.position == liveChip, editable: editable, source: source,
+                        groups: presentation.groups
+                    )
+                    // Lưới đang hiện trang gốc: chip mờ hơn, như bản nháp của lần bật Chiếu theo thứ tự.
+                    .opacity(target.follows ? 1 : 0.62)
+                }
+                if editable {
+                    addMenu
+                }
             }
+            .padding(.vertical, 1)
+            .frame(minWidth: 60, maxWidth: .infinity, alignment: .leading)
             .layoutPriority(-1)
-            // Lưới đang hiện trang gốc: dải chip mờ hơn, như bản nháp của lần bật Chiếu theo thứ tự.
-            .opacity(target.follows ? 1 : 0.62)
-            if editable {
-                addMenu
-            }
+            .animation(
+                SlideGridMotion.reduceMotion ? nil : .timingCurve(0.65, 0, 0.35, 1, duration: 0.32),
+                value: occurrences)
             orderMenu(editable: editable)
             FollowSongOrderSwitch(isOn: target.follows) {
                 environment.setFollowsSongOrder(!target.follows, for: source)
@@ -318,24 +327,6 @@ private struct ArrangementControls: View {
             seen[group.id] = count
             return Occurrence(id: "\(group.id.uuidString)#\(count)", position: position, group: group)
         }
-    }
-
-    private func chips(_ occurrences: [Occurrence], liveChip: Int?, editable: Bool) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 6) {
-                ForEach(occurrences) { occurrence in
-                    SongOrderChip(
-                        group: occurrence.group, position: occurrence.position, count: occurrences.count,
-                        isLive: occurrence.position == liveChip, editable: editable, source: source,
-                        groups: presentation.groups)
-                }
-            }
-            .padding(.vertical, 1)
-            .animation(
-                SlideGridMotion.reduceMotion ? nil : .timingCurve(0.65, 0, 0.35, 1, duration: 0.32),
-                value: occurrences)
-        }
-        .scrollIndicators(.never)
     }
 
     private var addMenu: some View {
