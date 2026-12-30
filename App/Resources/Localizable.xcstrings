@@ -74284,6 +74284,17 @@
         }
       }
     },
+    "Kéo ngang trên dòng để tua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag across the row to seek"
+          }
+        }
+      }
+    },
     "Bấm để tua lớp này": {
       "extractionState": "manual",
       "localizations": {

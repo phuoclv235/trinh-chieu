@@ -64,8 +64,9 @@ struct LayerBar: View {
                 headline(summary)
                     .layoutPriority(-1)
                 Spacer(minLength: 4)
-                clearAllButton(summary)
             }
+            // Xoá tất cả to, hết bề ngang ô, kiểu nút pad (Phuoc 2026-12-30 "Cho Nút F1 to hơn").
+            clearAllButton(summary)
             if !keysNoticeSeen {
                 keysNotice
             }
@@ -96,7 +97,8 @@ struct LayerBar: View {
             height: height, tight: isTight, onOpenEmpty: openAction(.audio),
             onSelect: summary.audioIsOwnTrack ? selectAction(.audio) : nil,
             onClear: { environment.clearAudio() },
-            isTransportActive: isActive(.audio), order: 0)
+            isTransportActive: isActive(.audio), order: 0,
+            onSeek: summary.audioIsOwnTrack ? seekAction(.audio) : nil)
         mediaRow(
             .overlay, summary.overlay, target: .overlay, keys: "F6",
             clearHelp: String(localized: "Xoá lớp phủ"), height: height, order: 1)
@@ -136,20 +138,20 @@ struct LayerBar: View {
         Button {
             environment.send(.clearAll)
         } label: {
-            HStack(spacing: 5) {
-                if isNarrow {
-                    Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
-                } else {
-                    Text("Xoá tất cả")
-                }
-                Text(verbatim: "F1").font(.system(size: 11, weight: .semibold, design: .monospaced))
+            HStack(spacing: 8) {
+                Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                Text("Xoá tất cả")
+                Text(verbatim: "F1")
+                    .font(.system(size: 13, weight: .bold, design: .monospaced))
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 1)
+                    .background(RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.25)))
             }
-            .font(.system(size: 11, weight: .medium))
-            .padding(.horizontal, 8)
-            .frame(height: 24)
-            .fixedSize()
+            .font(.system(size: 13, weight: .semibold))
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, minHeight: 34, maxHeight: 34)
         }
-        .buttonStyle(ClearButtonStyle(enabled: summary.hasAnything))
+        .buttonStyle(ClearButtonStyle(enabled: summary.hasAnything, fill: LayerRow.padOn))
         .disabled(!summary.hasAnything)
         // Bấm xong thì nút mờ đi êm, cùng lúc các dòng rút (Phuoc 2026-12-30).
         .opacity(summary.hasAnything ? 1 : 0.55)
@@ -251,7 +253,16 @@ struct LayerBar: View {
             isPinned: isPinned, onUnpin: { _ = environment.unpinBackground() }, onOpenEmpty: openAction(kind),
             onSelect: selectAction(transport),
             onClear: { environment.clearLayerFromButton(layer) },
-            isTransportActive: isActive(transport), order: order)
+            isTransportActive: isActive(transport), order: order, onSeek: seekAction(transport))
+    }
+
+    /// Kéo ngang trên dòng đang phát rồi thả: tua lớp đó tới chỗ thả (Phuoc 2026-12-30, thay vạch tua ở đáy dòng).
+    private func seekAction(_ layer: TransportLayer) -> ((Double) -> Void)? {
+        guard tracksTransport else { return nil }
+        let environment = environment
+        return { seconds in
+            environment.seekTransport(layer, to: seconds)
+        }
     }
 
     /// Hàng trống bấm vào: mở đúng ngăn Media của lớp; lớp Zoom mở ngăn Nguồn vào. Trang chiếu thì không làm gì.
@@ -566,6 +577,13 @@ struct LayerRow: View {
     var isTransportActive = false
     /// Vị trí dòng từ trên xuống (0 là Âm thanh), cho nhịp quét lần lượt khi F1.
     var order = 0
+    /// Kéo ngang trên dòng đang phát để tua (giây); `nil` thì dòng không tua được.
+    var onSeek: ((Double) -> Void)?
+    /// Vị trí đang kéo (0...1), hiện mốc giờ theo tay; thả tay mới tua.
+    @State private var dragFraction: Double?
+    @State private var rowWidth: CGFloat = 1
+    /// Phần màu đã quét vào (0...1) khi lớp vừa lên.
+    @State private var entry: CGFloat = 1
     @State private var isDropTargeted = false
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -579,6 +597,35 @@ struct LayerRow: View {
     /// Cột tên lớp cố định (72: vừa "Background"), để hình nhỏ không trồi sụt theo độ dài tên
     /// (Phuoc 2026-12-30). Tên dài hơn thì cắt "…", tên đầy đủ ở tooltip của dòng.
     static let titleWidth: CGFloat = 72
+
+    /// Nút pad: đang lên #2C2C30, không chiếu #222225, bo 4 (mẫu `design/layer-pads.html`).
+    static let padOn = Color(.sRGB, red: 0x2C / 255, green: 0x2C / 255, blue: 0x30 / 255)
+    static let padOff = Color(.sRGB, red: 0x22 / 255, green: 0x22 / 255, blue: 0x25 / 255)
+    static let padRadius: CGFloat = 4
+
+    /// Màu quét vào từ trái sang khi lớp vừa lên; giảm chuyển động thì hiện ngay.
+    private func beginEntry() {
+        guard !reduceMotion else { return }
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { entry = 0 }
+        withAnimation(.easeOut(duration: 0.5)) { entry = 1 }
+    }
+
+    /// Kéo ngang tối thiểu 4 điểm mới là tua; bấm không kéo vẫn là chọn lớp.
+    private func seekGesture(_ playback: LayerItem.Playback?) -> some Gesture {
+        DragGesture(minimumDistance: 4)
+            .onChanged { value in
+                guard rowWidth > 0 else { return }
+                dragFraction = min(max(Double(value.location.x / rowWidth), 0), 1)
+            }
+            .onEnded { _ in
+                if let dragFraction, let playback, playback.duration.isFinite {
+                    onSeek?(dragFraction * playback.duration)
+                }
+                dragFraction = nil
+            }
+    }
 
     /// Lớp không chiếu: cả dòng mờ (Phuoc 2026-12-29 "Nếu lớp đang không chiếu thì mờ").
     static let emptyOpacity: Double = 0.42
@@ -607,6 +654,9 @@ struct LayerRow: View {
             if onSelect != nil, item.playback != nil {
                 text += " · " + String(localized: "Bấm để tua lớp này")
             }
+            if onSeek != nil, item.playback != nil {
+                text += " · " + String(localized: "Kéo ngang trên dòng để tua")
+            }
             return text
         }
         switch kind {
@@ -622,42 +672,73 @@ struct LayerRow: View {
         let isOn = item != nil
         let playback = item?.playback
         let ended = item?.end?.ended == true
-        let isRunning = playback != nil && playback?.pausedAt == nil && !ended
+        let isPaused = playback?.pausedAt != nil
         Group {
             if let item { filled(item) } else { empty }
         }
+        // Lớp không chiếu: nút vẫn rõ trên nền ô, chỉ chữ và phím chìm (Phuoc 2026-12-30).
+        .opacity(isOn || isDropTargeted ? 1 : Self.emptyOpacity)
         .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
-        // Mỗi hàng một khối bo góc riêng (Phuoc 2026-12-20 "Tách dòng ra, không để dính nhau").
+        // Nút pad phẳng không viền như nút trang ở lưới Slides (mẫu `design/layer-pads.html`, Phuoc duyệt 2026-12-30).
         .background {
             ZStack {
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .fill(isOn ? Palette.bgWindow : Palette.bgWindow.opacity(0.4))
-                if isRunning {
-                    // Đang chạy: sóng nhẹ như dòng đang chạy ở Chương trình (Phuoc 2026-12-29).
-                    LiveRowSweep()
-                } else if playback != nil {
-                    // Tạm dừng hay đã hết: dải đứng yên, không sóng.
-                    LiveRowSweep.still
+                if isOn {
+                    if ended {
+                        // Đã hết, giữ khung cuối: phủ vàng chanh, không sóng.
+                        LinearGradient(
+                            colors: [Palette.late.opacity(0.26), Palette.late.opacity(0.05)], startPoint: .leading,
+                            endPoint: .trailing)
+                    } else {
+                        // Đang lên: đúng màu, đúng sóng của dòng đang chạy ở Chương trình, đặc tới cuối nút; tạm dừng
+                        // thì sóng đứng. Lớp đang tua sáng hơn một bậc (không viền, không gạch).
+                        LiveRowSweep(fades: false, moves: !isPaused)
+                        if isTransportActive {
+                            Palette.accent.opacity(0.10)
+                        }
+                    }
+                    if let playback, !ended {
+                        // Tiến độ phát là phần màu đậm từ trái sang; phần còn lại nhạt (~40%), vạch trắng ở mốc.
+                        ProgressShade(playback: playback, override: dragFraction, base: Self.padOn)
+                    }
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            // Lớp vừa lên: màu quét vào từ trái sang (0,5 s), nút đứng yên.
+            .mask(alignment: .leading) {
+                GeometryReader { proxy in
+                    HStack(spacing: 0) {
+                        Rectangle().frame(width: proxy.size.width * entry)
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+            .background {
+                RoundedRectangle(cornerRadius: Self.padRadius).fill(isOn ? Self.padOn : Self.padOff)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: Self.padRadius))
         }
-        .overlay(alignment: .bottom) {
-            if let playback {
-                ProgressStripe(playback: playback)
+        .overlay {
+            if isDropTargeted {
+                RoundedRectangle(cornerRadius: Self.padRadius).strokeBorder(Palette.accent, lineWidth: 1)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(
-            RoundedRectangle(cornerRadius: Metrics.radius)
-                .strokeBorder(
-                    isDropTargeted
-                        ? Palette.accent
-                        : (isOn && isTransportActive
-                            ? Palette.accent : (isOn ? Palette.lineStrong : Palette.line)),
-                    lineWidth: 1)
-        )
-        .opacity(isOn || isDropTargeted ? 1 : Self.emptyOpacity)
+        .overlay(alignment: .topLeading) {
+            if let dragFraction, let playback {
+                Text(verbatim: "\(Self.clock(dragFraction * playback.duration)) / \(Self.clock(playback.duration))")
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 6)
+                    .frame(height: 18)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(.black))
+                    .fixedSize()
+                    .offset(x: max(0, rowWidth * dragFraction - 40), y: -20)
+                    .allowsHitTesting(false)
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            rowWidth = $0
+        }
         .overlay {
             if let departing {
                 let id = departureID
@@ -670,11 +751,13 @@ struct LayerRow: View {
             if new != nil {
                 // Bật lại lớp giữa chừng: hiệu ứng nhường ngay cho nội dung mới.
                 cancelDeparture()
+                if old == nil { beginEntry() }
             } else if let old {
                 beginDeparture(old)
             }
         }
         .contentShape(Rectangle())
+        .gesture(seekGesture(playback), including: onSeek != nil && playback != nil && !ended ? .all : .subviews)
         .onTapGesture {
             if !isOn {
                 onOpenEmpty?()
@@ -717,13 +800,13 @@ struct LayerRow: View {
         filled(item, controlsOpacity: departure.controls)
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
             .background {
+                // Bóng giữ màu của nút pad đang lên (không sóng chạy) để rút đi rồi lộ nền nút trống bên dưới.
                 ZStack {
-                    RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgWindow)
-                    if item.playback != nil { LiveRowSweep.still }
+                    RoundedRectangle(cornerRadius: Self.padRadius).fill(Self.padOn)
+                    LiveRowSweep(fades: false, moves: false)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: Self.padRadius))
             .mask(alignment: .leading) {
                 GeometryReader { proxy in
                     RowDeparture.mask(width: proxy.size.width, reveal: departure.reveal)
@@ -807,9 +890,17 @@ struct LayerRow: View {
                 .truncationMode(.tail)
                 .frame(width: LayerRow.titleWidth, alignment: .leading)
             if !tight {
-                LayerRowThumb(kind: kind, thumb: item.thumb, isOn: true)
-                    .frame(width: thumbSize.width, height: thumbSize.height)
-                    .padding(.leading, 2)
+                Group {
+                    if kind == .audio {
+                        // Âm thanh không có hình: vạch sóng ở đúng cột hình nhỏ (Phuoc 2026-12-30 "Lớp âm thanh ko có
+                        // thumbnail").
+                        AudioBars()
+                    } else {
+                        LayerRowThumb(kind: kind, thumb: item.thumb, isOn: true)
+                    }
+                }
+                .frame(width: thumbSize.width, height: thumbSize.height)
+                .padding(.leading, 2)
             }
             Spacer(minLength: 2)
             controls(item).opacity(controlsOpacity)
@@ -852,7 +943,7 @@ struct LayerRow: View {
                 .padding(.horizontal, 6)
                 .frame(minWidth: ClearButtonStyle.minWidth, minHeight: min(28, height - 6))
             }
-            .buttonStyle(ClearButtonStyle(enabled: true))
+            .buttonStyle(ClearButtonStyle(enabled: true, fill: Color.black.opacity(0.3)))
             .help(Text(verbatim: clearHelpText))
             .accessibilityLabel(Text(verbatim: clearHelp))
         }
@@ -911,29 +1002,36 @@ struct RowDeparture: Equatable {
 /// Nút xoá lớp (dòng) và Xoá tất cả: nền tối viền thường; rê chuột thì nền đỏ chữ trắng (Phuoc 2026-12-29).
 struct ClearButtonStyle: ButtonStyle {
     let enabled: Bool
+    /// Kiểu nút pad phẳng không viền của ô Lớp (Phuoc 2026-12-30): nền `fill` riêng, rê chuột vẫn đỏ.
+    var fill: Color?
     static let minWidth: CGFloat = 48
 
     func makeBody(configuration: Configuration) -> some View {
-        ClearButtonBody(configuration: configuration, enabled: enabled)
+        ClearButtonBody(configuration: configuration, enabled: enabled, fill: fill)
     }
 
     private struct ClearButtonBody: View {
         let configuration: ButtonStyleConfiguration
         let enabled: Bool
+        let fill: Color?
         @State private var isHovered = false
 
         var body: some View {
             let hot = enabled && (isHovered || configuration.isPressed)
+            let radius: CGFloat = fill == nil ? 5 : 4
             configuration.label
                 .foregroundStyle(enabled ? (hot ? Palette.onDanger : Palette.text) : Palette.textDisabled)
                 .background(
-                    RoundedRectangle(cornerRadius: 5).fill(
-                        hot ? Palette.dangerFill.opacity(configuration.isPressed ? 0.8 : 1) : Palette.bgWindow)
+                    RoundedRectangle(cornerRadius: radius).fill(
+                        hot ? Palette.dangerFill.opacity(configuration.isPressed ? 0.8 : 1) : (fill ?? Palette.bgWindow)
+                    )
                 )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 5).strokeBorder(
-                        hot ? Palette.danger : Palette.lineStrong, lineWidth: 1)
-                )
+                .overlay {
+                    if fill == nil {
+                        RoundedRectangle(cornerRadius: radius).strokeBorder(
+                            hot ? Palette.danger : Palette.lineStrong, lineWidth: 1)
+                    }
+                }
                 .contentShape(Rectangle())
                 .onHover { isHovered = $0 }
         }
@@ -1116,6 +1214,18 @@ private struct ZoomThumb: View {
 }
 
 /// Âm thanh không có hình: vạch sóng mờ.
+/// Vạch sóng không khung cho dòng Âm thanh (thay ô hình nhỏ).
+private struct AudioBars: View {
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(Array([0.35, 0.7, 0.5, 0.9, 0.6, 0.8, 0.4, 0.55].enumerated()), id: \.offset) { _, level in
+                Capsule().fill(Color.white.opacity(0.7)).frame(width: 2, height: 18 * level)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 private struct AudioThumb: View {
     var body: some View {
         ZStack {
@@ -1129,20 +1239,28 @@ private struct AudioThumb: View {
     }
 }
 
-/// Vạch tiến độ 3 px suốt đáy hàng đang phát (nền mờ, phần đã chạy cam; tạm dừng thì vàng chanh); cập nhật mỗi giây.
-private struct ProgressStripe: View {
+/// Tiến độ phát của nút lớp (Phuoc 2026-12-30 "thanh seek ... chuyển thành fill màu lớp"): phần còn lại phủ màu nút
+/// 60% để màu cam ở đó còn ~40%, vạch trắng mảnh ở mốc đang phát. Vẽ trong Canvas mỗi giây, không đổi khung: không dàn
+/// lại cửa sổ (xem `TickingText`). Đang kéo tua thì vẽ theo tay (`override`).
+private struct ProgressShade: View {
     let playback: LayerItem.Playback
+    var override: Double?
+    let base: Color
 
     var body: some View {
-        // Canvas, không `frame(width:)` đổi mỗi giây: không dàn lại cửa sổ (xem `TickingText`).
-        TickingProgressStripe(
-            interval: 1, track: Color.white.opacity(0.07),
-            fill: playback.pausedAt == nil ? Palette.accent : Palette.late
-        ) { date in
-            playback.progress(at: date).fraction
+        let shade = NSColor(base).withAlphaComponent(0.6).cgColor
+        let mark = NSColor.white.withAlphaComponent(0.55).cgColor
+        let playback = playback
+        let override = override
+        TickingCanvas(interval: 1) { context, size, date in
+            let value = override ?? playback.progress(at: date).fraction
+            let fraction = value.isFinite ? min(max(0, value), 1) : 0
+            let x = (size.width * fraction).rounded()
+            context.setFillColor(shade)
+            context.fill(CGRect(x: x, y: 0, width: size.width - x, height: size.height))
+            context.setFillColor(mark)
+            context.fill(CGRect(x: max(0, x - 1), y: 0, width: 2, height: size.height))
         }
-        .frame(height: 3)
-        .frame(maxHeight: .infinity, alignment: .bottom)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
