@@ -36,6 +36,9 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 641 đ
 | 15 | Tách dải đáy (Trang chiếu, Bảng Zoom, công cụ Media) làm 2, gắn với khung của nó | Thiếu | mục 2.11 |
 | 16 | Thanh công cụ trên cùng liền một dải, không có ô nền dưới | Thiếu (đổi lại khay riêng của PR 638) | mục 2.11 |
 | 17 | Nút Kiểm tra cạnh nút Trực tiếp, bấm mở cửa sổ | Thiếu (đổi chỗ và cách mở của PR 636) | mục 2.11 |
+| 18 | Cột Danh sách ở khung Media: tên "Danh sách" trên đầu, rồi Tất cả, rồi danh sách tự tạo thụt cấp, dưới cùng chỉ nút + | Thiếu, đã giao thread tách danh sách phát theo loại (mẫu trước) | mục 2.12 |
+| 19 | Rà toàn app bỏ dòng chữ mô tả chức năng | Thiếu, đã giao thread không viền (mẫu trước/sau) | mục 1, mục 2.12 |
+| 20 | Phiên dịch: nhãn "Đã sửa" 10 giây, đèn "Đang gửi", tên nhà cung cấp (mẫu TP.4m, 2/12) | Có vẻ thiếu trong mã | `docs/gop-y-giao-dien-truoc-30-12.md` mục kết quả đối chiếu |
 
 ## 1. Quy tắc rút ra từ góp ý (áp cho mọi việc giao diện)
 
@@ -47,6 +50,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 641 đ
 - **Chuyển động không xê dịch bố cục.** Cùng câu trên: "chìm cái màu nó sẽ opacity xuống, chứ nó không phải là dịch chuyển cái vị trí". Hình nhỏ trượt ra "sẽ không có đẩy show cái hàng text ra bên phải" (17:57).
 - **Màu đang lên màn thống nhất.** Mọi thứ đang lên màn dùng màu và nhịp sóng của dòng đang chạy ở Chương trình, đặc tới cuối nút (12:39–12:46 VN).
 - **Không cắt chữ ở mọi cỡ cửa sổ.** Bớt dần (chữ đủ → chữ gọn → biểu tượng, câu đủ ở tooltip), không cắt giữa chữ.
+- **Bớt chữ mô tả chức năng.** "Ghi nhớ: Giảm thiểu các dòng text mô tả chức năng trên giao diện để không bị rườm rà, rối mắt." (20:13 VN 30/12). Không đặt dòng giải thích dưới nút hay trong khung; ý cần thì đưa vào chú giải khi rê chuột. Nút chỉ có dấu + thì không kèm chữ.
 - **Hai thứ tiếng**: chữ mới trên màn điều khiển có bản Anh trong cùng PR (`CLAUDE.md` mục 1).
 
 ## 2. Ngày 30/12/2026
@@ -148,6 +152,11 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 3. "Dải dưới cùng của chọn Trang chiếu, Bàn Zoom & các công cụ Media cần tách ra làm 2, gắn với khung tương ứng." **Thiếu**. Đổi lại cách gom chung của PR 630 (mục 2.7 ý 3).
 4. "Toolbar đầu trên có thể theo kiểu liền lạc, không có ô nền dưới." **Thiếu**. Thay cho ghi chú "tách ra task bar một block riêng" (mục 2.1 ý 14, PR 638).
 5. "Nút kiểm tra hiện kế bên nút Trực Tiếp. bấm vào mở ra cửa sổ". **Thiếu**. Đổi chỗ nút và cách mở của PR 636 (mục 2.2 ý 1).
+
+### 2.12 Khung Media và quy tắc bớt chữ (20:13)
+
+1. "Chỗ danh sách Media, đưa title Danh sách lên đầu, dưới là Tất cả, rồi các list custom, phân level dễ nhìn, dưới cùng là Nút bấm dấu cộng thôi, không cần text mô tả chức năng." **Thiếu**, đã giao thread tách danh sách phát theo loại media (mẫu trước rồi code). Mã: cột Danh sách phát ở `MediaPanel.swift`, bề rộng ở `MediaPanelModel.swift`.
+2. "Ghi nhớ: Giảm thiểu các dòng text mô tả chức năng trên giao diện để không bị rườm rà, rối mắt." Quy tắc chung (mục 1). Rà toàn app: **Thiếu**, đã giao thread không viền (mẫu trước/sau).
 
 ## 3. Các ngày trước 30/12
 
