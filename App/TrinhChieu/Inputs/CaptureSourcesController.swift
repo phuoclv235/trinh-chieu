@@ -86,6 +86,11 @@ import os
         didSet { publishAudioDelay(force: true) }
     }
     @ObservationIgnored private var sentAudioDelay: Int?
+    /// Clip có tiếng đang phát (``ClipAudioActivity``): tiếng clip đi chung đường Wing lên Zoom mà hình clip không
+    /// trễ, nên lúc này bỏ Trễ tiếng của camera (Phuoc chọn 2026-12-30).
+    @ObservationIgnored var clipAudioPlaying = false {
+        didSet { if clipAudioPlaying != oldValue { publishAudioDelay() } }
+    }
 
     /// Camera đang cắm, hỏi ở nền có thời hạn, không xin quyền Camera và không đặt lời báo (Kiểm tra trước buổi nhóm dò
     /// camera thiếu, dò lỗi 25/12 R5). Hộp thêm camera dùng ``cameraCandidates()``.
@@ -559,10 +564,10 @@ import os
         publishAudioDelay()
     }
 
-    /// Trễ tiếng gửi Zoom hiện tại (TV.3b): lớn nhất trong các camera đang chạy.
+    /// Trễ tiếng gửi Zoom hiện tại (TV.3b): lớn nhất trong các camera đang chạy; 0 khi clip có tiếng đang phát.
     var sendAudioDelay: Int {
         let running = Set(statuses.compactMap { $0.value == .running ? $0.key : nil })
-        return InputSource.sendAudioDelay(of: list.sources, running: running)
+        return InputSource.sendAudioDelay(of: list.sources, running: running, clipAudioPlaying: clipAudioPlaying)
     }
 
     /// Đang chạy mà sang chờ là rớt; về chạy là có lại; bỏ khỏi danh sách là thôi dùng (không tính rớt).
