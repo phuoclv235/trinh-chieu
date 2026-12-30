@@ -9,7 +9,7 @@ struct ImportLimitTests {
     /// Bộ nhập giả: đếm số lượt đang chạy cùng lúc, mỗi lượt giữ chừng 30 ms.
     struct CountingImporter: DocumentImporter {
         /// Đếm bằng `NSLock` thay cho `static let … = Mutex(0)`: Swift 6.1 trên Linux dưới TSan báo "Swift access
-        /// race" ở `withLock` của `Mutex` tĩnh khi nhiều luồng gọi cùng lúc (docs/nhat-ky-loi-ci.md CI-72).
+        /// race" ở `withLock` của `Mutex` tĩnh khi nhiều luồng gọi cùng lúc (docs/nhat-ky-loi-ci.md CI-73).
         static let running = LockedCount()
         static let peak = LockedCount()
         static let displayName = "Giả"
