@@ -27,6 +27,8 @@ Rút màn rồi cắm lại, Hệ thống tự gắn đúng vai cũ.
 1. Nhìn nút **LIVE** trên thanh công cụ.
 2. Nếu nút ghi **LIVE TẮT**, bấm nút đó (nút LIVE không có phím tắt).
 
+Mỗi lần mở app, LIVE luôn tắt để Hệ thống kiểm bản mới trước. Riêng khi app vừa sập và tự mở lại, LIVE giữ như cũ và buổi nhóm chiếu tiếp.
+
 ## Chọn thư mục thư viện
 
 Thư viện chứa bài hát, nội dung, media và mẫu của bạn.

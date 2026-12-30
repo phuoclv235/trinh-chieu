@@ -20,7 +20,8 @@ struct AgentApprovalOverlay: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-        .background(WindowOverflowReader { overflow = $0 })
+        // Khung đo phủ kín cửa sổ: không được nhận chuột (lỗi 0.9.50, vùng dưới thanh công cụ không bấm được).
+        .background(WindowOverflowReader { overflow = $0 }.allowsHitTesting(false))
         .animation(Motion.standard(reduceMotion: reduceMotion), value: environment.agentLink.pendingClient?.name)
     }
 }
