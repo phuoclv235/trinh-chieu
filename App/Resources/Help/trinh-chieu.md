@@ -37,7 +37,7 @@ Thả thẻ ở ngăn Nền của khung Media lên một thẻ trang để trang
 
 Gỡ ở trang đang chiếu thì màn đổi ngay. Bấm ⌘Z để hoàn tác.
 Trong Bảng lệnh ⌘K, gõ "gỡ nền riêng" để gỡ nền của trang đang chiếu.
-Ở Soạn thảo, chọn trang rồi chọn **Mẫu trình bày** ở ô Nền.
+Ở Soạn thảo, chọn trang, mở thẻ **Trang** ở bảng thuộc tính rồi chọn **Theo mẫu** ở mục Nền trang.
 
 ## Tập dượt
 

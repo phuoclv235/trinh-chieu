@@ -1633,38 +1633,6 @@
         }
       }
     },
-    "Choose a text box on the canvas to change its style.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chọn một ô chữ trên khung vẽ để đổi kiểu chữ."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose a text box on the canvas to change its style."
-          }
-        }
-      }
-    },
-    "Choose an element on the canvas to change its position and size.": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chọn một phần tử trên khung vẽ để đổi vị trí và cỡ."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose an element on the canvas to change its position and size."
-          }
-        }
-      }
-    },
     "Choose an item in the service plan to see its slides here.": {
       "localizations": {
         "vi": {
@@ -2881,22 +2849,6 @@
         }
       }
     },
-    "Edit here or on the canvas; both stay in sync": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sửa ở đây hoặc trên khung vẽ, hai bên tự khớp"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit here or on the canvas; both stay in sync"
-          }
-        }
-      }
-    },
     "Edit lyrics": {
       "localizations": {
         "vi": {
@@ -3261,22 +3213,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Follows the attached screen. For an irregular LED screen, type its real pixel size."
-          }
-        }
-      }
-    },
-    "Follows the theme slot": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Theo ô của mẫu"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Follows the theme slot"
           }
         }
       }
@@ -3681,22 +3617,6 @@
         }
       }
     },
-    "Import OpenLyrics, PDF, lyrics text": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhập OpenLyrics, PDF, văn bản lời"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import OpenLyrics, PDF, lyrics text"
-          }
-        }
-      }
-    },
     "Import a Bible translation in Settings to show verses.": {
       "localizations": {
         "vi": {
@@ -4077,22 +3997,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Layer a click sends media to"
-          }
-        }
-      }
-    },
-    "Layout": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bố cục"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Layout"
           }
         }
       }
@@ -4861,22 +4765,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "New song"
-          }
-        }
-      }
-    },
-    "New song (⌘N) or blank presentation": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bài hát mới (⌘N) hoặc bộ trình chiếu trống"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New song (⌘N) or blank presentation"
           }
         }
       }
@@ -15423,17 +15311,6 @@
         }
       }
     },
-    "Chưa có Mẫu chữ: lưu ở trình soạn, thẻ Chữ › Lưu thành mẫu": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No text style yet: save one in the editor, Text tab › Save as template"
-          }
-        }
-      }
-    },
     "Áp cho": {
       "extractionState": "manual",
       "localizations": {
@@ -25968,17 +25845,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "New"
-          }
-        }
-      }
-    },
-    "Tạo bài hát hoặc nội dung mới": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create a new song or content"
           }
         }
       }
@@ -75325,6 +75191,240 @@
           "stringUnit": {
             "state": "translated",
             "value": "Renamed the song order"
+          }
+        }
+      }
+    },
+    "Width mark": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "R"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "W"
+          }
+        }
+      }
+    },
+    "Hành động khi trang lên màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions when the slide goes live"
+          }
+        }
+      }
+    },
+    "Dò theo lời hát (gợi ý trang)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow lyrics (suggest slide)"
+          }
+        }
+      }
+    },
+    "Height mark": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "H"
+          }
+        }
+      }
+    },
+    "Tách": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detach"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang mở"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        }
+      }
+    },
+    "Chọn một phần tử trên khung vẽ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an element on the canvas"
+          }
+        }
+      }
+    },
+    "Cách viết trong ô soạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to write in this box"
+          }
+        }
+      }
+    },
+    "Tạo mới (⌘N) hoặc nhập tệp (⌘I)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create new (⌘N) or import a file (⌘I)"
+          }
+        }
+      }
+    },
+    "Thông tin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Info"
+          }
+        }
+      }
+    },
+    "Chưa có Mẫu chữ: lưu ở trình soạn, thẻ Phần tử › Mẫu chữ › Lưu thành mẫu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No text style yet: save one in the editor, Element tab › Text style › Save as template"
+          }
+        }
+      }
+    },
+    "Trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide"
+          }
+        }
+      }
+    },
+    "Position and layer": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vị trí và lớp"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position and layer"
+          }
+        }
+      }
+    },
+    "Text effects": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiệu ứng chữ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text effects"
+          }
+        }
+      }
+    },
+    "Bộ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presentation"
+          }
+        }
+      }
+    },
+    "Về mẫu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        }
+      }
+    },
+    "Khung tự do": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free frame"
+          }
+        }
+      }
+    },
+    "Phần tử": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Element"
+          }
+        }
+      }
+    },
+    " · %@ chỗ khác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · %@ changed"
           }
         }
       }

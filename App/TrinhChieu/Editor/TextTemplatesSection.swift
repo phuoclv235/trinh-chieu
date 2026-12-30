@@ -2,10 +2,10 @@ import AppKit
 import CoreModel
 import SwiftUI
 
-/// Mục "Mẫu chữ" của thẻ Chữ: lưu kiểu chữ đang thấy thành mẫu có tên, áp mẫu cho ô đang chọn hoặc cho mọi ô cùng vị
+/// Menu "Mẫu chữ" ở mục Chữ của thẻ Phần tử: lưu kiểu chữ đang thấy thành mẫu có tên, áp mẫu cho ô đang chọn hoặc cho mọi ô cùng vị
 /// trong bài (cùng ô mẫu: lời chính, tiêu đề…), xoá mẫu. Lưu trùng tên là cập nhật mẫu đó. Mỗi lần áp là một bước hoàn
 /// tác. Mẫu lưu trong cài đặt của máy này.
-struct TextTemplatesSection: View {
+struct TextTemplatesMenu: View {
     let text: TextElement
     let theme: Theme
     @Environment(AppEnvironment.self) private var environment
@@ -13,55 +13,53 @@ struct TextTemplatesSection: View {
     private var templates: [TextTemplate] { environment.settings.value.textTemplates }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Mẫu chữ").font(Typography.caption).foregroundStyle(Palette.text3)
-            HStack(spacing: 6) {
+        Menu {
+            if templates.isEmpty {
+                Text("Chưa có mẫu")
+            } else {
+                ForEach(templates) { template in
+                    Button {
+                        apply(template, everywhere: false)
+                    } label: {
+                        Text(verbatim: template.name)
+                    }
+                }
+                Divider()
                 Menu {
                     ForEach(templates) { template in
                         Button {
-                            apply(template, everywhere: false)
+                            apply(template, everywhere: true)
                         } label: {
                             Text(verbatim: template.name)
                         }
                     }
-                    Divider()
-                    Menu {
-                        ForEach(templates) { template in
-                            Button {
-                                apply(template, everywhere: true)
-                            } label: {
-                                Text(verbatim: template.name)
-                            }
+                } label: {
+                    Text("Áp cho mọi ô cùng vị trí trong bài")
+                }
+                Menu {
+                    ForEach(templates) { template in
+                        Button(role: .destructive) {
+                            delete(template)
+                        } label: {
+                            Text(verbatim: template.name)
                         }
-                    } label: {
-                        Text("Áp cho mọi ô cùng vị trí trong bài")
-                    }
-                    Menu {
-                        ForEach(templates) { template in
-                            Button(role: .destructive) {
-                                delete(template)
-                            } label: {
-                                Text(verbatim: template.name)
-                            }
-                        }
-                    } label: {
-                        Text("Xoá mẫu")
                     }
                 } label: {
-                    Text(
-                        verbatim: templates.isEmpty ? String(localized: "Chưa có mẫu") : String(localized: "Áp mẫu chữ")
-                    )
+                    Text("Xoá mẫu")
                 }
-                .disabled(templates.isEmpty)
-                .fixedSize()
-                Button {
-                    saveCurrent()
-                } label: {
-                    Text("Lưu thành mẫu…")
-                }
-                .buttonStyle(ControlButtonStyle(small: true))
             }
+            Divider()
+            Button {
+                saveCurrent()
+            } label: {
+                Text("Lưu thành mẫu…")
+            }
+        } label: {
+            Text("Mẫu chữ")
         }
+        .menuStyle(.button)
+        .fixedSize()
+        .help(Text("Áp mẫu chữ"))
     }
 
     // MARK: - Việc
@@ -126,7 +124,7 @@ struct TextTemplatesSection: View {
     }
 }
 
-/// Menu "Mẫu chữ" cho cả bài: áp một mẫu cho mọi ô lời chính (ô mẫu Lời) của bài. Có ở đầu trình soạn và khi chuột
+/// Menu "Mẫu chữ" cho cả bài: áp một mẫu cho mọi ô lời chính (ô mẫu Lời) của bài. Có ở thẻ Bài của trình soạn và khi chuột
 /// phải tiêu đề lưới trang ở màn Trực tiếp (Phuoc 2026-12-03).
 struct TextTemplateMenu: View {
     let presentationID: UUID
