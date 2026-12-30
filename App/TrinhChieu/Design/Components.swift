@@ -185,7 +185,8 @@ extension SectionHeader where Trailing == EmptyView {
 struct EmptyStateView<Actions: View>: View {
     let systemImage: String
     let title: LocalizedStringKey
-    let message: LocalizedStringKey
+    /// Bỏ trống (`nil`) khi nút hay tiêu đề đã đủ nghĩa (quy tắc bớt chữ, `docs/ui-rules.md` mục Chữ).
+    var message: LocalizedStringKey?
     @ViewBuilder var actions: Actions
 
     var body: some View {
@@ -195,11 +196,13 @@ struct EmptyStateView<Actions: View>: View {
                 .foregroundStyle(Palette.text3)
                 .accessibilityHidden(true)
             Text(title).font(Typography.blockTitle).foregroundStyle(Palette.text)
-            Text(message)
-                .font(Typography.control)
-                .foregroundStyle(Palette.text3)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 300)
+            if let message {
+                Text(message)
+                    .font(Typography.control)
+                    .foregroundStyle(Palette.text3)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 300)
+            }
             actions.padding(.top, 4)
         }
         .padding(24)
@@ -207,7 +210,7 @@ struct EmptyStateView<Actions: View>: View {
 }
 
 extension EmptyStateView where Actions == EmptyView {
-    init(systemImage: String, title: LocalizedStringKey, message: LocalizedStringKey) {
+    init(systemImage: String, title: LocalizedStringKey, message: LocalizedStringKey? = nil) {
         self.systemImage = systemImage
         self.title = title
         self.message = message
