@@ -824,25 +824,14 @@ struct MediaPanel: View {
     private var sectionTitle: some View {
         HStack(spacing: 8) {
             LayerTag(kind: tab.layerTag, size: 14)
-            // Tên danh sách dài không được nới khung Media ra ngoài cửa sổ (1280): cắt "…", rê chuột xem đủ tên.
+            // Tên danh sách dài không được nới khung Media ra ngoài cửa sổ (1280): cắt "…", không `fixedSize`.
+            // Bớt chữ mô tả (Phuoc 2026-12-30): câu gợi ý của ngăn chỉ còn ở chú giải khi rê, cùng tên đầy đủ.
             Text(verbatim: currentPlaylist?.name ?? tab.title)
                 .font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .layoutPriority(1)
-                .help(Text(verbatim: currentPlaylist?.name ?? tab.title))
-            Text(verbatim: tab.hint)
-                .font(Typography.caption).foregroundStyle(Palette.text3)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .help(Text(verbatim: tab.hint))
+                .help(Text(verbatim: [currentPlaylist?.name, tab.hint].compactMap { $0 }.joined(separator: " · ")))
             Spacer(minLength: 0)
-            if currentPlaylist != nil, rows.count > 1 {
-                Text("Kéo thẻ để đổi thứ tự").font(Typography.caption).foregroundStyle(Palette.text3)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .layoutPriority(-1)
-            }
             if tab != .audio {
                 cardZoom
             }
