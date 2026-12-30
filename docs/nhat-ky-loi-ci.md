@@ -25,7 +25,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Build và test App (macOS) | 29 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57, CI-59 |
 | Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22, CI-58 |
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
-| Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09 |
+| Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09, CI-72 |
 | Phát lại phụ đề, SSE, compose-draft | 17 | CI-17 |
 | Job core quá 20 phút (17/12, sau thống kê) | 4 | CI-34 |
 | Bản đồ mã khớp với mã | 1 | CI-25 |
@@ -618,6 +618,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** bộ nhập giả của test được gọi từ nhiều luồng cùng lúc (đúng ý test: đếm số lượt chạy song song), và TSan của Swift 6.1 trên Linux coi lần gọi `withLock` lên `Mutex` khai bằng `static let` là ghi vào biến (modifying access). Theo thiết kế, `Mutex` tự khoá nên đây nhiều khả năng là báo nhầm, nhưng chưa kiểm chứng: mã app cũng có `static let … = Mutex(…)` (`UIText`, `TextMotion`, `BilingualLyrics`, `LightingUIText`, `KeychainSecrets`…), và chưa test nào gọi chúng từ nhiều luồng dưới TSan.
 - **Cách sửa:** bộ đếm của test đổi sang lớp nhỏ dùng `NSLock` (`LockedCount`); chạy riêng ba lần dưới TSan đều sạch, thoát mã 0.
 - **Phòng:** bước tsan đỏ mà mọi test đạt thì tìm `WARNING: ThreadSanitizer` trong log: TSan tìm thấy lỗi nào là `swift test` thoát mã khác 0. Biến tĩnh của test bị nhiều luồng gọi thì dùng `NSLock` hoặc `Atomic`, không dùng `Mutex` tĩnh.
+
+### CI-72. Nạp rãnh AVFoundation trong hàm `@MainActor`: Xcode mới đạt, Xcode 16.4 của GitHub báo kết quả không Sendable
+
+- **Dấu hiệu:** `non-sendable result type '\[AVAssetTrack\]' cannot be sent from nonisolated context|main actor-isolated initializer 'init\(asset:\)' cannot be called`
+- **Lần gặp:** 1 (30/12, PR 608 `VideoPlayerPool.audioOffsetItem`, lộ ở job macos của main sau khi merge; `check.sh --full` trên Mac Studio đạt vì Xcode mới hơn).
+- **Nguyên nhân:** `asset.loadTracks(withMediaType:)` là hàm async nonisolated trả `[AVAssetTrack]` (không Sendable). Gọi từ hàm `@MainActor` thì kết quả phải qua ranh giới cách ly; Swift 6.1 (Xcode 16.4) chặn, trình biên dịch mới hơn chấp nhận.
+- **Cách sửa:** tách hai hàm. `nonisolated static func audioOffsetComposition(…) async -> sending AVMutableComposition?` nạp rãnh và dựng composition ở cùng một nơi; hàm `@MainActor audioOffsetItem` chờ composition rồi mới gọi `AVPlayerItem(asset:)`. Lần sửa đầu (PR 611 @11b22ef) tạo cả `AVPlayerItem` trong hàm nonisolated thì Xcode 16.4 đạt nhưng SDK mới trên Mac Studio (Swift 6.4) báo `main actor-isolated initializer 'init(asset:)' cannot be called from outside of the actor`.
+- **Phòng:** mã gọi `load`/`loadTracks` của AVFoundation để ở hàm nonisolated, không đặt trong `@MainActor`. `AVPlayerItem`, `AVPlayer` tạo trên main. Mac Studio chạy Xcode mới hơn runner GitHub (16.4), nên PR đụng async AVFoundation phải biên dịch được ở cả hai: chờ cả job macos của GitHub lẫn `check.sh --full` local.
 
 ## 5. Mẫu thêm mục mới
 

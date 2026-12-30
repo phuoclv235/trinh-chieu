@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tách khung Chương trình với Thư viện</title>
+<meta name="claude:search" content="Mẫu giao diện so sánh ba phương án tách khung Chương trình và khung Thư viện ở cột trái màn Trực tiếp của app trình chiếu. Bốn cột trái tối đặt cạnh nhau: hiện trạng, hai khay riêng, chỉ đổi màu, ngăn chìm, kèm bảng ưu khuyết.">
+<style>
+:root{--desk:#060709;--win:#0e0f13;--panel:#121318;--stage:#08090b;--raised:#1a1c22;--hover:#22252c;--line:#23252c;--line2:#363944;
+--t1:#ecebe9;--t2:#a7a6aa;--t3:#8f8e94;--acc:#f0814a;--acc-soft:rgb(240 129 74/.13);--acc-line:rgb(240 129 74/.5);
+--lib:#a99cf0;--lib-soft:rgb(169 156 240/.12);--lib-line:rgb(169 156 240/.55);--clip:#6fc1c9}
+*{box-sizing:border-box;margin:0}
+body{background:var(--desk);color:var(--t1);font:14px/1.45 -apple-system,"SF Pro Text","Inter",system-ui,sans-serif}
+.doc{max-width:1100px;margin:0 auto;padding:24px 18px 8px}
+h1{font-size:22px;letter-spacing:-.2px}
+h2{font-size:15px;margin:22px 0 8px}
+p.lead{color:var(--t2);margin-top:6px;max-width:760px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--t3);font-weight:600;font-size:12px}
+tr.rec td:first-child{color:var(--t1);font-weight:600}
+.tag{display:inline-block;margin-left:6px;padding:1px 7px;border:1px solid var(--line2);border-radius:999px;font-size:11px;color:var(--t2);font-weight:500}
+ul.notes{padding-left:18px;color:var(--t2);font-size:13px}ul.notes li{margin:4px 0}ul.notes b{color:var(--t1)}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;padding:10px 18px;background:rgb(6 7 9/.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar button{background:var(--raised);color:var(--t2);border:1px solid var(--line2);border-radius:6px;padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+.bar button.on{color:var(--t1);border-color:var(--t3)}
+.bar .sp{flex:1}
+.vp{overflow:hidden;padding:16px 0 30px}
+.stage{width:1280px;height:960px;transform-origin:0 0;display:flex;gap:28px;padding:0 18px}
+.col{width:400px;flex:none}
+.col .cap{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.col .cap b{font-size:15px}.col .cap span{color:var(--t3);font-size:12px}
+.rail{width:400px;height:900px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+/* Chương trình */
+.plan{flex:0 0 520px;display:flex;flex-direction:column;background:var(--win)}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--t3)}
+.ph{padding:12px 14px 8px}
+.ph .tt{font-size:18px;font-weight:700;letter-spacing:-.2px;display:flex;align-items:center;gap:6px}
+.ph .tt i{width:7px;height:7px;border-radius:50%;background:#6fcf86;display:inline-block}
+.ph .sub{font:11px ui-monospace,Menlo,monospace;color:var(--t3);margin-top:1px}
+.stats{display:flex;justify-content:space-between;padding:6px 14px 4px}
+.stats div{display:flex;flex-direction:column}.stats b{font:700 17px ui-monospace,Menlo,monospace}.stats span{font-size:10.5px;color:var(--t3)}
+.tl{margin:6px 14px 4px;height:5px;border-radius:3px;background:var(--raised)}
+.tl i{display:block;height:100%;width:22%;background:var(--t3);border-radius:3px}
+.note{padding:4px 14px 8px;font-size:11px;color:var(--t3);border-bottom:1px solid var(--line)}
+.prow{display:flex;align-items:center;gap:9px;height:34px;padding:0 14px;font-size:13px}
+.prow .tm{font:600 11.5px ui-monospace,Menlo,monospace;color:var(--t2);width:36px}
+.prow .ly{width:15px;height:15px;border:1.5px solid var(--t3);border-radius:3px;flex:none}
+.prow .ly.c{border-color:var(--clip)}
+.prow .nm{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .k{color:var(--t3);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.prow .d{color:var(--t3);font:11px ui-monospace,Menlo,monospace}
+.prow.live{background:linear-gradient(90deg,rgb(240 129 74/.38),rgb(232 110 92/.22));box-shadow:inset 0 0 0 1px var(--acc-line)}
+.prow.live .tm,.prow.live .k{color:var(--t1)}
+.sec{padding:10px 14px 3px;font-size:10.5px;font-weight:700;letter-spacing:.6px;color:var(--t2)}
+/* Thư viện */
+.lib{flex:1;display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;align-items:stretch;border-bottom:1px solid var(--line);height:34px}
+.tab{display:flex;align-items:center;gap:5px;padding:0 11px;font-size:12.5px;color:var(--t3);position:relative}
+.tab.on{color:var(--t1)}
+.tab.on::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;background:var(--x,var(--acc))}
+.tab.on svg{color:var(--x,var(--acc))}
+.tab svg{width:12px;height:12px}
+.tabs .fold{margin-left:auto;display:flex;align-items:center;padding:0 10px;color:var(--t3)}
+.search{margin:8px 12px 6px;height:28px;border:1px solid var(--x,var(--acc));border-radius:6px;background:var(--stage);display:flex;align-items:center;gap:7px;padding:0 9px;font-size:12.5px}
+.search svg{width:12px;color:var(--t3)}
+.chips{display:flex;gap:5px;padding:0 12px 6px}
+.chip{font-size:11.5px;padding:2px 8px;border:1px solid var(--line2);border-radius:5px;color:var(--t2)}
+.chip.on{color:var(--t1);border-color:var(--xl,var(--acc-line));background:var(--xs,var(--acc-soft))}
+.lrow{display:flex;align-items:center;gap:8px;height:26px;padding:0 12px;font-size:12.5px;color:var(--t1)}
+.lrow .n{font:11px ui-monospace,Menlo,monospace;color:var(--t3);width:26px;text-align:right}
+.lrow .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .k{font-size:11px;color:var(--t3)}
+.lrow.sel{background:var(--lib-soft);box-shadow:inset 0 0 0 1px var(--lib-line)}
+.lhead{display:flex;align-items:center;gap:7px;padding:9px 12px 3px}
+.lhead .eyebrow{color:var(--lib)}
+.lhead .cnt{font:10.5px ui-monospace,Menlo,monospace;color:var(--t3)}
+.divider{height:9px;flex:none;border-top:1px solid var(--line);display:flex;justify-content:center;align-items:center}
+.divider i{width:26px;height:3px;border-radius:2px;background:var(--line2)}
+
+/* Phương án A: hai khay */
+.A .rail{background:transparent;border:0;gap:0}
+.A .plan{border:1px solid var(--line);border-radius:10px 10px 8px 8px;flex-basis:516px}
+.A .gutter{height:12px;flex:none;display:flex;align-items:center;justify-content:center;cursor:row-resize}
+.A .gutter i{width:30px;height:3px;border-radius:2px;background:var(--line2)}
+.A .lib{background:var(--panel);border:1px solid var(--line);border-top:1px solid var(--lib-line);border-radius:8px 8px 10px 10px;overflow:hidden;--x:var(--lib);--xl:var(--lib-line);--xs:var(--lib-soft)}
+.A .ph .eyebrow,.C .ph .eyebrow{margin-bottom:3px}
+/* Phương án B: chỉ đổi màu + nhãn */
+.B .lib{--x:var(--lib);--xl:var(--lib-line);--xs:var(--lib-soft)}
+.B .lhead{padding-top:8px}
+/* Phương án C: ngăn chìm */
+.C .lib{background:var(--stage);--x:var(--lib);--xl:var(--lib-line);--xs:var(--lib-soft);box-shadow:inset 0 10px 14px -10px #000}
+.C .divider{border-top:1px solid var(--lib-line)}
+.C .lrow{height:24px;font-size:12px}
+.C .search{background:#000}
+.cur .lib{--x:var(--acc)}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Tách khung Chương trình với Thư viện</h1>
+  <p class="lead">Ảnh bạn chụp: Chương trình và Thư viện cùng một mặt nền, chỉ cách một đường mảnh, Thư viện không có tên, còn tab đang chọn, nhãn lọc và viền ô tìm của Thư viện lại dùng màu cam. Trong app, cam chỉ nên có một nghĩa là "đang lên màn". Màu tím oải hương bạn duyệt 20/12 cho Thư viện mới chỉ có ở dòng đang chọn. Dưới đây là hiện trạng và 3 phương án, cùng dữ liệu như ảnh.</p>
+</div>
+
+<div class="bar">
+  <span style="font-size:12.5px;color:var(--t3)">Cột trái thật ở màn 1920 px</span>
+  <span class="sp"></span>
+  <button id="fit" class="on">Vừa màn</button>
+  <button id="full">100%</button>
+</div>
+
+<div class="vp" id="vp"><div class="stage" id="stage"></div></div>
+
+<div class="doc">
+  <h2>So sánh</h2>
+  <table>
+    <tr><th style="width:24%">Phương án</th><th>Ưu</th><th>Khuyết</th></tr>
+    <tr class="rec"><td>A. Hai khay riêng <span class="tag">Nên chọn</span></td><td>Liếc là thấy hai khối: mỗi khung một khay bo góc, giữa là khe tối, cũng là chỗ kéo đổi chiều cao. Thư viện có tên "THƯ VIỆN" màu tím, tab, nhãn lọc, ô tìm đều tím. Cam chỉ còn ở dòng đang lên màn nên dòng đó nổi hơn. Không mất chỗ: khe 12 px thay cho vạch chia 9 px cũ.</td><td>Mất 3 px chiều cao. Đổi thêm vẻ ngoài khung Chương trình (bo góc, viền), nên phải soát lại ảnh chụp các cỡ 1280, 1512, 1920.</td></tr>
+    <tr><td>B. Chỉ đổi màu và thêm tên</td><td>Ít đổi nhất: giữ một mặt nền, chỉ đổi cam thành tím ở Thư viện và thêm dòng tên "THƯ VIỆN · 1.240 bài".</td><td>Hai khung vẫn liền nhau, chỉ khác màu chữ nhỏ. Nhìn lướt lúc đang chạy buổi nhóm vẫn dễ lẫn như ảnh, nhất là khi Chương trình dài chạm sát Thư viện.</td></tr>
+    <tr><td>C. Ngăn chìm</td><td>Tách mạnh nhất: Thư viện nằm trên nền tối sâu như ngăn kéo, có bóng đổ ở mép trên, chữ nhỏ hơn một bậc nên Chương trình thành khối chính.</td><td>Thư viện tối và nhỏ hơn, khó đọc trong phòng sáng hay khi đứng xa màn. Hai mức nền khác nhau trong một cột làm giao diện nặng hơn.</td></tr>
+  </table>
+  <h2>Áp dụng chung cho cả ba phương án</h2>
+  <ul class="notes">
+    <li><b>Màu tím cho mọi thứ của Thư viện:</b> gạch dưới tab đang chọn, biểu tượng tab, nhãn lọc đang bật, viền ô tìm khi gõ. Ô tìm Kinh Thánh và tab Mẫu cũng vậy.</li>
+    <li><b>Tên "THƯ VIỆN"</b> kèm số mục của tab đang mở (ví dụ "1.240 bài", "86 mục"), có bản tiếng Anh "LIBRARY". Khi Thư viện gập (⌥⌘B), thanh gập cũng tím.</li>
+    <li><b>Không đổi:</b> chấm cam ở dòng Thư viện nghĩa là bài đang lên màn (vẫn cam), kéo đổi chiều cao, bấm đúp để thêm vào Chương trình.</li>
+  </ul>
+  <h2>Cần xác nhận</h2>
+  <ul class="notes">
+    <li>Ở A, khung Chương trình có thêm chữ nhỏ "CHƯƠNG TRÌNH" trên tên buổi nhóm cho cân với "THƯ VIỆN". Bạn thấy thừa thì bỏ, chỉ giữ ở Thư viện.</li>
+  </ul>
+</div>
+
+<template id="railT">
+  <div class="rail">
+    <div class="plan">
+      <div class="ph"><div class="eyebrow pe">Chương trình</div><div class="tt"><i></i>Chúa Nhật 27/12/2026 ▾</div><div class="sub">Chúa Nhật 27/12/2026 · bắt đầu 10:00</div></div>
+      <div class="stats"><div><b>–/6</b><span>Mục</span></div><div><b>11′</b><span>Đã chạy</span></div><div><b>5′</b><span>Còn lại</span></div><div><b>–</b><span>So kế hoạch</span></div><div><b>10:05</b><span>Xong dự kiến</span></div></div>
+      <div class="tl"><i></i></div>
+      <div class="note">5 mục chưa đặt giờ</div>
+      <div class="prow"><span class="tm">10:00</span><span class="ly"></span><span class="nm">Vui Mùa Giáng Sinh</span><span class="k">Bài hát · 24 trang</span><span class="d">–</span></div>
+      <div class="prow"><span class="tm">10:00</span><span class="ly"></span><span class="nm">Mùa Ơn Phước</span><span class="k">Bài hát · 24 trang</span><span class="d">–</span></div>
+      <div class="prow live"><span class="tm">10:00</span><span class="ly"></span><span class="nm">Kíp Đến Tôn Thờ</span><span class="k">Bài hát · 12 trang</span><span class="d">–</span></div>
+      <div class="prow"><span class="tm">10:00</span><span class="ly"></span><span class="nm">Chúa Vinh Hiển</span><span class="k">Bài hát · 6 trang</span><span class="d">–</span></div>
+      <div class="prow"><span class="tm">10:00</span><span class="ly"></span><span class="nm">ĐÓN CHÀO BẠN</span><span class="k">Bộ trình chiếu</span><span class="d">–</span></div>
+      <div class="sec">TRI ÂN</div>
+      <div class="prow"><span class="tm">10:00</span><span class="ly c"></span><span class="nm">CBN Vietnam 2025 Recap</span><span class="k">Clip/Ảnh</span><span class="d">5′</span></div>
+    </div>
+    <div class="sep"></div>
+    <div class="lib">
+      <div class="tabs">
+        <div class="tab on"><svg viewBox="0 0 12 12" fill="currentColor"><path d="M8 1v6.5a2 2 0 1 1-1-1.7V3L4.5 3.6v5a2 2 0 1 1-1-1.7V2.6z"/></svg>Bài hát</div>
+        <div class="tab">Nội dung</div><div class="tab">Kinh Thánh</div><div class="tab">Mẫu</div>
+        <div class="fold">⌄</div>
+      </div>
+      <div class="lhead"><span class="eyebrow">Thư viện</span><span class="cnt">· 1.240 bài</span></div>
+      <div class="search"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="5" r="3.6"/><path d="M8 8l3 3"/></svg>đón chào</div>
+      <div class="chips"><span class="chip on">Tất cả</span><span class="chip">Hôm nay</span><span class="chip">Gần đây</span><span class="chip">Thánh ca</span><span class="chip">Tôn vinh</span></div>
+      <div class="lrow sel"><span class="n">859</span><span class="nm">Trao Niềm Tin</span><span class="k">Thánh ca</span></div>
+      <div class="lrow"><span class="n">14</span><span class="nm">Chúc Xuân</span><span class="k">Thánh ca</span></div>
+      <div class="lrow"><span class="n">232</span><span class="nm">Một Ngày Với Chúa</span><span class="k">Thánh ca</span></div>
+      <div class="lrow"><span class="n">451</span><span class="nm">Ca Khúc Xanh</span><span class="k">Thánh ca</span></div>
+      <div class="lrow"><span class="n">–</span><span class="nm">Chào Xuân</span><span class="k">Thánh ca</span></div>
+      <div class="lrow"><span class="n">–</span><span class="nm">Dâng Chúa Sự Sống</span><span class="k">Tôn vinh</span></div>
+      <div class="lrow"><span class="n">–</span><span class="nm">Hãy Đến Thờ Lạy</span><span class="k">Tôn vinh</span></div>
+    </div>
+  </div>
+</template>
+
+<script>
+const opts=[
+ {cls:'cur',t:'Hiện trạng',s:'như ảnh bạn chụp'},
+ {cls:'A',t:'A. Hai khay riêng',s:'nên chọn'},
+ {cls:'B',t:'B. Chỉ đổi màu + tên',s:'ít đổi nhất'},
+ {cls:'C',t:'C. Ngăn chìm',s:'tách mạnh nhất'}];
+const stage=document.getElementById('stage'),vp=document.getElementById('vp'),T=document.getElementById('railT');
+const W=18*2+opts.length*400+(opts.length-1)*28;stage.style.width=W+'px';
+opts.forEach(o=>{
+  const c=document.createElement('div');c.className='col '+o.cls;
+  const cap=document.createElement('div');cap.className='cap';
+  const b=document.createElement('b');b.textContent=o.t;const s=document.createElement('span');s.textContent=o.s;cap.append(b,s);
+  c.append(cap,T.content.cloneNode(true));
+  const sep=c.querySelector('.sep');
+  if(o.cls==='A'){sep.className='gutter';sep.appendChild(document.createElement('i'));}
+  else{sep.className='divider';sep.appendChild(document.createElement('i'));}
+  if(o.cls==='cur'||o.cls==='B'){c.querySelector('.pe').remove();}
+  if(o.cls==='C'){c.querySelector('.pe').remove();}
+  if(o.cls==='cur'){c.querySelector('.lhead').remove();}
+  stage.appendChild(c);
+});
+let mode='fit';
+function layout(){const s=mode==='fit'?Math.min(1,vp.clientWidth/W):1;stage.style.transform='scale('+s+')';vp.style.height=(960*s+40)+'px';vp.style.overflowX=mode==='fit'?'hidden':'auto';}
+addEventListener('resize',layout);
+fit.addEventListener('click',()=>{mode='fit';fit.classList.add('on');full.classList.remove('on');layout();});
+full.addEventListener('click',()=>{mode='full';full.classList.add('on');fit.classList.remove('on');layout();});
+layout();
+</script>
+</body>
+</html>

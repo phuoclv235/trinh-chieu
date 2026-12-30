@@ -95,7 +95,7 @@ struct EditorLibraryPane: View {
             shelfTabs
             SearchField(
                 text: $query, prompt: shelf == .songs ? "Tìm không dấu: tên, số, câu đầu" : "Tìm tên, chữ trong trang",
-                isFocused: $searchFocused, shortcut: false
+                isFocused: $searchFocused, shortcut: false, tint: Palette.sourceLibrary
             )
             .padding(.horizontal, 10)
             .padding(.top, 8)
