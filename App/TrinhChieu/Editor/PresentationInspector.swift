@@ -261,7 +261,9 @@ private struct PresentationFields: View {
         Binding(
             get: { ContentClassifier.classify(presentation).category },
             set: { category in
-                environment.editPresentationNow(String(localized: "Edit presentation info")) { $0.setCategory(category) }
+                environment.editPresentationNow(String(localized: "Edit presentation info")) {
+                    $0.setCategory(category)
+                }
             })
     }
 
