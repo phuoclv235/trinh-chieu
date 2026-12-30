@@ -27,6 +27,8 @@ Unplug a screen and plug it back in, and the system reattaches its previous role
 1. Look at the **LIVE** button on the toolbar.
 2. If it says **LIVE OFF**, press it (the LIVE button has no keyboard shortcut).
 
+Each time you open the app, LIVE starts off so the system can check for updates first. Only when the app has just crashed and reopened itself does LIVE stay as it was, so the service keeps showing.
+
 ## Choose the library folder
 
 The library holds your songs, content, media and themes.

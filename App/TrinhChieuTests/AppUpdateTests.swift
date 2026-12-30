@@ -42,6 +42,13 @@ struct AppUpdateTests {
         #expect(UpdateGate.mayRunLaunchCheck(firstLook: false, quietSince: start, now: start + .seconds(600)))
     }
 
+    @Test("Mở app bình thường thì LIVE tắt để kiểm được bản mới; chỉ lần trước sập mới chiếu tiếp (Phuoc 30/12)")
+    func liveOffOnNormalLaunch() {
+        #expect(!MainOutputLaunch.startsLive(previousCleanExit: true))
+        #expect(!MainOutputLaunch.startsLive(previousCleanExit: nil))
+        #expect(MainOutputLaunch.startsLive(previousCleanExit: false))
+    }
+
     @Test("Hộp có bản mới của lượt kiểm khi mở app hiện ngay, không chờ rời app rồi quay lại (Phuoc 30/12)")
     func launchUpdateShownImmediately() {
         // Sparkle quá 3 giây "vừa mở app" nên định hoãn: Hệ thống tự đưa hộp lên.
