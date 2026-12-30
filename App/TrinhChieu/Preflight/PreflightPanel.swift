@@ -7,12 +7,15 @@ import SwiftUI
 struct PreflightPanel: View {
     /// Loại điểm không hiện vì đã có cảnh báo trực tiếp nói cùng việc (`AppEnvironment.statusHiddenFindingKinds`).
     var hiddenKinds: Set<PreflightFinding.Kind> = []
-    /// Tên "Kiểm tra trước buổi nhóm" ở đầu bảng; cửa sổ Kiểm tra đã có tên ở thanh tiêu đề nên tắt.
-    var showsTitle = true
+    /// Tên ở đầu bảng: đủ "Kiểm tra trước buổi nhóm", hay gọn "Kiểm tra" cho bảng nổi hẹp dưới nút Kiểm tra.
+    enum Title { case full, short }
+    var title: Title = .full
     /// Danh sách tự cuộn; tắt khi cả cửa sổ Kiểm tra cuộn chung một chỗ.
     var scrolls = true
     /// Phần chen giữa đầu bảng và kết quả: nhóm "Cần xử lý ngay" của cửa sổ Kiểm tra.
     var prelude: AnyView?
+    /// Có thì đầu bảng thêm nút × đóng bảng (bảng nổi Kiểm tra).
+    var onClose: (() -> Void)?
     @Environment(AppEnvironment.self) private var environment
 
     /// Có phòng phụ để xem (TM.18): tấm rộng ra và có mục riêng.
@@ -76,8 +79,13 @@ struct PreflightPanel: View {
 
     private func header(_ preflight: PreflightController) -> some View {
         HStack(spacing: 8) {
-            if showsTitle {
+            switch title {
+            case .full:
                 Text("Kiểm tra trước buổi nhóm")
+                    .font(Typography.bodyStrong)
+                    .foregroundStyle(Palette.text)
+            case .short:
+                Text("Kiểm tra")
                     .font(Typography.bodyStrong)
                     .foregroundStyle(Palette.text)
             }
@@ -89,6 +97,9 @@ struct PreflightPanel: View {
                 IconButton(systemImage: "arrow.clockwise", label: "Kiểm lại", small: true) {
                     preflight.runFull(environment)
                 }
+            }
+            if let onClose {
+                IconButton(systemImage: "xmark", label: "Đóng", small: true, action: onClose)
             }
         }
         .padding(.horizontal, 14)

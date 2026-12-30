@@ -53,6 +53,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 663 đ
 | Bỏ thẻ báo sự cố nổi (che nút Xoá tất cả F1) | 660 |
 | Dòng Nền ở 1920 giữ số đếm ngược, ghim thành chấm cam trên hình nhỏ | 661 |
 | Cửa sổ Kiểm tra gộp một danh sách, bỏ dòng trùng, thấy đủ không cuộn | 662 |
+| Kiểm tra thành bảng nổi ngay dưới nút, giữ mở khi làm việc | 670 |
 | Nhãn loại mục ở cột Chương trình rút dần, ô trống chỉ còn tiêu đề | 663 |
 | Bảng tiêu chí kiểm giao diện, bộ dữ liệu thử chụp app | 655, 657 |
 
@@ -184,6 +185,7 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 4. Cửa sổ Kiểm tra là nơi duy nhất báo sự cố, nhưng mỗi sự cố hiện hai lần và phải cuộn; chọn "Duyệt như mẫu" (22:35, mẫu gộp một danh sách). **Đã có**: PR 662 (mẫu `design/status-window-merge.html`).
 5. Nhãn "Bài hát · 8 trang" ở cột Chương trình bị cắt còn một chữ "B" ở cửa sổ hẹp; chọn "A. Nhãn rút dần" (22:19, mẫu https://claude.ai/artifact/YEgF8qiGcxT4Uvfn4WX28d). **Đã có**: PR 663 (mẫu `design/nhan-loai-muc.html`), ô trống khung giữa và Soạn thảo chỉ còn tiêu đề.
 6. "Ok, lập một cái bảng tiêu chí chung đi. Rồi bổ sung các tiêu chí của tôi vào... giao diện không có bị bể, không có bị lỗi viền, không có những cái ừm, giống như là bị xô lệch, hoặc là nó quá rối mắt, nó bị thừa thông tin hoặc là bố cục nằm chưa có hợp lý, chưa có theo cái thói quen US của người dùng." (21:16, nói qua cuộc gọi) / "Đồng ý bảng tiêu chí" (21:46). **Đã có**: PR 655 (`docs/tieu-chi-kiem-giao-dien.md`).
+7. "Thay đổi cửa sổ của Kiểm tra thành bảng nổi để hiện đúng chỗ ngay dưới nút" (23:49); chọn "A. Giữ mở khi làm việc" (23:52, mẫu `design/status-popover.html`). **Đang làm**: PR 670.
 
 ## 3. Các ngày trước 30/12
 
