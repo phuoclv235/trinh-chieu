@@ -508,10 +508,10 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-59. Mã App viết ở container: giá trị mặc định thuộc main actor trong hàm `nonisolated`, subscript không có
 
 - **Dấu hiệu:** `main actor-isolated default value in a nonisolated context|extraneous argument label 'id:' in subscript`
-- **Lần gặp:** 1 (26/12, PR 547, `check.sh --full` trên Mac Studio: `MediaThumbnails.swift:224`, `SlideActionText.swift:83`).
+- **Lần gặp:** 2 (26/12, PR 547, `check.sh --full` trên Mac Studio: `MediaThumbnails.swift:224`, `SlideActionText.swift:83`; 30/12, PR 638: `Workspaces.swift:426`, `enum LiveTray { static let gap = PaneDivider.gutterThickness }`).
 - **Nguyên nhân:** (1) thêm tham số `timeout: Duration = deadline` cho `nonisolated static func withDeadline`, mà `deadline` là `static let` của lớp `@MainActor`; (2) dùng `inputSources[id: id]` như `IdentifiedArray`, nhưng `InputSourceList` chỉ có mảng `sources`. Container không biên dịch App nên không bắt được.
 - **Cách sửa:** `nonisolated static let deadline`; `inputSources.sources.first(where: { $0.id == id })`.
-- **Phòng:** hàm `nonisolated` trong kiểu `@MainActor` chỉ dùng hằng `nonisolated` (kể cả ở giá trị mặc định); gọi API của kiểu chưa đọc thì mở định nghĩa của nó trước, không đoán theo kiểu khác.
+- **Phòng:** hằng `static let` của enum/struct thường (không cách ly) không được lấy giá trị từ hằng của kiểu `View` (main actor): ghi số thẳng hoặc đánh dấu `nonisolated`. Hàm `nonisolated` trong kiểu `@MainActor` chỉ dùng hằng `nonisolated` (kể cả ở giá trị mặc định); gọi API của kiểu chưa đọc thì mở định nghĩa của nó trước, không đoán theo kiểu khác.
 
 ### CI-60. Test Media viết ở container: `PixelRect` nhận `Double`, truyền biến `Int`
 

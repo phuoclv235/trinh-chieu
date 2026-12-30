@@ -14,12 +14,13 @@ struct PaneDivider: View {
     /// Số đo hiện cạnh vạch khi kéo.
     let measure: String
     let accessibilityLabel: LocalizedStringKey
-    /// Khe giữa hai khay (cột trái Trực tiếp, Phuoc chọn A 2026-12-30): cao ``gutterThickness``, nền trong suốt để lộ
-    /// nền tối của cột, giữa có tay nắm nhỏ thay cho vạch 1 điểm.
+    /// Khe giữa hai khay (cột trái Trực tiếp, Phuoc chọn A 2026-12-30; mọi khung Trực tiếp từ mẫu `design/khong-vien/`):
+    /// dày ``gutterThickness``, nền trong suốt để lộ mặt bàn đen, giữa có tay nắm nhỏ thay cho vạch 1 điểm.
     var gutter = false
     @State private var isDragging = false
 
-    static let gutterThickness: CGFloat = 12
+    /// Khe 8 như mẫu `design/khong-vien/` (trước đó 12 chỉ ở cột trái).
+    static let gutterThickness: CGFloat = 8
     @State private var isHovered = false
 
     var body: some View {
