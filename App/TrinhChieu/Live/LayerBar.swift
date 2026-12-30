@@ -894,18 +894,34 @@ struct LayerRow: View {
 
     /// Hàng có nội dung: nhãn lớp, tên lớp, hình nhỏ, giờ còn lại (lớp đang phát), ghim nền, nút xoá to.
     /// `controlsOpacity` < 1 chỉ dùng cho bóng của dòng vừa xoá (giờ, ghim, nút xoá mờ đi trước).
+    /// Dòng có nội dung. Ô hẹp hay dòng nhiều nút (Nền đang ghim có giờ, ghim, hình nhỏ) thì bớt dần cho vừa bề
+    /// rộng ô thay vì tràn ra hai bên (Phuoc 2026-12-30 "Bị bể layout"): đủ cả → bỏ hình nhỏ → bỏ cả giờ còn lại
+    /// (giờ vẫn ở thanh tua trên khung LED và tooltip).
     private func filled(_ item: LayerItem, controlsOpacity: Double = 1) -> some View {
+        ViewThatFits(in: .horizontal) {
+            if !tight {
+                filledRow(item, controlsOpacity: controlsOpacity, thumb: true, clock: true)
+            }
+            filledRow(item, controlsOpacity: controlsOpacity, thumb: false, clock: true)
+            filledRow(item, controlsOpacity: controlsOpacity, thumb: false, clock: false)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func filledRow(_ item: LayerItem, controlsOpacity: Double, thumb: Bool, clock: Bool) -> some View {
         HStack(spacing: 5) {
             LayerTag(kind: kind, size: 16, dimmed: false)
                 .frame(width: 18, height: 18)
-            // Cột tên cố định: hình nhỏ và nút thẳng hàng ở mọi lớp, mọi thứ tiếng (Phuoc 2026-12-30).
+            // Cột tên cố định: hình nhỏ và nút thẳng hàng ở mọi lớp, mọi thứ tiếng (Phuoc 2026-12-30). Biến thể chật
+            // nhất cho tên co lại "…" để không bao giờ tràn ô.
             Text(verbatim: kind.title)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .frame(width: LayerRow.titleWidth, alignment: .leading)
-            if !tight {
+                .frame(
+                    minWidth: clock ? LayerRow.titleWidth : 24, maxWidth: LayerRow.titleWidth, alignment: .leading)
+            if thumb {
                 Group {
                     if kind == .audio {
                         // Âm thanh không có hình: vạch sóng ở đúng cột hình nhỏ (Phuoc 2026-12-30 "Lớp âm thanh ko có
@@ -919,16 +935,16 @@ struct LayerRow: View {
                 .padding(.leading, 2)
             }
             Spacer(minLength: 2)
-            controls(item).opacity(controlsOpacity)
+            controls(item, clock: clock).opacity(controlsOpacity)
         }
         .padding(.leading, 8)
         .padding(.trailing, 4)
     }
 
     /// Giờ còn lại, ghim nền và nút xoá ở mép phải của dòng có nội dung.
-    @ViewBuilder private func controls(_ item: LayerItem) -> some View {
+    @ViewBuilder private func controls(_ item: LayerItem, clock: Bool = true) -> some View {
         HStack(spacing: 5) {
-            if let playback = item.playback {
+            if clock, let playback = item.playback {
                 if let end = item.end, end.ended {
                     Text("Hết")
                         .font(.system(size: 11, weight: .semibold))
@@ -963,8 +979,6 @@ struct LayerRow: View {
             .help(Text(verbatim: clearHelpText))
             .accessibilityLabel(Text(verbatim: clearHelp))
         }
-        .padding(.leading, 8)
-        .padding(.trailing, 4)
     }
 
     /// "1:42".
