@@ -262,6 +262,7 @@ struct MediaPanel: View {
                     }
                 }
             }
+            mediaFooter
         }
         .background(Palette.bgPanel)
         .overlay(alignment: .bottom) {
@@ -274,7 +275,7 @@ struct MediaPanel: View {
                     },
                     onUndo: { _ = environment.undoMediaDelete() }
                 )
-                .padding(.bottom, 16)
+                .padding(.bottom, 16 + LiveCenterDrawer.height)
                 .task(id: name) {
                     try? await Task.sleep(for: .seconds(6))
                     if environment.mediaDeletedNotice == name { environment.mediaDeletedNotice = nil }
@@ -699,9 +700,9 @@ struct MediaPanel: View {
 
     // MARK: - Đầu khung
 
-    /// Một hàng: tiêu đề và năm ngăn. Nhóm nút (Tìm, tệp thiếu, Chọn, Nhập, Thùng rác, Ẩn) nằm ở bên phải ngăn kéo dưới
-    /// cùng, ngang hàng Bảng Zoom, để đầu khung đủ chỗ cho tên ngăn (Phuoc 2026-12-30 "đưa những cái icon nút bấm ...
-    /// xuống dưới cái thanh dưới cùng ngang với lại cái bảng zoom", mẫu `design/media-tools-drawer.html`).
+    /// Một hàng: tiêu đề và năm ngăn. Nhóm nút (Tìm, tệp thiếu, Chọn, Nhập, Thùng rác, Ẩn) nằm ở thanh đáy của chính
+    /// khay Media (``mediaFooter``), để đầu khung đủ chỗ cho tên ngăn (Phuoc 2026-12-30, mẫu
+    /// `design/media-tools-drawer.html`; tách khỏi dải đáy chung theo việc 15 `docs/gop-y-giao-dien.md`).
     /// Khung hẹp thì bỏ tiêu đề; hẹp nữa thì chỉ ngăn đang mở giữ tên (Phuoc 2026-12-28, cửa sổ 1180).
     private var header: some View {
         ViewThatFits(in: .horizontal) {
@@ -718,7 +719,6 @@ struct MediaPanel: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .overlay(alignment: .bottom) { Hairline() }
-        .preference(key: LiveDrawerToolsKey.self, value: LiveDrawerTools(content: AnyView(drawerTools)))
     }
 
     private func headerRow(_ titles: RoleTabs.Titles) -> some View {
@@ -728,12 +728,23 @@ struct MediaPanel: View {
         }
     }
 
-    /// Nhóm nút của khung ở ngăn kéo dưới: ô tìm trước, rồi các nút như cũ.
-    private var drawerTools: some View {
+    /// Thanh đáy của khay Media (mẫu tổng màn Trực tiếp ý 27, 28; Phuoc 2026-12-30 "Dải dưới cùng ... cần tách ra làm
+    /// 2, gắn với khung tương ứng"): trái là số mục của ngăn, phải là ô tìm rồi các nút. Cao bằng thanh đáy khung giữa
+    /// để hai đáy thẳng hàng.
+    private var mediaFooter: some View {
         HStack(spacing: 6) {
+            if !inputsOpen && !isSearching {
+                Text(verbatim: UIText.s("%@ mục", "\(visibleOrder.count)"))
+                    .font(Typography.small).foregroundStyle(Palette.text3).lineLimit(1)
+                    .layoutPriority(-1)
+            }
+            Spacer(minLength: 4)
             compactSearch
             tools
         }
+        .padding(.horizontal, 10)
+        .frame(height: LiveCenterDrawer.height)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
     }
 
     private func tabSwitch(_ titles: RoleTabs.Titles) -> some View {
@@ -791,7 +802,7 @@ struct MediaPanel: View {
         requestSearchFocus()
     }
 
-    /// Xin con trỏ cho ô tìm sau khi ô đã dựng ở ngăn kéo dưới.
+    /// Xin con trỏ cho ô tìm sau khi ô đã dựng ở thanh đáy.
     private func requestSearchFocus() {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(30))
