@@ -635,6 +635,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** khai báo `nonisolated(unsafe) var` cho các thuộc tính thêm (giá trị Sendable, chỉ dùng trên luồng chính trong bố cục), kèm chú thích lý do.
 - **Phòng:** ghi đè `isEqual`/`hash`/`copy` ở lớp con kiểu AppKit có thuộc tính lưu thì đánh dấu `nonisolated(unsafe)` (hay để thuộc tính `let` Sendable) ngay từ đầu; PR đụng lớp con AppKit chờ cả job macos của GitHub lẫn `check.sh --full` local.
 
+### CI-75. Kiểu lồng tên `Body` trong `ButtonStyle` (hay `View`): trùng associatedtype `Body`, kiểu không còn khớp giao thức
+
+- **Dấu hiệu:** `does not conform to protocol 'ButtonStyle'|struct 'Body' must be as accessible as its enclosing type`
+- **Lần gặp:** 1 (30/12, PR 639 `SeekUndoButtonStyle` trong `App/TrinhChieu/Live/ClipTransportStrip.swift`; lộ ở `check.sh --full` trên Mac Studio, Linux không build app).
+- **Nguyên nhân:** `private struct Body: View` lồng trong kiểu theo `ButtonStyle` bị Swift lấy làm associatedtype `Body` của giao thức, nên `makeBody` trả `some View` không khớp và `Body` riêng tư thấp hơn kiểu bọc.
+- **Cách sửa:** đổi tên kiểu lồng (`StyledLabel`), không dùng `Body`.
+- **Phòng:** không đặt tên kiểu lồng trùng associatedtype của giao thức đang theo (`Body`, `Content`, `Configuration`, `Label`); mã App không kiểm được trên Linux (mục 3).
+
 ## 5. Mẫu thêm mục mới
 
 ```

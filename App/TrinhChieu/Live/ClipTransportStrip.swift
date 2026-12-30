@@ -627,10 +627,10 @@ struct SeekUndoButton: View {
 
 private struct SeekUndoButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        Body(configuration: configuration)
+        StyledLabel(configuration: configuration)
     }
 
-    private struct Body: View {
+    private struct StyledLabel: View {
         let configuration: ButtonStyleConfiguration
         @State private var isHovered = false
 
