@@ -131,12 +131,23 @@ extension AppEnvironment {
         _ target: SlideAttachTarget, actionName: String, verb: String, appliesNow: Bool = false,
         _ body: @escaping (inout Slide) -> Bool
     ) -> Bool {
+        editPresentationFromLive(target, actionName: actionName, verb: verb, appliesNow: appliesNow) {
+            SlideAttachEditing.edit(slide: target.slideID, in: &$0, body)
+        }
+    }
+
+    /// Sửa bài chứa trang `target` theo đường ``DraftPolicy`` (chung cho sửa trang và gán đoạn). `false` khi không
+    /// đổi gì hoặc bị chặn.
+    @discardableResult
+    private func editPresentationFromLive(
+        _ target: SlideAttachTarget, actionName: String, verb: String, appliesNow: Bool = false,
+        notice: ((SlideEditOutcome) -> String?)? = nil, _ edit: @escaping (inout Presentation) -> Bool
+    ) -> Bool {
         guard !isShowLocked else {
             lockFeedback.noteBlocked()
             return false
         }
         guard let library, let show else { return false }
-        let edit: (inout Presentation) -> Bool = { SlideAttachEditing.edit(slide: target.slideID, in: &$0, body) }
         // Bài đang mở ở Soạn thảo: sửa trong phiên soạn (một bước hoàn tác ở đó), theo luật nháp của trình soạn.
         if let editor = presentationEditing.editor, editor.document.id == target.presentationID {
             var probe = editor.document
@@ -167,8 +178,9 @@ extension AppEnvironment {
             mediaDeleteUndo = nil
             slideEditUndo = outcome
             slideAttachNotice = SlideAttachNotice(
-                text: Self.slideEditNotice(
-                    outcome, target: target, verb: verb, isLive: isLiveSlide(target), appliesNow: appliesNow),
+                text: notice?(outcome)
+                    ?? Self.slideEditNotice(
+                        outcome, target: target, verb: verb, isLive: isLiveSlide(target), appliesNow: appliesNow),
                 canUndo: true)
             return true
         } catch {
@@ -210,6 +222,9 @@ extension AppEnvironment {
         let slide = sequence.slides[index].slide
         var entries: [SlideCardMenuEntry] = []
         let locked = isShowLocked
+        if let section = sectionMenu(target, current: sequence.slides[index].groupLabel, locked: locked) {
+            entries.append(section)
+        }
         if slide.background.kind != .none {
             var detach: (@MainActor () -> Void)?
             if !locked {
@@ -256,6 +271,58 @@ extension AppEnvironment {
             SlideCardMenuEntry(title: String(localized: "Đổi Cảnh khi vào trang"), action: nil, children: looks))
         entries.append(SlideCardMenuEntry(title: String(localized: "Mở trong Soạn thảo"), action: openEditor))
         return entries
+    }
+
+    /// Mục "Đoạn ›" (chuột phải thẻ trang, Phuoc 2026-12-30): danh sách nhãn có sẵn của bài, ✓ ở đoạn hiện tại, chấm
+    /// màu đoạn. Chọn một nhãn là trang này mở đầu đoạn đó tới hết đoạn cũ (``Presentation/assignSection(_:startingAt:)``).
+    /// Bài không còn trong thư viện: không có mục.
+    private func sectionMenu(_ target: SlideAttachTarget, current: GroupLabel?, locked: Bool) -> SlideCardMenuEntry? {
+        guard let presentation = sectionSource(target.presentationID) else { return nil }
+        var children: [SlideCardMenuEntry] = []
+        for label in presentation.sectionChoices {
+            var assign: (@MainActor () -> Void)?
+            if !locked {
+                assign = { [weak self] in
+                    self?.assignSection(label, target: target)
+                }
+            }
+            children.append(
+                SlideCardMenuEntry(
+                    title: label.displayName, action: assign,
+                    isChecked: current.map { $0.isSameSection(as: label) } ?? false,
+                    dot: SlideCard.sectionColor(label.kind),
+                    separatorBefore: label == GroupLabel(kind: .chorus)))
+        }
+        children.append(
+            SlideCardMenuEntry(
+                title: String(localized: "Áp từ trang này đến hết đoạn"), action: nil, isCaption: true,
+                separatorBefore: true))
+        return SlideCardMenuEntry(title: String(localized: "Đoạn"), action: nil, children: children)
+    }
+
+    /// Bản bài để dựng danh sách đoạn: phiên soạn đang mở bài, bản nháp, không thì bản thư viện.
+    private func sectionSource(_ presentationID: UUID) -> Presentation? {
+        if let editor = presentationEditing.editor, editor.document.id == presentationID {
+            return editor.document
+        }
+        guard let library, let stored = library.presentations[presentationID] else { return nil }
+        return DraftStore(libraryURL: library.root, log: OSLogSink()).load(presentationID)?.presentation ?? stored
+    }
+
+    /// Cho trang `target` mở đầu đoạn `label`. Hình trên màn không đổi (chỉ đổi cách chia đoạn), nên lưu thẳng thư viện
+    /// khi được; `⌘Z` hoàn tác.
+    @discardableResult
+    func assignSection(_ label: GroupLabel, target: SlideAttachTarget) -> Bool {
+        let name = label.displayName
+        let number = target.label.components(separatedBy: " · ").first ?? target.label
+        return editPresentationFromLive(
+            target, actionName: String(localized: "Đổi đoạn"), verb: String(localized: "đổi đoạn"),
+            notice: { outcome in
+                outcome.destination == .library ? UIText.s("Trang %@ mở đầu đoạn %@", "\(number)", "\(name)") : nil
+            }
+        ) {
+            $0.assignSection(label, startingAt: target.slideID)
+        }
     }
 
     /// Câu một hành động của trang trong menu gỡ.

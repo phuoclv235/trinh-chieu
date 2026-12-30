@@ -74338,6 +74338,61 @@
           }
         }
       }
+    },
+    "Đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Section"
+          }
+        }
+      }
+    },
+    "Áp từ trang này đến hết đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies from this slide to the end of the section"
+          }
+        }
+      }
+    },
+    "Đổi đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change section"
+          }
+        }
+      }
+    },
+    "đổi đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed the section"
+          }
+        }
+      }
+    },
+    "Trang %@ mở đầu đoạn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide %@ now starts section %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
