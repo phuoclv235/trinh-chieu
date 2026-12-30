@@ -1,0 +1,2 @@
+minor
+Bảng Phiên dịch hoàn thiện theo mẫu TP.4m đã duyệt: hàng Nguồn tiếng có mức âm và đèn "Đang gửi" (chấm cam thở chỉ khi tiếng thật sự rời máy, còn lại "Không gửi"; ô thu gọn chỉ còn chấm); các câu dịch gần nhất hiện ngay trong bảng, dòng đã lên màn rồi được sửa nháy nền một lần và mang nhãn "Đã sửa" kèm bút, tự mất sau 10 giây; dòng "Buổi này: khoảng … USD tiền dịch" theo token thật. Cài đặt › Phiên dịch có nhóm Dịch vụ: Nhận dạng tiếng nói (Gemini Live) và Dịch (Claude), mỗi dịch vụ hiện "Đã lưu" hay "Chưa có khoá" và nút đặt, thay khoá. Có bản tiếng Anh.

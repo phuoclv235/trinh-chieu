@@ -73,6 +73,9 @@ public enum TranscriberState: Sendable, Hashable {
 ///   kết nối ngay khi cấu hình nhiều lần liền) thì báo ``TranscriberState/rejected(message:)`` và vẫn thử lại thưa.
 /// - Khoá đọc qua ``SecretProviding`` mỗi lần nối, chỉ nằm trong địa chỉ kết nối, không ghi ra đâu.
 public actor GeminiLiveTranscriber: SpeechTranscribing {
+    /// Tên nhà cung cấp hiện ở Cài đặt › Phiên dịch › Dịch vụ (TP.4m, Phuoc duyệt 2026-12-02): tên riêng, không dịch.
+    public static let providerName = "Gemini Live (Google)"
+
     public private(set) var state = TranscriberState.idle
     /// Số lần đã nối lại từ lúc bắt đầu, cho bảng của người trực.
     public private(set) var reconnects = 0

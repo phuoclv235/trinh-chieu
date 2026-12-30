@@ -37,6 +37,7 @@ Nhận dạng lời nói (Gemini Live qua WebSocket, `Audio/`), gom câu, dịch
 | `CaptionLineSplitter.swift` | `CaptionLineSplitter`: Tách một câu dài thành các dòng không vượt ngân sách ký tự. |
 | `CaptionModels.swift` | `CaptionLanguage`, `TranscriptSegment`, `CaptionOrigin`, `CaptionLine`, `CaptionFrame`, `SpeechTranscribing`, ...: Ngôn ngữ của lời gốc và phụ đề. |
 | `CaptionOutputPacer.swift` | `CaptionOutputPacer`: Nhịp đưa khung phụ đề ra đầu ra (TP.5): gộp các khung tới dồn dập để mỗi đầu ra đổi cảnh tối đa ``maxUpdatesPerSecond`` lần mỗi giây. |
+| `CaptionRevisionTracker.swift` | `CaptionRevisionTracker`: Các dòng phụ đề gần nhất cho bảng Phiên dịch, kèm dấu "Đã sửa" (TP.4m mục 3, Phuoc duyệt 2026-12-02 "đồng ý 3"). |
 | `CaptionRouting.swift` | `CaptionFrame` (mở rộng), `SameLanguagePolicy`, `CaptionPlan`, `ScriptureCandidate`, `CaptionRouting`: Khi lời gốc đã đúng ngôn ngữ đích: hiện lời gốc hay để trống. |
 | `CaptionSession.swift` | `ScriptureTextProviding`, `CaptionClock`, `SystemCaptionClock`, `InterpretationMode`, `CaptionSessionConfiguration`, `CaptionSessionStats`, ...: Một lần chạy phiên dịch, từ lúc Bật tới lúc Tắt: nhận lời gốc, cho ra ``CaptionFrame`` cho mọi ngôn ngữ đích. |
 | `ClaudeTranslator.swift` | `ClaudeTranslatorConfiguration`, `ClaudeTranslatorError`, `TranslatorHealth`, `TranslatorUsage`, `ClaudeTranslator`: Bộ dịch gọi API Messages của Anthropic (đặc tả TP.3b mục 4). |
