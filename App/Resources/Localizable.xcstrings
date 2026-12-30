@@ -2113,22 +2113,6 @@
         }
       }
     },
-    "Collapse lyrics": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thu gọn ô lời"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collapse lyrics"
-          }
-        }
-      }
-    },
     "Color": {
       "localizations": {
         "vi": {
@@ -3037,22 +3021,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Error"
-          }
-        }
-      }
-    },
-    "Expand lyrics": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mở ô lời"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expand lyrics"
           }
         }
       }
@@ -7053,22 +7021,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Section type"
-          }
-        }
-      }
-    },
-    "Sections and slides": {
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đoạn và trang"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sections and slides"
           }
         }
       }
@@ -26054,28 +26006,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paste lyrics, AI arranges bilingual"
-          }
-        }
-      }
-    },
-    "Thu nhỏ ô soạn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shrink the editing box"
-          }
-        }
-      }
-    },
-    "Phóng to ô soạn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enlarge the editing box"
           }
         }
       }
@@ -75425,6 +75355,138 @@
           "stringUnit": {
             "state": "translated",
             "value": " · %@ changed"
+          }
+        }
+      }
+    },
+    "Bấm đúp để sang Thiết kế": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double-click to open in Design"
+          }
+        }
+      }
+    },
+    "Bấm để sửa tên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to rename"
+          }
+        }
+      }
+    },
+    "Bề rộng cột Trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide column width"
+          }
+        }
+      }
+    },
+    "Bề rộng cột lời": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyrics column width"
+          }
+        }
+      }
+    },
+    "Chế độ soạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editing mode"
+          }
+        }
+      }
+    },
+    "Cột Trang %@ điểm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slides %@ pt"
+          }
+        }
+      }
+    },
+    "Cột lời %@ điểm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lyrics %@ pt"
+          }
+        }
+      }
+    },
+    "Thiết kế": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Design"
+          }
+        }
+      }
+    },
+    "Thư viện %@ điểm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Library %@ pt"
+          }
+        }
+      }
+    },
+    "Đóng, mở bảng Thuộc tính": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show or hide the Properties panel"
+          }
+        }
+      }
+    },
+    "Đổi chế độ Lời, Thiết kế": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch between Lyrics and Design"
+          }
+        }
+      }
+    },
+    "Đổi tên, màu, xoá đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename, recolor or delete the section"
           }
         }
       }

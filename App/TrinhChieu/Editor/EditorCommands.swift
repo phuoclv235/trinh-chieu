@@ -25,6 +25,10 @@ import UniformTypeIdentifiers
     fileprivate(set) var savedAt: Date?
     /// Tăng khi cần đưa con trỏ vào ô soạn lời (bài hát mới).
     fileprivate(set) var lyricsFocusRequest = 0
+    /// Lần đưa con trỏ gần nhất đã làm: cột lời vừa dựng (đổi sang chế độ Lời) biết còn lần nào chưa làm.
+    @ObservationIgnored var lyricsFocusHandled = 0
+    /// Chế độ Lời / Thiết kế và các khung đang mở (T1.32).
+    let layout = EditorLayoutState()
     /// Tăng khi bộ trình chiếu đổi không do gõ trong ô soạn lời (hoàn tác, thao tác ở danh sách): ô lời nạp lại văn
     /// bản kể cả khi đang có con trỏ.
     fileprivate(set) var lyricsRevision = 0
@@ -66,6 +70,15 @@ import UniformTypeIdentifiers
     @ObservationIgnored fileprivate var lyricsTask: Task<Void, Never>?
 
     var presentation: Presentation? { editor?.document }
+
+    /// Đang gõ dở, chữ chưa hợp nhất vào bộ trình chiếu.
+    var hasPendingLyrics: Bool { pendingLyrics != nil }
+
+    /// Bộ vừa tạo: vào chế độ Lời và đưa con trỏ vào cột lời.
+    fileprivate func beginWriting(_ id: UUID) {
+        layout.startWriting(id)
+        lyricsFocusRequest &+= 1
+    }
 
     /// Đóng thư viện: bỏ bản soạn cùng lịch sử hoàn tác.
     func reset() {
@@ -399,7 +412,7 @@ extension AppEnvironment {
         let song = Presentation.newSong(title: String(localized: "New song"))
         library.save(song)
         openEditor(song.id)
-        presentationEditing.lyricsFocusRequest &+= 1
+        presentationEditing.beginWriting(song.id)
     }
 
     /// "Bộ trình chiếu trống": một trang có ô tiêu đề.
@@ -417,7 +430,7 @@ extension AppEnvironment {
         let presentation = Presentation.newContent(category: category)
         library.save(presentation)
         openEditor(presentation.id)
-        presentationEditing.lyricsFocusRequest &+= 1
+        presentationEditing.beginWriting(presentation.id)
     }
 
     /// Thư viện đổi: bộ đang soạn bị sửa từ ngoài (đồng bộ, sửa tay) thì lấy bản mới, bị xoá thì đóng trình soạn.

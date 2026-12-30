@@ -76,6 +76,23 @@ public enum EditorLayout {
         return max(1, Int((inner + gridSpacing) / (gridMinimumCard + gridSpacing)))
     }
 
+    /// Trang cách trang `index` `rows` hàng trên lưới có `columns` cột, các đoạn có `groupSizes` trang; mỗi đoạn bắt đầu
+    /// một hàng mới. Giữ cột, hàng ngắn hơn thì là trang cuối của hàng; hết lưới thì đứng yên ở hàng đầu, hàng cuối.
+    public static func gridIndex(from index: Int, movingRows rows: Int, groupSizes: [Int], columns: Int) -> Int {
+        let columns = max(1, columns)
+        var starts: [Range<Int>] = []
+        var first = 0
+        for size in groupSizes where size > 0 {
+            for start in stride(from: first, to: first + size, by: columns) {
+                starts.append(start..<min(start + columns, first + size))
+            }
+            first += size
+        }
+        guard let row = starts.firstIndex(where: { $0.contains(index) }) else { return index }
+        let target = starts[min(max(0, row + rows), starts.count - 1)]
+        return min(target.lowerBound + index - starts[row].lowerBound, target.upperBound - 1)
+    }
+
     // MARK: Chế độ Thiết kế
 
     public static let pageColumnRange: ClosedRange<Double> = 132...320

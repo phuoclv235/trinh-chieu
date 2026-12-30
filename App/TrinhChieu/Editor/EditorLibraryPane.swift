@@ -46,8 +46,6 @@ enum ContentKindStyle {
 /// Bài hát và Nội dung, ô tìm không dấu, lọc nhanh; Nội dung nhóm theo tuần. Bấm một dòng là mở bộ đó để soạn;
 /// bộ đang lên màn có bản nháp thì bản nháp được cất, màn không đổi.
 struct EditorLibraryPane: View {
-    /// Khoá lưu trạng thái đóng mở (thanh công cụ và trình soạn dùng chung).
-    static let openKey = "editor.libraryOpen"
     /// Khoá lưu kệ đang mở (nút "Mới" ở thanh công cụ chuyển kệ khi tạo nội dung).
     static let shelfKey = "editor.libraryShelf"
     /// Mặc định rộng 236 px, 272 px khi cửa sổ từ 1680 px; dưới 1400 px thành ngăn trượt 264 px.

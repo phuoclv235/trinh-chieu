@@ -11,7 +11,7 @@ struct KeyBindingMenuTableTests {
     /// Trực tiếp: không cần giữ trong bảng.
     static let localFiles: Set<String> = [
         "ComposeAssistant/ComposeAssistantWindow.swift", "Editor/DraftBar.swift", "Editor/EditorToolbar.swift",
-        "Editor/LyricsPanel.swift", "Editor/PageTimingSection.swift", "Editor/SectionList.swift",
+        "Editor/PageGrid.swift", "Editor/PageTimingSection.swift", "Editor/SectionList.swift",
         "Editor/ThemeEditorWindow.swift", "Inputs/WebPageControlWindow.swift", "Library/BundleOpenSheet.swift",
         "Library/MediaCleanupPane.swift", "Library/ServiceLogPane.swift", "Live/AudioOffsetEditor.swift",
         "Live/ItemActionsSheet.swift",

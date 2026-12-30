@@ -43,6 +43,8 @@ Quick reference for the keys used when presenting and editing.
 | ⌘E | Edit the song you are viewing |
 | ⌘N, ⌘I | New song, import file (while editing) |
 | ⇧⌘↩ | Go live (while editing) |
+| ⌥⌘T | Switch between Lyrics and Design (while editing) |
+| ⌃⌘S, ⌃⌘I | Show or hide Library, Properties (while editing) |
 | ⌘Z, ⇧⌘Z | Undo, redo |
 | ⌥⌘M | Show, hide the Media panel |
 | ⌥⌘B | Collapse, open the Library panel |
