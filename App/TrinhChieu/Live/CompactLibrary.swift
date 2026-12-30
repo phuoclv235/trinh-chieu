@@ -188,15 +188,16 @@ struct CompactLibrary: View {
                     LibraryFoldButton(action: onFold)
                 }
             }
+            LibraryTitleRow(count: countText)
             if tab == .scripture {
                 ScripturePanel()
             } else {
                 SearchField(
                     text: $query, prompt: "Search without accents", isFocused: $searchFocused,
-                    shortcut: ownsFindShortcut
+                    shortcut: ownsFindShortcut, tint: Palette.sourceLibrary
                 )
                 .padding(.horizontal, 12)
-                .padding(.top, 8)
+                .padding(.top, 4)
                 .padding(.bottom, tab == .songs ? 6 : 8)
                 if tab == .songs {
                     LibraryFilterBar(selection: Binding(get: { filter }, set: { filterRaw = $0.rawValue }))
@@ -230,6 +231,21 @@ struct CompactLibrary: View {
             .keyboardShortcut("g", modifiers: .option)
             .opacity(0)
             .accessibilityHidden(true)
+        }
+    }
+
+    /// Số ở dòng tên "THƯ VIỆN · …": số dòng đang hiện của tab, "kết quả" khi đang tìm; tab Kinh Thánh không có.
+    private var countText: String? {
+        guard isLoaded, tab != .scripture else { return nil }
+        let count = tab == .content && queryIsBlank ? contentGroups.reduce(0) { $0 + $1.entries.count } : rows.count
+        let number = count.formatted()
+        if !queryIsBlank { return UIText.s("%@ kết quả", number) }
+        switch tab {
+        case .songs: return UIText.s("%@ bài", number)
+        case .content: return UIText.s("%@ mục", number)
+        case .media: return UIText.s("%@ tệp", number)
+        case .themes: return UIText.s("%@ mẫu", number)
+        case .scripture: return nil
         }
     }
 
@@ -689,7 +705,7 @@ struct LibraryRowView: View {
     }
 }
 
-/// Hàng lọc nhanh (T1.25 mục 5 điểm 4): nút chữ phẳng, nút đang chọn nền cam nhạt viền 1 px.
+/// Hàng lọc nhanh (T1.25 mục 5 điểm 4): nút chữ phẳng, nút đang chọn nền tím Thư viện nhạt viền 1 px.
 struct LibraryFilterBar: View {
     @Binding var selection: LibraryFilter
 
@@ -708,11 +724,11 @@ struct LibraryFilterBar: View {
                         .frame(height: 22)
                         .background(
                             RoundedRectangle(cornerRadius: 4)
-                                .fill(selected ? Palette.accentSoft : Color.clear)
+                                .fill(selected ? Palette.sourceLibrarySoft : Color.clear)
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 4)
-                                .strokeBorder(selected ? Palette.accentLine : Palette.line, lineWidth: 1)
+                                .strokeBorder(selected ? Palette.sourceLibraryLine : Palette.line, lineWidth: 1)
                         )
                         .contentShape(Rectangle())
                 }
@@ -726,7 +742,8 @@ struct LibraryFilterBar: View {
     }
 }
 
-/// Hàng tab (`.tabs`): biểu tượng thể loại và tên; tab đang chọn chữ sáng, gạch chân cam đất 2 px (không nền nổi).
+/// Hàng tab (`.tabs`): biểu tượng thể loại và tên; tab đang chọn chữ sáng, gạch chân 2 px màu Thư viện (tím, Phuoc
+/// chọn A 2026-12-30: cam chỉ nghĩa "đang lên màn"), không nền nổi.
 struct LibraryTabs: View {
     @Binding var selection: LibraryTab
     var tabs: [LibraryTab] = LibraryTab.allCases
@@ -746,7 +763,7 @@ struct LibraryTabs: View {
                     HStack(spacing: 5) {
                         Image(systemName: tab.symbol)
                             .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(selected ? Palette.accent : Palette.text3)
+                            .foregroundStyle(selected ? Palette.sourceLibrary : Palette.text3)
                             .accessibilityHidden(true)
                         // Năm tab không đủ chỗ cho chữ ở cột 280 px (T1.26 mục 4.3): tab không chọn chỉ còn biểu
                         // tượng kèm chú giải.
@@ -764,7 +781,7 @@ struct LibraryTabs: View {
                     .frame(maxWidth: selected || tabs.count <= 4 ? .infinity : 38, maxHeight: .infinity)
                     .overlay(alignment: .bottom) {
                         if selected {
-                            Rectangle().fill(Palette.accent).frame(height: 2)
+                            Rectangle().fill(Palette.sourceLibrary).frame(height: 2)
                         }
                     }
                     .contentShape(Rectangle())
@@ -815,9 +832,10 @@ struct LibraryFoldBar: View {
     var body: some View {
         Button(action: expand) {
             HStack(spacing: 8) {
-                // Phuoc 2026-12-20: bỏ nốt nhạc; mũi tên lên màu cam, rê chuột thì tiến nhẹ lên gợi ý bung khung.
+                // Phuoc 2026-12-20: bỏ nốt nhạc; rê chuột thì mũi tên tiến nhẹ lên gợi ý bung khung. Màu Thư viện (tím)
+                // từ 2026-12-30.
                 Image(systemName: "chevron.up").font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(Palette.accent)
+                    .foregroundStyle(Palette.sourceLibrary)
                     .offset(y: isHovered && !reduceMotion ? -3 : 0)
                     .animation(.easeOut(duration: 0.18), value: isHovered)
                     .accessibilityHidden(true)
@@ -829,12 +847,11 @@ struct LibraryFoldBar: View {
             .padding(.horizontal, 12)
             .frame(height: Self.height)
             .frame(maxWidth: .infinity)
-            .background(isHovered ? Palette.bgHover : Palette.bgWindow)
+            .background(isHovered ? Palette.bgHover : Color.clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
-        .overlay(alignment: .top) { Hairline() }
         .help(Text("Mở lại Thư viện: bài hát, nội dung, Kinh Thánh (⌥⌘B)"))
         .accessibilityLabel(Text("Mở Thư viện"))
     }
@@ -882,6 +899,8 @@ struct SearchField: View {
     var isFocused: FocusState<Bool>.Binding
     var symbol = "magnifyingglass"
     var shortcut = true
+    /// Màu viền khi đang gõ: ô tìm của Thư viện dùng `Palette.sourceLibrary`.
+    var tint: Color = Palette.accent
 
     var body: some View {
         HStack(spacing: 8) {
@@ -906,7 +925,7 @@ struct SearchField: View {
         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgStage))
         .overlay(
             RoundedRectangle(cornerRadius: Metrics.radius)
-                .strokeBorder(isFocused.wrappedValue ? Palette.accent : Palette.lineStrong, lineWidth: 1)
+                .strokeBorder(isFocused.wrappedValue ? tint : Palette.lineStrong, lineWidth: 1)
         )
         .background {
             if shortcut {
@@ -928,5 +947,33 @@ extension View {
         } else {
             self
         }
+    }
+}
+
+/// Dòng tên khung Thư viện ở cột trái Trực tiếp (Phuoc chọn A 2026-12-30, mẫu `design/plan-library-split.html`):
+/// "THƯ VIỆN" chữ nhỏ in hoa màu tím, kèm số mục của tab đang mở, để không lẫn với khung Chương trình ở trên.
+struct LibraryTitleRow: View {
+    let count: String?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("Thư viện")
+                .font(.system(size: 10, weight: .bold))
+                .tracking(0.8)
+                .textCase(.uppercase)
+                .foregroundStyle(Palette.sourceLibrary)
+            if let count {
+                Text(verbatim: "· \(count)")
+                    .font(Typography.numberSmall)
+                    .foregroundStyle(Palette.text3)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+        .padding(.bottom, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
