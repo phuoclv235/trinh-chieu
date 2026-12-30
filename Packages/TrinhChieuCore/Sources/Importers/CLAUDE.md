@@ -46,6 +46,7 @@ Không.
 | `PlainLyricsImporter.swift` | `PlainLyricsImporter`: Bộ nhập tệp văn bản lời bài hát (`.txt`). |
 | `ProPresenter/ProPresenter6Importer.swift` | `ProPresenter6Importer`: Bộ nhập bài hát ProPresenter 6 (`.pro6`, XML, TN.3): đoạn `RVSlideGrouping`, trang `RVDisplaySlide`, chữ RTF qua `RTFPlainText`, thứ tự hát `RVSongArrangement`. |
 | `RTFPlainText.swift` | `RTFPlainText`: Chữ thuần của một tài liệu RTF (TN.3): lời bài hát trong ProPresenter và EasyWorship lưu dạng RTF. |
+| `SlideTextMap.swift` | `PageTrace`, `SlideTextMap`: Nối ô soạn dạng văn bản với các trang chiếu (T1.32 mục 3.3): con trỏ ở khối nào thì ra trang nào, chọn trang nào thì ra khối chữ nào. |
 | `SongSelectText.swift` | `SongSelectTextImporter`, `SongSelectParser`: Bộ nhập tệp lời tải từ CCLI SongSelect (`.txt`, TN.2): tên bài ở dòng đầu, các khối có nhãn "Verse 1", "Chorus", chân trang có "CCLI Song # …". |
 | `TextDecoding.swift` | `TextDecoding`, `PastedText`: Đoán bảng mã và giải mã tệp văn bản |
 | `XMLTree.swift` | `XMLTreeNode`, `XMLText`, `XMLTreeBuilder`: Cây XML nhỏ cho tệp vừa phải (OpenLyrics). |
