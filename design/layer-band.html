@@ -96,6 +96,29 @@ h1{font-size:17px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em}
 .impact div{background:#101115;border-radius:8px;padding:12px 14px}
 .impact h3{margin:0 0 4px;font-size:12.5px;font-weight:600}
 .impact p{margin:0;color:var(--text3);font-size:12px}
+
+.np{margin-top:34px}.np h2{margin-bottom:6px}.np>p{color:var(--text3);font-size:12px;margin:0 0 14px;max-width:900px}
+.np-grid{display:grid;grid-template-columns:repeat(4,300px);gap:18px 22px}
+.np-card h3{font-size:12.5px;margin:0 0 4px}.np-card p{font-size:11.5px;color:var(--text3);margin:6px 0 0;line-height:1.45}
+.np-card.rec h3::after{content:" · đề xuất";color:#f0814a}
+.np-tray{background:var(--tray);border-radius:10px;padding:8px;width:288px}
+.np-row{position:relative;height:38px;display:flex;border-radius:4px;overflow:hidden;background:var(--pad)}
+.np-band{position:absolute;inset:0;background:linear-gradient(90deg,rgba(232,72,52,.52),rgba(240,129,74,.38) 50%,rgba(240,129,74,.30))}
+.np-played{position:absolute;top:0;bottom:0;left:0;width:58%;background:rgb(255 150 90/.15)}
+.np-mark{position:absolute;top:0;bottom:0;left:calc(58% - 1px);width:2px;background:#ff9f5a;box-shadow:0 0 4px rgb(255 140 70/.6)}
+.np-pad{position:relative;z-index:1;flex:1;display:flex;align-items:center;gap:5px;padding-right:6px;min-width:0}
+.np-lead{position:relative;width:68px;height:38px;flex:none;background:radial-gradient(circle at 40% 35%,#6c4b8f,#2a1c3c 70%)}
+.np-name{width:72px;flex:none;font-size:12px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:4px;white-space:nowrap}
+.np-sp{flex:1}
+.np-time{font:500 12px/1 ui-monospace,"SF Mono",Menlo,monospace;color:rgb(255 255 255/.5)}
+.np-pin{width:22px;display:flex;justify-content:center;color:#f0814a}
+.np-pin svg{width:10px;height:10px}
+.np-gap{position:relative;z-index:1;width:1px;background:var(--tray)}
+.np-clr{position:relative;z-index:1;width:52px;flex:none;display:flex;align-items:center;justify-content:center;font:700 12px/1 ui-monospace,Menlo,monospace;color:#a9a8ae}
+.np-badge{position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#f0814a;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1.5px rgb(0 0 0/.45)}
+.np-badge svg{width:8px;height:8px;color:#1a1208}
+.np-mini svg{width:9px;height:9px;color:#f0814a}
+.np-orange{color:#ff9f5a}
 </style>
 </head>
 <body>
@@ -118,6 +141,7 @@ h1{font-size:17px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em}
       <p class="note"><b>Một khối cho cả dòng.</b> Dòng trống: xám thật nhạt, chữ nhạt. Đang lên: dải rõ, sóng chạy. Tạm dừng: dải rõ, sóng đứng, giờ vàng chanh. Nút xoá là phần cuối của dải: X đen mảnh và chữ phím nằm thẳng trên dải; rê chuột thì riêng phần nút đỏ lên.</p></div>
   </div>
   <div class="states new" id="states"><h2>Đủ trạng thái (bản đề xuất)</h2><div class="sgrid" id="sgrid"></div></div>
+<div class="np"><h2>Dòng Nền ở cửa sổ 1920: giữ số đếm ngược</h2><p>Ở 1920 ô Lớp hẹp (khoảng 270 điểm), dòng Nền đang ghim không đủ chỗ cho cả giờ và nút ghim nên giờ bị ẩn. Các cách cho ghim nhường chỗ, trạng thái ghim vẫn nhận ra được:</p><div class="np-grid"><div class="np-card "><h3>Hiện tại (1920)</h3><div class="np-tray"><div class="np-row"><span class="np-band"></span><span class="np-played"></span><span class="np-mark"></span><div class="np-pad"><span class="np-lead"></span><span class="np-name">Nền</span><span class="np-sp"></span><span class="np-pin"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M9.8 1.2 14.8 6.2 13.4 7.1 11.6 6.9 9.2 9.3 9.6 12.6 8.4 13.8 5.6 11 2 14.6 1.4 14 5 10.4 2.2 7.6 3.4 6.4 6.7 6.8 9.1 4.4 8.9 2.6Z"/></svg></span></div><span class="np-gap"></span><span class="np-clr">F2</span></div></div><p>Ô hẹp nên dòng tự bỏ giờ để giữ ghim 22 điểm. Mất thông tin quan trọng nhất của dòng.</p></div><div class="np-card rec"><h3>A · Huy hiệu ghim trên hình nhỏ</h3><div class="np-tray"><div class="np-row"><span class="np-band"></span><span class="np-played"></span><span class="np-mark"></span><div class="np-pad"><span class="np-lead"><span class="np-badge"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M9.8 1.2 14.8 6.2 13.4 7.1 11.6 6.9 9.2 9.3 9.6 12.6 8.4 13.8 5.6 11 2 14.6 1.4 14 5 10.4 2.2 7.6 3.4 6.4 6.7 6.8 9.1 4.4 8.9 2.6Z"/></svg></span></span><span class="np-name">Nền</span><span class="np-sp"></span><span class="np-time">4:05</span></div><span class="np-gap"></span><span class="np-clr">F2</span></div></div><p>Ghim thành chấm cam 14 điểm ở góc hình nhỏ, không chiếm bề ngang nên giờ luôn còn chỗ. Bấm chấm để bỏ ghim (⇧F2 vẫn dùng được). Lớp nào ghim cũng dùng chung cách này.</p></div><div class="np-card "><h3>B · Ghim nhỏ sau tên lớp</h3><div class="np-tray"><div class="np-row"><span class="np-band"></span><span class="np-played"></span><span class="np-mark"></span><div class="np-pad"><span class="np-lead"></span><span class="np-name">Nền<span class="np-mini"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M9.8 1.2 14.8 6.2 13.4 7.1 11.6 6.9 9.2 9.3 9.6 12.6 8.4 13.8 5.6 11 2 14.6 1.4 14 5 10.4 2.2 7.6 3.4 6.4 6.7 6.8 9.1 4.4 8.9 2.6Z"/></svg></span></span><span class="np-sp"></span><span class="np-time">4:05</span></div><span class="np-gap"></span><span class="np-clr">F2</span></div></div><p>Ghim 9 điểm nằm trong cột tên. "Nền" ngắn nên vừa; bản tiếng Anh "Background" sẽ bị cắt "Backgr…" khi có ghim.</p></div><div class="np-card "><h3>C · Tên lớp đổi màu</h3><div class="np-tray"><div class="np-row"><span class="np-band"></span><span class="np-played"></span><span class="np-mark"></span><div class="np-pad"><span class="np-lead"></span><span class="np-name"><span class="np-orange">Nền</span></span><span class="np-sp"></span><span class="np-time">4:05</span></div><span class="np-gap"></span><span class="np-clr">F2</span></div></div><p>Không còn biểu tượng; tên cam nghĩa là đang ghim, giải thích ở chú giải. Gọn nhất nhưng khó đoán nghĩa, và không còn chỗ bấm để bỏ ghim.</p></div></div></div>
   <div class="impact">
     <div><h3>Tiến độ lấp màu từ trái</h3><p>Phần chưa phát phủ đều tới mép phải, kể cả nút xoá, nên cuối dải không còn khối màu riêng. Kéo tua vẫn chỉ đo trên phần nút lớp (bỏ nút xoá), cuối bài vạch trắng dừng ngay trước nút xoá.</p></div>
     <div><h3>Khoảng đệm nút xoá</h3><p>Không còn khe và viền riêng, nên quyết định "đệm đều các cạnh" chuyển thành: nút xoá vuông theo chiều cao dòng (38 × 38 ở dòng 38), X cách đều 5 điểm bốn cạnh, chữ phím nằm giữa. Muốn vẫn thấy ranh giới thì bật "Vạch tối 1 điểm".</p></div>

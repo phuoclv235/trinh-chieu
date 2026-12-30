@@ -826,6 +826,12 @@ struct LayerRow: View {
             }
         }
         .overlay(alignment: .topLeading) {
+            if isOn, isPinned, let onUnpin {
+                pinBadge(onUnpin)
+                    .offset(x: leadWidth - PinBadge.side - 3, y: 3)
+            }
+        }
+        .overlay(alignment: .topLeading) {
             if let dragFraction, let playback {
                 seekPeek(dragFraction, playback: playback)
             }
@@ -926,6 +932,17 @@ struct LayerRow: View {
         .clipShape(Self.rowShape)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// Ghim nền thành chấm cam ở góc hình nhỏ, không chiếm bề ngang để giờ còn lại luôn có chỗ (Phuoc 2026-12-30:
+    /// dòng Nền ở cửa sổ 1920 mất giờ vì nút ghim 22 điểm). Bấm chấm để nền trở về theo trang.
+    private func pinBadge(_ onUnpin: @escaping () -> Void) -> some View {
+        Button(action: onUnpin) {
+            PinBadge()
+        }
+        .buttonStyle(.plain)
+        .help(Text("Đang ghim: bấm để nền trở về theo trang (⇧F2)"))
+        .accessibilityLabel(Text("Cho nền trở về theo trang"))
     }
 
     /// Ô đầu dòng: biểu tượng lớp ở giữa; lớp lên màn thì hình nhỏ cao hết dòng trượt từ mép trái vào phủ biểu tượng,
@@ -1149,7 +1166,7 @@ struct LayerRow: View {
         .padding(.trailing, 6)
     }
 
-    /// Giờ còn lại và ghim nền ở mép phải của dòng có nội dung (nút xoá là ``clearSegment`` riêng).
+    /// Giờ còn lại ở mép phải của dòng có nội dung (ghim là ``pinBadge`` trên hình nhỏ, nút xoá là ``clearSegment``).
     @ViewBuilder private func controls(_ item: LayerItem, clock: Bool = true) -> some View {
         HStack(spacing: 5) {
             if clock, let playback = item.playback {
@@ -1161,18 +1178,6 @@ struct LayerRow: View {
                 } else {
                     RemainingClock(playback: playback)
                 }
-            }
-            if let onUnpin, isPinned {
-                Button(action: onUnpin) {
-                    Image(systemName: "pin.fill")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(Palette.accent)
-                        .frame(width: 22, height: 22)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help(Text("Đang ghim: bấm để nền trở về theo trang (⇧F2)"))
-                .accessibilityLabel(Text("Cho nền trở về theo trang"))
             }
         }
     }
@@ -1786,6 +1791,23 @@ private struct ProgressShade: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// Chấm ghim 14 điểm: nền cam, ghim tối, viền tối mảnh để nổi trên mọi hình nhỏ.
+private struct PinBadge: View {
+    static let side: CGFloat = 14
+
+    var body: some View {
+        Image(systemName: "pin.fill")
+            .font(.system(size: 7.5, weight: .bold))
+            .foregroundStyle(Color.black.opacity(0.85))
+            .frame(width: Self.side, height: Self.side)
+            .background(Circle().fill(Palette.accent))
+            .overlay(Circle().strokeBorder(Color.black.opacity(0.45), lineWidth: 1.5))
+            .padding(4)
+            .contentShape(Rectangle())
+            .padding(-4)
     }
 }
 
