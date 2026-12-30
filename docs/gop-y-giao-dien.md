@@ -19,17 +19,17 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 641 đ
 
 | # | Việc | Trạng thái | Nơi làm |
 | --- | --- | --- | --- |
-| 1 | Thanh cuộn mảnh, chỉ hiện khi cuộn hay rê | Thiếu | Còn `.scrollIndicators(.visible)` ở `MediaPanel.swift` (2 chỗ), `EverythingResults.swift`, `MediaTrashPane.swift`, `ComposeAssistantWindow.swift` |
+| 1 | Thanh cuộn mảnh, chỉ hiện khi cuộn hay rê | Thiếu, đã giao thread không viền | Còn `.scrollIndicators(.visible)` ở `MediaPanel.swift` (2 chỗ), `EverythingResults.swift`, `MediaTrashPane.swift`, `ComposeAssistantWindow.swift` |
 | 2 | ⚙ khung LED bị cắt, tên bài đầu khung mất đầu, tab và chip Thư viện cắt chữ | Đang làm | PR 643 |
 | 3 | Ô gộp Zoom / Dịch / Nhắc ở cửa sổ dưới 1700: tab không chọn chỉ còn biểu tượng (1A) | Đang làm, chờ code sau PR 643 | `MonitorBand.swift` |
 | 4 | Tên ô Bảng bấm nhanh bị cắt ở 1180–1280: ô hẹp tự về cỡ Nhỏ, tên một dòng dưới hàng (2A) | Đang làm, chờ code sau PR 643 | khung Media, Bảng bấm nhanh |
-| 5 | Tên ô dải trên (Cảnh, Lớp đang lên màn, Màn hình nhắc) chưa in hoa | Một phần | mẫu tổng [cắt chữ cửa sổ hẹp](https://claude.ai/artifact/QPdGPcSQ9HkFDYnqiewAFc) |
-| 6 | Nút tự vẽ còn viền hoặc bo cũ: Về đang chiếu, công tắc Chiếu theo thứ tự, chip lọc Thư viện | Một phần | mẫu tổng |
+| 5 | Tên ô dải trên (Cảnh, Lớp đang lên màn, Màn hình nhắc) chưa in hoa | Một phần, đã giao thread không viền | mẫu tổng [cắt chữ cửa sổ hẹp](https://claude.ai/artifact/QPdGPcSQ9HkFDYnqiewAFc) |
+| 6 | Nút tự vẽ còn viền hoặc bo cũ: Về đang chiếu, công tắc Chiếu theo thứ tự, chip lọc Thư viện | Một phần, đã giao thread không viền | mẫu tổng |
 | 7 | Tab ô gộp dải trên còn vạch cam đứng yên, chưa trượt kiểu Slate | Một phần | đi cùng việc 3 |
 | 8 | Dòng lớp mới: hình nhỏ trượt ra, tên lớp thẳng hàng, nút xoá kiểu C | Đang làm | PR 642 |
-| 9 | Hình nhỏ Clip chạy theo khung đang phát; sóng Âm thanh theo tiếng thật | Cần xác nhận | PR 642 làm ảnh đại diện và sóng dựng sẵn; Phuoc chưa nói có làm tiếp không |
-| 10 | Chip thứ tự hát dưới 820 điểm thành một hàng cuộn ngang | Cần xác nhận | PR 643 |
-| 11 | Bố cục khay không viền chưa ai xem bằng mắt ở 1180, 1280, 1512, 1920 | Thiếu | chụp app thật trước phát hành |
+| 9 | Sóng Âm thanh nhảy theo tiếng thật | Đang làm | PR riêng sau PR 642 (Phuoc đã yêu cầu). Hình nhỏ Clip giữ ảnh đại diện |
+| 10 | Chip thứ tự hát khi khung giữa hẹp dưới 820 điểm (cửa sổ khoảng 1180–1512) thành một hàng cuộn ngang | Cần xác nhận | PR 643 |
+| 11 | Bố cục khay không viền xem bằng mắt ở 1180, 1280, 1512, 1920 | Đã chụp app thật tối 30/12; lỗi cắt chữ thấy được đang sửa | PR 643 |
 | 12 | Các góp ý trước 30/12 chưa gom vào tệp này | Thiếu | mục 3 |
 
 ## 1. Quy tắc rút ra từ góp ý (áp cho mọi việc giao diện)
@@ -52,7 +52,7 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 
 1. "Cho tôi một cái giao diện tổng thể của app nhưng mà không có dùng cái viền trắng của các cái nút biểu tượng nữa, nhưng mà thay theo đó là các cái phân biệt về màu thôi, màu đen, màu xám, có thể là có bóng đổ thiệt là nhẹ. Cho tôi xem thử." (16:00). Chọn "Nổi nhẹ" (16:21). **Đã có**: PR 637, 641 (bỏ 58 viền xám ở màn phụ). Quy tắc ở `docs/ui-rules.md`.
 2. "phương án nổi nhẹ, nhưng mà cái phần bấm nó nhẹ hơn nữa." (16:21) / ghi chú trên mẫu: "Không thấy hình nút", "Màu tiệp nền". **Đã có**: nút #2A2C33 trên khay #17181D (PR 637).
-3. "Và cái thanh cuộn... cho nó mảnh thôi." (16:21). **Thiếu**: xem mục 0 việc 1.
+3. "Và cái thanh cuộn... cho nó mảnh thôi." (16:21). **Thiếu**, đã giao thread không viền: xem mục 0 việc 1.
 4. "Rồi hạn chế bớt chữ" (16:21). **Một phần**: chấm cam thay vạch (638), đầu khung gọn (636), dòng trạng thái LED lùi về biểu tượng (629). Còn ô gộp dải trên và tên ô Bảng bấm nhanh (mục 0 việc 3, 4).
 5. "và phân biệt các cái ô, các cái khung nó rõ ràng." (16:21). **Đã có**: khay bo 10, khe 8 (638), mỗi ô dải trên một khay (641).
 6. "Với lại cái đường line màu cam ở giữa là cái đường gì sao tự nhiên nhìn nó bị lạc lõng." (16:21). **Đã có**: chấm cam 6 px cạnh tên khung đang nhận phím (638, `PaneKeyDot`).
@@ -96,7 +96,7 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 
 1. "Ở phần thứ tự hát thì nó sẽ có thao tác nhanh ngay ở tại trên cái chỗ panel, cái lưới luôn, để thêm bớt và double lên, kéo thả..." (11:51); chọn B: sửa trên chip, lưu riêng các thứ tự, bật "chiếu theo thứ tự" mới nhân bản. **Đã có**: PR 621.
 2. "Khi mà thêm bớt chip hoặc là thay đổi vị trí của chip thứ tự hát thì ở dưới nó cũng sẽ có animation, transition cho nó đẹp." (12:02) / "duyệt" (12:07). **Đã có**: PR 621 (`SlideGridMotion.swift`).
-3. "Mấy cái chip của thứ tự hát á, nó dài quá thì nó bị cắt mất rồi, nó không có điều chỉnh được ở cái đuôi phía sau." (16:03). **Đã có** từ 1920 (chip xuống dòng, PR 631). Dưới 820 điểm: **Cần xác nhận** cuộn ngang (PR 643).
+3. "Mấy cái chip của thứ tự hát á, nó dài quá thì nó bị cắt mất rồi, nó không có điều chỉnh được ở cái đuôi phía sau." (16:03). **Đã có** từ 1920 (chip xuống dòng, PR 631). Khung giữa hẹp dưới 820 điểm (cửa sổ khoảng 1180–1512): **Cần xác nhận** cuộn ngang (PR 643).
 
 ### 2.6 Ô Lớp đang lên màn
 
@@ -109,7 +109,7 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 7. "Bị bể layout" (15:56, ảnh dòng Nền tràn ô). **Đã có**: PR 629.
 8. "Nếu lỡ rê track chuột ở trên cái thanh lớp đăng lên màn của một cái clip làm cho nó chạy cái sticker thì làm sao để hủy?" (17:17); chọn A / "Rồi có thumbnail preview khi seek ko" (17:19) / "Tua trên lớp chưa có preview" (17:20) / "ok" (17:26) / "Huỷ phím J K L luôn" (17:27). **Đã có**: PR 639.
 9. "Nút clear cho padding đều các cạnh của nút lớp" (17:28); chọn A (17:30) rồi "khoan" / "cho phương án nút liền với nút được không" / "hiện tại nút clear nằm lọt bên trong, giờ nút clear nối với nút lớp luôn" (17:31) / "Cho liền nhẹ 2 nút, dấu X chìm to cả nút" (17:34) / "Cái nút hủy, lúc nút clear thì cái dấu gạch chưa có đẹp, cái dấu gạch nó phải chìm xuống và cả cái nút luôn. Và cái phím tắt để mà clear thì nó sẽ nằm ở trên... có nền của cái text của cái phím tắt." (17:41) / "Còn cái nút clear thì vẫn chưa đúng ý của tôi. Nút clear thì cái nút nó vẫn tiếp nối với lại cái dải phím tắt nó sẽ có cái nền cùng màu với lại cái nút luôn, và cái dấu chéo thì nó sẽ không có quá thô." (17:43) / "Rồi cái dấu X đó thì sẽ phủ hết cái nút luôn, và cái nút nó cũng sẽ không có bị chìm như hiện tại." (17:57) / "cái dấu X thì cho nó cái màu đen, màu chìm xuống dưới, và cả nội dung phím số cũng vậy. Nói chung làm lại cho đẹp chứ hiện tại nhìn thô quá chừng thô." (17:59); chọn "C · Phím xám đọc rõ" (18:06). Còn hiệu lực: nút xoá phẳng, nối liền nút lớp, X đen chìm mảnh phủ hết nút, chữ phím xám sáng khắc lõm. **Đang làm**: PR 642.
-10. "Còn hình thumbnail nhỏ của lớp thì cho ra đầu trước tên lớp, trượt ra thế icon lớp khi play, hết play thì trả lại icon, cũng cao bằng chiều cao lớp luôn" (17:33) / "Khối sống của âm thanh á, sẽ có animation theo cái tiếng." (17:41) / "Mock up cái thumbnail của clip nó sẽ trượt ra như thế nào, và của các cái thumbnail khác sẽ trượt ra như thế nào." (17:43) / "Hình thu nhỏ trượt ra để thay thế cái icon, nhưng mà nó sẽ không có đẩy show cái hàng text ra bên phải, để cho cái hàng tên lớp nó vẫn luôn thẳng với nhau." (17:57) / "chiều cao của cái hình thumbnail nó không có bằng với lại cái chiều cao của cái nút dãy" (17:59) / "Hình trượt ok" (19:09). **Đang làm**: PR 642. Khác mẫu: hình Clip là ảnh đại diện, sóng Âm thanh dựng sẵn (mục 0 việc 9).
+10. "Còn hình thumbnail nhỏ của lớp thì cho ra đầu trước tên lớp, trượt ra thế icon lớp khi play, hết play thì trả lại icon, cũng cao bằng chiều cao lớp luôn" (17:33) / "Khối sống của âm thanh á, sẽ có animation theo cái tiếng." (17:41) / "Mock up cái thumbnail của clip nó sẽ trượt ra như thế nào, và của các cái thumbnail khác sẽ trượt ra như thế nào." (17:43) / "Hình thu nhỏ trượt ra để thay thế cái icon, nhưng mà nó sẽ không có đẩy show cái hàng text ra bên phải, để cho cái hàng tên lớp nó vẫn luôn thẳng với nhau." (17:57) / "chiều cao của cái hình thumbnail nó không có bằng với lại cái chiều cao của cái nút dãy" (17:59) / "Hình trượt ok" (19:09). **Đang làm**: PR 642. Hình Clip giữ ảnh đại diện; sóng Âm thanh theo tiếng thật làm ở PR riêng sau 642 (mục 0 việc 9).
 
 ### 2.7 Khung Media
 
