@@ -220,6 +220,7 @@ struct AgentSettingsTab: View {
                 .textSelection(.enabled)
                 .fixedSize()
                 .padding(.horizontal, 12).padding(.vertical, 8)
+                .wheelScrollsHorizontally()
         }
         .background(RoundedRectangle(cornerRadius: 6).fill(Palette.bgWindow))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.line))

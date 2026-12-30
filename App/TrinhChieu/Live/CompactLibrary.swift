@@ -704,7 +704,7 @@ struct LibraryFilterBar: View {
         // Cột trái hẹp (cửa sổ 1180, 1280) không đủ chỗ cho năm nút: cuộn ngang, chữ luôn đủ, không cắt "Tất…", "Hôm…"
         // (chụp app thật 2026-12-30).
         ScrollView(.horizontal) {
-            row
+            row.wheelScrollsHorizontally()
         }
         .scrollIndicators(.never)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)

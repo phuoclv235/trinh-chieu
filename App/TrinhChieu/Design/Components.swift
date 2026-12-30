@@ -527,3 +527,62 @@ extension Text {
         font(.system(size: 11, weight: .bold)).tracking(0.6).textCase(.uppercase).foregroundStyle(Palette.text2)
     }
 }
+
+// MARK: - Bánh xe dọc cuộn hàng ngang
+
+extension View {
+    /// Hàng cuộn ngang (chip thứ tự hát, chip lọc Thư viện) cuộn được bằng bánh xe chuột thường: lăn dọc trên hàng thì
+    /// hàng chạy ngang (Phuoc 2026-12-30 "Chuột không có khả năng vuốt ngang"). Đặt trên nội dung bên trong
+    /// `ScrollView(.horizontal)`. Hàng vừa đủ chỗ thì để sự kiện đi tiếp như thường.
+    func wheelScrollsHorizontally() -> some View {
+        background(HorizontalWheelBridge().frame(width: 0, height: 0).accessibilityHidden(true))
+    }
+}
+
+private struct HorizontalWheelBridge: NSViewRepresentable {
+    func makeNSView(context: Context) -> HorizontalWheelProbe { HorizontalWheelProbe() }
+    func updateNSView(_ view: HorizontalWheelProbe, context: Context) {}
+}
+
+final class HorizontalWheelProbe: NSView {
+    private var monitor: Any?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let monitor {
+            NSEvent.removeMonitor(monitor)
+            self.monitor = nil
+        }
+        guard window != nil else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            MainActor.assumeIsolated { self?.handle(event) ?? event }
+        }
+    }
+
+    /// Trả `nil` khi đã cuộn ngang hàng (nuốt sự kiện), trả lại sự kiện trong mọi trường hợp khác.
+    private func handle(_ event: NSEvent) -> NSEvent? {
+        guard let scroll = enclosingScrollView, let window, event.window === window,
+            abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX),
+            let document = scroll.documentView
+        else { return event }
+        let point = scroll.convert(event.locationInWindow, from: nil)
+        guard scroll.bounds.contains(point) else { return event }
+        let clip = scroll.contentView
+        let maxX = document.frame.width - clip.bounds.width
+        guard maxX > 0.5 else { return event }
+        let step = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.scrollingDeltaY * 12
+        var origin = clip.bounds.origin
+        origin.x = min(max(0, origin.x - step), maxX)
+        clip.scroll(to: origin)
+        scroll.reflectScrolledClipView(clip)
+        return nil
+    }
+
+    override func removeFromSuperview() {
+        if let monitor {
+            NSEvent.removeMonitor(monitor)
+            self.monitor = nil
+        }
+        super.removeFromSuperview()
+    }
+}

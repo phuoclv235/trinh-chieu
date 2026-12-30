@@ -46,7 +46,7 @@ struct ArrangementBar: View {
             // Cửa sổ hẹp (1280): chip giữ nguyên chữ; không đủ chỗ thì dải chip cuộn ngang thay vì cắt chữ.
             ViewThatFits(in: .horizontal) {
                 chips(occurrences)
-                ScrollView(.horizontal, showsIndicators: false) { chips(occurrences) }
+                ScrollView(.horizontal, showsIndicators: false) { chips(occurrences).wheelScrollsHorizontally() }
                     .onScrollGeometryChange(for: Bool.self) { geometry in
                         geometry.contentOffset.x + geometry.containerSize.width < geometry.contentSize.width - 1
                     } action: { _, more in

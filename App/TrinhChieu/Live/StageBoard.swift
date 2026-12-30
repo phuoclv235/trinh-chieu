@@ -289,6 +289,7 @@ struct StageBoard: View {
                 }
             }
             .padding(.horizontal, 14)
+            .wheelScrollsHorizontally()
         }
         .frame(height: 44)
         .confirmingDelete(

@@ -398,6 +398,7 @@ private struct ArrangementControls: View {
                                 chips(occurrences: occurrences, liveChip: liveChip, editable: editable)
                             }
                             .padding(.vertical, 1)
+                            .wheelScrollsHorizontally()
                         }
                         .scrollIndicators(.never)
                         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
