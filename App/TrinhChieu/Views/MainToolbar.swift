@@ -251,10 +251,9 @@ struct PaletteLauncher: View {
             .padding(.horizontal, isIconOnly ? 0 : 10)
             .frame(maxWidth: .infinity)
             .frame(height: Metrics.controlHeight)
-            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isHovered ? Palette.text3 : Palette.lineStrong, lineWidth: 1)
+            // Không viền: rê chỉ sáng nền (Phuoc 2026-12-30, mẫu `design/nut-khong-vien-hover.html`).
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.radius).fill(isHovered ? Palette.bgHover : Palette.bgRaised)
             )
             .contentShape(Rectangle())
         }
@@ -292,11 +291,14 @@ private struct StateToggleLabel: View {
         .foregroundStyle(isOn ? tint : Palette.text)
         .padding(.horizontal, 10)
         .frame(height: Metrics.controlHeight)
-        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? soft : Palette.bgRaised))
-        .overlay(
+        // Không viền: bật thì nhuộm màu trạng thái, rê thì sáng nền một bậc (Phuoc 2026-12-30).
+        .background {
             RoundedRectangle(cornerRadius: Metrics.radius)
-                .strokeBorder(isOn ? tint : (isHovered ? Palette.text3 : Palette.lineStrong), lineWidth: 1)
-        )
+                .fill(isOn ? soft : (isHovered ? Palette.bgHover : Palette.bgRaised))
+            if isOn && isHovered {
+                RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.hoverLift)
+            }
+        }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
     }
@@ -327,10 +329,6 @@ struct LiveOutputToggle: View {
             .padding(.trailing, 6)
             .frame(height: Metrics.controlHeight)
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.accent : Palette.bgStage))
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isOn ? Palette.accent : Palette.lineStrong, lineWidth: 1)
-            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -424,19 +422,14 @@ struct LockToggle: View {
             .foregroundStyle(isOn ? Palette.text : Palette.text2)
             .padding(.horizontal, 10)
             .frame(height: Metrics.controlHeight)
-            .background(
-                RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.bgPressed : Palette.bgRaised)
-            )
-            .overlay(alignment: .bottom) {
-                if isOn {
-                    Rectangle().fill(Palette.text2).frame(height: 2).padding(.horizontal, 1)
+            // Không viền, không vạch đáy: khoá thì nền đậm hơn, rê thì sáng nền (Phuoc 2026-12-30).
+            .background {
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .fill(isOn ? Palette.bgPressed : (isHovered ? Palette.bgHover : Palette.bgRaised))
+                if isOn && isHovered {
+                    RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.hoverLift)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isOn || isHovered ? Palette.text3 : Palette.lineStrong, lineWidth: 1)
-            )
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
         }

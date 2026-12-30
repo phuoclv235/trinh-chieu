@@ -763,10 +763,6 @@ struct AppModeChooser: View {
                 RoundedRectangle(cornerRadius: Metrics.radiusLarge)
                     .fill(selected ? Palette.accentSoft : Palette.bgRaised)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radiusLarge)
-                    .strokeBorder(selected ? Palette.accentLine : Palette.line)
-            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
