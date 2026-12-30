@@ -10,7 +10,7 @@ Chỉ báo khung hình, thanh cảnh báo gom từ thư viện, đầu ra, thi�
 
 ## Kiểu chính
 
-`FrameHealth`, `WarningCenter`, `AppWarning`, `RecoveryBanner`
+`FrameHealth`, `WarningCenter`, `AppWarning`, `RecoveryBanner`, `StatusCheckButton`
 
 ## Tệp nguy hiểm
 
@@ -30,6 +30,7 @@ Không.
 | `FrameHealth.swift` | `FrameHealth`: Chỉ báo khung hình trên thanh công cụ, tính từ `RenderStatistics` mỗi giây. |
 | `RecordingRecoveryStrip.swift` | `RecordingRecoveryStrip`, `StartupBanners`: Dải báo sau khi sập lúc đang ghi (TG.1 PR 3, mẫu `design/recording.html` trạng thái "crash"): tệp ghi dở vẫn xem được tới lúc sập. |
 | `RecoveryBanner.swift` | `RecoveryNotice`, `RecoveryBanner`: Dải báo sau khi khôi phục (TR.2 mục 3), cùng kiểu thanh cảnh báo. |
+| `StatusCheckButton.swift` | `StatusLevel`, `AppWarning` (mở rộng), `StatusSymbol`, `StatusCheckButton`, `StatusPanel`, `WarningToast`: Nút Kiểm tra trên thanh công cụ (30/12): biểu tượng mức trước chữ, tự kiểm lúc mở app, bảng Tình trạng gom cảnh báo đang xảy ra và dải "Live đang tắt" cũ, thẻ báo nổi khi có sự cố nặng (`AppWarning.isCritical`). |
 | `WarningCenter.swift` | `AppWarning`, `WarningCenter`, `OutputRole` (mở rộng): Gom cảnh báo từ thư viện (`loadProblems`), lõi dựng hình (nguồn lỗi, phông thiếu, chữ tràn) và đầu ra (màn bị rút, màn đang chứa cửa sổ chính). |
 
 <!-- /ban-do:tep -->
