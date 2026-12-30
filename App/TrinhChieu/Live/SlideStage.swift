@@ -165,7 +165,7 @@ struct SourceHeader: View {
 
     /// Bề rộng đầu khung đủ cho tên bài, chip thứ tự hát và các nút có chữ (chụp app thật 2026-12-30: 1512 trở xuống
     /// thiếu chỗ, 1920 đủ).
-    static let compactWidth: CGFloat = 820
+    nonisolated static let compactWidth: CGFloat = 820
     /// Bề rộng tối thiểu của khối tên bài (cả chip nguồn, chấm phím, ⓘ): đọc được khoảng 10 chữ. Tổng tối thiểu của
     /// hàng ở cỡ hẹp (tên 150, chip 44, Mặc định ~70, công tắc 34, Về đang chiếu 30, "…" 24, khoảng cách) ~330 điểm,
     /// vừa khung giữa ở cửa sổ 1180 (~400 điểm trong lề).

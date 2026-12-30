@@ -1205,7 +1205,7 @@ private struct BandTabs: View {
     }
 
     /// Dưới bề rộng này tab không chọn chỉ còn biểu tượng kèm đèn nhỏ, tab đang chọn giữ đủ chữ (1A, như tab Thư viện).
-    static let narrowWidth: CGFloat = 260
+    nonisolated static let narrowWidth: CGFloat = 260
 
     @State private var isNarrow = false
     @AppStorage("live.bandTab") private var tabRaw = Tab.interpretation.rawValue

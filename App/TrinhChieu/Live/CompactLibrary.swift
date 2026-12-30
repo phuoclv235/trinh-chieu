@@ -752,7 +752,7 @@ struct LibraryTabs: View {
     @State private var isNarrow = false
 
     /// Bề rộng đủ chữ cho bốn tab.
-    static let narrowWidth: CGFloat = 330
+    nonisolated static let narrowWidth: CGFloat = 330
 
     var body: some View {
         let showsAllTitles = tabs.count <= 4 && !isNarrow
