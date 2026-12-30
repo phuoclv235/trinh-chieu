@@ -55,7 +55,8 @@ struct StatusSymbol: View {
             case .critical:
                 Image(systemName: "exclamationmark.circle.fill")
                     .symbolRenderingMode(.palette)
-                    .foregroundStyle(onFill ? Palette.dangerFill : Palette.onDanger, onFill ? Palette.onDanger : Palette.danger)
+                    .foregroundStyle(
+                        onFill ? Palette.dangerFill : Palette.onDanger, onFill ? Palette.onDanger : Palette.danger)
             }
         }
         .font(.system(size: 14, weight: .semibold))
