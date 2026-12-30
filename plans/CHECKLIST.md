@@ -370,6 +370,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-30 | "Màu text slide đầm hơn để hợp với style hiện tại, có gradient nhẹ" (06:41 giờ VN) | Chữ trang trên nút: #ECE8E1 → #B9B4AC từ trên xuống, `SlideTextView` (cùng PR) |
 | 2026-12-30 | "Text cho canh giữa và cân đối xuống dòng cho phù hợp luôn, tránh bị rớt 1 chữ làm chênh lệch dòng quá dài dòng quá ngắn" (06:43 giờ VN) | Chữ nút trang canh giữa, cân dòng từng dòng lời (`SlideTextBalance` ở lõi, cùng PR) |
 | 2026-12-30 | "Vẫn đang bị rớt 1 chữ kìa" (06:45 giờ VN) | Thay cách cân bằng bề rộng bằng quy hoạch động ở lõi `SlideTextBalance` (phạt dòng một chữ, ưu tiên dấu câu, giữ tên viết hoa), mẫu chạy cùng thuật toán (cùng PR) |
+| 2026-12-30 | "Slide chiếu chính cũng không được rớt chữ, gom vào 1 hàng hoặc cân đối" (06:46 giờ VN); chọn "A. Cân từng đoạn" (06:53) | Chữ trang chiếu trên LED và mọi xem trước: cân từng đoạn theo luật chung `SlideTextBalance`, giữ số dòng, canh trái/phải chỉ chống rớt chữ (`TextLineBalance.swift`; mẫu artifact `can-dong-led`) |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 

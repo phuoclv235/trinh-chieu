@@ -208,7 +208,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/SlidePlainText.swift` | `Slide.plainText`: chữ các phần tử chữ của trang (không ghi chú), dùng chung cho Màn hình nhắc, remote web, trang hội chúng |
 | `Show/SlideSequence+GroupJump.swift` | `SlideSequence` (mở rộng): Phím theo đoạn (Phuoc 2026-12-23): `C` tới Điệp khúc, `V` câu kế tiếp, `B` Cầu nối… của bài đang xem. |
 | `Show/SlideSequence.swift` | `SlideSequence`, `SequencedSlide`: Chuỗi trang phẳng của một nguồn, theo đúng thứ tự chiếu. |
-| `Show/SlideTextBalance.swift` | `SlideTextBalance`: Chia dòng cân cho chữ trên nút trang (và dùng lại được cho LED): dòng vừa thì giữ, dòng dài chia cân, không rớt một chữ, ưu tiên ngắt sau dấu câu, không tách hai chữ viết hoa liền nhau. Thuần, đo chữ qua hàm truyền vào |
+| `Show/SlideTextBalance.swift` | `SlideTextBalance`: Luật cân dòng chung cho chữ trên nút trang và chữ trên LED (Phuoc 2026-12-30): cân từng dòng lời, giữ số dòng tham lam, không rớt một chữ, ưu tiên ngắt sau dấu câu, không tách hai chữ viết hoa liền nhau; canh trái, phải chỉ chống rớt chữ. Thuần, đo chữ qua hàm truyền vào. |
 | `Show/ViewingArea.swift` | `ViewingArea`, `RegionPlacement`, `LookComponent` (mở rộng), `LookRegion` (mở rộng), `OutputLook` (mở rộng): Vùng xem chính của một đầu ra (TB.4): phần trên của khung vẽ mà người xem thấy rõ. |
 | `Show/ZoomLook.swift` | `ZoomLookRestore`, `InputSourceID` (mở rộng): Bản ghi trả lại Cảnh Màn LED khi tắt Zoom (Phuoc 2026-12-16: "Có cue khi bấm nguồn zoom với scene chưa", chọn A). |
 | `Stage/StageAudioPolicy.swift` | `StageAudioPolicy`, `StageVideoFade`: Ai trong phòng Zoom được nghe ra hội trường, theo Sân khấu đang lên (TZ.10, lõi chọn tiếng cho TZ.13a). |

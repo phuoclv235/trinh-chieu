@@ -113,6 +113,11 @@ extension TextRenderer {
                 step += 1
             }
         }
+        // Cân dòng chỉ ở lần bố cục cuối, khi chữ đã vừa: số dòng không đổi nên chiều cao, cỡ co và kiểm tràn giữ
+        // nguyên; chữ tràn bị cắt "…" thì giữ ngắt tham lam để phần cắt không đổi.
+        if layout.fits(height: available.height, maxLines: maxLines) {
+            layout.balanceLines()
+        }
         return (layout, fontScale)
     }
 
@@ -243,7 +248,8 @@ struct TextLayout {
     let descent: CGFloat
     let lineAdvance: CGFloat
     let attributed: CFAttributedString
-    let lines: [Line]
+    /// Các dòng: ngắt tham lam lúc dựng, ``balanceLines()`` chia lại sau khi đã chọn cỡ chữ (`TextLineBalance.swift`).
+    var lines: [Line]
 
     init(
         string: String,
