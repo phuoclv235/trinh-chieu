@@ -51,6 +51,14 @@ import Testing
         #expect(
             AppEnvironment.slideEditNotice(library, target: target, verb: "gỡ", isLive: true, appliesNow: true)
                 == "Đã gỡ nền riêng ở trang 03 · Điệp khúc, màn về nền mẫu")
+        // Thả nền lên trang đang chiếu (Phuoc 30/12): lưu và đổi màn ngay; hành động chỉ chạy từ lần lên màn kế tiếp.
+        #expect(
+            AppEnvironment.slideEditNotice(library, target: target, verb: "gắn", isLive: true, appliesNow: true)
+                == "Đã gắn nền riêng vào trang 03 · Điệp khúc, màn đổi ngay")
+        #expect(
+            AppEnvironment.slideEditNotice(
+                library, target: target, verb: "gắn", isLive: true, appliesNow: true, changesScreen: false)
+                == "Đã gắn vào trang 03 · Điệp khúc. Chạy từ lần trang lên màn kế tiếp")
         #expect(
             AppEnvironment.slideEditNotice(library, target: target, verb: "gỡ", isLive: false, appliesNow: true)
                 == "Đã gỡ ở trang 03 · Điệp khúc")

@@ -712,8 +712,10 @@ final class SlideCardView: NSView {
         fallbackText.alphaValue = disabled
         let label = String(format: String(localized: "Slide %@, %@"), card.number, card.label)
         setAccessibilityLabel(card.enabled ? label : label + ", " + String(localized: "disabled"))
-        actionMark.configure(count: card.actionCount, missing: card.actionsMissing, muted: card.actionsMuted)
-        setAccessibilityHelp(card.actionCount > 0 ? card.actionTooltip : nil)
+        actionMark.configure(
+            count: card.actionCount, missing: card.actionsMissing, muted: card.actionsMuted,
+            background: card.hasOwnBackground)
+        setAccessibilityHelp(Self.markTooltip(card))
         applyAppearance()
         needsLayout = true
     }
@@ -818,8 +820,8 @@ final class SlideCardView: NSView {
         countdownRing.frame = NSRect(x: bounds.width - ringSide - 6, y: 26, width: ringSide, height: ringSide)
         // Câu đọc bằng lời hiện khi di chuột lên dấu (cả thẻ là một nút nên dùng vùng gợi ý thay cho `toolTip`).
         removeAllToolTips()
-        if let card, card.actionCount > 0 {
-            addToolTip(actionMark.frame, owner: card.actionTooltip as NSString, userData: nil)
+        if let card, let tooltip = Self.markTooltip(card) {
+            addToolTip(actionMark.frame, owner: tooltip as NSString, userData: nil)
         }
         ring.frame = frameRect.insetBy(dx: -1.5, dy: -1.5)
         dropBorder.frame = bounds
@@ -1021,6 +1023,18 @@ final class SlideCardView: NSView {
         super.hitTest(point) != nil ? self : nil
     }
 
+    /// Câu của dấu góc trên trái: nền riêng (cách gỡ) rồi các hành động; `nil` khi không có dấu.
+    static func markTooltip(_ card: SlideCard) -> String? {
+        var lines: [String] = []
+        if card.hasOwnBackground {
+            lines.append(String(localized: "Có nền riêng. Chuột phải › Gỡ nền riêng để về nền mẫu"))
+        }
+        if card.actionCount > 0 {
+            lines.append(card.actionTooltip)
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
     private func activate(bare: Bool) {
         guard let card else { return }
         onActivate?(card.index, bare)
@@ -1175,10 +1189,14 @@ struct SlideCardMenuEntry {
 }
 
 /// Dấu số hành động theo trang (`.act-badge`): nền đen 66 %, biểu tượng danh sách và số. Có hành động trỏ tới thứ
-/// không còn: chữ màu trễ (cam). Công tắc tổng tắt: mờ đi.
+/// không còn: chữ màu trễ (cam). Công tắc tổng tắt: mờ đi. Trang có nền riêng: thêm biểu tượng ảnh ở đầu dấu
+/// (2026-12-30), trang chỉ có nền riêng thì dấu chỉ có biểu tượng ảnh.
 final class ActionMark: NSView {
+    private let backgroundIcon = NSImageView()
     private let icon = NSImageView()
     private let label = NSTextField(labelWithString: "")
+    private var showsBackground = false
+    private var showsActions = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -1187,7 +1205,11 @@ final class ActionMark: NSView {
         layer?.backgroundColor = NSColor.black.withAlphaComponent(0.66).cgColor
         icon.image = NSImage(systemSymbolName: "list.bullet", accessibilityDescription: nil)
         icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
+        backgroundIcon.image = NSImage(systemSymbolName: "photo", accessibilityDescription: nil)
+        backgroundIcon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
+        backgroundIcon.contentTintColor = .white
         label.font = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
+        addSubview(backgroundIcon)
         addSubview(icon)
         addSubview(label)
         setAccessibilityElement(false)
@@ -1198,12 +1220,20 @@ final class ActionMark: NSView {
         return nil
     }
 
+    private var backgroundWidth: CGFloat { showsBackground ? 11 + (showsActions ? 4 : 0) : 0 }
+
     var fittingWidth: CGFloat {
-        5 + 11 + 3 + label.intrinsicContentSize.width.rounded(.up) + 5
+        let actions = showsActions ? 11 + 3 + label.intrinsicContentSize.width.rounded(.up) : 0
+        return 5 + backgroundWidth + actions + 5
     }
 
-    func configure(count: Int, missing: Bool, muted: Bool) {
-        isHidden = count == 0
+    func configure(count: Int, missing: Bool, muted: Bool, background: Bool = false) {
+        showsBackground = background
+        showsActions = count > 0
+        isHidden = count == 0 && !background
+        backgroundIcon.isHidden = !background
+        icon.isHidden = count == 0
+        label.isHidden = count == 0
         label.stringValue = "\(count)"
         let color = missing ? NSColor(Palette.late) : NSColor.white
         label.textColor = color
@@ -1214,10 +1244,12 @@ final class ActionMark: NSView {
 
     override func layout() {
         super.layout()
-        icon.frame = NSRect(x: 5, y: (bounds.height - 11) / 2, width: 11, height: 11)
+        backgroundIcon.frame = NSRect(x: 5, y: (bounds.height - 11) / 2, width: 11, height: 11)
+        let start = 5 + backgroundWidth
+        icon.frame = NSRect(x: start, y: (bounds.height - 11) / 2, width: 11, height: 11)
         let size = label.intrinsicContentSize
         label.frame = NSRect(
-            x: 19, y: ((bounds.height - size.height) / 2).rounded(), width: size.width.rounded(.up),
+            x: start + 14, y: ((bounds.height - size.height) / 2).rounded(), width: size.width.rounded(.up),
             height: size.height)
     }
 }

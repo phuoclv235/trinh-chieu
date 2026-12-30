@@ -74339,6 +74339,28 @@
         }
       }
     },
+    "Đã gắn nền riêng vào trang %@, màn đổi ngay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set the background of slide %@; the screen changes now"
+          }
+        }
+      }
+    },
+    "Có nền riêng. Chuột phải › Gỡ nền riêng để về nền mẫu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has its own background. Right-click › Remove slide background to return to the theme background"
+          }
+        }
+      }
+    },
     "Đoạn": {
       "extractionState": "manual",
       "localizations": {

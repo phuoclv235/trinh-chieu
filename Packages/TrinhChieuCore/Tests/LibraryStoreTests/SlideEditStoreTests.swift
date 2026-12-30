@@ -87,6 +87,50 @@ struct SlideEditStoreTests {
         await store.close()
     }
 
+    @Test("Thả nền khi bài có nháp (Phuoc 30/12): lưu thư viện, nháp cũng nhận nền, vẫn khớp; Hoàn tác trả cả hai")
+    func libraryRoutePatchesDraft() async throws {
+        let dir = try TemporaryDirectory()
+        let (store, drafts, song) = try await open(dir)
+        // Nháp có sẵn (vd lần thả cũ vào trang đang chiếu): trang 1 đã có nền trong nháp.
+        _ = try store.applySlideEdit(
+            presentationID: song.id, route: .holdAsDraft, drafts: drafts,
+            edit: attachBackground(song.groups[0].slides[0].id))
+        let draftBefore = try #require(drafts.load(song.id))
+
+        let slideID = song.groups[0].slides[1].id
+        let outcome = try store.applySlideEdit(
+            presentationID: song.id, route: .saveToLibrary, drafts: drafts, edit: attachBackground(slideID))
+        #expect(outcome.destination == .library)
+        let stored = try #require(store.presentations[song.id])
+        #expect(stored.groups[0].slides[1].background.mediaID == Self.photo)
+        let patched = try #require(drafts.load(song.id))
+        #expect(patched.presentation.groups[0].slides.allSatisfy { $0.background.mediaID == Self.photo })
+        #expect(drafts.status(for: stored) == .restorable(patched))
+
+        try store.undoSlideEdit(outcome, drafts: drafts)
+        #expect(store.presentations[song.id]?.groups == song.groups)
+        #expect(drafts.load(song.id) == draftBefore)
+        await store.close()
+    }
+
+    @Test("Nháp đã có đúng thay đổi đó: thư viện lưu, nháp không ghi lại; Hoàn tác chỉ trả thư viện")
+    func libraryRouteDraftAlreadyHasChange() async throws {
+        let dir = try TemporaryDirectory()
+        let (store, drafts, song) = try await open(dir)
+        let slideID = song.groups[0].slides[0].id
+        _ = try store.applySlideEdit(
+            presentationID: song.id, route: .holdAsDraft, drafts: drafts, edit: attachBackground(slideID))
+        let draftBefore = try #require(drafts.load(song.id))
+        let outcome = try store.applySlideEdit(
+            presentationID: song.id, route: .saveToLibrary, drafts: drafts, edit: attachBackground(slideID))
+        #expect(outcome.draftResultFingerprint == nil)
+        #expect(drafts.load(song.id) == draftBefore)
+        try store.undoSlideEdit(outcome, drafts: drafts)
+        #expect(store.presentations[song.id]?.groups == song.groups)
+        #expect(drafts.load(song.id) == draftBefore)
+        await store.close()
+    }
+
     @Test("Bài đổi từ chỗ khác sau khi gắn: Hoàn tác bị từ chối, không ghi đè")
     func undoRefusedWhenChangedElsewhere() async throws {
         let dir = try TemporaryDirectory()

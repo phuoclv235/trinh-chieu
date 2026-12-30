@@ -141,7 +141,7 @@ struct SlideAttachRouteTests {
                 == .holdAsDraft)
     }
 
-    @Test("Gỡ nền riêng ở Trực tiếp (Phuoc 29/12): trang đang chiếu, chế độ nháp vẫn lưu ngay; có nháp thì vào nháp")
+    @Test("Thả, gỡ ở Trực tiếp (Phuoc 29/12, 30/12): chế độ nháp lưu ngay, kể cả bài có nháp; gõ dở vào nháp")
     func detachAppliesNow() {
         #expect(
             DraftPolicy.route(
@@ -150,6 +150,9 @@ struct SlideAttachRouteTests {
         #expect(
             DraftPolicy.route(
                 mode: .manualApply, isOnAir: true, hasDraft: true, changesLiveOutput: true, appliesNow: true)
+                == .saveToLibrary)
+        #expect(
+            DraftPolicy.route(mode: .manualApply, isOnAir: true, hasDraft: true, changesLiveOutput: false)
                 == .holdAsDraft)
     }
 
