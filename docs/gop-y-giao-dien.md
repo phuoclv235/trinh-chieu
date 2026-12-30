@@ -27,7 +27,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 641 đ
 | 6 | Nút tự vẽ còn viền hoặc bo cũ: Về đang chiếu, công tắc Chiếu theo thứ tự, chip lọc Thư viện | Một phần, đã giao thread không viền | mẫu tổng |
 | 7 | Tab ô gộp dải trên còn vạch cam đứng yên, chưa trượt kiểu Slate | Một phần | đi cùng việc 3 |
 | 8 | Dòng lớp mới: hình nhỏ trượt ra, tên lớp thẳng hàng, nút xoá kiểu C | Đang làm | PR 642 |
-| 9 | Sóng Âm thanh nhảy theo tiếng thật | Đang làm | PR riêng sau PR 642 (Phuoc đã yêu cầu). Hình nhỏ Clip giữ ảnh đại diện |
+| 9 | Sóng Âm thanh nhảy theo tiếng thật; hình nhỏ Clip chạy theo khung | Sóng: Đang làm. Hình Clip: Cần xác nhận | Sóng ở PR riêng sau PR 642. Phuoc hỏi "Hình nhỏ theo clip thì có ổn và nặng không?" (19:51); đề xuất lấy khung từ nguồn xem trước dùng chung (PR 207) 4 lần/giây, không gắn thêm bộ lấy khung, chờ Phuoc |
 | 10 | Chip thứ tự hát khi khung giữa hẹp dưới 820 điểm (cửa sổ khoảng 1180–1512) thành một hàng cuộn ngang | Cần xác nhận | PR 643 |
 | 11 | Bố cục khay không viền xem bằng mắt ở 1180, 1280, 1512, 1920 | Đã chụp app thật tối 30/12; lỗi cắt chữ thấy được đang sửa | PR 643 |
 | 12 | Góp ý trước 30/12: đã liệt kê, chưa kiểm lại trên app sau giao diện không viền | Một phần | `docs/gop-y-giao-dien-truoc-30-12.md` |
@@ -144,7 +144,7 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 "Thêm các ý mới với giao diện mới:" (19:49), năm ý:
 
 1. "viền màu của các khung slide, bài hát.... chưa liền lạc, bị mất ở góc". **Thiếu**.
-2. "các chip thứ tự sắp xếp không được đẩy hàng xuống, nhưng vẫn hiện để thao tác đủ, có thể mở ra một khung nổi để thao tác". **Thiếu**. Thay cho cách chip xuống dòng (PR 631, mục 2.5 ý 3) và cuộn ngang (PR 643).
+2. "các chip thứ tự sắp xếp không được đẩy hàng xuống, nhưng vẫn hiện để thao tác đủ, có thể mở ra một khung nổi để thao tác". **Thiếu**. Thay cho cách chip xuống dòng (PR 631, mục 2.5 ý 3) và cuộn ngang (PR 643). Phuoc hỏi "Ở cửa sổ hẹp dưới 820 điểm, chip thứ tự hát cuộn ngang thành một hàng như thế nào" (19:52). Đề xuất: giữ một hàng, mép mờ, nút "+n" ở cuối mở khung nổi đủ chip để kéo, thêm, xoá.
 3. "Dải dưới cùng của chọn Trang chiếu, Bàn Zoom & các công cụ Media cần tách ra làm 2, gắn với khung tương ứng." **Thiếu**. Đổi lại cách gom chung của PR 630 (mục 2.7 ý 3).
 4. "Toolbar đầu trên có thể theo kiểu liền lạc, không có ô nền dưới." **Thiếu**. Thay cho ghi chú "tách ra task bar một block riêng" (mục 2.1 ý 14, PR 638).
 5. "Nút kiểm tra hiện kế bên nút Trực Tiếp. bấm vào mở ra cửa sổ". **Thiếu**. Đổi chỗ nút và cách mở của PR 636 (mục 2.2 ý 1).
