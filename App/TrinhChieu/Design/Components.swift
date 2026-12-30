@@ -522,6 +522,14 @@ final class OverlayScrollerProbe: NSView {
     }
 }
 
+extension Text {
+    /// Tên khối, tên khay: in hoa đậm 11, giãn chữ nhẹ, `--text-2` (docs/ui-rules.md mục Chữ, Phuoc chấp nhận
+    /// 2026-12-30 "Cho in hoa hoặc đổi màu để biết là title").
+    func blockTitleStyle() -> some View {
+        font(.system(size: 11, weight: .bold)).tracking(0.6).textCase(.uppercase).foregroundStyle(Palette.text2)
+    }
+}
+
 // MARK: - Bánh xe dọc cuộn hàng ngang
 
 extension View {
