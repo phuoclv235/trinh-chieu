@@ -92,11 +92,13 @@ struct SlideTextBalanceLayoutTests {
     func fallsBack() {
         let words = ["Ha-lê-lu-gia"]
         #expect(
-            SlideTextBalance.lines(words: words, greedyCounts: [1], maxWidth: 10, mode: .balance, width: Self.width(words))
+            SlideTextBalance.lines(
+                words: words, greedyCounts: [1], maxWidth: 10, mode: .balance, width: Self.width(words))
                 == [0..<1])
         let pair = ["A", "B"]
         #expect(
-            SlideTextBalance.lines(words: pair, greedyCounts: [3], maxWidth: 10, mode: .balance, width: Self.width(pair))
+            SlideTextBalance.lines(
+                words: pair, greedyCounts: [3], maxWidth: 10, mode: .balance, width: Self.width(pair))
                 == [0..<3])
         // Chữ quá dài không vừa khung: không có cách cân nào, giữ tham lam.
         let long = ["Giê-hô-va-Di-rê-Giê-hô-va", "ban"]

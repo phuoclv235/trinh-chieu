@@ -21,8 +21,9 @@ extension TextLayout {
             var end = index
             while !lines[end].endsParagraph, end + 1 < lines.count { end += 1 }
             let paragraph = Array(lines[index...end])
-            result += Self.balanced(
-                paragraph, text: text, typesetter: typesetter, width: Double(width), mode: mode) ?? paragraph
+            result +=
+                Self.balanced(
+                    paragraph, text: text, typesetter: typesetter, width: Double(width), mode: mode) ?? paragraph
             index = end + 1
         }
         lines = result
