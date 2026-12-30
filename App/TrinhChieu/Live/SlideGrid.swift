@@ -629,6 +629,9 @@ final class SlideCardView: NSView {
     private let tint = NSView()
     private let tintGradient = CAGradientLayer()
     private let badge = PaddedLabel()
+    /// Tam giác cam bám mép trái thẻ kế tiếp (Phuoc chọn C 2026-12-30, thay nhãn "Kế tiếp"; mẫu
+    /// `design/next-slide-arrows.html`). Nằm trên thẻ chứ không trong `frameView` để thò được ra khe bên trái.
+    private let nextArrows = NextSlideTabView()
     /// Thẻ hẹp hơn mức này dùng nhãn trạng thái nhỏ.
     static let smallCardWidth: CGFloat = 130
     /// Dấu số hành động theo trang ở góc trên trái (`.act-badge`).
@@ -699,6 +702,8 @@ final class SlideCardView: NSView {
         actionMark.isHidden = true
         countdownRing.isHidden = true
         addSubview(ring)
+        addSubview(nextArrows)
+        nextArrows.isHidden = true
         dropBorder.fillColor = nil
         dropBorder.lineWidth = 2
         dropBorder.lineDashPattern = [5, 3]
@@ -815,6 +820,11 @@ final class SlideCardView: NSView {
         frameView.frame = frameRect
         imageView.frame = imageRect
         tint.frame = imageRect
+        // Nửa trong nửa ngoài mép trái, giữa chiều cao hình (khe giữa thẻ 10, lề lưới 20 nên không chạm thẻ bên trái).
+        let tabSize = bounds.width < Self.smallCardWidth ? NSSize(width: 14, height: 20) : NSSize(width: 18, height: 26)
+        nextArrows.frame = NSRect(
+            x: -tabSize.width / 2, y: ((frameHeight - tabSize.height) / 2).rounded(), width: tabSize.width,
+            height: tabSize.height)
         strip.frame = NSRect(x: 0, y: frameHeight, width: bounds.width, height: band)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -892,10 +902,8 @@ final class SlideCardView: NSView {
             // Phuoc 2026-12-30 "Bỏ label Trên màn": nhận ra thẻ đang chiếu bằng phủ cam thở; VoiceOver vẫn đọc.
             badge.isHidden = true
         case .next:
-            badge.stringValue = String(localized: "Up next")
-            badge.textColor = .white
-            badge.fill = NSColor.white.withAlphaComponent(0.14).cgColor
-            badge.isHidden = false
+            // Phuoc 2026-12-30: bỏ nhãn chữ, nhận ra thẻ kế bằng tam giác cam ở mép trái; VoiceOver vẫn đọc "Kế tiếp".
+            badge.isHidden = true
         case .hint:
             badge.stringValue = String(localized: "Đang hát tới đây")
             badge.textColor = .white
@@ -904,12 +912,15 @@ final class SlideCardView: NSView {
         case .normal:
             badge.isHidden = true
         }
-        setAccessibilityValue(state == .live ? String(localized: "On screen") : nil)
+        nextArrows.isHidden = state != .next
+        setAccessibilityValue(
+            state == .live ? String(localized: "On screen") : state == .next ? String(localized: "Up next") : nil)
     }
 
     /// Thẻ đang lên màn thở 2,6 giây (Phuoc 2026-12-29 "thở ok"): lớp phủ cam mờ rõ 0,35 ↔ 1 và quầng cam lan ra theo
     /// cùng nhịp. Giảm chuyển động: phủ và quầng đứng yên.
     private func updateBreathing() {
+        nextArrows.setRunning(state == .next && window != nil)
         guard let layer, let tintLayer = tint.layer else { return }
         tintLayer.removeAnimation(forKey: Self.breathKey)
         layer.removeAnimation(forKey: Self.breathKey)
@@ -946,6 +957,11 @@ final class SlideCardView: NSView {
             CAMediaTimingFunction(name: .easeInEaseOut), CAMediaTimingFunction(name: .easeInEaseOut),
         ]
         return animation
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        nextArrows.setRunning(state == .next && window != nil)
     }
 
     // MARK: - Chuột
@@ -1445,4 +1461,81 @@ final class PaddedLabel: NSView {
 /// Khung có gốc toạ độ ở góc trên trái, cho bố cục từ trên xuống.
 final class FlippedView: NSView {
     override var isFlipped: Bool { true }
+}
+
+/// Tam giác cam bám mép trái thẻ kế tiếp (Phuoc 2026-12-30 "thay nhãn Kế tiếp bằng mảng mũi tên ở bên trái slide", chọn
+/// phương án C ở mẫu `design/next-slide-arrows.html`): tam giác cam viền tối, bóng nhẹ, nhích sang phải theo nhịp 1,6 giây.
+/// Giảm chuyển động: đứng yên. Chỉ lớp Core Animation, không vẽ lại mỗi khung.
+final class NextSlideTabView: NSView {
+    static let animationKey = "next-tab"
+    static let period: CFTimeInterval = 1.6
+
+    private let shape = CAShapeLayer()
+    private var isRunning = false
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.masksToBounds = false
+        shape.fillColor = NSColor(Palette.accent).cgColor
+        shape.strokeColor = NSColor(srgbRed: 0.102, green: 0.059, blue: 0.031, alpha: 1).cgColor
+        shape.lineWidth = 1.5
+        shape.lineJoin = .round
+        shape.shadowColor = NSColor.black.cgColor
+        shape.shadowOpacity = 0.6
+        shape.shadowRadius = 3
+        shape.shadowOffset = CGSize(width: 0, height: -1)
+        layer?.addSublayer(shape)
+        setAccessibilityElement(false)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        return nil
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        shape.frame = bounds
+        // Tam giác chỉ sang phải, chừa 2 pt cho viền; đối xứng trên dưới nên không phụ thuộc trục lật.
+        let rect = bounds.insetBy(dx: 1.5, dy: 1.5)
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        shape.path = path
+        shape.shadowPath = path
+        CATransaction.commit()
+    }
+
+    /// Chạy hay dừng nhịp nhích; gọi lại được nhiều lần (thẻ dùng lại khi cuộn, đổi trạng thái).
+    func setRunning(_ running: Bool) {
+        let animate = running && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if animate == isRunning, !animate || shape.animation(forKey: Self.animationKey) != nil { return }
+        isRunning = animate
+        shape.removeAnimation(forKey: Self.animationKey)
+        shape.opacity = 1
+        guard animate else { return }
+        let shift = CAKeyframeAnimation(keyPath: "transform.translation.x")
+        shift.values = [-2, 1.5, -2]
+        let fade = CAKeyframeAnimation(keyPath: "opacity")
+        fade.values = [0.7, 1, 0.7]
+        for animation in [shift, fade] {
+            animation.keyTimes = [0, 0.5, 1]
+            animation.duration = Self.period
+            animation.timingFunctions = [
+                CAMediaTimingFunction(name: .easeInEaseOut), CAMediaTimingFunction(name: .easeInEaseOut),
+            ]
+        }
+        let group = CAAnimationGroup()
+        group.animations = [shift, fade]
+        group.duration = Self.period
+        group.repeatCount = .infinity
+        shape.add(group, forKey: Self.animationKey)
+    }
 }
