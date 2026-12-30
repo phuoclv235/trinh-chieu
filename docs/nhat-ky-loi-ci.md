@@ -669,11 +669,11 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 
 ### CI-79. Hằng `static let` của View dùng trong closure `onGeometryChange`: main actor trong closure Sendable
 
-- **Dấu hiệu:** `main actor-isolated static property '\w+' can not be referenced from a Sendable closure`
-- **Lần gặp:** 1 (30/12, PR 643 `CompactLibrary.swift:796` `narrowWidth`, `SlideStage.swift:192` `compactWidth`, `MonitorBand.swift` `narrowWidth`; lộ ở CI macOS trên GitHub, `check.sh --full` trên Mac Studio Swift 6.4 lại đạt; sửa trong PR 652).
+- **Dấu hiệu:** `main actor-isolated static property '\w+' can not be referenced from a (Sendable closure|nonisolated autoclosure)`
+- **Lần gặp:** 1 (30/12, PR 643 `CompactLibrary.swift:796` `narrowWidth`, `SlideStage.swift:192` `compactWidth`, `MonitorBand.swift` `narrowWidth`; lộ ở CI macOS trên GitHub, `check.sh --full` trên Mac Studio Swift 6.4 lại đạt; sửa trong PR 652). Gặp lại 30/12 dạng khác: `LayerBar.swift` `LiveVideoThumb.staleAfter` (PR 645) đọc trong hàm `nonisolated static func shows` (toán tử `<=` dùng autoclosure nonisolated); Mac Studio chỉ cảnh báo, sửa trước khi lên máy phát hành.
 - **Nguyên nhân:** closure đầu của `.onGeometryChange(for:of:action:)` là `@Sendable`, nên không đọc được `Self.narrowWidth` (hằng của View thuộc main actor). Trình biên dịch của máy CI chặt hơn bản trên Mac Studio.
 - **Cách sửa:** khai báo `nonisolated static let narrowWidth: CGFloat = …` (hằng giá trị Sendable).
-- **Phòng:** hằng của View dùng trong `onGeometryChange`, `GeometryReader` chạy nền hay `Task.detached` thì ghi `nonisolated static let`; Mac Studio đạt chưa chắc CI macOS đạt (mục 3).
+- **Phòng:** hằng của View dùng trong `onGeometryChange`, `GeometryReader` chạy nền, `Task.detached` hay hàm `nonisolated` thì ghi `nonisolated static let`; cảnh báo kiểu này trên Mac Studio cũng phải sửa; Mac Studio đạt chưa chắc CI macOS đạt (mục 3).
 
 ## 5. Mẫu thêm mục mới
 
