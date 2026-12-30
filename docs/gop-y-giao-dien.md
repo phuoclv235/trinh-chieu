@@ -31,6 +31,11 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 641 đ
 | 10 | Chip thứ tự hát khi khung giữa hẹp dưới 820 điểm (cửa sổ khoảng 1180–1512) thành một hàng cuộn ngang | Cần xác nhận | PR 643 |
 | 11 | Bố cục khay không viền xem bằng mắt ở 1180, 1280, 1512, 1920 | Đã chụp app thật tối 30/12; lỗi cắt chữ thấy được đang sửa | PR 643 |
 | 12 | Các góp ý trước 30/12 chưa gom vào tệp này | Thiếu | mục 3 |
+| 13 | Viền màu khung slide, bài hát bị đứt ở góc | Thiếu | mục 2.11 |
+| 14 | Chip thứ tự hát không đẩy hàng xuống; vẫn thao tác đủ, có thể mở khung nổi | Thiếu (thay cách xuống dòng của PR 631) | mục 2.11 |
+| 15 | Tách dải đáy (Trang chiếu, Bảng Zoom, công cụ Media) làm 2, gắn với khung của nó | Thiếu | mục 2.11 |
+| 16 | Thanh công cụ trên cùng liền một dải, không có ô nền dưới | Thiếu (đổi lại khay riêng của PR 638) | mục 2.11 |
+| 17 | Nút Kiểm tra cạnh nút Trực tiếp, bấm mở cửa sổ | Thiếu (đổi chỗ và cách mở của PR 636) | mục 2.11 |
 
 ## 1. Quy tắc rút ra từ góp ý (áp cho mọi việc giao diện)
 
@@ -63,7 +68,7 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 11. Ghi chú trên mẫu: "Khi chuyển tab sẽ có hiệu ứng giống như chuyển menu trong App Slate" / "hiệu ứng trượt chưa mượt"; "Tham khảo cách thiết kế nè" (16:36, gửi hướng dẫn hiệu ứng của Slate). **Một phần**: phiến trượt kéo giãn ở nhóm phân đoạn, tab Thư viện, ngăn Media (637, 640); tab ô gộp dải trên chưa (mục 0 việc 7).
 12. Ghi chú trên mẫu: "Màu nền chưa đồng nhất" / "nền trên đen, nền dưới không đen bằng". **Đã có**: mặt bàn #000, mọi khay #17181D (637, 638).
 13. Ghi chú trên mẫu: "Không dùng gạch đầu nút". **Một phần**: bỏ vạch đầu dòng lớp (642), chip thứ tự hát bỏ vạch màu đầu (643); cả hai chưa merge.
-14. Ghi chú trên mẫu: "Có thể tách ra task bar một block riêng luôn". **Đã có**: thanh công cụ là khay riêng (638).
+14. ~~Ghi chú trên mẫu: "Có thể tách ra task bar một block riêng luôn". Đã có: thanh công cụ là khay riêng (638).~~ thay bởi "Toolbar đầu trên có thể theo kiểu liền lạc, không có ô nền dưới." (19:49, mục 2.11 ý 4).
 15. "ok" (16:55): duyệt mẫu vòng 2, đưa vào app.
 
 ### 2.2 Thanh công cụ, đầu khung, nút Kiểm tra
@@ -133,6 +138,16 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 ### 2.10 Cửa sổ Soạn thảo
 
 1. "Trong khung soạn thảo thì bố cục đang khá là nhiều, đang khá là rối. Ra lại hết cái bố cục và cái trình bày của khung soạn thảo này để đề xuất cái khung nó hợp lý hơn và nó tối ưu không gian hơn. Cũng như là những cái nút toggle mà để bật tắt thì nó cũng sẽ được canh với nhau đều đặn hơn." (11:53); chọn "C: Hai chế độ Lời / Thiết kế". **Đã có**: PR 618, 620, 622, 625 (T1.32). Chưa thử tay.
+
+### 2.11 Góp ý sau khi xem giao diện không viền (19:49)
+
+"Thêm các ý mới với giao diện mới:" (19:49), năm ý:
+
+1. "viền màu của các khung slide, bài hát.... chưa liền lạc, bị mất ở góc". **Thiếu**.
+2. "các chip thứ tự sắp xếp không được đẩy hàng xuống, nhưng vẫn hiện để thao tác đủ, có thể mở ra một khung nổi để thao tác". **Thiếu**. Thay cho cách chip xuống dòng (PR 631, mục 2.5 ý 3) và cuộn ngang (PR 643).
+3. "Dải dưới cùng của chọn Trang chiếu, Bàn Zoom & các công cụ Media cần tách ra làm 2, gắn với khung tương ứng." **Thiếu**. Đổi lại cách gom chung của PR 630 (mục 2.7 ý 3).
+4. "Toolbar đầu trên có thể theo kiểu liền lạc, không có ô nền dưới." **Thiếu**. Thay cho ghi chú "tách ra task bar một block riêng" (mục 2.1 ý 14, PR 638).
+5. "Nút kiểm tra hiện kế bên nút Trực Tiếp. bấm vào mở ra cửa sổ". **Thiếu**. Đổi chỗ nút và cách mở của PR 636 (mục 2.2 ý 1).
 
 ## 3. Các ngày trước 30/12
 
