@@ -1,6 +1,7 @@
 import AppKit
 import CoreModel
 import NodeSync
+import RenderEngine
 import SwiftUI
 
 /// Ô "Lớp đang lên màn" của dải màn hình (T1.20, T1.25). Làm gọn 2026-12-29 (Phuoc duyệt mẫu
@@ -356,6 +357,9 @@ struct LayerItem: Equatable {
     var playback: Playback?
     /// Khi phát hết của video ghim ở lớp (T1.19 PR 3); `nil` với lớp Âm thanh, chữ, ảnh.
     var end: EndState?
+    /// Lần phát video ghim ở lớp: hình nhỏ chạy theo khung của bản xem trước (``LiveVideoThumb``). `nil` với ảnh, chữ,
+    /// âm thanh, nền theo mẫu.
+    var playbackID: UUID?
 
     /// Khi phát hết của lần phát đang ở lớp.
     struct EndState: Equatable {
@@ -439,10 +443,12 @@ struct LayerItem: Equatable {
             }
             var end: LayerItem.EndState?
             var loops = environment.isLooping(info)
+            var videoPlayback: UUID?
             if let layer, info.kind == .video, case .media(_, let since)? = state.layers[layer] {
                 let override = state.layerEndOverride[layer]
                 let action = override ?? info.effectiveEndAction
                 let playbackID = SceneResolver.pinnedPlaybackID(id, since: since, layer: layer)
+                videoPlayback = playbackID
                 var cueName: String?
                 var cueMissing = state.failedEndCue[layer] != nil
                 if case .cue(let target) = action {
@@ -457,7 +463,7 @@ struct LayerItem: Equatable {
             }
             let playback = LayerItem.Playback(
                 startedAt: startedAt, duration: duration, loops: loops, pausedAt: pausedAt)
-            return LayerItem(text: name, thumb: .media(id), playback: playback, end: end)
+            return LayerItem(text: name, thumb: .media(id), playback: playback, end: end, playbackID: videoPlayback)
         }
         func pinned(_ layer: LayerKind, _ id: MediaID?) -> LayerItem? {
             guard let id else { return nil }
@@ -953,6 +959,16 @@ struct LayerRow: View {
             // Âm thanh không có hình: khối sóng nhảy theo nhịp khi đang phát, tạm dừng thì nằm yên.
             AudioWaveBox(
                 playing: item.playback.map { $0.pausedAt == nil } ?? false, meter: environment.audioPlayer.meter)
+        } else if let playbackID = item.playbackID, !reduceMotion {
+            // Video ghim ở lớp: chạy theo clip 5 khung/giây bằng khung có sẵn của bản xem trước; ảnh đại diện ở dưới
+            // hiện lại khi bản xem trước không vẽ video này.
+            LayerRowThumb(kind: kind, thumb: item.thumb, isOn: true, bare: true)
+                .overlay {
+                    LiveVideoThumb(
+                        playbackID: playbackID,
+                        playing: (item.playback.map { $0.pausedAt == nil } ?? true) && !(item.end?.ended ?? false),
+                        engine: environment.engine)
+                }
         } else {
             LayerRowThumb(kind: kind, thumb: item.thumb, isOn: true, bare: true)
         }
@@ -1425,6 +1441,97 @@ private struct ZoomThumb: View {
 /// Khối sóng của lớp Âm thanh ở ô đầu dòng: tám vạch nhảy theo mức tiếng thật của bản đang phát (``AudioLevelTap``
 /// ghi vào `meter`), đọc 12 lần mỗi giây và vẽ trong `TickingCanvas` (không dàn lại cửa sổ). Tạm dừng hay bật Giảm
 /// chuyển động thì vạch đứng yên.
+/// Hình nhỏ video chạy theo clip (Phuoc đồng ý 30/12: "hình nhỏ 5 khung/s lấy từ 15 khung có sẵn"): mỗi nhịp đọc lại
+/// khung gần nhất của nguồn khung chung các bản xem trước (``RenderEngine/previewThumbnail(for:)``), không gắn bộ lấy
+/// khung mới vào clip đang phát, không giải mã thêm. Vẽ trong ``TickingCanvas`` nên nhịp không đụng SwiftUI.
+///
+/// - Đang phát: 5 nhịp mỗi giây. Khung đứng yên quá ``staleAfter`` giây (bản xem trước không chạy) thì không vẽ, ảnh đại
+///   diện bên dưới hiện ra.
+/// - Tạm dừng, phát hết: đứng ở khung đang có, nhịp 1 giây để theo lần tua khi đang dừng.
+/// - Giảm chuyển động: bên gọi không dùng ô này (ảnh đại diện tĩnh).
+struct LiveVideoThumb: View {
+    let playbackID: UUID
+    let playing: Bool
+    let engine: RenderEngine?
+    @State private var tracker = LiveVideoThumbTracker()
+
+    static let interval: TimeInterval = 1.0 / 5
+    static let pausedInterval: TimeInterval = 1
+    static let staleAfter: TimeInterval = 1
+
+    var body: some View {
+        TickingCanvas(interval: playing ? Self.interval : Self.pausedInterval) {
+            [tracker, engine, playbackID, playing] context, size, date in
+            let thumbnail = engine?.previewThumbnail(for: playbackID)
+            guard
+                let image = tracker.note(
+                    thumbnail.map { ($0.image, $0.frame) }, playbackID: playbackID, playing: playing, at: date)
+            else { return }
+            Self.drawFill(image, in: context, size: size)
+        }
+    }
+
+    /// Vẽ phủ kín (cắt phần thừa) vào khung lật trục (gốc góc trên trái).
+    static func drawFill(_ image: CGImage, in context: CGContext, size: CGSize) {
+        let source = CGSize(width: image.width, height: image.height)
+        guard source.width > 0, source.height > 0, size.width > 0, size.height > 0 else { return }
+        let scale = max(size.width / source.width, size.height / source.height)
+        let drawn = CGSize(width: source.width * scale, height: source.height * scale)
+        let rect = CGRect(
+            x: (size.width - drawn.width) / 2, y: (size.height - drawn.height) / 2, width: drawn.width,
+            height: drawn.height)
+        context.saveGState()
+        context.clip(to: CGRect(origin: .zero, size: size))
+        context.interpolationQuality = .medium
+        context.translateBy(x: 0, y: size.height)
+        context.scaleBy(x: 1, y: -1)
+        let flipped = CGRect(x: rect.minX, y: size.height - rect.maxY, width: rect.width, height: rect.height)
+        context.draw(image, in: flipped)
+        context.restoreGState()
+    }
+}
+
+/// Nhớ khung gần nhất của ``LiveVideoThumb`` để biết bản xem trước còn chạy không. Chỉ dùng trên luồng chính.
+@MainActor final class LiveVideoThumbTracker {
+    private var playbackID: UUID?
+    private var frame: Int?
+    private var image: CGImage?
+    private var changedAt = Date.distantPast
+    private var wasPlaying = false
+
+    /// Ghi lần đọc lúc `date`; trả ảnh nên vẽ, `nil` thì để ảnh đại diện hiện.
+    func note(_ latest: (image: CGImage, frame: Int)?, playbackID: UUID, playing: Bool, at date: Date) -> CGImage? {
+        if playbackID != self.playbackID {
+            self.playbackID = playbackID
+            frame = nil
+            image = nil
+            changedAt = .distantPast
+        }
+        if playing, !wasPlaying {
+            // Vừa chạy tiếp: cho bản xem trước một nhịp để có khung mới, không loé ảnh đại diện.
+            changedAt = date
+        }
+        wasPlaying = playing
+        guard let latest else {
+            image = nil
+            frame = nil
+            return nil
+        }
+        if latest.frame != frame {
+            frame = latest.frame
+            image = latest.image
+            changedAt = date
+        }
+        return Self.shows(playing: playing, changedAt: changedAt, now: date) ? image : nil
+    }
+
+    /// Đang phát mà khung đứng yên quá ``LiveVideoThumb/staleAfter`` giây thì bản xem trước không chạy: về ảnh đại diện.
+    /// Tạm dừng thì luôn giữ khung đang có.
+    nonisolated static func shows(playing: Bool, changedAt: Date, now: Date) -> Bool {
+        !playing || now.timeIntervalSince(changedAt) <= LiveVideoThumb.staleAfter
+    }
+}
+
 struct AudioWaveBox: View {
     let playing: Bool
     let meter: NodeAudioLevelMeter
