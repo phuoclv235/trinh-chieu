@@ -1106,12 +1106,23 @@ private struct PlanRow: View {
             }
             .disabled(locked)
         case .presentation(let presentation):
+            let document = environment.library?.presentations[presentation.presentationID]
+            let isContent = document?.kind == .generic
             Button {
                 environment.requestEdit(presentation.presentationID)
             } label: {
-                Text("Sửa bài hát…")
+                Text(verbatim: isContent ? String(localized: "Sửa…") : String(localized: "Sửa bài hát…"))
             }
-            .disabled(environment.library?.presentations[presentation.presentationID] == nil)
+            .disabled(document == nil)
+            if isContent {
+                // Phuoc 2026-12-30: đổi bộ Nội dung trong Chương trình thành Bài hát ngay từ dòng mục, như menu kệ
+                // Nội dung (T1.26). Sửa thông tin bộ, không sửa chương trình, nên vẫn dùng được khi đang khoá.
+                Button {
+                    environment.convertContentToSong(presentation.presentationID)
+                } label: {
+                    Text("Chuyển thành Bài hát")
+                }
+            }
             // TD.6: việc làm khi tới giờ bắt đầu của chương trình mà mục này đang chiếu.
             Picker(
                 selection: Binding(

@@ -7,6 +7,8 @@ import os
 /// Nơi giữ bước hoàn tác của chế độ Trực tiếp (G3, ``UndoOrder``).
 enum UndoSlot: Hashable, Sendable {
     case presentation, template, plan, playlist, mediaRole, mediaDelete, slideEdit, attachedLook
+    /// Thay media bằng tệp khác (Phuoc 2026-12-30).
+    case mediaReplace
     /// Chồng hoàn tác của chương trình đang mở.
     case planEdit
     /// Thay đổi gần nhất của Claude ngoài chương trình đang mở (K7, ``AgentUndo``).
@@ -303,8 +305,8 @@ extension AppEnvironment {
     }
 
     private static let undoFallback: [UndoSlot] = [
-        .presentation, .template, .plan, .playlist, .mediaRole, .mediaDelete, .slideEdit, .attachedLook,
-        .planEdit, .agent,
+        .presentation, .template, .plan, .playlist, .mediaRole, .mediaDelete, .mediaReplace, .slideEdit,
+        .attachedLook, .planEdit, .agent,
     ]
 
     /// Menu Sửa của cửa sổ chính (đề xuất 57): tên việc `⌘Z` sẽ hoàn tác và `⇧⌘Z` sẽ làm lại, cùng thứ tự với
@@ -330,6 +332,7 @@ extension AppEnvironment {
         case .playlist: playlistUndo != nil
         case .mediaRole: mediaRoleUndo != nil
         case .mediaDelete: mediaDeleteUndo != nil
+        case .mediaReplace: mediaReplaceUndo != nil
         case .slideEdit: slideEditUndo != nil
         case .attachedLook: attachedLookUndo != nil
         case .planEdit: planEditing.editor?.undoTarget != nil
@@ -345,6 +348,7 @@ extension AppEnvironment {
         case .playlist: String(localized: "Xoá danh sách phát")
         case .mediaRole: String(localized: "Chuyển ngăn media")
         case .mediaDelete: String(localized: "Xoá media")
+        case .mediaReplace: String(localized: "Thay tệp media")
         case .slideEdit: String(localized: "Sửa trang")
         case .attachedLook: String(localized: "Cảnh đi kèm")
         case .planEdit: planEditing.editor?.undoActionName ?? String(localized: "Sửa chương trình")
@@ -360,6 +364,7 @@ extension AppEnvironment {
         case .playlist: return undoPlaylistDelete()
         case .mediaRole: return undoMediaRole()
         case .mediaDelete: return undoMediaDelete()
+        case .mediaReplace: return undoMediaReplace()
         case .slideEdit: return undoSlideAttach()
         case .attachedLook: return undoAttachedLook()
         case .planEdit: return undoPlan()
