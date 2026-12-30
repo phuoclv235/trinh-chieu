@@ -567,7 +567,7 @@ private struct FollowSongOrderSwitch: View {
         Button(action: action) {
             HStack(spacing: 7) {
                 Capsule()
-                    .fill(isOn ? Palette.accent : Palette.lineStrong)
+                    .fill(isOn ? Palette.accent : Palette.bgPressed)
                     .frame(width: 24, height: 13)
                     .overlay(alignment: isOn ? .trailing : .leading) {
                         Circle().fill(isOn ? Color.white : Palette.text2).frame(width: 9, height: 9).padding(2)
@@ -582,8 +582,9 @@ private struct FollowSongOrderSwitch: View {
             .padding(.leading, 5)
             .padding(.trailing, compact ? 5 : 9)
             .frame(height: 24)
-            .overlay(Capsule().strokeBorder(isOn ? Palette.accent : Palette.lineStrong, lineWidth: 1))
-            .contentShape(Capsule())
+            // Nút phẳng không viền như các nút khác (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30).
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+            .contentShape(Rectangle())
             .animation(SlideGridMotion.reduceMotion ? nil : .easeInOut(duration: 0.15), value: isOn)
         }
         .buttonStyle(.plain)
@@ -1029,10 +1030,9 @@ struct RevealLiveButton: View {
             .foregroundStyle(away ? Palette.accent : Palette.text3)
             .padding(.horizontal, 9)
             .frame(height: Metrics.controlHeightSmall)
-            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(away ? Palette.accent : Palette.lineStrong, lineWidth: 1)
+            // Phẳng không viền (mẫu `design/khong-vien/`): lệch khỏi thứ đang chiếu thì chữ cam trên nền cam nhạt.
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.radius).fill(away ? Palette.accentSoft : Palette.bgRaised)
             )
             .contentShape(Rectangle())
         }

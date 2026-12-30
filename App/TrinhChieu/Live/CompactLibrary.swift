@@ -730,10 +730,6 @@ struct LibraryFilterBar: View {
                             RoundedRectangle(cornerRadius: 4)
                                 .fill(selected ? Palette.sourceLibrarySoft : Color.clear)
                         )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 4)
-                                .strokeBorder(selected ? Palette.sourceLibraryLine : Palette.line, lineWidth: 1)
-                        )
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

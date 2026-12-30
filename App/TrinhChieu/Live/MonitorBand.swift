@@ -315,7 +315,7 @@ struct StageCell: View {
             HStack(spacing: 6) {
                 BandFoldButton()
                 Lamp(style: environment.outputs.attached[role] != nil ? .breathing(Palette.accent) : .idle)
-                Text(verbatim: role.localizedName).font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text(verbatim: role.localizedName).blockTitleStyle()
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 if role == .stage {
@@ -540,7 +540,7 @@ struct ZoomCell: View {
             BandFoldButton()
             Lamp(style: lampStyle)
             if title {
-                Text(verbatim: "Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text(verbatim: "Zoom").blockTitleStyle()
             }
             ZoomRoomButton().fixedSize()
             Spacer(minLength: 0)
