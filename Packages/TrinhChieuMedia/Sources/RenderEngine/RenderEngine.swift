@@ -434,6 +434,12 @@ public final class RenderEngine {
         videoPool.setAudioSilenced(silenced)
     }
 
+    /// Lệch tiếng của media vừa đổi: clip đang mở dựng lại tại chỗ đang chạy với lệch mới. Gọi trên luồng chính.
+    @MainActor
+    public func audioOffsetsDidChange() {
+        videoPool.audioOffsetsDidChange()
+    }
+
     // MARK: - Khớp video trên máy con (TM.7)
 
     /// Vị trí, tốc độ của các video đang chạy (không gồm video đang dừng, đã hết, hỏng). Chỉ đọc; gọi ngoài vòng vẽ.

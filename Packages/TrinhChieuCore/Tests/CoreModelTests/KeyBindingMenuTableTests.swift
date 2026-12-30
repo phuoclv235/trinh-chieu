@@ -13,7 +13,8 @@ struct KeyBindingMenuTableTests {
         "ComposeAssistant/ComposeAssistantWindow.swift", "Editor/DraftBar.swift", "Editor/EditorToolbar.swift",
         "Editor/LyricsPanel.swift", "Editor/PageTimingSection.swift", "Editor/SectionList.swift",
         "Editor/ThemeEditorWindow.swift", "Inputs/WebPageControlWindow.swift", "Library/BundleOpenSheet.swift",
-        "Library/MediaCleanupPane.swift", "Library/ServiceLogPane.swift", "Live/ItemActionsSheet.swift",
+        "Library/MediaCleanupPane.swift", "Library/ServiceLogPane.swift", "Live/AudioOffsetEditor.swift",
+        "Live/ItemActionsSheet.swift",
         "Live/MacroManagerSheet.swift", "Live/PreviewTrialCommands.swift", "Outputs/OutputLookEditorWindow.swift",
         "Settings/OutputLookQuickEditor.swift",
     ]

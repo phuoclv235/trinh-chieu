@@ -74415,6 +74415,237 @@
           }
         }
       }
+    },
+    "Tiếng trễ hơn hình %@ ms.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound is %@ ms behind the picture."
+          }
+        }
+      }
+    },
+    "Tiếng sớm hơn hình %@ ms.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound is %@ ms ahead of the picture."
+          }
+        }
+      }
+    },
+    "Tiếng và hình phát như tệp gốc.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound and picture play as in the original file."
+          }
+        }
+      }
+    },
+    "Nghe tiếng tới trước môi thì kéo sang phải (+). Nghe tiếng tới sau môi thì kéo sang trái (−).": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you hear the sound before the lips move, drag right (+). If you hear it after, drag left (−)."
+          }
+        }
+      }
+    },
+    "Lệch tiếng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio offset"
+          }
+        }
+      }
+    },
+    "Chỉ clip này. Hệ thống nhớ cho mọi lần phát sau.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This clip only. The System remembers it for every later playback."
+          }
+        }
+      }
+    },
+    "Lùi một khung (33 ms ở 30 hình mỗi giây)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back one frame (33 ms at 30 frames per second)"
+          }
+        }
+      }
+    },
+    "Bớt 10 ms (⌥[)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minus 10 ms (⌥[)"
+          }
+        }
+      }
+    },
+    "Số mili giây lệch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offset in milliseconds"
+          }
+        }
+      }
+    },
+    "Thêm 10 ms (⌥])": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus 10 ms (⌥])"
+          }
+        }
+      }
+    },
+    "Tới một khung (33 ms ở 30 hình mỗi giây)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forward one frame (33 ms at 30 frames per second)"
+          }
+        }
+      }
+    },
+    "Về 0": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset to 0"
+          }
+        }
+      }
+    },
+    "Đang chiếu: đổi là áp ngay lên màn và tiếng ra loa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On screen: changes apply right away to the screen and speakers"
+          }
+        }
+      }
+    },
+    "Áp từ lần phát tới": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies from the next playback"
+          }
+        }
+      }
+    },
+    "Lệch tiếng của clip này. Bấm để chỉnh.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This clip's audio offset. Click to adjust."
+          }
+        }
+      }
+    },
+    "Clip này có Lệch tiếng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This clip has an audio offset"
+          }
+        }
+      }
+    },
+    "Lệch tiếng (%@)…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio offset (%@)…"
+          }
+        }
+      }
+    },
+    "Lệch tiếng…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio offset…"
+          }
+        }
+      }
+    },
+    "−1 khung": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−1 frame"
+          }
+        }
+      }
+    },
+    "+1 khung": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 frame"
+          }
+        }
+      }
+    },
+    "Xong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

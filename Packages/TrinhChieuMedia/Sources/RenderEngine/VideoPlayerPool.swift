@@ -239,6 +239,11 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         var resumeAt: Double?
         /// Mã của lần mở đang kiểm tệp ở nền; lần kiểm cũ về muộn thì bỏ qua.
         var openToken: UUID?
+        /// Lệch tiếng (mili giây) đã xin cho player hiện tại (dựng hỏng thì phát tệp gốc nhưng vẫn ghi số này, để không
+        /// dựng lại mãi khi thư viện báo đổi).
+        var audioOffset = 0
+        /// Player sắp dựng thay player cũ vì đổi Lệch tiếng: tiếng bắt đầu từ 0 rồi lên dần, không giật.
+        var rampAudioIn = false
         var lastUse: CFTimeInterval
 
         init(video: VideoRef, now: CFTimeInterval) {
@@ -580,7 +585,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             guard current else { return }
             switch result {
             case .success:
-                startPlayer(playbackID, url: url)
+                openPlayer(playbackID, media: media, url: url)
             case .failure(let error):
                 markFailed(playbackID, reason: Self.reason(for: error))
             }
@@ -597,11 +602,137 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
     }
 
+    /// Thời hạn dựng bản phát dời rãnh tiếng; quá hạn thì phát tệp gốc (không lệch) cho clip vẫn lên đúng lúc.
+    static let audioOffsetBuildTimeout: TimeInterval = 3
+
+    /// Lệch tiếng hiện tại của `media` theo thư viện (0 khi bên tìm tệp không biết Lệch tiếng).
+    private func desiredAudioOffset(_ media: MediaID) -> Int {
+        (mediaLocator as? any MediaAudioOffsetLocator)?.audioOffsetMilliseconds(for: media) ?? 0
+    }
+
+    /// Mở player cho tệp đã kiểm có mặt. Clip có Lệch tiếng thì dựng bản phát dời rãnh tiếng ở nền, có thời hạn; dựng
+    /// không được (tệp không có tiếng, quá hạn, lỗi) thì phát tệp gốc, ghi nhật ký, không làm hỏng clip.
     @MainActor
-    private func startPlayer(_ playbackID: UUID, url: URL) {
+    private func openPlayer(_ playbackID: UUID, media: MediaID, url: URL) {
+        let offset = desiredAudioOffset(media)
+        guard offset != 0 else {
+            startPlayer(playbackID, url: url, template: nil, audioOffset: 0)
+            return
+        }
+        let token = UUID()
+        entries.withLockUnchecked { $0[playbackID]?.openToken = token }
+        let logger = logger
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.audioOffsetBuildTimeout) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.claimOpen(playbackID, token: token) else { return }
+                logger.notice("Dựng bản lệch tiếng quá hạn, phát tệp gốc")
+                self.startPlayer(playbackID, url: url, template: nil, audioOffset: offset)
+            }
+        }
+        Task { @MainActor [weak self] in
+            let item = await Self.audioOffsetItem(url: url, milliseconds: offset)
+            guard let self, self.claimOpen(playbackID, token: token) else { return }
+            if item == nil {
+                logger.notice("Không dựng được bản lệch tiếng \(offset, privacy: .public) ms, phát tệp gốc")
+            }
+            self.startPlayer(playbackID, url: url, template: item, audioOffset: offset)
+        }
+    }
+
+    /// Lần mở `token` còn hiệu lực (bản lệch tiếng xong hay hết hạn, cái tới trước): giữ lượt mở, lần sau bỏ.
+    private func claimOpen(_ playbackID: UUID, token: UUID) -> Bool {
+        entries.withLockUnchecked { entries -> Bool in
+            guard let entry = entries[playbackID], entry.openToken == token, entry.player == nil, !entry.failed
+            else { return false }
+            entry.openToken = nil
+            return true
+        }
+    }
+
+    /// Bản phát của `url` với rãnh tiếng dời `milliseconds` (``AudioOffsetPlan``); giờ của bản phát là giờ của hình.
+    /// `nil` khi không cần hay không dựng được (không có hình, không có tiếng, đọc lỗi).
+    @MainActor
+    static func audioOffsetItem(url: URL, milliseconds: Int) async -> AVPlayerItem? {
+        let asset = AVURLAsset(url: url)
+        guard let videoTrack = try? await asset.loadTracks(withMediaType: .video).first,
+            let audioTracks = try? await asset.loadTracks(withMediaType: .audio), !audioTracks.isEmpty,
+            let loaded = try? await videoTrack.load(.timeRange, .preferredTransform)
+        else { return nil }
+        let (videoRange, transform) = loaded
+        var audioRanges: [(AVAssetTrack, CMTimeRange)] = []
+        for track in audioTracks {
+            if let range = try? await track.load(.timeRange) { audioRanges.append((track, range)) }
+        }
+        let videoSeconds = CMTimeGetSeconds(videoRange.duration)
+        let audioSeconds = audioRanges.first.map { CMTimeGetSeconds($0.1.duration) }
+        guard !audioRanges.isEmpty,
+            let plan = AudioOffsetPlan.make(
+                milliseconds: milliseconds, duration: videoSeconds, audioDuration: audioSeconds)
+        else { return nil }
+        let composition = AVMutableComposition()
+        guard
+            let video = composition.addMutableTrack(
+                withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
+        else { return nil }
+        let scale: CMTimeScale = 48_000
+        do {
+            try video.insertTimeRange(videoRange, of: videoTrack, at: .zero)
+            video.preferredTransform = transform
+            for (track, range) in audioRanges {
+                guard
+                    let audio = composition.addMutableTrack(
+                        withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+                else { continue }
+                let start = CMTimeAdd(range.start, CMTime(seconds: plan.sourceStart, preferredTimescale: scale))
+                let available = CMTimeGetSeconds(range.duration) - plan.sourceStart
+                let length = min(plan.length, available)
+                guard length > 0.01 else { continue }
+                try audio.insertTimeRange(
+                    CMTimeRange(start: start, duration: CMTime(seconds: length, preferredTimescale: scale)),
+                    of: track, at: CMTime(seconds: plan.insertAt, preferredTimescale: scale))
+            }
+        } catch {
+            let reason = String(describing: error)
+            errorLogger.notice("Dời rãnh tiếng hỏng: \(reason, privacy: .public)")
+            return nil
+        }
+        return AVPlayerItem(asset: composition)
+    }
+
+    /// Lệch tiếng của media trong thư viện vừa đổi (`LibraryMediaLocator` cập nhật). Clip đang mở mà lệch khác bản
+    /// đang phát thì dựng lại player ở đúng chỗ đang chạy (hoặc đang dừng): các bên dùng giữ khung cũ tới khi có khung
+    /// mới, tiếng lên lại dần. Clip đã hết, hỏng, đang chờ thử lại thì để lần mở sau tự lấy lệch mới.
+    @MainActor
+    func audioOffsetsDidChange() {
+        let changed: [UUID] = entries.withLockUnchecked { entries in
+            entries.compactMap { id, entry -> UUID? in
+                guard let player = entry.player, !entry.failed, !entry.ended, !entry.retryPending,
+                    desiredAudioOffset(entry.video.media.id) != entry.audioOffset
+                else { return nil }
+                if entry.video.pausedAt == nil, let item = player.currentItem {
+                    let position = CMTimeGetSeconds(item.currentTime())
+                    if position.isFinite, position > 0 { entry.resumeAt = position }
+                }
+                entry.rampAudioIn = true
+                return id
+            }
+        }
+        for id in changed {
+            logger.info("Đổi Lệch tiếng của clip đang mở: dựng lại tại chỗ đang chạy")
+            rebuildPlayer(id)
+        }
+    }
+
+    @MainActor
+    private func startPlayer(_ playbackID: UUID, url: URL, template prepared: AVPlayerItem?, audioOffset: Int) {
         guard let entry = entries.withLockUnchecked({ $0[playbackID] }) else { return }
-        let (video, resumeAt) = entries.withLockUnchecked { _ in (entry.video, entry.resumeAt) }
-        let template = AVPlayerItem(url: url)
+        let (video, resumeAt, rampIn) = entries.withLockUnchecked { _ in
+            let values = (entry.video, entry.resumeAt, entry.rampAudioIn)
+            entry.rampAudioIn = false
+            entry.audioOffset = audioOffset
+            return values
+        }
+        let template = prepared ?? AVPlayerItem(url: url)
         let player = AVQueuePlayer()
         player.automaticallyWaitsToMinimizeStalling = false
         player.preventsDisplaySleepDuringVideoPlayback = false
@@ -611,6 +742,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         player.audioOutputDeviceUniqueID = Self.outputDevice(
             audioDevice.withLockUnchecked { $0 }, silenced: audioSilenced.withLockUnchecked { $0 })
         player.isMuted = true
+        if rampIn { player.volume = 0 }
         var looper: AVPlayerLooper?
         if video.loop {
             looper = AVPlayerLooper(player: player, templateItem: template)
@@ -661,6 +793,7 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
             }
             player.play()
         }
+        if rampIn { Self.rampVolumeUp(player) }
         scheduleOpenCheck(playbackID, playerID: playerID, elapsed: 0)
         Task { @MainActor [weak self] in
             // HLG đọc trước (chỉ đọc thẻ màu của track) để thường xong trước khung đầu, LED không loé tối một nhịp.
