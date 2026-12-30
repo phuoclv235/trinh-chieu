@@ -24,7 +24,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 663 đ
 | 1 | Chưa phát hành: mọi PR giao diện 627–663 chỉ có trên `main`, Phuoc chưa thấy trên app | Chờ Phuoc gõ "Deploy" | thread Phát hành |
 | 2 | Kéo dòng bằng chuột trong khung nổi "+N" của chip thứ tự hát | Cần Phuoc thử tay (máy chưa tự thử được) | PR 647, 654 |
 | 3 | Chấm ghim cam 14 điểm che khoảng 1/3 hình nhỏ khi cửa sổ 1180 (hình còn ~26 điểm) | Thiếu (việc nhỏ: thu chấm khi hình hẹp) | `LayerRow.pinBadge`, PR 661 |
-| 4 | Phiên dịch: nút Kiểm tra kết nối, ước chi phí mỗi giờ (phần còn lại của mẫu TP.4m) | Thiếu (chưa có giá Gemini đo thật) | sau PR 650 |
+| 4 | Phiên dịch: nút Kiểm tra kết nối, ước chi phí mỗi giờ (phần còn lại của mẫu TP.4m) | Đang làm: giá Gemini lấy từ bảng giá công khai của Google (tra 30/12, ghi trong `InterpretationCostEstimate`), tiền dịch đo từ buổi gần nhất | PR "Kiểm tra kết nối và ước chi phí" (`InterpretationSettingsTab.swift`) |
 | 5 | Đèn "Đang gửi" và nhãn "Đã sửa" của bảng Phiên dịch chưa ai thấy chạy thật | Cần khoá dịch vụ thật để xem bằng mắt | PR 650 |
 | 6 | "Có ô trượt" (ghi chú trên mẫu không viền): đã hiểu là ô trượt Cỡ thẻ xám, không cam | Cần xác nhận | mục 2.1 ý 9 |
 | 7 | Góp ý trước 30/12 cần xem bằng mắt trên app mới: chữ màn nhắc to, hiệu ứng khung dịch trên LED, tên người trên Sân khấu Zoom | Cần xem bằng mắt | `docs/gop-y-giao-dien-truoc-30-12.md` |
@@ -54,6 +54,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 663 đ
 | Bỏ thẻ báo sự cố nổi (che nút Xoá tất cả F1) | 660 |
 | Dòng Nền ở 1920 giữ số đếm ngược, ghim thành chấm cam trên hình nhỏ | 661 |
 | Cửa sổ Kiểm tra gộp một danh sách, bỏ dòng trùng, thấy đủ không cuộn | 662 |
+| Kiểm tra thành bảng nổi ngay dưới nút, giữ mở khi làm việc | 670 |
 | Nhãn loại mục ở cột Chương trình rút dần, ô trống chỉ còn tiêu đề | 663 |
 | Bảng tiêu chí kiểm giao diện, bộ dữ liệu thử chụp app | 655, 657 |
 
@@ -185,6 +186,7 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 4. Cửa sổ Kiểm tra là nơi duy nhất báo sự cố, nhưng mỗi sự cố hiện hai lần và phải cuộn; chọn "Duyệt như mẫu" (22:35, mẫu gộp một danh sách). **Đã có**: PR 662 (mẫu `design/status-window-merge.html`).
 5. Nhãn "Bài hát · 8 trang" ở cột Chương trình bị cắt còn một chữ "B" ở cửa sổ hẹp; chọn "A. Nhãn rút dần" (22:19, mẫu https://claude.ai/artifact/YEgF8qiGcxT4Uvfn4WX28d). **Đã có**: PR 663 (mẫu `design/nhan-loai-muc.html`), ô trống khung giữa và Soạn thảo chỉ còn tiêu đề.
 6. "Ok, lập một cái bảng tiêu chí chung đi. Rồi bổ sung các tiêu chí của tôi vào... giao diện không có bị bể, không có bị lỗi viền, không có những cái ừm, giống như là bị xô lệch, hoặc là nó quá rối mắt, nó bị thừa thông tin hoặc là bố cục nằm chưa có hợp lý, chưa có theo cái thói quen US của người dùng." (21:16, nói qua cuộc gọi) / "Đồng ý bảng tiêu chí" (21:46). **Đã có**: PR 655 (`docs/tieu-chi-kiem-giao-dien.md`).
+7. "Thay đổi cửa sổ của Kiểm tra thành bảng nổi để hiện đúng chỗ ngay dưới nút" (23:49); chọn "A. Giữ mở khi làm việc" (23:52, mẫu `design/status-popover.html`). **Đang làm**: PR 670.
 
 ## 3. Các ngày trước 30/12
 
