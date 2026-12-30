@@ -79,4 +79,18 @@ struct LayerRowLeadTests {
         // Lần phát khác: bắt đầu lại.
         #expect(tracker.note((image, 2), playbackID: UUID(), playing: true, at: start + 5.6) != nil)
     }
+
+    @Test("Hình nhỏ chạy theo clip: thu nhỏ ở nền giữ tỉ lệ, ảnh đã nhỏ hơn thì để nguyên")
+    func liveThumbDownscale() throws {
+        let context = try #require(
+            CGContext(
+                data: nil, width: 640, height: 360, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue))
+        let image = try #require(context.makeImage())
+        let small = try #require(LiveVideoThumb.downscaled(image, width: 136))
+        #expect(small.width == 136)
+        #expect(small.height == 77)
+        #expect(LiveVideoThumb.downscaled(image, width: 800) == nil)
+        #expect(LiveVideoThumb.downscaled(image, width: 0) == nil)
+    }
 }

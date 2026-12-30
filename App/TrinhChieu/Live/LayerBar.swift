@@ -1443,7 +1443,8 @@ private struct ZoomThumb: View {
 /// chuyển động thì vạch đứng yên.
 /// Hình nhỏ video chạy theo clip (Phuoc đồng ý 30/12: "hình nhỏ 5 khung/s lấy từ 15 khung có sẵn"): mỗi nhịp đọc lại
 /// khung gần nhất của nguồn khung chung các bản xem trước (``RenderEngine/previewThumbnail(for:)``), không gắn bộ lấy
-/// khung mới vào clip đang phát, không giải mã thêm. Vẽ trong ``TickingCanvas`` nên nhịp không đụng SwiftUI.
+/// khung mới vào clip đang phát, không giải mã thêm. Đọc và thu nhỏ ảnh ở nền, luồng chính chỉ vẽ ảnh nhỏ đã dựng
+/// (trễ một nhịp, 0,2 s). Vẽ trong ``TickingCanvas`` nên nhịp không đụng SwiftUI.
 ///
 /// - Đang phát: 5 nhịp mỗi giây. Khung đứng yên quá ``staleAfter`` giây (bản xem trước không chạy) thì không vẽ, ảnh đại
 ///   diện bên dưới hiện ra.
@@ -1462,13 +1463,49 @@ struct LiveVideoThumb: View {
     var body: some View {
         TickingCanvas(interval: playing ? Self.interval : Self.pausedInterval) {
             [tracker, engine, playbackID, playing] context, size, date in
-            let thumbnail = engine?.previewThumbnail(for: playbackID)
-            guard
-                let image = tracker.note(
-                    thumbnail.map { ($0.image, $0.frame) }, playbackID: playbackID, playing: playing, at: date)
-            else { return }
+            // Vẽ ảnh đã dựng sẵn ở nền (đã thu nhỏ), rồi hẹn dựng ảnh cho nhịp sau: luồng chính chỉ vẽ một ảnh nhỏ.
+            let image = tracker.note(
+                tracker.latest(for: playbackID), playbackID: playbackID, playing: playing, at: date)
+            let pixelWidth = Int(saturating: (size.width * 2).rounded(.up))
+            tracker.refresh(engine: engine, playbackID: playbackID, pixelWidth: pixelWidth)
+            guard let image else { return }
             Self.drawFill(image, in: context, size: size)
         }
+    }
+
+    /// Kết quả một lần đọc ở nền.
+    enum Loaded: @unchecked Sendable {
+        /// Không bản xem trước nào đang vẽ video này.
+        case missing
+        /// Khung chưa đổi từ lần trước: khỏi dựng lại ảnh.
+        case unchanged
+        /// Khung mới, đã thu nhỏ còn `pixelWidth` điểm ảnh (`CGImage` không đổi sau khi dựng).
+        case frame(CGImage, Int)
+    }
+
+    /// Đọc khung bản xem trước và thu nhỏ, chạy ngoài luồng chính. `known` là số khung đã có: trùng thì không dựng.
+    nonisolated static func load(
+        _ engine: RenderEngine, playbackID: UUID, known: Int?, pixelWidth: Int
+    ) -> Loaded {
+        guard let count = engine.previewFrameNumber(for: playbackID) else { return .missing }
+        if count == known { return .unchanged }
+        guard let thumbnail = engine.previewThumbnail(for: playbackID) else { return .missing }
+        return .frame(downscaled(thumbnail.image, width: pixelWidth) ?? thumbnail.image, thumbnail.frame)
+    }
+
+    /// Thu nhỏ còn bề ngang `width` điểm ảnh, giữ tỉ lệ. Lỗi thì `nil` (dùng ảnh gốc).
+    nonisolated static func downscaled(_ image: CGImage, width: Int) -> CGImage? {
+        guard image.width > 0, image.height > 0, width > 0, width < image.width else { return nil }
+        let height = max(1, Int(saturating: (Double(width) * Double(image.height) / Double(image.width)).rounded()))
+        guard
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+        else { return nil }
+        context.interpolationQuality = .medium
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage()
     }
 
     /// Vẽ phủ kín (cắt phần thừa) vào khung lật trục (gốc góc trên trái).
@@ -1498,6 +1535,34 @@ struct LiveVideoThumb: View {
     private var image: CGImage?
     private var changedAt = Date.distantPast
     private var wasPlaying = false
+    /// Ảnh dựng ở nền gần nhất, theo lần phát.
+    private var fetched: (playbackID: UUID, image: CGImage, frame: Int)?
+    private var fetching = false
+
+    /// Ảnh dựng ở nền gần nhất của `playbackID`.
+    func latest(for playbackID: UUID) -> (image: CGImage, frame: Int)? {
+        guard let fetched, fetched.playbackID == playbackID else { return nil }
+        return (fetched.image, fetched.frame)
+    }
+
+    /// Hẹn một lần đọc ở nền (đang có lần chưa xong thì thôi), kết quả dùng ở nhịp sau.
+    func refresh(engine: RenderEngine?, playbackID: UUID, pixelWidth: Int) {
+        guard let engine, !fetching else { return }
+        fetching = true
+        let known = latest(for: playbackID)?.frame
+        Task { [weak self] in
+            let loaded = await Task.detached(priority: .utility) {
+                LiveVideoThumb.load(engine, playbackID: playbackID, known: known, pixelWidth: pixelWidth)
+            }.value
+            guard let self else { return }
+            self.fetching = false
+            switch loaded {
+            case .missing: if self.fetched?.playbackID == playbackID { self.fetched = nil }
+            case .unchanged: break
+            case .frame(let image, let frame): self.fetched = (playbackID, image, frame)
+            }
+        }
+    }
 
     /// Ghi lần đọc lúc `date`; trả ảnh nên vẽ, `nil` thì để ảnh đại diện hiện.
     func note(_ latest: (image: CGImage, frame: Int)?, playbackID: UUID, playing: Bool, at date: Date) -> CGImage? {

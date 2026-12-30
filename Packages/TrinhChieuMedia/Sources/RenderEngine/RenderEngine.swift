@@ -448,6 +448,12 @@ public final class RenderEngine {
         videoPool.playbackStates()
     }
 
+    /// Số thứ tự khung gần nhất của bản xem trước video `playbackID` (rẻ, không dựng ảnh), để bên đọc biết khung đã đổi
+    /// chưa trước khi gọi ``previewThumbnail(for:)``. `nil` như ``previewThumbnail(for:)``.
+    nonisolated public func previewFrameNumber(for playbackID: UUID) -> Int? {
+        videoPool.previewBuffer(for: playbackID)?.count
+    }
+
     /// Khung gần nhất của bản xem trước video `playbackID` (640 điểm ảnh, lấy lại từ nguồn khung chung 15 khung/giây
     /// của các bản xem trước), cho hình nhỏ chạy theo clip ở dòng lớp. Không gắn output vào item đang phát (từng làm
     /// clip trên LED khựng), không giải mã thêm. `nil` khi không bản xem trước nào đang vẽ video này hoặc video hỏng.
