@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 
 @testable import TrinhChieu
@@ -34,17 +35,62 @@ struct LayerRowLeadTests {
         #expect(LayerBar.rowFit(available: 100).gap == 2)
     }
 
-    @Test("Mức vạch sóng luôn trong 0,15...1 và đổi theo thời gian")
+    @Test("Vạch sóng theo mức tiếng: im thì sát đáy, luôn trong 0,12...1, to hơn thì cao hơn")
     func waveLevels() {
-        var seen = Set<Int>()
+        var quiet = 0.0
+        var loud = 0.0
         for step in 0..<400 {
             let time = Double(step) * 0.083
             for index in 0..<8 {
-                let level = AudioWaveBox.level(index, time: time)
-                #expect(level >= 0.15 && level <= 1)
-                seen.insert(Int(level * 20))
+                #expect(AudioLevelTap.barLevel(index, peak: 0, time: time) == 0.12)
+                let low = AudioLevelTap.barLevel(index, peak: 0.1, time: time)
+                let high = AudioLevelTap.barLevel(index, peak: 0.9, time: time)
+                #expect(low >= 0.12 && low <= 1 && high >= 0.12 && high <= 1)
+                quiet += low
+                loud += high
             }
         }
-        #expect(seen.count > 5)
+        #expect(loud > quiet * 2)
+        #expect(AudioLevelTap.barLevel(0, peak: .nan, time: 1) >= 0.12)
+        #expect(AudioLevelTap.barLevel(0, peak: 5, time: 1) <= 1)
+    }
+
+    @Test("Hình nhỏ chạy theo clip: khung đứng yên quá 1 s khi đang phát thì về ảnh đại diện, tạm dừng thì giữ khung")
+    func liveThumbStale() throws {
+        let context = try #require(
+            CGContext(
+                data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 16,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue))
+        let image = try #require(context.makeImage())
+        let id = UUID()
+        let start = Date(timeIntervalSinceReferenceDate: 1_000)
+        let tracker = LiveVideoThumbTracker()
+        #expect(tracker.note((image, 1), playbackID: id, playing: true, at: start) != nil)
+        #expect(tracker.note((image, 2), playbackID: id, playing: true, at: start + 0.2) != nil)
+        // Bản xem trước ngừng vẽ: khung đứng ở số 2.
+        #expect(tracker.note((image, 2), playbackID: id, playing: true, at: start + 1.0) != nil)
+        #expect(tracker.note((image, 2), playbackID: id, playing: true, at: start + 1.4) == nil)
+        // Tạm dừng: giữ khung dù đứng yên lâu.
+        #expect(tracker.note((image, 2), playbackID: id, playing: false, at: start + 5) != nil)
+        // Chạy tiếp: không loé ảnh đại diện trong nhịp đầu.
+        #expect(tracker.note((image, 2), playbackID: id, playing: true, at: start + 5.2) != nil)
+        // Không còn khung (bản xem trước đã thôi vẽ video này): ảnh đại diện.
+        #expect(tracker.note(nil, playbackID: id, playing: true, at: start + 5.4) == nil)
+        // Lần phát khác: bắt đầu lại.
+        #expect(tracker.note((image, 2), playbackID: UUID(), playing: true, at: start + 5.6) != nil)
+    }
+
+    @Test("Hình nhỏ chạy theo clip: thu nhỏ ở nền giữ tỉ lệ, ảnh đã nhỏ hơn thì để nguyên")
+    func liveThumbDownscale() throws {
+        let context = try #require(
+            CGContext(
+                data: nil, width: 640, height: 360, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue))
+        let image = try #require(context.makeImage())
+        let small = try #require(LiveVideoThumb.downscaled(image, width: 136))
+        #expect(small.width == 136)
+        #expect(small.height == 77)
+        #expect(LiveVideoThumb.downscaled(image, width: 800) == nil)
+        #expect(LiveVideoThumb.downscaled(image, width: 0) == nil)
     }
 }

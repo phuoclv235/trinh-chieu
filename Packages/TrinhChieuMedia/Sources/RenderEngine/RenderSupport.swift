@@ -132,6 +132,14 @@ public struct VideoPlaybackState: Sendable, Equatable {
     }
 }
 
+/// Một khung của bản xem trước video cho hình nhỏ dòng lớp (``RenderEngine/previewThumbnail(for:)``).
+public struct PreviewThumbnail: @unchecked Sendable {
+    /// Ảnh 640 điểm ảnh, không đổi sau khi dựng.
+    public let image: CGImage
+    /// Số thứ tự khung, tăng mỗi khung mới: đứng yên nghĩa là bản xem trước không còn vẽ video này hoặc video đang dừng.
+    public let frame: Int
+}
+
 /// Yêu cầu ảnh thử cho một vai (N6 PR 2), xem ``RenderEngine/setTestPattern(_:for:)``.
 public struct TestPatternRequest: Sendable, Hashable {
     public var pattern: TestPattern

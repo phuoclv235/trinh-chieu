@@ -128,6 +128,9 @@ public struct TranslatorUsage: Sendable, Hashable, Codable {
 ///   nguồn thì ném ``ClaudeTranslatorError/malformed``.
 /// - Khoá đọc qua ``SecretProviding`` mỗi lần gọi, chỉ nằm ở tiêu đề `x-api-key`.
 public actor ClaudeTranslator: TextTranslating {
+    /// Tên nhà cung cấp hiện ở Cài đặt › Phiên dịch › Dịch vụ (TP.4m, Phuoc duyệt 2026-12-02): tên riêng, không dịch.
+    public static let providerName = "Claude (Anthropic)"
+
     public private(set) var configuration: ClaudeTranslatorConfiguration
     public private(set) var usage = TranslatorUsage()
     public private(set) var health = TranslatorHealth.ok
