@@ -1,0 +1,284 @@
+/*
+ * Thử giao diện nút KHÔNG VIỀN (Phuoc 2026-12-30).
+ * Bỏ viền xám sáng 1 px của nút, ô, khay; phân biệt bằng tầng màu đen → xám, kèm bóng rất nhẹ.
+ * html[data-nv] = "a" Phẳng | "b" Nổi nhẹ (đề xuất) | "c" Chìm. Không có data-nv = giao diện hiện tại.
+ * Giữ nguyên: viền cam "đang lên màn / kế tiếp" của thẻ trang chiếu và media (là trạng thái, không phải trang trí),
+ * vòng focus cam khi gõ, màu Tập dượt / Đóng băng.
+ */
+
+/* Mẫu: ẩn thanh duyệt mẫu cũ, phần này có thanh chọn riêng ở ngoài */
+.mockbar, .bt-testbar { display: none !important; }
+html[data-nv] body, html:not([data-nv]) body { padding-top: 0 !important; }
+
+/* ---------- Thang màu dùng chung ---------- */
+html[data-nv] {
+  --line: #1b1d23;                 /* đường chia vùng mờ hơn, gần như tan vào nền */
+  --nv-well: #07080a;              /* ô nhập, khay nhóm nút: đen, chìm xuống */
+  --nv-card: #15171c;              /* ô lớp trống, ô cảnh, nút luồng: xám đen */
+  --nv-btn: #1f2128;               /* nút thường: xám */
+  --nv-btn-hover: #282b33;
+  --nv-btn-press: #30333c;
+  --nv-sel: #2c2f38;               /* phần đang chọn trong nhóm nút */
+  --nv-kbd: rgb(255 255 255 / 0.06);
+  --nv-shadow: none;
+  --nv-shadow-sel: none;
+  --nv-well-shadow: none;
+}
+/* B: bóng đổ rất nhẹ phía dưới + mép sáng 1 px phía trên, như phím bấm nổi khỏi mặt bàn */
+html[data-nv="b"] {
+  --nv-shadow: 0 1px 2px rgb(0 0 0 / 0.55), 0 0 0 0.5px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.045);
+  --nv-shadow-sel: 0 1px 3px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --nv-well-shadow: inset 0 1px 2px rgb(0 0 0 / 0.6);
+}
+/* A: phẳng hoàn toàn, tăng chênh lệch màu một chút để bù cho việc không có bóng */
+html[data-nv="a"] { --nv-btn: #22252c; --nv-btn-hover: #2b2e36; --nv-sel: #33363f; --nv-card: #17191e; }
+/* C: nút biểu tượng chìm vào nền, chỉ hiện khối xám khi rê chuột; nút chữ giữ khối như B nhưng không bóng */
+html[data-nv="c"] { --nv-well-shadow: inset 0 1px 2px rgb(0 0 0 / 0.5); }
+
+/* ---------- Nút chữ, nút biểu tượng, công tắc trạng thái ---------- */
+html[data-nv] .btn, html[data-nv] .state-btn, html[data-nv] .ibtn:where(:not(.ibtn--bare)) {
+  border-color: transparent;
+  background: var(--nv-btn);
+  box-shadow: var(--nv-shadow);
+}
+html[data-nv] :where(.btn:not(.btn--primary, .btn--danger, .btn--quiet), .ibtn, .state-btn):hover { border-color: transparent; background: var(--nv-btn-hover); color: var(--text); }
+html[data-nv] :where(.btn:not(.btn--primary, .btn--danger), .ibtn, .state-btn):active { background: var(--nv-btn-press); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.5); }
+html[data-nv] .btn--quiet { background: transparent; box-shadow: none; }
+html[data-nv] .btn--primary { background: var(--accent-fill); box-shadow: 0 1px 2px rgb(0 0 0 / 0.5); }
+html[data-nv] .btn--primary .kbd { background: rgb(0 0 0 / 0.14); }
+html[data-nv] .btn--danger { background: var(--danger-fill); }
+html[data-nv] .ibtn--bare:hover { border-color: transparent; }
+html[data-nv] .ibtn.is-on { border-color: transparent; background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+html[data-nv] .state-btn--rehearsal.is-on { border-color: transparent; background: var(--warn-soft); box-shadow: none; }
+html[data-nv] .state-btn--freeze.is-on { border-color: transparent; background: var(--freeze-soft); box-shadow: none; }
+html[data-nv="c"] .ibtn:not(.is-on) { background: transparent; box-shadow: none; }
+html[data-nv="c"] .ibtn:not(.is-on):hover { background: var(--nv-btn-hover); }
+
+/* Đồng hồ khung hình, giờ trễ: chữ trên nền chìm */
+html[data-nv] .meter { border-color: transparent; background: var(--nv-well); box-shadow: var(--nv-well-shadow); }
+html[data-nv] .meter--text.is-late { border-color: transparent; background: rgb(232 207 85 / 0.12); }
+
+/* Phím tắt: mảng xám mờ thay khung */
+html[data-nv] .kbd:not(.kbd--bare) { border-color: transparent; background: var(--nv-kbd); }
+
+/* ---------- Nhóm nút phân đoạn: khay đen chìm, phần đang chọn là phím xám nổi ---------- */
+html[data-nv] .seg {
+  border-color: transparent;
+  background: var(--nv-well);
+  box-shadow: var(--nv-well-shadow);
+  padding: 2px;
+  gap: 2px;
+}
+html[data-nv] .seg > * + * { border-left: 0 !important; }
+html[data-nv] .seg :is(button, a) { border-radius: 4px; }
+html[data-nv] .seg :is(button, a):hover { background: var(--nv-btn); }
+html[data-nv] .seg .is-selected,
+html[data-nv] .seg.dest .is-selected[data-dest="ov"] { background: var(--nv-sel); color: var(--text); box-shadow: var(--nv-shadow-sel); }
+/* Nhóm đích Nền / Lớp phủ: phần đang chọn mang chữ cam vì là "đang nhận" */
+html[data-nv] .seg.dest .is-selected { color: var(--accent); }
+
+/* ---------- Ô nhập, ô tìm, ô chọn: giếng đen chìm ---------- */
+html[data-nv] :is(.input, .select, .search, .textarea, .bt-cue input) {
+  border-color: transparent;
+  background: var(--nv-well);
+  box-shadow: var(--nv-well-shadow);
+}
+html[data-nv] :is(.input, .select):focus, html[data-nv] .search:focus-within { border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--accent); }
+html[data-nv] .select { background-color: var(--nv-btn); box-shadow: var(--nv-shadow); }
+
+/* ---------- Chip thứ tự hát: bỏ khung, giữ vạch màu đoạn bên trái ---------- */
+html[data-nv] .chip { border-color: transparent; background: var(--nv-btn); box-shadow: inset 2px 0 0 var(--c, transparent), var(--nv-shadow); }
+html[data-nv] .chip.is-selected { border-color: transparent; background: var(--accent-soft); color: var(--accent); box-shadow: inset 2px 0 0 var(--c, transparent); }
+html[data-nv] :is(.chip--add, .chip--tag, .chip--count) { box-shadow: var(--nv-shadow); }
+
+/* ---------- Ô lớp, ô cảnh, nút luồng tín hiệu ---------- */
+html[data-nv] :is(.lcell, .node, .out-node, .tog, .bt-look, .bt-tile i, .lp__list) {
+  border-color: transparent;
+  background: var(--nv-card);
+}
+html[data-nv] :is(.lcell, .node, .tog).is-on { background: var(--nv-btn); box-shadow: var(--nv-shadow); }
+html[data-nv] .out-node.is-on { border-color: transparent; background: var(--accent-soft); }
+html[data-nv] .tog.is-on { border-color: transparent; background: var(--accent-soft); box-shadow: none; }
+html[data-nv] .bt-look:hover { background: var(--nv-btn); }
+html[data-nv] .bt-look.is-on { border-color: transparent; background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+html[data-nv] .lcell__x:hover { border-color: transparent; background: var(--nv-btn-hover); }
+html[data-nv] .sg-card { border-color: transparent; background: var(--nv-card); }
+html[data-nv] .sg-card:hover { border-color: transparent; background: var(--nv-btn); }
+html[data-nv] .check { border-color: transparent; background: var(--nv-well); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.10); }
+html[data-nv] .check.is-on { box-shadow: none; }
+html[data-nv] .switch span { border-color: transparent; }
+
+/* ---------- Khung hình thu nhỏ: thay vòng xám bằng bóng đen nhẹ (trạng thái cam vẫn thắng vì cụ thể hơn) ---------- */
+html[data-nv] :where(.slide-card__frame, .mcard__frame, .preview__frame, .lp__thumb) { box-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
+html[data-nv] .slide-card.is-next .slide-card__frame { box-shadow: 0 0 0 1px var(--accent); }
+html[data-nv] .slide-card.is-live .slide-card__frame,
+html[data-nv] .mcard.is-live .mcard__frame { box-shadow: 0 0 0 2px var(--accent), 0 0 0 5px var(--glow); }
+
+/* Lớp nổi (menu, hộp thoại, bảng lệnh): bỏ viền xám, chỉ giữ bóng */
+html[data-nv] :is(.menu, .dialog, .palette, .peek, .toast, .size-tip) { border-color: transparent; }
+
+/* =====================================================================
+ * VÒNG 2 (Phuoc 30/12): "B2" = Nổi nhẹ, nhưng
+ *  - phần bấm nhẹ hơn nữa (bóng mảnh hơn, khối xám gần nền khay hơn)
+ *  - thanh cuộn mảnh
+ *  - bớt chữ phụ (chú thích, phím tắt, dòng phụ: còn trong chú giải khi rê chuột)
+ *  - các khung là khay rời bo góc trên mặt bàn đen, cách nhau khe tối, không viền
+ *  - bỏ vạch cam ngang ở đầu khung đang nhận phím, thay bằng chấm cam nhỏ cạnh tên khung
+ * ===================================================================== */
+html[data-nv="b2"] {
+  --bg-desk: #000000;              /* mặt bàn: khe giữa các khay */
+  --bg-panel: #17181d;             /* khay */
+  --bg-window: #17181d;
+  --bg-stage: #17181d;             /* khay lưới trang chiếu, Media: tối hơn để hình nổi */
+  --line: transparent;
+  --nv-well: #0a0b0d;
+  --nv-card: #212329;
+  --nv-btn: #2a2c33;
+  --nv-btn-hover: #33363e;
+  --nv-btn-press: #3a3d46;
+  --nv-sel: #3a3d46;
+  --nv-kbd: rgb(255 255 255 / 0.08);
+  --nv-shadow: 0 1px 2px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --nv-shadow-sel: 0 1px 2px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --nv-well-shadow: inset 0 1px 1px rgb(0 0 0 / 0.45);
+}
+
+/* Thanh cuộn mảnh, chỉ là vạch xám, không rãnh */
+html[data-nv="b2"] * { scrollbar-width: thin; scrollbar-color: #2c2e35 transparent; }
+html[data-nv="b2"] ::-webkit-scrollbar { width: 6px; height: 6px; }
+html[data-nv="b2"] ::-webkit-scrollbar-track { background: transparent; }
+html[data-nv="b2"] ::-webkit-scrollbar-thumb { background: #2c2e35; border-radius: 3px; }
+
+/* Khay rời: bỏ viền của kiểu Mô-đun, khe 8 px, bo 10 */
+html[data-nv="b2"] .toolbar { border-bottom: 0; }
+html[data-nv="b2"] .bt-band { gap: 8px; padding: 0 8px; }
+html[data-nv="b2"] .bt-band > * { border: 0 !important; box-shadow: none !important; }
+html[data-nv="b2"] .bt-band > .bt-maincell { box-shadow: none !important; }
+html[data-nv="b2"] .cols { gap: 8px; padding: 0 8px 8px; }
+html[data-nv="b2"] .left { gap: 8px; background: none !important; }
+html[data-nv="b2"] :is(.bt-band > *, .left > section, .pane) { border-radius: 10px; overflow: hidden; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03) !important; }
+html[data-nv="b2"] .bt-list__meta { display: none !important; }
+html[data-nv="b2"] .left > section, html[data-nv="b2"] .pane { border: 0 !important; }
+html[data-nv="b2"] .left > section:first-child { background: var(--bg-panel); }
+html[data-nv="b2"] .mix { gap: 8px; }
+html[data-nv="b2"] :is(.plan-head, .src-head, .mhead, .grid-foot, .tabs, .preview__head, .block__label) { border-color: transparent !important; }
+html[data-nv="b2"] .src-head, html[data-nv="b2"] .grid-foot { background: transparent; }
+html[data-nv="b2"] .tabs { box-shadow: inset 0 -1px 0 #1a1c21; }
+html[data-nv="b2"] .tabs .is-selected { box-shadow: inset 0 -2px 0 var(--text-2); }
+html[data-nv="b2"] .row--heading { border: 0; }
+html[data-nv="b2"] .bt-bandgrip { height: 8px; }
+html[data-nv="b2"] .bt-bandgrip::after { opacity: 0; }
+
+/* Khung đang nhận phím: chấm cam nhỏ cạnh tên khung thay cho vạch cam ngang */
+html[data-nv="b2"] .pane.is-focus > .pane-head { box-shadow: none; }
+html[data-nv="b2"] .pane.is-focus > .pane-head :is(h1, h2)::after {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 10px; border-radius: 50%;
+  background: var(--accent); vertical-align: middle; position: relative; top: -2px;
+}
+
+/* Ô lớp trống: một dòng, không chữ "Trống" */
+html[data-nv="b2"] .lcell:not(.is-on) { height: 32px; background: transparent; }
+html[data-nv="b2"] .lcell:not(.is-on) .lcell__what { display: none; }
+html[data-nv="b2"] .lcell:not(.is-on) .lcell__top { color: var(--text-3); }
+
+/* Bớt chữ phụ */
+html[data-nv="b2"] :is(
+  .preview__screen,
+  .bt-layers .block__label > span,
+  .bt-looks .block__label > span > button:first-child,
+  .plan-head p,
+  .src-head p,
+  .src-tools > .faint,
+  .dest-label,
+  .seg .kbd,
+  .mlabel > span,
+  .bt-list__meta em,
+  .mcard__kind,
+  .state-btn .kbd,
+  .search--toolbar .kbd,
+  .grid-foot > span:not(.num):not(.bt-nav),
+  .grid-foot > .kbd,
+  .lib-row .row__sub
+) { display: none !important; }
+html[data-nv="b2"] .list .row:not(.is-selected):not(.bt-next):not(.is-missing) .row__sub { display: none; }
+html[data-nv="b2"] .list .row:not(.is-selected):not(.bt-next):not(.is-missing):not(.row--heading) { min-height: 34px; }
+html[data-nv="b2"] .bt-look { gap: 6px; }
+
+/* Vòng 2b (góp ý trên mẫu): ô tìm và ô nhập sáng hơn khay để thấy rõ; tên khối in hoa đậm */
+html[data-nv="b2"] :is(.input, .search, .textarea, .bt-cue input) { background: #24262d; box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.5); }
+html[data-nv="b2"] .search--toolbar { background: #1d1f25; }
+html[data-nv="b2"] .toolbar { background: #0c0d10; }
+html[data-nv="b2"] :is(.input, .search, .textarea)::placeholder, html[data-nv="b2"] .search .truncate { color: var(--text-2); }
+html[data-nv="b2"] :is(.block__label, .preview__name, .mlabel, .bt-lists__label, .row--heading) {
+  text-transform: uppercase; letter-spacing: 0.07em; font-size: 11px; font-weight: 700; color: #c9c7c3;
+}
+html[data-nv="b2"] .block__label button { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
+html[data-nv="b2"] .mlabel .btn { text-transform: none; letter-spacing: 0; font-weight: 500; }
+
+/* Vòng 2c (góp ý trên mẫu): nút bo ít (3 px) và phẳng (không bóng); ô trượt mảnh, xám, không tô cam; thanh cuộn chỉ hiện khi rê vào khung */
+html[data-nv="b2"] { --nv-shadow: none; --nv-shadow-sel: none; --nv-well-shadow: none; }
+html[data-nv="b2"] :is(.btn, .ibtn, .state-btn, .chip, .select, .input, .search, .meter, .lcell, .bt-look, .node, .out-node, .tog, .kbd, .sg-card) { border-radius: 3px; }
+html[data-nv="b2"] .seg { border-radius: 4px; }
+html[data-nv="b2"] .seg :is(button, a) { border-radius: 2px; }
+html[data-nv="b2"] :is(.input, .search, .textarea, .bt-cue input) { box-shadow: none; }
+html[data-nv="b2"] .slider::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: linear-gradient(to right, #8f8e94 var(--v, 50%), #2a2c33 var(--v, 50%)); }
+html[data-nv="b2"] .slider::-webkit-slider-thumb { width: 10px; height: 10px; margin-top: -4px; box-shadow: none; background: #c9c7c3; }
+html[data-nv="b2"] .slider::-moz-range-progress { height: 2px; background: #8f8e94; }
+html[data-nv="b2"] .slider::-moz-range-track { height: 2px; background: #2a2c33; }
+html[data-nv="b2"] .slider::-moz-range-thumb { width: 10px; height: 10px; background: #c9c7c3; }
+html[data-nv="b2"] * { scrollbar-color: transparent transparent; }
+html[data-nv="b2"] *:hover { scrollbar-color: #2c2e35 transparent; }
+html[data-nv="b2"] ::-webkit-scrollbar-thumb { background: transparent; }
+html[data-nv="b2"] *:hover::-webkit-scrollbar-thumb { background: #2c2e35; }
+html[data-nv="b2"] .chip:not(.chip--add):not(.chip--tag):not(.chip--count) { box-shadow: inset 2px 0 0 var(--c, transparent); }
+
+/* Vòng 2f: phiến trượt "kéo giãn" (theo Slate): một phiến duy nhất dưới các nút, cạnh đi trước nhanh, cạnh theo sau chậm */
+html[data-nv="b2"] { --ind-fast: 230ms; --ind-slow: 430ms; --ind-ease: cubic-bezier(.22, .9, .24, 1); }
+.nv-pill { display: none; }
+html[data-nv="b2"] :is(.seg, .tabs) { position: relative; }
+html[data-nv="b2"] .nv-pill {
+  display: block; position: absolute; pointer-events: none; margin: 0; z-index: 0;
+  left: var(--l, 0); top: var(--t, 0); right: var(--r, 0); bottom: var(--b, 0); opacity: var(--o, 0);
+  transition: left var(--dl, var(--ind-slow)) var(--ind-ease), right var(--dr, var(--ind-slow)) var(--ind-ease),
+              top var(--dt, var(--ind-slow)) var(--ind-ease), bottom var(--db, var(--ind-slow)) var(--ind-ease), opacity .18s;
+}
+html[data-nv="b2"] .nv-pill { will-change: left, right, top, bottom; contain: strict; }
+html[data-nv="b2"] .nv-pill[data-nt] { transition: none; }
+html[data-nv="b2"] .nv-pill::before { content: ""; position: absolute; inset: 0; border-radius: 2px; background: var(--nv-sel); }
+/* Tab gạch chân (Bài hát / Kinh Thánh / Mẫu): phiến chỉ là vạch 2,5 px bám đáy */
+html[data-nv="b2"] .tabs .nv-pill { top: auto !important; height: 2.5px; bottom: 0 !important; }
+html[data-nv="b2"] .tabs .nv-pill::before { border-radius: 2px; background: var(--text-2); }
+html[data-nv="b2"] :is(.seg, .tabs) > :not(.nv-pill) { position: relative; z-index: 1; }
+html[data-nv="b2"] .seg .is-selected, html[data-nv="b2"] .seg.dest .is-selected[data-dest="ov"] { background: transparent !important; box-shadow: none !important; }
+html[data-nv="b2"] .tabs .is-selected { box-shadow: none !important; background: transparent !important; }
+html[data-nv="b2"] .seg :is(button, a), html[data-nv="b2"] .tabs button { transition: color 180ms; }
+@media (forced-colors: active) { html[data-nv="b2"] .nv-pill { display: none; } }
+
+/* Kính mờ (theo Slate) chỉ cho lớp nổi: menu, bảng lệnh, xem nhanh, thông báo. Không đặt lên vùng video, lưới hay khay. */
+html[data-nv="b2"] :is(.menu, .palette, .peek, .toast, .size-tip) {
+  background: color-mix(in srgb, #1d1f25 84%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / 0.06);
+  box-shadow: 0 10px 30px -8px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+@supports not (backdrop-filter: blur(1px)) { html[data-nv="b2"] :is(.menu, .palette, .peek, .toast) { background: #1d1f25; } }
+
+/* Vòng 2e (góp ý trên mẫu): nền đồng nhất — mọi khay cùng một màu, khe giữa khay đều là mặt bàn đen;
+   bỏ gạch đầu nút (vạch mức lớp, vạch màu đoạn ở đầu chip, vạch trái của dòng) */
+html[data-nv="b2"] :is(.bt-band, .center, .mix, .cols, .bt-mrow, .bt-lists, .mbody, .bt-mcol) { background: none !important; }
+html[data-nv="b2"] .win, html[data-nv="b2"] body { background: var(--bg-desk); }
+html[data-nv="b2"] .pane, html[data-nv="b2"] .bt-band > *, html[data-nv="b2"] .left > section { background: var(--bg-panel) !important; }
+html[data-nv="b2"] .lvl { display: none !important; }
+html[data-nv="b2"] .chip:not(.chip--add):not(.chip--tag):not(.chip--count) { box-shadow: none; color: color-mix(in srgb, var(--c, var(--text-2)) 70%, var(--text)); }
+html[data-nv="b2"] .chip.is-selected { color: var(--accent); }
+html[data-nv="b2"] .row, html[data-nv="b2"] .verse { border-left-color: transparent !important; box-shadow: none; }
+html[data-nv="b2"] .bt-list { border-left-color: transparent !important; }
+html[data-nv="b2"] .bt-list.is-selected { background: var(--nv-btn); color: var(--text); }
+html[data-nv="b2"] #plan .bt-next { box-shadow: none !important; }
+html[data-nv="b2"] .lib-row.is-selected { background: var(--nv-btn); box-shadow: none; }
+
+/* Vòng 2g: thanh công cụ thành một khay riêng như các khối khác (Phuoc: "nền trên đen, nền dưới không đen bằng";
+   "tách ra task bar một block riêng") → cùng màu khay #17181d, bo 10, khe đen 8 px quanh */
+html[data-nv="b2"] .toolbar { background: var(--bg-panel) !important; margin: 8px 8px 8px; border-radius: 10px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03); }
+html[data-nv="b2"] .toolbar .seg { background: var(--nv-well); }
+html[data-nv="b2"] .search--toolbar { background: #24262d !important; }

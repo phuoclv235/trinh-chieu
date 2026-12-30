@@ -192,7 +192,7 @@ struct LiveWorkspace: View {
                         .railTray(fill: Palette.bgPanel, library: true)
                 }
                 .padding(LeftRailTray.inset)
-                .background(Palette.bgStage)
+                .background(Palette.bgDesk)
             } else {
                 splitRail(height: proxy.size.height)
             }
@@ -241,7 +241,7 @@ struct LiveWorkspace: View {
             .returnsToSlidesOnTap()
         }
         .padding(LeftRailTray.inset)
-        .background(Palette.bgStage)
+        .background(Palette.bgDesk)
     }
 
     /// Chiều cao dải: đã kéo thì theo đó, chưa thì mặc định theo cỡ cửa sổ; phóng khung LED thì cao 60% cửa sổ.

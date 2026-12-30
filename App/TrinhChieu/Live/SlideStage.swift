@@ -88,7 +88,7 @@ struct SlideStage: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(Palette.bgStage)
+        .background(Palette.bgPanel)
         .background(PageTimingTicker())
         .overlay(alignment: .bottom) {
             if let notice = environment.slideAttachNotice {

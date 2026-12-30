@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Nút khối của `design/ui.css` (`.btn`): viền 1 px `--line-strong`, bo 6 px, nền `--bg-raised`.
+/// Nút khối (`.btn`): không viền, không bóng, bo 3 px, nền `--bg-raised` xám sáng hơn khay (mẫu `design/khong-vien/`,
+/// Phuoc duyệt 2026-12-30).
 struct ControlButtonStyle: ButtonStyle {
     enum Kind {
         case standard
@@ -36,9 +37,8 @@ private struct ControlButtonBody: View {
             .padding(.horizontal, small ? 8 : 12)
             .frame(height: height ?? (small ? Metrics.controlHeightSmall : Metrics.controlHeight))
             .foregroundStyle(foreground)
-            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(background))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(border, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            .background(RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(background))
+            .contentShape(RoundedRectangle(cornerRadius: Metrics.radiusControl))
             .brightness(isHovered && (kind == .primary || kind == .danger) ? 0.04 : 0)
             .onHover { isHovered = $0 }
     }
@@ -54,28 +54,20 @@ private struct ControlButtonBody: View {
     }
 
     private var background: Color {
-        guard isEnabled else { return .clear }
+        // Nút tắt vẫn giữ hình khối (nền mờ) vì không còn viền để nhận ra nút.
+        guard isEnabled else { return kind == .quiet ? .clear : Palette.bgRaised.opacity(0.5) }
         switch kind {
         case .standard:
             return configuration.isPressed ? Palette.bgPressed : (isHovered ? Palette.bgHover : Palette.bgRaised)
         case .primary: return Palette.accent
         case .danger: return Palette.dangerFill
-        case .quiet: return .clear
-        }
-    }
-
-    private var border: Color {
-        guard isEnabled else { return Palette.line }
-        switch kind {
-        case .standard: return isHovered ? Palette.text3 : Palette.lineStrong
-        case .primary: return Palette.accent
-        case .danger: return Palette.dangerFill
-        case .quiet: return .clear
+        case .quiet: return configuration.isPressed ? Palette.bgPressed : (isHovered ? Palette.bgHover : .clear)
         }
     }
 }
 
-/// Nút biểu tượng vuông 30 px (`.ibtn`). Luôn có chú giải kèm phím tắt và nhãn trợ năng.
+/// Nút biểu tượng vuông 30 px (`.ibtn`): nền xám không viền, bật thì nền cam nhạt. Luôn có chú giải kèm phím tắt
+/// và nhãn trợ năng.
 struct IconButton: View {
     let systemImage: String
     let label: LocalizedStringKey
@@ -95,13 +87,8 @@ struct IconButton: View {
                 )
                 .foregroundStyle(isOn ? Palette.accent : (isHovered ? Palette.text : Palette.text2))
                 .background(
-                    RoundedRectangle(cornerRadius: Metrics.radius)
+                    RoundedRectangle(cornerRadius: Metrics.radiusControl)
                         .fill(isOn ? Palette.accentSoft : (isHovered ? Palette.bgHover : Palette.bgRaised))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: Metrics.radius)
-                        .strokeBorder(
-                            isOn ? Palette.accentLine : (isHovered ? Palette.text3 : Palette.lineStrong), lineWidth: 1)
                 )
                 .contentShape(Rectangle())
         }
@@ -117,7 +104,7 @@ struct IconButton: View {
     }
 }
 
-/// Phím tắt hiển thị (`.kbd`): chữ số đều cột, viền mảnh.
+/// Phím tắt hiển thị (`.kbd`): chữ số đều cột, nền trắng rất nhạt, không viền.
 struct KeyCap: View {
     let keys: String
     var bare = false
@@ -128,9 +115,9 @@ struct KeyCap: View {
             .foregroundStyle(Palette.text3)
             .padding(.horizontal, bare ? 0 : 5)
             .frame(minWidth: bare ? 0 : 18, minHeight: 18)
-            .overlay {
+            .background {
                 if !bare {
-                    RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(Color.white.opacity(0.07))
                 }
             }
             .accessibilityHidden(true)
@@ -226,7 +213,12 @@ struct Hairline: View {
     }
 }
 
-/// Điều khiển phân đoạn (`.seg`): mục đang chọn nền `--bg-pressed` và vạch cam đất 2 px ở đáy.
+/// Tên vùng toạ độ của rãnh `SegmentedChoice` (hằng toàn tệp vì kiểu chung không có thuộc tính tĩnh lưu trữ).
+private let segmentedChoiceSpace = "segmented-choice"
+
+/// Điều khiển phân đoạn (`.seg`): rãnh chìm `--bg-stage`, mục đang chọn là phiến xám `--bg-pressed` trượt "kéo giãn"
+/// sang mục mới như Slate (cạnh đi trước 230 ms, cạnh theo sau 430 ms; mẫu `design/khong-vien/`, Phuoc duyệt
+/// 2026-12-30). Không viền, không vạch cam. Mọi mục cùng độ đậm chữ để bề ngang không nhảy khi chọn.
 struct SegmentedChoice<Value: Hashable>: View {
     struct Option {
         let value: Value
@@ -244,29 +236,30 @@ struct SegmentedChoice<Value: Hashable>: View {
     var disabled: Set<Value> = []
     var disabledHelp: String?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Khung từng mục trong rãnh (toạ độ `space`).
+    @State private var frames: [Int: CGRect] = [:]
+    /// Hai cạnh của phiến, tính từ mép trái rãnh; hoạt cảnh riêng từng cạnh để phiến kéo giãn.
+    @State private var leading: CGFloat = 0
+    @State private var trailing: CGFloat = 0
+    @State private var placedIndex: Int?
+
+    private static var inset: CGFloat { 2 }
+
     var body: some View {
         HStack(spacing: 0) {
             ForEach(Array(options.enumerated()), id: \.offset) { index, option in
-                if index > 0 {
-                    Rectangle().fill(Palette.lineStrong).frame(width: 1)
-                }
                 let selected = option.value == selection
                 let isDisabled = disabled.contains(option.value)
                 Button {
                     selection = option.value
                 } label: {
                     Text(verbatim: option.title)
-                        .font(selected ? Typography.controlStrong : Typography.control)
+                        .font(Typography.controlStrong)
                         .foregroundStyle(selected ? Palette.text : Palette.text2)
                         .lineLimit(1)
-                        .padding(.horizontal, fills ? 4 : (small ? 10 : 12))
+                        .padding(.horizontal, fills ? 4 : (small ? 9 : 11))
                         .frame(maxWidth: fills ? .infinity : nil, maxHeight: .infinity)
-                        .background(selected ? Palette.bgPressed : Color.clear)
-                        .overlay(alignment: .bottom) {
-                            if selected {
-                                Rectangle().fill(Palette.accent).frame(height: 2)
-                            }
-                        }
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -274,15 +267,68 @@ struct SegmentedChoice<Value: Hashable>: View {
                 .opacity(isDisabled ? 0.4 : 1)
                 .help(isDisabled ? (disabledHelp ?? "") : "")
                 .accessibilityAddTraits(selected ? .isSelected : [])
+                .onGeometryChange(for: CGRect.self) { proxy in
+                    proxy.frame(in: .named(segmentedChoiceSpace))
+                } action: { frame in
+                    frames[index] = frame
+                    if index == selectedIndex { place(animated: false) }
+                }
             }
         }
+        .padding(Self.inset)
+        .background(alignment: .leading) { indicator }
+        .coordinateSpace(.named(segmentedChoiceSpace))
         .frame(height: small ? Metrics.controlHeightSmall : Metrics.controlHeight)
-        .background(Palette.bgRaised)
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(Palette.bgStage)
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusControl + 1))
         .fixedSize(horizontal: !fills, vertical: true)
+        .onChange(of: selection) { place(animated: !reduceMotion) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accessibilityTitle)
+    }
+
+    private var selectedIndex: Int? {
+        options.firstIndex { $0.value == selection }
+    }
+
+    /// Phiến chọn: lề trái là cạnh trái, lề phải là phần còn lại sau cạnh phải; hai lề đổi trong hai hoạt cảnh khác
+    /// thời lượng nên phiến giãn ra ở hướng đi rồi co lại ở đuôi.
+    private var indicator: some View {
+        GeometryReader { proxy in
+            RoundedRectangle(cornerRadius: Metrics.radiusControl - 1)
+                .fill(Palette.bgPressed)
+                .padding(.leading, leading)
+                .padding(.trailing, max(0, proxy.size.width - trailing))
+                .padding(.vertical, Self.inset)
+                .opacity(placedIndex == nil ? 0 : 1)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func place(animated: Bool) {
+        guard let index = selectedIndex, let frame = frames[index] else {
+            placedIndex = nil
+            return
+        }
+        guard animated, placedIndex != nil, placedIndex != index else {
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) {
+                leading = frame.minX
+                trailing = frame.maxX
+                placedIndex = index
+            }
+            return
+        }
+        let forward = frame.minX > leading
+        placedIndex = index
+        withAnimation(Motion.indicatorLead) {
+            if forward { trailing = frame.maxX } else { leading = frame.minX }
+        }
+        withAnimation(Motion.indicatorTrail) {
+            if forward { leading = frame.minX } else { trailing = frame.maxX }
+        }
     }
 }
 

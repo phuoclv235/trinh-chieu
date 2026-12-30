@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thử giao diện nút không viền · TrinhChieu</title>
+<meta name="claude:search" content="Mẫu so sánh kiểu nút cho màn Trực tiếp của một ứng dụng trình chiếu trên Mac, giao diện tối. Chọn giữa bản hiện tại có viền và hai vòng phương án bỏ viền: nút nổi nhẹ có bóng đổ, các khung là khay bo góc tách rời. Có nút đổi bề rộng cửa sổ và thu vừa màn hình hoặc xem 100%.">
+<style>
+  :root { color-scheme: dark; --bg: #060709; --bar: #101116; --well: #07080a; --btn: #1f2128; --sel: #2c2f38; --text: #ecebe9; --text-2: #a7a6aa; --text-3: #8f8e94; --accent: #f0814a;
+    --sh: 0 1px 2px rgb(0 0 0 / .55), 0 0 0 .5px rgb(0 0 0 / .6), inset 0 1px 0 rgb(255 255 255 / .05); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Inter, system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  .bar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 16px; background: var(--bar); box-shadow: 0 1px 0 #1b1d23; position: relative; z-index: 2; }
+  .bar h1 { margin: 0; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .grp { display: inline-flex; align-items: center; gap: 8px; }
+  .grp > span { color: var(--text-3); font-size: 12px; white-space: nowrap; }
+  .seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--well); box-shadow: inset 0 1px 2px rgb(0 0 0 / .6); }
+  .seg button { height: 28px; padding: 0 11px; border: 0; border-radius: 5px; background: transparent; color: var(--text-2); font: 600 12.5px/1 inherit; font-family: inherit; white-space: nowrap; cursor: pointer; }
+  .seg button:hover { color: var(--text); background: var(--btn); }
+  .seg button[aria-pressed="true"] { color: var(--text); background: var(--sel); box-shadow: var(--sh); }
+  .seg button .rec { color: var(--accent); font-weight: 600; margin-left: 4px; }
+  .spacer { flex: 1 1 0; }
+  .note { flex: none; padding: 8px 16px 10px; background: var(--bar); color: var(--text-2); font-size: 12.5px; border-top: 1px solid #16181d; }
+  .note b { color: var(--text); font-weight: 600; }
+  .stage { flex: 1 1 auto; min-height: 0; overflow: auto; position: relative; }
+  .stage.fit { overflow: hidden; display: grid; place-items: start center; }
+  .frame-box { position: relative; }
+  .frame-box iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #0e0f13; display: block; }
+  @media (max-width: 700px) { .bar h1 { width: 100%; } .note { font-size: 12px; } .seg { flex-wrap: wrap; } .grp { flex-wrap: wrap; } .spacer { display: none; } }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <h1>Thử giao diện nút không viền</h1>
+    <div class="grp" role="group" aria-label="Phương án">
+      <span>Phương án</span>
+      <div class="seg" id="nv">
+        <button data-v="now">Hiện tại</button>
+        <button data-v="b">Vòng 1 · Nổi nhẹ</button>
+        <button data-v="b2" aria-pressed="true">Vòng 2<span class="rec">mới</span></button>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="grp"><span>Cửa sổ</span><div class="seg" id="w"><button data-v="1512">1512</button><button data-v="1920" aria-pressed="true">1920</button></div></div>
+    <div class="grp"><span>Xem</span><div class="seg" id="z"><button data-v="fit" aria-pressed="true">Vừa màn</button><button data-v="100">100%</button></div></div>
+  </div>
+  <div class="note" id="note"></div>
+  <div class="stage fit" id="stage"><div class="frame-box" id="box"><iframe id="app" title="Màn Trực tiếp" src="live.html?bt=b&nv=b2"></iframe></div></div>
+
+<script>
+  const NOTES = {
+    now: "<b>Hiện tại (0.9.49):</b> mọi nút, ô nhập, ô lớp, ô cảnh có viền xám sáng 1 px; các khung chỉ ngăn bằng đường kẻ mảnh.",
+    b: "<b>Vòng 1 · Nổi nhẹ:</b> bỏ viền, nút xám có bóng đổ nhẹ, ô nhập chìm đen. Bạn góp ý: nút cần nhẹ hơn, thanh cuộn mảnh, bớt chữ, khung rõ hơn.",
+    b2: "<b>Vòng 2:</b> nút là khối xám sáng hẳn trên khay tối, bóng rất mảnh; thanh cuộn chỉ là vạch xám mảnh; bỏ chữ phụ (chú thích, phím tắt, dòng phụ, chữ &quot;Trống&quot;; vẫn còn khi rê chuột); mỗi khung là một khay bo góc trên mặt bàn đen, cách nhau khe tối. Vạch cam ngang ở đầu khung đang nhận phím đổi thành chấm cam nhỏ cạnh tên khung (cạnh &quot;Đấng Chăn Giữ Tôi&quot;)."
+  };
+  const app = document.getElementById("app"), box = document.getElementById("box"), stage = document.getElementById("stage");
+  const state = { nv: "b2", w: 1920, z: "fit" };
+  const H = { 1512: 982, 1920: 1080 };
+  function layout() {
+    const w = state.w, h = H[w];
+    app.style.width = w + "px"; app.style.height = h + "px";
+    let s = 1;
+    if (state.z === "fit") s = Math.min(stage.clientWidth / w, stage.clientHeight / h, 1);
+    app.style.transform = `scale(${s})`;
+    box.style.width = w * s + "px"; box.style.height = h * s + "px";
+    stage.classList.toggle("fit", state.z === "fit");
+  }
+  function pick(id, key, after) {
+    document.getElementById(id).addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      document.querySelectorAll(`#${id} button`).forEach((x) => x.setAttribute("aria-pressed", x === b));
+      state[key] = key === "w" ? +b.dataset.v : b.dataset.v; after();
+    });
+  }
+  const applyNv = () => { document.getElementById("note").innerHTML = NOTES[state.nv]; app.contentWindow && app.contentWindow.postMessage({ nv: state.nv }, "*"); };
+  pick("nv", "nv", applyNv); pick("w", "w", layout); pick("z", "z", layout);
+  app.addEventListener("load", applyNv);
+  addEventListener("resize", layout);
+  document.getElementById("note").innerHTML = NOTES.b2;
+  layout();
+</script>
+</body>
+</html>
