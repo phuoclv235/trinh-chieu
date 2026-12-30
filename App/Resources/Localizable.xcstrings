@@ -76679,6 +76679,171 @@
         }
       }
     },
+    "Link video không đúng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid video link"
+          }
+        }
+      }
+    },
+    "Không phát được video": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't play this video"
+          }
+        }
+      }
+    },
+    "Video bị xoá hoặc riêng tư": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video removed or private"
+          }
+        }
+      }
+    },
+    "Chủ video cấm nhúng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Owner blocks embedding"
+          }
+        }
+      }
+    },
+    "YouTube từ chối trình phát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube refused the player"
+          }
+        }
+      }
+    },
+    "Chưa tải được YouTube": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load YouTube"
+          }
+        }
+      }
+    },
+    "Lỗi YouTube %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube error %@"
+          }
+        }
+      }
+    },
+    "Xem lại link, chép lại từ nút Chia sẻ của YouTube.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the link; copy it again from YouTube's Share button."
+          }
+        }
+      }
+    },
+    "Tải lại trang; vẫn lỗi thì chiếu tệp gốc như clip.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload the page; if it still fails, show the original file as a clip."
+          }
+        }
+      }
+    },
+    "Xem lại link, hoặc đăng nhập tài khoản kênh trong cửa sổ điều khiển.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the link, or sign in with the channel's account in the control window."
+          }
+        }
+      }
+    },
+    "Trang xem sẽ có thanh và thẻ của YouTube.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The watch page will show YouTube's own controls and cards."
+          }
+        }
+      }
+    },
+    "Kiểm mạng rồi bấm Tải lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the network, then click Reload."
+          }
+        }
+      }
+    },
+    "Đang tải trình phát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading player"
+          }
+        }
+      }
+    },
+    "Đang phát · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playing · %@"
+          }
+        }
+      }
+    },
+    "Chờ mạng · LED giữ hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for network · LED holds frame"
+          }
+        }
+      }
+    },
     "Chưa có giá cho model này": {
       "extractionState": "manual",
       "localizations": {

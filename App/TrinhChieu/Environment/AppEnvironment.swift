@@ -53,6 +53,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     /// Đích tua đang gộp từ lệnh tua bước (chưa gửi): dải tua hiện kim mờ ở đó.
     var transportPending: TransportPending?
     @ObservationIgnored var transportPendingTask: Task<Void, Never>?
+    /// Hẹn xét lại "clip có tiếng đang phát" lúc clip phát hết (``refreshClipAudioForZoom()``).
+    @ObservationIgnored var clipAudioRecheck: Task<Void, Never>?
     /// Nút "Quay lại" hiện 5 giây sau khi kéo chuột tua (hàng lớp, thanh tua LED), Phuoc chọn A 2026-12-30.
     var seekUndo: SeekUndoOffer?
     @ObservationIgnored var seekUndoTask: Task<Void, Never>?
@@ -844,6 +846,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         audioPlayer.setMuted(rehearsal)
         nodes.setAudioRehearsal(rehearsal)
         updateZoomAudio()
+        refreshClipAudioForZoom()
         diagnostics.context.set(rehearsal: rehearsal, showing: isShowingOnProgram)
         return result
     }
@@ -1183,6 +1186,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 lastCommands = await journal.lastCommands()
             }
             pendingLaunchCheck = (previous, lastAlive, lastCommands, now)
+            startLiveOffUnlessCrashed(previousCleanExit: previous?.cleanExit)
             let decision = await journal.loadForRecovery(now: now)
             await journal.markLaunched(now: now)
             switch decision {
@@ -1208,6 +1212,19 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             kind: .restored(hasAudio: state.audio != nil, droppedCount: dropped.count), savedAt: snapshot.savedAt,
             snapshot: nil)
         return state
+    }
+
+    /// Mở app bình thường (lần trước thoát sạch, kể cả khi Sparkle mở lại sau khi cài bản mới) thì mặc định không chiếu:
+    /// tắt LIVE, để Hệ thống kiểm được bản mới ngay lúc mở (Phuoc 30/12: "Lúc mở App thì mặc định không chiếu để có thể
+    /// check update, chỉ trừ khi app bị crash tự mở lên thì mới nối tất cả chiếu tiếp"). Lần trước sập thì giữ LIVE
+    /// như cũ để chiếu tiếp cùng bản khôi phục. Gọi trước `outputs.start` nên màn LED không bị gắn rồi gỡ.
+    private func startLiveOffUnlessCrashed(previousCleanExit: Bool?) {
+        guard !MainOutputLaunch.startsLive(previousCleanExit: previousCleanExit),
+            settings.value.mainOutputAttached
+        else { return }
+        settings.value.mainOutputAttached = false
+        // giữ tiếng Việt: dòng nhật ký
+        logger.notice("Mở app bình thường: tắt LIVE, bấm LIVE để chiếu")
     }
 
     /// Nút "Khôi phục buổi nhóm" ở chế độ an toàn: mở lại thư viện với ảnh chụp đã lưu.

@@ -22,6 +22,11 @@ struct WindowOverflowReader: NSViewRepresentable {
         private var lastValue: CGFloat = -1
         private var resizeObserver: NSObjectProtocol?
 
+        /// Chỉ đo, không nhận chuột. Khung này nằm sau lớp phủ phủ kín cửa sổ chính (`AgentApprovalOverlay`); NSView mặc
+        /// định nhận cú bấm nên 0.9.50 nuốt mọi cú bấm dưới thanh công cụ (Phuoc 2026-12-30 "chỉ bấm được các nút trên
+        /// toolbar thôi, vùng dưới không thao tác được").
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
         /// Gỡ theo dõi khi rời cửa sổ (`window == nil`) hay sang cửa sổ khác, như `WindowConfigurator`.
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()

@@ -42,6 +42,15 @@ extension AppEnvironment {
     }
 }
 
+/// LIVE lúc mở app (Phuoc 30/12). Hàm thuần để test.
+enum MainOutputLaunch {
+    /// `previousCleanExit`: lần chạy trước thoát sạch không (`nil` khi chưa từng chạy hay sổ hỏng). Chỉ lần trước sập
+    /// (`false`) mới giữ LIVE như cũ để chiếu tiếp; còn lại mở app là LIVE tắt.
+    static func startsLive(previousCleanExit: Bool?) -> Bool {
+        previousCleanExit == false
+    }
+}
+
 extension AppEnvironment {
     /// Lệnh ⌘K "Tắt kéo góc mọi đầu ra" (N8.2): lối thoát khi lỡ kéo góc làm không thấy gì trên màn. Chỉ tắt công tắc,
     /// giữ số đã chỉnh để bật lại được.

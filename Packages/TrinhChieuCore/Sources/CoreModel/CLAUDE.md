@@ -111,13 +111,18 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Input/CameraMatcher.swift` | `CameraIdentity`, `CameraCandidate`, `CameraMatcher`: Nhận lại đúng camera của một nguồn sau khi rút cắm, đổi cổng hay khởi động lại (TV.1): khớp mã, rồi kiểu máy + tên; `assign` cho cả danh sách, `missing` cho phép kiểm trước buổi nhóm. |
 | `Input/CaptureSupervisor.swift` | `CaptureSupervisor`: Vòng đời các luồng bắt hình (TZ.4 PR 2): khi nào bắt đầu, dừng, thử lại. |
 | `Input/ChromaKey.swift` | `ChromaKey`, `MatteMode`: Khoá màu (TV.7): tham số phông (màu, độ giống, viền mềm, khử ám), bộ số cho shader theo BT.709 và bản tham chiếu CPU; `MatteMode` chọn khoá màu hay tách người. |
+| `Input/ClipAudioActivity.swift` | `ClipAudioActivity`: clip có tiếng đang phát hay không, mốc đổi kế tiếp; có thì tiếng gửi Zoom bỏ Trễ tiếng camera. |
 | `Input/CutoutGovernor.swift` | `CutoutLevel`, `CutoutSample`, `CutoutNotice`, `CutoutTuning`, `CutoutGovernor`: Bộ điều tiết tách nền của một camera. |
 | `Input/InputSource.swift` | `InputSource`, `Unicode` (mở rộng), `InputSourceList`: Một Nguồn vào của **máy này**: cửa sổ, ứng dụng, màn hình (TZ.4), luồng Zoom, camera (TV.1), trang web (TH.1); danh sách giữ Camera chính và đổi bí danh `camera-main` ra mã thật (`resolved`, `inputRef`). |
 | `Input/SourceAdjust.swift` | `SourceAdjust`, `ColorMatrix3x4`: Chỉnh hình một Nguồn vào (N3a = TV.3, ĐC11): sáng, tương phản, bão hoà, cân trắng, xoay 180, Lấy trắng; gộp thành một ma trận màu cho bộ trộn. |
+| `Input/VideoOnlyOptions.swift` | `VideoOnlyOptions`: Tuỳ chọn "Chỉ video" của một Nguồn trang web có địa chỉ là video YouTube (TH.2 mục 4) |
 | `Input/WebPageDraft.swift` | `WebPageDraft`: Nội dung hộp "Thêm trang web" / "Thiết lập trang web" (TH.1 PR 3, mẫu `design/web-source.html` mục 2): mọi ô đã có giá trị sẵn, chỉ cần dán địa chỉ. |
 | `Input/WebPagePark.swift` | `WebPagePark`, `WebPageLifecycle`: Chỗ đỗ cửa sổ trang của Nguồn trang web (TH.1, hướng Phuoc chọn 24/12 "Đỗ trang ngoài màn hình"). |
 | `Input/WebPagePolicy.swift` | `WebPageRef`, `WebPagePolicy`: Nguồn trang web (TH.1): cài đặt trang (cỡ khung, thu phóng, CSS riêng, tắt tiếng, Luôn chạy sẵn) và luật địa chỉ (https, http chỉ mạng nội bộ, cấm file/javascript/mật khẩu trong địa chỉ, nhận trang Zoom). |
 | `Input/WindowMatcher.swift` | `WindowCandidate`, `WindowMatcher`, `InputDemand`: Nhận lại đúng cửa sổ của một Nguồn bắt hình sau khi ứng dụng kia đóng mở (TZ.4); `InputDemand` tính nguồn cần chạy, ngân sách camera riêng (TV.1), ngân sách trang web riêng (TH.1). |
+| `Input/YouTubeLink.swift` | `YouTubeLink`: Một link video YouTube nhận ra được trong ô địa chỉ của Nguồn trang web (TH.2 mục 4). |
+| `Input/YouTubePlayback.swift` | `YouTubePlayerError`, `YouTubePlayback`: Máy trạng thái phát của nguồn Chỉ video (TH.2 mục 5), thuần, chạy được trên Linux. |
+| `Input/YouTubePlayerPage.swift` | `YouTubePlayerPage`, `YouTubePlayerMessage`, `YouTubePlayerState`, `MessageBudget`: Trang trình phát của Hệ thống cho nguồn Chỉ video (TH.2 mục 3): một trang HTML nhỏ nạp trình phát nhúng chính thức của YouTube (IFrame Player API) đầy khung, không thanh điều khiển. |
 | `Library/ContentClassifier.swift` | `ContentClassification`, `ContentClassifier`: Đoán loại cho bộ cũ chưa có trường `category` (T1.26 mục 3.2). |
 | `Library/ContentEdits.swift` | `Presentation` (mở rộng): Tạo, nhân bản, đổi loại bộ ở kệ Nội dung (T1.26 mục 3.2). |
 | `Library/ContentShelf.swift` | `ContentShelfItem`, `ContentShelfPlan`, `ContentShelfGroupKind`, `ContentShelfEntry`, `ContentShelfGroup`, `ContentShelf`: Xếp kệ Nội dung theo tuần (T1.26 mục 3.2). |

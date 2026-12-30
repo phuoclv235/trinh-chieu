@@ -217,7 +217,8 @@ import os
             fail(id, .noTarget, attempt: attempt)
             return
         }
-        guard CGPreflightScreenCaptureAccess() else {
+        // Không dùng `CGPreflightScreenCaptureAccess()` thẳng: nó giữ kết quả cũ tới khi app mở lại (Phuoc 30/12).
+        guard await ScreenCaptureAccess.confirm() else {
             fail(id, .notPermitted, attempt: attempt)
             return
         }
@@ -231,6 +232,7 @@ import os
             let ownBundleID = ownBundleID
             let box = try await ScreenCaptureCall.run(seconds: CaptureSupervisor.callTimeoutSeconds) {
                 let content = try await Self.shareableContent()
+                ScreenCaptureAccess.noteSucceeded()
                 if case .webPage = kind {
                     return TargetBox(target: windowID.flatMap { CaptureTarget.ownWindow($0, in: content) })
                 }
@@ -243,7 +245,7 @@ import os
             target = found
         } catch {
             logger.error("Không liệt kê được nguồn: \(String(describing: error), privacy: .public)")
-            fail(id, CGPreflightScreenCaptureAccess() ? .failed : .notPermitted, attempt: attempt)
+            fail(id, ScreenCaptureAccess.isGranted ? .failed : .notPermitted, attempt: attempt)
             return
         }
         let capture: ScreenCaptureSource
