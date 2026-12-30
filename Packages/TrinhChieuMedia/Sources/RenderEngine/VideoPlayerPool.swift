@@ -469,6 +469,16 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         }
     }
 
+    /// Khung gần nhất của nguồn khung chung các bản xem trước (640 điểm ảnh, 15 khung/giây) của video `playbackID`, cho
+    /// hình nhỏ dòng lớp. `nil` khi không bản xem trước nào đang vẽ video này. Không gắn output, không giải mã thêm.
+    func previewBuffer(for playbackID: UUID) -> (buffer: CVPixelBuffer, count: Int)? {
+        let tap: PoolTap? = entries.withLockUnchecked { entries in
+            guard let entry = entries[playbackID], !entry.failed else { return nil }
+            return entry.taps.first { $0.key.isPreview }?.value
+        }
+        return tap?.latestBuffer()
+    }
+
     private func tap(_ playbackID: UUID, _ consumer: VideoConsumer) -> PoolTap? {
         entries.withLockUnchecked { $0[playbackID]?.taps[consumer] }
     }
@@ -1637,6 +1647,9 @@ final class PoolTap: @unchecked Sendable {
     private let state = OSAllocatedUnfairLock(uncheckedState: State())
     /// Khung gần nhất; đọc ghi dưới khoá này cùng lần lấy khung từ output.
     private let last = OSAllocatedUnfairLock<CVMetalTexture?>(uncheckedState: nil)
+    /// Ảnh gốc của khung gần nhất và số thứ tự của nó, cho hình nhỏ dòng lớp đọc lại (``latestBuffer()``): giữ thêm một
+    /// tham chiếu tới bộ đệm mà texture vốn đã giữ, không giải mã thêm, không lấy khung khỏi output.
+    private let lastBuffer = OSAllocatedUnfairLock<(buffer: CVPixelBuffer, count: Int)?>(uncheckedState: nil)
 
     init(textureCache: CVMetalTextureCache) {
         self.textureCache = textureCache
@@ -1740,10 +1753,12 @@ final class PoolTap: @unchecked Sendable {
                     )
                     if status == kCVReturnSuccess, let texture {
                         last = texture
-                        state.withLockUnchecked { state in
+                        let count = state.withLockUnchecked { state in
                             state.hasFrame = true
                             state.frameCount += 1
+                            return state.frameCount
                         }
+                        lastBuffer.withLockUnchecked { $0 = (pixelBuffer, count) }
                     }
                 }
             }
@@ -1753,5 +1768,11 @@ final class PoolTap: @unchecked Sendable {
         // nhịp (khung đã được bản kia lấy) nhận đúng khung mới nhất này.
         guard let latest, let texture = CVMetalTextureGetTexture(latest) else { return nil }
         return VideoFrame(texture: texture, retain: latest)
+    }
+
+    /// Khung gần nhất mà các bên dùng đã lấy, kèm số thứ tự (tăng mỗi khung mới). Chỉ đọc lại, không bao giờ lấy khung
+    /// mới từ output: số thứ tự đứng yên nghĩa là không bên nào đang vẽ video này (hoặc player đang dừng).
+    func latestBuffer() -> (buffer: CVPixelBuffer, count: Int)? {
+        lastBuffer.withLockUnchecked { $0 }
     }
 }

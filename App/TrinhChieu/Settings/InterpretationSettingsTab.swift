@@ -1,4 +1,5 @@
 import CoreModel
+import LiveCaption
 import SwiftUI
 
 /// Cài đặt > Phiên dịch > Nguồn tiếng (mẫu `design/settings-translation.html`): thiết bị và kênh phiên dịch nghe.
@@ -14,6 +15,8 @@ struct InterpretationSettingsTab: View {
     @State private var testNote: String?
     /// Có khoá Anthropic (đọc ở nền); `nil` khi chưa đọc xong.
     @State private var hasAnthropicKey: Bool?
+    /// Có khoá Gemini (đọc ở nền); `nil` khi chưa đọc xong.
+    @State private var hasGeminiKey: Bool?
 
     var body: some View {
         SettingsPage {
@@ -65,6 +68,30 @@ struct InterpretationSettingsTab: View {
                 }
             }
             SectionHeader(
+                title: "Dịch vụ", systemImage: "network",
+                detail:
+                    "Hai việc khác nhau, mỗi việc một dịch vụ và một khoá. Tiếng chỉ rời máy khi phiên dịch đang bật và có tiếng nói."
+            )
+            SettingsGroup {
+                serviceRow(
+                    title: String(localized: "Nhận dạng tiếng nói"),
+                    detail: UIText.s(
+                        "%@: nhận tiếng từ nguồn tiếng, trả lời gốc theo từng câu", GeminiLiveTranscriber.providerName),
+                    hasKey: hasGeminiKey, showsDivider: true
+                ) {
+                    controller.askKey(name: "gemini", title: String(localized: "Khoá Gemini (nhận dạng giọng nói)"))
+                }
+                serviceRow(
+                    title: String(localized: "Dịch"),
+                    detail: UIText.s(
+                        "%@: dịch từng câu, giữ nguyên các câu Kinh Thánh đã chọn bản dịch",
+                        ClaudeTranslator.providerName),
+                    hasKey: hasAnthropicKey, showsDivider: false
+                ) {
+                    controller.askKey(name: "anthropic", title: String(localized: "Khoá Anthropic (dịch bằng Claude)"))
+                }
+            }
+            SectionHeader(
                 title: "Gợi ý Kinh Thánh", systemImage: "book",
                 detail: "Nghe câu Kinh Thánh được đọc và gợi ý thẻ để bạn bấm.")
             SettingsGroup {
@@ -110,11 +137,37 @@ struct InterpretationSettingsTab: View {
                 .foregroundStyle(Palette.text3)
         }
         .onAppear { devices = AudioDevices.inputs() }
-        .task { hasAnthropicKey = await KeychainSecrets.value("anthropic") != nil }
+        .task(id: controller.keysRevision) {
+            hasAnthropicKey = await KeychainSecrets.value("anthropic") != nil
+            hasGeminiKey = await KeychainSecrets.value("gemini") != nil
+        }
         .onDisappear { stopTest() }
     }
 
     private var isListening: Bool { controller.isRunning || controller.listensOnly }
+
+    /// Một dịch vụ (TP.4m mục 1): tên nhà cung cấp trong dòng mô tả; khoá đã lưu chỉ hiện "Đã lưu" và nút "Thay khoá",
+    /// không bao giờ hiện lại khoá.
+    private func serviceRow(
+        title: String, detail: String, hasKey: Bool?, showsDivider: Bool, setKey: @escaping () -> Void
+    ) -> some View {
+        SettingsRow(title: "", verbatimTitle: title, detail: detail, showsDivider: showsDivider) {
+            HStack(spacing: 8) {
+                if let hasKey {
+                    Lamp(style: hasKey ? .steady(Palette.ok) : .idle)
+                    Text(verbatim: hasKey ? String(localized: "Đã lưu") : String(localized: "Chưa có khoá"))
+                        .font(Typography.caption)
+                        .foregroundStyle(hasKey ? Palette.text2 : Palette.text3)
+                }
+                Button {
+                    setKey()
+                } label: {
+                    Text(verbatim: hasKey == true ? String(localized: "Thay khoá…") : String(localized: "Đặt khoá…"))
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+            }
+        }
+    }
 
     private var paraphraseBinding: Binding<Bool> {
         Binding(get: { controller.suggestParaphrase }, set: { controller.suggestParaphrase = $0 })
@@ -254,6 +307,8 @@ struct InterpretationSettingsTab: View {
 /// Vạch mức âm: 12 ô, xanh tới 70%, vàng tới 90%, hồng đỏ (cảnh báo) trên đó.
 struct InputLevelMeter: View {
     let level: Double
+    /// Bề rộng mỗi ô; bảng Phiên dịch dùng ô hẹp cho vừa hàng Nguồn tiếng.
+    var segmentWidth: CGFloat = 8
 
     private static let segments = 12
 
@@ -263,7 +318,7 @@ struct InputLevelMeter: View {
                 let threshold = Double(index + 1) / Double(Self.segments)
                 RoundedRectangle(cornerRadius: 1)
                     .fill(level >= threshold - 0.0001 ? color(threshold) : Palette.line)
-                    .frame(width: 8, height: 12)
+                    .frame(width: segmentWidth, height: 12)
             }
         }
         .accessibilityElement()
