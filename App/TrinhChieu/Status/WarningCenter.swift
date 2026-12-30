@@ -80,6 +80,9 @@ struct AppWarning: Identifiable, Equatable {
     let id: Source
     let message: String
     let remedy: Remedy?
+    /// Lời gọn tối đa hai dòng cho cửa sổ Kiểm tra (đã có tên ngắn ở trên); `nil` là dùng `message`. Lời đủ vẫn
+    /// là `message`, hiện ở lời nhắc khi rê chuột.
+    var brief: String? = nil
 }
 
 /// Gom cảnh báo từ thư viện (`loadProblems`), lõi dựng hình (nguồn lỗi, phông thiếu, chữ tràn) và đầu ra (màn bị
@@ -198,9 +201,12 @@ struct AppWarning: Identifiable, Equatable {
         if let device = audioDeviceMissing {
             let format = String(
                 localized: "Audio device \"%@\" is disconnected; staying silent instead of the Mac speakers.")
+            let briefFormat = String(
+                localized: "\"%@\" bị rút: đang im lặng, không phát ra loa máy. Cắm lại là có tiếng.")
             result.append(
                 AppWarning(
-                    id: .audioDeviceMissing, message: String(format: format, device), remedy: .chooseAudioDevice))
+                    id: .audioDeviceMissing, message: String(format: format, device), remedy: .chooseAudioDevice,
+                    brief: String(format: briefFormat, device)))
         }
         for assignment in outputs.missing {
             let source = Source.outputMissing(assignment.displayUUID)
@@ -216,11 +222,12 @@ struct AppWarning: Identifiable, Equatable {
             let source = Source.outputBlocked(assignment.displayUUID)
             guard !dismissedOutputs.contains(source) else { continue }
             let format = String(localized: "Screen \"%@\" holds the main window; %@ waits for it to move.")
+            let briefFormat = String(localized: "Màn \"%@\" đang chứa cửa sổ chính. Kéo cửa sổ chính sang màn khác.")
             result.append(
                 AppWarning(
                     id: source,
                     message: String(format: format, assignment.displayName, assignment.role.localizedName),
-                    remedy: .chooseScreens))
+                    remedy: .chooseScreens, brief: String(format: briefFormat, assignment.displayName)))
         }
         for (uuid, _) in outputs.attachFailures.sorted(by: { $0.key < $1.key }) {
             let source = Source.outputFailed(uuid)
@@ -241,7 +248,9 @@ struct AppWarning: Identifiable, Equatable {
                 localized:
                     "Ổ chứa thư viện (%@) đã bị tháo. Bài, chương trình đang mở vẫn chiếu được; gắn ổ lại thì Hệ thống tự đọc tiếp."
             )
-            result.append(AppWarning(id: .libraryDrive, message: String(format: format, missing.path), remedy: nil))
+            let brief = String(localized: "Bài đang mở vẫn chiếu được; gắn ổ lại là Hệ thống tự đọc tiếp.")
+            result.append(
+                AppWarning(id: .libraryDrive, message: String(format: format, missing.path), remedy: nil, brief: brief))
         }
         if let library {
             for problem in library.loadProblems {

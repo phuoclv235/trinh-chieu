@@ -82,7 +82,7 @@ struct WarningRows: View {
                             .foregroundStyle(Palette.text)
                             .lineLimit(1)
                     }
-                    Text(verbatim: warning.message)
+                    Text(verbatim: warning.shortTitle == nil ? warning.message : (warning.brief ?? warning.message))
                         .font(warning.shortTitle == nil ? Typography.control : Typography.small)
                         .foregroundStyle(warning.shortTitle == nil ? Palette.text : Palette.text3)
                         .lineLimit(warning.shortTitle == nil ? 3 : 2)
