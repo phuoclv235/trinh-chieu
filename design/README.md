@@ -677,3 +677,13 @@ Theo `plans/CHECKLIST.md` mục 4.10 gói G2. Tệp `bundle-open.html`; bản xe
 ## TP.7: ô Tên Hội Thánh (2026-12-23, Phuoc chọn A Cài đặt › Tương tác)
 
 Tệp `settings-church-name.html`; bản xem được: artifact https://claude.ai/artifact/Emyuv39WHDR8FToQ6BG6tz. Một tên cho đầu trang phụ đề điện thoại và trang hội chúng, lưu theo máy; để trống thì chỉ hiện tên buổi nhóm; quá 48 ký tự thì đếm vàng chanh và gợi ý rút gọn. Ba chỗ đặt: A Cài đặt › Tương tác (đề xuất), B Cài đặt › Phiên dịch, C mục Chung mới. Không có ô đổi cổng (máy chủ web chung cố định 8717).
+
+## T1.32: cửa sổ Soạn thảo hai chế độ Lời / Thiết kế (2026-12-30, Phuoc chọn C)
+
+Tệp `editor-modes.html` (một tệp tự đứng, không dùng `tokens.css` để mở được trên điện thoại; màu lấy đúng bộ Bàn trộn); bản xem được: artifact https://claude.ai/artifact/537dAgHJX646UXmacjMmoP (bản chép ở `/mnt/project-files/soan-thao-gon/`). Đặc tả: `plans/giai-doan-1c/T1.32-soan-thao-hai-che-do.md`.
+
+- Thanh trên cùng chọn "Hiện tại", A, B, C và bề rộng cửa sổ 1280 / 1512 / 1920; khối cửa sổ dựng ở bề rộng thật rồi thu nhỏ nguyên khối ("Vừa màn", "100%"). "Hiện tại" dựng lại từ mã ở `28bfcd4`, có nút "Chỉ chỗ lệch".
+- C là phương án code: nút "Lời | Thiết kế" giữa thanh công cụ, cụm gập Thư viện và Thuộc tính nhớ riêng từng chế độ, bấm đúp thẻ trang ở lưới để sang Thiết kế. A và B giữ lại để đối chiếu, không code.
+- Dòng đo dưới khối cửa sổ ghi cỡ khung vẽ và mức tăng so với hiện tại; số trong đặc tả lấy từ đó.
+- Bảng "Không bỏ chức năng nào: dời đi đâu" trong mẫu là danh sách đối chiếu khi code.
+- Cỡ thật khi code theo đặc tả mục 3 (đầu cột 40, lề 16, công tắc 26 × 15); mẫu chỉ minh hoạ bố cục, không phải nguồn số đo cho chữ và màu (theo `docs/ui-rules.md`).
