@@ -115,6 +115,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Dấu hiệu:** `unable to type-check this expression in reasonable time|generic parameter '[A-Za-z]+' could not be inferred`
 - **Lần gặp:** 10 (27/11 đến 23/12; `ProbeReport.swift`, test phụ đề, `BuiltInProfilesTests.swift` PR 293: `Set(a + b).count == a.count + b.count` trong `#expect`, chỉ macOS chậm, Linux qua; 17/12 PR 312: `MainWindow.body` thêm một `.sheet(item: Binding(get:set:))` viết tại chỗ làm cả chuỗi modifier quá nặng; 23/12 PR 465: lại `MainWindow.body`, thêm hộp Mở gói).
 - **Cách sửa:** tách biểu thức thành biến có ghi kiểu; literal số trộn `Double`/`Int` thì ghi rõ kiểu. View có chuỗi modifier dài (`MainWindow.body`): đưa `Binding` ra thuộc tính riêng có ghi kiểu, không viết `Binding(get:set:)` tại chỗ. Từ 23/12 các hộp `.sheet(item:)` gắn vào `AppEnvironment` nằm ở `MainWindowSheets` (cuối `MainWindow.swift`): hộp mới thêm vào đó, không thêm vào `MainWindow.body`.
+- **Thêm 30/12 (PR 613):** `MediaPanel.body` (khung Media) thêm 8 `onChange` + 3 `alert` cho chọn nhiều: hết giờ ở `.onDisappear`. Sửa: dời các modifier mới sang hàm `selectionHandling(_:)`, `selectionAlerts(_:)` nhận `some View`. Phòng: view đã có trên 25 modifier thì modifier mới vào hàm con, không nối thêm vào chuỗi.
 
 ### CI-10. Swift 6 strict concurrency (chủ yếu App, chỉ thấy ở CI macOS)
 
@@ -126,6 +127,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Thêm 22/12 (PR 413):** `instance method 'lock' is unavailable from asynchronous contexts`: hàm `async` gọi `NSLock.lock()`/`unlock()`. Sửa: `lock.withLock { … }` (hoặc dời phần khoá sang hàm đồng bộ).
 - **Thêm 21/12 (PR 406):** `MainActor.assumeIsolated { Task { … } }` báo `ambiguous use of 'init(priority:operation:)'` vì `Task` là biểu thức trả về duy nhất của closure. Sửa: gán `let task: Task<Void, Never> = Task { … }` rồi `_ = task`.
 - **Thêm 22/12 (PR 424):** `member 'reconnecting(attempt:)' expects argument of type 'Int'`: so `phase == .reconnecting` với case có tham số (`NodeClientPhase.reconnecting(attempt:)`). Sửa: `if case .reconnecting = phase`. Phòng: trước khi viết `== .tênCase` ở App, mở khai báo enum xem case có tham số không.
+- **Thêm 30/12 (PR 613):** `reference to captured var 'self'`: `Task { [weak self] in … }` bên trong gọi hàm có tham số `@Sendable` mà closure đó lại bắt `self?` (biến weak là `var`). Sửa: kiểu `@MainActor` là Sendable, bắt `[self]` mạnh khi việc có hạn và huỷ được.
 
 ### CI-11. Trùng tên kiểu
 

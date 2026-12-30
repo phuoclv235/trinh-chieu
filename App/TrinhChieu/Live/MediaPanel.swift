@@ -119,9 +119,84 @@ struct MediaPanel: View {
                 .onAppear { environment.mediaSelection.end() }
                 .onReceive(NotificationCenter.default.publisher(for: .mediaTrashOpen)) { _ in trashOpen = true }
         } else {
-            panel
+            selectionHandling(panel)
                 .onReceive(NotificationCenter.default.publisher(for: .mediaTrashOpen)) { _ in trashOpen = true }
         }
+    }
+
+    /// Chọn nhiều, xoá nhiều, tìm lại tệp (Phuoc 2026-12-30): tách khỏi chuỗi modifier của `panel` để trình biên dịch
+    /// kiểm kiểu kịp.
+    private func selectionHandling(_ content: some View) -> some View {
+        selectionAlerts(content)
+            .onChange(of: listRaw) { picks.clear() }
+            .onChange(of: inputsOpen) { if inputsOpen { picks.end() } }
+            // Thẻ không còn hiện hay vừa lên màn thì bỏ dấu chọn.
+            .onChange(of: visibleOrder) { picks.keep(only: visibleOrder, locked: lockedIDs) }
+            .onChange(of: lockedIDs) { picks.keep(only: visibleOrder, locked: lockedIDs) }
+            .onChange(of: missingIDs.isEmpty) { _, empty in if empty { missingOnly = false } }
+            .onChange(of: picks.isActive, initial: true) { _, active in installSelectionKeys(active) }
+            .onChange(of: picks.deleteRequested) { _, asked in
+                guard asked else { return }
+                picks.deleteRequested = false
+                askBulkDelete()
+            }
+            .onDisappear {
+                picks.end()
+                MediaSelectionKeys.handler = nil
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .mediaSelectAll)) { _ in
+                picks.selectAll(visibleOrder, locked: lockedIDs)
+            }
+    }
+
+    /// Hộp xác nhận xoá nhiều, báo lỗi xoá, kết quả tìm lại tệp.
+    private func selectionAlerts(_ content: some View) -> some View {
+        content
+            .alert(
+                Text(verbatim: MediaDeleteText.title(count: bulkDelete?.ids.count ?? 0)),
+                isPresented: Binding(get: { bulkDelete != nil }, set: { if !$0 { bulkDelete = nil } })
+            ) {
+                Button(role: .destructive) {
+                    guard let request = bulkDelete else { return }
+                    Task {
+                        bulkNote = await environment.deleteMedia(request.ids)
+                        if bulkNote == nil { picks.end() }
+                    }
+                } label: {
+                    Text(verbatim: UIText.s("Xoá %@ tệp", "\(bulkDelete?.ids.count ?? 0)"))
+                }
+                Button(role: .cancel) {
+                } label: {
+                    Text("Giữ lại")
+                }
+            } message: {
+                Text(
+                    verbatim: MediaDeleteText.message(
+                        names: bulkDelete?.names ?? [], usedCount: bulkDelete?.usedCount ?? 0))
+            }
+            .alert(
+                Text("Chưa xoá được media"),
+                isPresented: Binding(get: { bulkNote != nil }, set: { if !$0 { bulkNote = nil } })
+            ) {
+                Button(role: .cancel) {
+                } label: {
+                    Text("Đóng")
+                }
+            } message: {
+                Text(verbatim: bulkNote ?? "")
+            }
+            .alert(
+                Text("Tìm lại tệp"),
+                isPresented: Binding(
+                    get: { relinkSearch.result != nil }, set: { if !$0 { relinkSearch.result = nil } })
+            ) {
+                Button(role: .cancel) {
+                } label: {
+                    Text("Đóng")
+                }
+            } message: {
+                Text(verbatim: relinkSearch.result ?? "")
+            }
     }
 
     private var panel: some View {
@@ -284,73 +359,9 @@ struct MediaPanel: View {
             missingOnly = false
             picks.end()
         }
-        .onChange(of: listRaw) { picks.clear() }
-        .onChange(of: inputsOpen) { if inputsOpen { picks.end() } }
-        // Thẻ không còn hiện hay vừa lên màn thì bỏ dấu chọn.
-        .onChange(of: visibleOrder) { picks.keep(only: visibleOrder, locked: lockedIDs) }
-        .onChange(of: lockedIDs) { picks.keep(only: visibleOrder, locked: lockedIDs) }
-        .onChange(of: missingIDs.isEmpty) { _, empty in if empty { missingOnly = false } }
-        .onChange(of: picks.isActive, initial: true) { _, active in installSelectionKeys(active) }
-        .onChange(of: picks.deleteRequested) { _, asked in
-            guard asked else { return }
-            picks.deleteRequested = false
-            askBulkDelete()
-        }
-        .onDisappear {
-            picks.end()
-            MediaSelectionKeys.handler = nil
-        }
-        .alert(
-            Text(verbatim: MediaDeleteText.title(count: bulkDelete?.ids.count ?? 0)),
-            isPresented: Binding(get: { bulkDelete != nil }, set: { if !$0 { bulkDelete = nil } })
-        ) {
-            Button(role: .destructive) {
-                guard let request = bulkDelete else { return }
-                Task {
-                    bulkNote = await environment.deleteMedia(request.ids)
-                    if bulkNote == nil { picks.end() }
-                }
-            } label: {
-                Text(verbatim: UIText.s("Xoá %@ tệp", "\(bulkDelete?.ids.count ?? 0)"))
-            }
-            Button(role: .cancel) {
-            } label: {
-                Text("Giữ lại")
-            }
-        } message: {
-            Text(
-                verbatim: MediaDeleteText.message(
-                    names: bulkDelete?.names ?? [], usedCount: bulkDelete?.usedCount ?? 0))
-        }
-        .alert(
-            Text("Chưa xoá được media"),
-            isPresented: Binding(get: { bulkNote != nil }, set: { if !$0 { bulkNote = nil } })
-        ) {
-            Button(role: .cancel) {
-            } label: {
-                Text("Đóng")
-            }
-        } message: {
-            Text(verbatim: bulkNote ?? "")
-        }
-        .alert(
-            Text("Tìm lại tệp"),
-            isPresented: Binding(
-                get: { relinkSearch.result != nil }, set: { if !$0 { relinkSearch.result = nil } })
-        ) {
-            Button(role: .cancel) {
-            } label: {
-                Text("Đóng")
-            }
-        } message: {
-            Text(verbatim: relinkSearch.result ?? "")
-        }
         // Khung đang ẩn lúc bấm thì nhận khi hiện lại (`task` chạy cả lúc khung xuất hiện).
         .task(id: environment.pendingMediaReveal) {
             acceptReveal()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .mediaSelectAll)) { _ in
-            picks.selectAll(visibleOrder, locked: lockedIDs)
         }
         .onReceive(NotificationCenter.default.publisher(for: .mediaPaneKey)) { note in
             guard let key = note.object as? LivePaneKey else { return }

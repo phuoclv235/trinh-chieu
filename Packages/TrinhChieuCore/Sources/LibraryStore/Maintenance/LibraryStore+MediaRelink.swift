@@ -69,20 +69,20 @@ extension LibraryStore {
             do {
                 return try MediaHasher.sha256(of: url, copyingTo: temporary)
             } catch {
-                try? FileManager.default.removeItem(at: temporary)
+                try? FileManager.default.removeItem(at: temporary)  // im-lang: dọn tệp tạm, lỗi gốc ném tiếp
                 throw error
             }
         }
         .value
         guard MediaID(String(digest.hex.prefix(12))) == id else {
-            try? FileManager.default.removeItem(at: temporary)
+            try? FileManager.default.removeItem(at: temporary)  // im-lang: dọn tệp tạm, lỗi gốc ném tiếp
             throw MediaRelinkError.contentMismatch(id)
         }
         let destination = layout.url(LibraryLayout.mediaFilePath(id, fileExtension: fileExtension))
         do {
             try AtomicFile.rename(temporary, to: destination)
         } catch {
-            try? FileManager.default.removeItem(at: temporary)
+            try? FileManager.default.removeItem(at: temporary)  // im-lang: dọn tệp tạm, lỗi gốc ném tiếp
             throw error
         }
         info.fileExtension = fileExtension

@@ -23,14 +23,14 @@ import os
         guard !isRunning, !ids.isEmpty else { return }
         isRunning = true
         scanned = 0
-        task = Task { [weak self] in
-            let report = await library.findMissingMedia(ids, in: folder) { count in
-                Task { @MainActor [weak self] in self?.scanned = count }
+        // Giữ `self` mạnh: lần tìm có hạn (huỷ được), xong là nhả. Lớp chạy trên luồng chính nên gửi qua được.
+        task = Task { [self] in
+            let report = await library.findMissingMedia(ids, in: folder) { [self] count in
+                Task { @MainActor in self.scanned = count }
             }
-            guard let self else { return }
-            self.isRunning = false
-            self.task = nil
-            self.result = MediaRelinkText.report(report, cancelled: Task.isCancelled)
+            isRunning = false
+            task = nil
+            result = MediaRelinkText.report(report, cancelled: Task.isCancelled)
         }
     }
 
