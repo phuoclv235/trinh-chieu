@@ -4,6 +4,16 @@ Phần tiếp của `docs/gop-y-giao-dien.md` (mục 3). Lọc tự động từ
 
 Trạng thái ở đây là theo CHECKLIST lúc ghi, **chưa kiểm lại trên app sau giao diện không viền 30/12**. Khi làm lại một khu vực, đọc các dòng của khu vực đó để không làm mất quyết định cũ.
 
+## Kết quả đối chiếu với mã (30/12 tối, `main` sau PR 641)
+
+Đối chiếu 150 dòng bằng tên hàm, tên tệp và chữ trên giao diện ghi trong CHECKLIST.
+
+- ~~**Có vẻ thiếu:** Phiên dịch, mẫu TP.4m~~ **Đã có** (PR 650, 30/12): đèn "Đang gửi", dòng "Đã sửa" 10 giây, chi phí buổi này, tên nhà cung cấp ở Cài đặt › Phiên dịch. Còn thiếu: nút Kiểm tra kết nối, ước chi phí mỗi giờ.
+- **Tính năng còn mở:** TD.9 Hành động theo mục (15/12, chọn B): lõi và bảng đã merge (PR 260, 262, 2b); còn "Gắn vào trang đang chọn", thẻ Clip gắn vào mục, chờ thử tay.
+- **Bị thiết kế sau thay, không làm lại:** bố cục T1.20 ngày 3/12 (Tường màn hình, cột trái 68%, khung 290×163) thay bởi dải trên PR 394 và khay PR 638/641, cột trái hai khay PR 617; ô Lớp 16/12 (giờ gãy dòng) thay bởi PR 600, 616, 623, 642; "viền đều" 27/11 thay bởi không viền.
+- **Cần xem bằng mắt (mã không chứng minh được):** chữ màn nhắc to (2/12: trang 110, kế 60, ghi chú 48, giờ 72), hiệu ứng khung dịch đẩy khối và trôi từng dòng (2–3/12), tên người trên Sân khấu Zoom (15/12).
+- **Còn đúng trong mã (kiểm tại chỗ):** Trình bày bằng AI…, Dán lời…, Sửa bài hát… mở cửa sổ riêng, công tắc Live trong Soạn thảo, Chọn cảnh và ⌃⌥1–9, Mẫu chữ, Gỡ tiêu điểm, Về đang chiếu, Chia trang gọn, Dọn media, cột Danh sách phát 150 (124 khi hẹp), "Clip/Ảnh" đã đổi hết thành Clip, lời hướng dẫn Thêm nguồn đã vào chú giải. Khoảng 80 dòng khác còn đủ tên hàm, tệp đã ghi.
+
 ## Quyết định cũ dễ bị giao diện mới làm mất
 
 - Tiêu chí 27/11: màu tối chuyên nghiệp, nút rõ, bo nhẹ, đèn trạng thái hay nhịp thở ở khung, nút đang chạy; không muốn giao diện kiểu AI. Phuoc không thích nhãn chữ in hoa nhỏ (27/11); ngày 30/12 Phuoc chấp nhận in hoa cho **tên khối** ("Cho in hoa hoặc đổi màu để biết là title"), nên chỉ in hoa tên khối, không in hoa nhãn nhỏ khác. ~~"viền đều" (27/11)~~ thay bởi giao diện không viền (30/12).

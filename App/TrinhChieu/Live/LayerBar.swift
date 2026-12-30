@@ -824,8 +824,10 @@ struct LayerRow: View {
         }
         .overlay(alignment: .topLeading) {
             if isOn, isPinned, let onUnpin {
-                pinBadge(onUnpin)
-                    .offset(x: leadWidth - PinBadge.side - 3, y: 3)
+                let side = PinBadge.fitting(leadWidth: leadWidth)
+                let inset: CGFloat = side < PinBadge.side ? 2 : 3
+                pinBadge(onUnpin, side: side)
+                    .offset(x: leadWidth - side - inset, y: inset)
             }
         }
         .overlay(alignment: .topLeading) {
@@ -933,9 +935,9 @@ struct LayerRow: View {
 
     /// Ghim nền thành chấm cam ở góc hình nhỏ, không chiếm bề ngang để giờ còn lại luôn có chỗ (Phuoc 2026-12-30:
     /// dòng Nền ở cửa sổ 1920 mất giờ vì nút ghim 22 điểm). Bấm chấm để nền trở về theo trang.
-    private func pinBadge(_ onUnpin: @escaping () -> Void) -> some View {
+    private func pinBadge(_ onUnpin: @escaping () -> Void, side: CGFloat) -> some View {
         Button(action: onUnpin) {
-            PinBadge()
+            PinBadge(side: side)
         }
         .buttonStyle(.plain)
         .help(Text("Đang ghim: bấm để nền trở về theo trang (⇧F2)"))
@@ -1466,9 +1468,11 @@ struct LiveVideoThumb: View {
     let engine: RenderEngine?
     @State private var tracker = LiveVideoThumbTracker()
 
-    static let interval: TimeInterval = 1.0 / 5
-    static let pausedInterval: TimeInterval = 1
-    static let staleAfter: TimeInterval = 1
+    // `nonisolated`: `LiveVideoThumbTracker.shows` (nonisolated) đọc `staleAfter`; trình biên dịch cũ của máy phát
+    // hành báo lỗi khi hằng main actor được dùng ở đó (CI-79).
+    nonisolated static let interval: TimeInterval = 1.0 / 5
+    nonisolated static let pausedInterval: TimeInterval = 1
+    nonisolated static let staleAfter: TimeInterval = 1
 
     var body: some View {
         TickingCanvas(interval: playing ? Self.interval : Self.pausedInterval) {
@@ -1791,17 +1795,27 @@ private struct ProgressShade: View {
     }
 }
 
-/// Chấm ghim 14 điểm: nền cam, ghim tối, viền tối mảnh để nổi trên mọi hình nhỏ.
-private struct PinBadge: View {
+/// Chấm ghim 14 điểm: nền cam, ghim tối, viền tối mảnh để nổi trên mọi hình nhỏ. Hình nhỏ hẹp (cửa sổ 1180, ô chật)
+/// thì chấm còn 10 điểm để không che quá nhiều hình (Mac Studio chấm PR 661, 665: ở 1180 hình rộng 44 điểm).
+struct PinBadge: View {
+    var side: CGFloat = Self.side
+
     static let side: CGFloat = 14
+    static let compactSide: CGFloat = 10
+    /// Hình nhỏ hẹp hơn chừng này thì dùng chấm nhỏ.
+    static let compactBelow: CGFloat = 48
+
+    static func fitting(leadWidth: CGFloat) -> CGFloat {
+        leadWidth < compactBelow ? compactSide : side
+    }
 
     var body: some View {
         Image(systemName: "pin.fill")
-            .font(.system(size: 7.5, weight: .bold))
+            .font(.system(size: side * 7.5 / 14, weight: .bold))
             .foregroundStyle(Color.black.opacity(0.85))
-            .frame(width: Self.side, height: Self.side)
+            .frame(width: side, height: side)
             .background(Circle().fill(Palette.accent))
-            .overlay(Circle().strokeBorder(Color.black.opacity(0.45), lineWidth: 1.5))
+            .overlay(Circle().strokeBorder(Color.black.opacity(0.45), lineWidth: side < Self.side ? 1 : 1.5))
             .padding(4)
             .contentShape(Rectangle())
             .padding(-4)
