@@ -128,7 +128,7 @@ extension EnvironmentValues {
 
 /// Phím tắt hiển thị (`.kbd`): chữ số đều cột, viền mảnh.
 /// Trong nút tô màu thì theo màu chữ của nút, độ đậm 82% (`.btn--primary .kbd` của `design/ui.css`):
-/// xám `text3` trên nền cam chỉ đạt ~1,5:1 nên chữ "Space" của nút Kế tiếp bị chìm (Phuoc 30/12).
+/// xám `text3` trên nền cam chỉ đạt ~1,2:1 nên chữ "Space" của nút Kế tiếp bị chìm (Phuoc 30/12).
 struct KeyCap: View {
     let keys: String
     var bare = false
