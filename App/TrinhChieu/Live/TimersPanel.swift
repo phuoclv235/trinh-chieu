@@ -312,7 +312,6 @@ struct TimersPanel: View {
                 .padding(.horizontal, 7)
                 .frame(height: 22)
                 .background(Capsule().fill(Palette.bgRaised))
-                .overlay(Capsule().strokeBorder(Palette.lineStrong, lineWidth: 1))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

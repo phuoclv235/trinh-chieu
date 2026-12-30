@@ -239,7 +239,7 @@ private struct NumberBadge: View {
             .font(Typography.number)
             .foregroundStyle(Palette.text2)
             .frame(width: 24, height: 24)
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
             .accessibilityHidden(true)
     }
 }

@@ -446,7 +446,7 @@ private struct WarpCanvas: View {
         }
         .aspectRatio(aspect.isFinite && aspect > 0 ? aspect : 16 / 9, contentMode: .fit)
         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Color(white: 0.02)))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong))
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Khung kéo góc"))
     }

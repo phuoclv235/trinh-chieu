@@ -170,7 +170,7 @@ struct AudienceMessagesBlock: View {
                 .padding(.horizontal, 8)
                 .frame(height: 22)
                 .background(RoundedRectangle(cornerRadius: 11).fill(on ? Palette.bgPressed : Color.clear))
-                .overlay(RoundedRectangle(cornerRadius: 11).stroke(Palette.lineStrong, lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 11).fill(Palette.bgRaised))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

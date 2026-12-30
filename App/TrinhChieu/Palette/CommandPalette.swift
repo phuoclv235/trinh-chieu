@@ -59,7 +59,7 @@ struct CommandPalette: View {
         .frame(maxWidth: 620)
         .background(RoundedRectangle(cornerRadius: Metrics.radiusPop).fill(Palette.bgOverlay))
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusPop))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radiusPop).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radiusPop).fill(Palette.bgRaised))
         .shadow(color: .black.opacity(0.45), radius: 24, y: 18)
         .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.98)))
         .accessibilityElement(children: .contain)

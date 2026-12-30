@@ -350,7 +350,7 @@ struct ServiceLogPane: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: Metrics.radiusLarge).fill(Palette.bgOverlay))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radiusLarge).fill(Palette.bgRaised))
         .padding(.bottom, 16)
     }
 }

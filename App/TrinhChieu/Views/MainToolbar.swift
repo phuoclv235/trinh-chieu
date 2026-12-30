@@ -144,7 +144,7 @@ struct ModeSwitcher: View {
         .frame(height: Metrics.controlHeight)
         .background(Palette.bgRaised)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
         .fixedSize()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Mode"))

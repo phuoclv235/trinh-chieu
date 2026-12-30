@@ -23,7 +23,7 @@ struct PresentationKindChip: View {
         .lineLimit(1)
         .padding(.horizontal, 8)
         .frame(height: 20)
-        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
     }
 }
 

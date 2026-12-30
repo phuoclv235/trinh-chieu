@@ -118,7 +118,6 @@ private struct ComposeTopBar: View {
         .padding(.horizontal, 10)
         .frame(width: 320, height: Metrics.controlHeight)
         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
         .accessibilityLabel(Text("Tên bài hát"))
     }
 }
@@ -219,7 +218,7 @@ private struct SourceBox: View {
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-                .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
         }
         .frame(maxHeight: .infinity)
     }
@@ -681,7 +680,7 @@ private struct PageEditor: View {
                 .foregroundStyle(Palette.text2)
             ComposeTextEditor(text: text, fontSize: 15, accessibilityLabel: title, onChange: onChange)
                 .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-                .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
         }
     }
 }
