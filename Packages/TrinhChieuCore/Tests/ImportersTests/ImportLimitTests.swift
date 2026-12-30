@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 import Testing
 
 @testable import Importers
@@ -9,8 +8,10 @@ import Testing
 struct ImportLimitTests {
     /// Bộ nhập giả: đếm số lượt đang chạy cùng lúc, mỗi lượt giữ chừng 30 ms.
     struct CountingImporter: DocumentImporter {
-        static let running = Mutex(0)
-        static let peak = Mutex(0)
+        /// Đếm bằng `NSLock` thay cho `static let … = Mutex(0)`: Swift 6.1 trên Linux dưới TSan báo "Swift access
+        /// race" ở `withLock` của `Mutex` tĩnh khi nhiều luồng gọi cùng lúc (docs/nhat-ky-loi-ci.md CI-73).
+        static let running = LockedCount()
+        static let peak = LockedCount()
         static let displayName = "Giả"
         static let fileExtensions = ["dem"]
         static func canImport(_ data: Data, filename: String) -> Bool { filename.hasSuffix(".dem") }
@@ -24,6 +25,17 @@ struct ImportLimitTests {
             Thread.sleep(forTimeInterval: 0.03)
             Self.running.withLock { $0 -= 1 }
             return ImportOutcome(presentations: [])
+        }
+    }
+
+    final class LockedCount: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = 0
+
+        func withLock<T>(_ body: (inout Int) -> T) -> T {
+            lock.lock()
+            defer { lock.unlock() }
+            return body(&value)
         }
     }
 

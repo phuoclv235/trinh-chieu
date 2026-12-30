@@ -21,6 +21,14 @@ public enum CorpusBudget {
         return value
     }
 
+    /// Số vòng của một bộ thử ngẫu nhiên: `full` khi chạy thường, `tsan` khi chạy dưới Thread Sanitizer
+    /// (`scripts/check.sh --tsan` đặt `TRINHCHIEU_FUZZ_LIMIT`). Dưới TSan, runtime Swift trên Linux lấy khoá ở mọi lần
+    /// tra metadata kiểu generic, nên một vòng lặp nóng ở bản debug làm cả bể luồng async của bộ test đứng chờ
+    /// (docs/nhat-ky-loi-ci.md CI-71). CI thường vẫn chạy đủ `full` vòng.
+    public static func rounds(_ full: Int, tsan: Int) -> Int {
+        ProcessInfo.processInfo.environment["TRINHCHIEU_FUZZ_LIMIT"] == nil ? full : min(full, max(1, tsan))
+    }
+
     /// Đỉnh bộ nhớ thường trú của tiến trình tới giờ, theo byte (`nil` khi hệ điều hành không cho đọc).
     public static func peakResidentBytes() -> Int? {
         #if canImport(Darwin)

@@ -1,3 +1,4 @@
+import CorruptCorpus
 import Testing
 
 @testable import CoreModel
@@ -120,7 +121,7 @@ struct CaptureSupervisorTests {
         var supervisor = CaptureSupervisor()
         var now = 0.0
         var open: Set<InputSourceID> = []
-        for _ in 0..<5_000 {
+        for _ in 0..<CorpusBudget.rounds(5_000, tsan: 500) {
             now += Double(Int.random(in: 0..<30, using: &random)) / 10
             let demanded = ids.filter { _ in Int.random(in: 0..<3, using: &random) > 0 }
             for action in supervisor.update(demanded: demanded, now: now) {
