@@ -384,6 +384,10 @@ extension AppEnvironment {
         if secondary {
             let duration = info.duration.map { ($0 / 60).rounded(.up) * 60 }
             appendToPlan(.media(PlanMediaItem(mediaID: id, plannedDuration: duration)))
+        } else if info.kind == .audio {
+            // Tệp âm thanh không có hình: phát ở lớp Âm thanh như bấm thẻ ở ngăn Âm thanh, không lên làm nền.
+            guard content?.mediaURL(id) != nil else { return .unavailable }
+            return playAudio(id, inPlaylist: nil, enqueue: false) ? .close : .unavailable
         } else {
             // Chuỗi trang của media là một trang nền: lên màn là thay nền đang chiếu.
             send(.goLive(.media(id), slideIndex: 0))
