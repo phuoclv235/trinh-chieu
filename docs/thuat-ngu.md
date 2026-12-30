@@ -141,6 +141,8 @@
 | Cách xếp đã lưu có tên | Bố cục sân khấu | `StagePreset` | Preset, layout |
 | Cửa sổ dán văn bản để Hệ thống chia trang lời bài hát (và sắp song ngữ bằng AI), dựng chương trình | Trợ lý soạn | `ComposeAssistant` | Trình soạn AI, wizard |
 | Kết quả của Trợ lý soạn, chưa ghi vào thư viện cho tới khi bấm Áp dụng | Bản nháp của Trợ lý soạn | `LyricsDraft`, `PlanDraft` | Bản tạm, preview |
+| Chế độ của cửa sổ Soạn thảo để gõ, dán, chia trang, xếp thứ tự hát (T1.32) | Chế độ Lời (bộ Nội dung: Soạn nhanh) | `EditorMode.lyrics` | Phóng to ô soạn, chế độ chữ |
+| Chế độ của cửa sổ Soạn thảo để chỉnh kiểu chữ, vị trí, nền, hành động của trang (T1.32) | Chế độ Thiết kế | `EditorMode.design` | Chế độ trình bày, layout |
 | Cho Claude (hay khách MCP khác) trên chính máy này tìm bài, soạn chương trình, đưa lên Xem trước qua máy chủ MCP không mạng (TY.1) | Kết nối Claude | `AgentLink`, `AgentSession`, cầu `trinhchieu-mcp` | Plugin AI, API cho AI |
 | Một trong bốn phạm vi Claude được làm: Đọc, Soạn, Xem trước, Lên Màn LED | Quyền của Claude | `AgentToolGroup` | Scope |
 | Công tắc của một bài hát: bật thì trang có dòng `//` chiếu lời chính và lời dịch, tắt thì chỉ chiếu lời chính | Song ngữ (công tắc) | `Presentation.translationHidden` (ngược nghĩa: `true` là tắt) | Đơn ngữ/song ngữ mode, bilingual flag |
@@ -295,5 +297,8 @@ Giao diện tiếng Anh (Phuoc chọn 2026-12-24, `plans/giai-doan-8/TQ.1-giao-d
 | Mẫu chữ khi chiếu | Live text style |
 | Hiệu ứng chữ | Text transition |
 | Soạn thảo | Editor |
+| Lời (chế độ Soạn thảo) | Lyrics |
+| Soạn nhanh | Quick text |
+| Thiết kế (chế độ Soạn thảo) | Design |
 | Thư viện | Library |
 

@@ -112,6 +112,14 @@ public enum LyricsText {
         return parser.run(maxLinesPerSlide: maxLinesPerSlide)
     }
 
+    /// Như ``parse(_:maxLinesPerSlide:)``, kèm chỗ đứng của từng trang trong chữ (cho ``SlideTextMap``);
+    /// `PageTrace.section` là chỉ số vào `ParsedLyrics.written`.
+    static func parseTracingPages(_ text: String) -> (lyrics: ParsedLyrics, traces: [PageTrace]) {
+        var parser = LyricsParser(lines: VietText.normalize(text).splitLines())
+        let lyrics = parser.run(maxLinesPerSlide: defaultMaxLinesPerSlide)
+        return (lyrics, parser.traces)
+    }
+
     /// Dựng văn bản từ bộ trình chiếu, ổn định: `parse(render(p))` giữ nguyên tiêu đề, thông tin bài hát, nhãn và chữ
     /// các trang, thứ tự hát đang chọn. Dòng trống trong một trang bị bỏ (dòng trống là dấu tách trang).
     public static func render(_ presentation: Presentation) -> String {
@@ -265,6 +273,8 @@ private struct LyricsParser {
     var result = ParsedLyrics()
     var orderNames: [String]?
     var orderLine: Int?
+    /// Chỗ đứng của từng trang trong chữ, theo thứ tự xuất hiện.
+    var traces: [PageTrace] = []
 
     init(lines: [String]) {
         self.lines = lines
@@ -388,19 +398,42 @@ private struct LyricsParser {
         var slides: [[String]] = []
         var slide: [String] = []
         var occurrences: [Int] = []
+        // Dòng (đếm từ 0) của các trang trong đoạn đang đọc; dòng nhãn đứng riêng.
+        var slideLines: [ClosedRange<Int>] = []
+        var firstLine = 0
+        var lastLine = 0
+        var separateLabelLine: Int?
 
         func flushSlide() {
-            if !slide.isEmpty { slides.append(slide) }
+            if !slide.isEmpty {
+                slides.append(slide)
+                slideLines.append(firstLine...lastLine)
+            }
             slide = []
+        }
+
+        func append(_ text: String, at index: Int) {
+            if slide.isEmpty { firstLine = index }
+            lastLine = index
+            slide.append(text)
         }
 
         func flushSection(_ parser: inout LyricsParser) {
             flushSlide()
             defer {
                 slides = []
+                slideLines = []
+                separateLabelLine = nil
                 label = nil
             }
             guard let current = label else { return }
+            if slideLines.isEmpty, let line = separateLabelLine { slideLines = [line...line] }
+            for (page, lines) in slideLines.enumerated() {
+                parser.traces.append(
+                    PageTrace(
+                        section: occurrences.count, page: page, lines: lines,
+                        labelLine: page == 0 ? separateLabelLine : nil))
+            }
             let texts = slides.map { $0.joined(separator: "\n") }
             occurrences.append(parser.addSection(label: current, slides: texts, line: labelLine))
         }
@@ -413,18 +446,19 @@ private struct LyricsParser {
                 flushSection(&self)
                 label = newLabel
                 labelLine = index + 1
+                separateLabelLine = index
             case .labelWithText(let newLabel, let text):
                 flushSection(&self)
                 label = newLabel
                 labelLine = index + 1
-                slide.append(text)
+                append(text, at: index)
             case .text(let text):
                 if label == nil {
                     // Lời đứng trước nhãn đầu tiên: một đoạn "Câu" không số.
                     label = GroupLabel(kind: .verse)
                     labelLine = index + 1
                 }
-                slide.append(text)
+                append(text, at: index)
             }
         }
         flushSection(&self)
@@ -462,7 +496,11 @@ private struct LyricsParser {
         if !current.isEmpty { blocks.append((currentLine, current.joined(separator: "\n"))) }
 
         var counts: [String: Int] = [:]
-        for block in blocks {
+        for (section, block) in blocks.enumerated() {
+            // Dòng của một khối liền nhau (dòng trống là hết khối), nên cuối khối = đầu khối + số dòng - 1.
+            let start = block.line - 1
+            let length = block.text.utf8.reduce(0) { $1 == 0x0A ? $0 + 1 : $0 }
+            traces.append(PageTrace(section: section, page: 0, lines: start...(start + length), labelLine: nil))
             counts[VietText.fold(block.text), default: 0] += 1
         }
         var repeatedKeys: [String] = []
