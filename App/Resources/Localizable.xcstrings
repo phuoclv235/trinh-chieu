@@ -75996,6 +75996,50 @@
           }
         }
       }
+    },
+    "Kéo chip để đổi chỗ · chuột phải để nhân đôi, thêm đoạn sau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag a chip to move it · right-click to duplicate or add a section after"
+          }
+        }
+      }
+    },
+    "Mở khung thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open song order panel"
+          }
+        }
+      }
+    },
+    "Mở khung thứ tự hát, còn %@ đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open song order panel, %@ more sections"
+          }
+        }
+      }
+    },
+    "Thêm đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add section"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
