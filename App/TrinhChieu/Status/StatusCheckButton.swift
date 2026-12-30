@@ -137,7 +137,8 @@ struct StatusCheckButton: View {
         .background(
             StatusPopoverAnchor(isPresented: Bindable(preflight).isPanelShown) {
                 popoverContent
-            })
+            }
+        )
         .onAppear {
             if environment.preflight.wasLiveOffAtLaunch == nil {
                 environment.preflight.wasLiveOffAtLaunch = !environment.isMainOutputLive
