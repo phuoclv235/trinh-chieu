@@ -34,17 +34,23 @@ struct LayerRowLeadTests {
         #expect(LayerBar.rowFit(available: 100).gap == 2)
     }
 
-    @Test("Mức vạch sóng luôn trong 0,15...1 và đổi theo thời gian")
+    @Test("Vạch sóng theo mức tiếng: im thì sát đáy, luôn trong 0,12...1, to hơn thì cao hơn")
     func waveLevels() {
-        var seen = Set<Int>()
+        var quiet = 0.0
+        var loud = 0.0
         for step in 0..<400 {
             let time = Double(step) * 0.083
             for index in 0..<8 {
-                let level = AudioWaveBox.level(index, time: time)
-                #expect(level >= 0.15 && level <= 1)
-                seen.insert(Int(level * 20))
+                #expect(AudioLevelTap.barLevel(index, peak: 0, time: time) == 0.12)
+                let low = AudioLevelTap.barLevel(index, peak: 0.1, time: time)
+                let high = AudioLevelTap.barLevel(index, peak: 0.9, time: time)
+                #expect(low >= 0.12 && low <= 1 && high >= 0.12 && high <= 1)
+                quiet += low
+                loud += high
             }
         }
-        #expect(seen.count > 5)
+        #expect(loud > quiet * 2)
+        #expect(AudioLevelTap.barLevel(0, peak: .nan, time: 1) >= 0.12)
+        #expect(AudioLevelTap.barLevel(0, peak: 5, time: 1) <= 1)
     }
 }

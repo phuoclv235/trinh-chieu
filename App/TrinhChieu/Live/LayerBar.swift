@@ -1,5 +1,6 @@
 import AppKit
 import CoreModel
+import NodeSync
 import SwiftUI
 
 /// Ô "Lớp đang lên màn" của dải màn hình (T1.20, T1.25). Làm gọn 2026-12-29 (Phuoc duyệt mẫu
@@ -950,7 +951,8 @@ struct LayerRow: View {
     @ViewBuilder private func leadPicture(_ item: LayerItem) -> some View {
         if kind == .audio {
             // Âm thanh không có hình: khối sóng nhảy theo nhịp khi đang phát, tạm dừng thì nằm yên.
-            AudioWaveBox(playing: item.playback.map { $0.pausedAt == nil } ?? false)
+            AudioWaveBox(
+                playing: item.playback.map { $0.pausedAt == nil } ?? false, meter: environment.audioPlayer.meter)
         } else {
             LayerRowThumb(kind: kind, thumb: item.thumb, isOn: true, bare: true)
         }
@@ -1420,29 +1422,27 @@ private struct ZoomThumb: View {
 
 /// Âm thanh không có hình: vạch sóng mờ.
 /// Vạch sóng không khung cho dòng Âm thanh (thay ô hình nhỏ).
-/// Khối sóng của lớp Âm thanh ở ô đầu dòng: tám vạch nhảy theo nhịp khi đang phát (vẽ trong `TickingCanvas` 12 lần
-/// một giây, không dàn lại cửa sổ), tạm dừng thì đứng. Chưa nối mức tiếng thật của bộ phát (đề xuất riêng).
+/// Khối sóng của lớp Âm thanh ở ô đầu dòng: tám vạch nhảy theo mức tiếng thật của bản đang phát (``AudioLevelTap``
+/// ghi vào `meter`), đọc 12 lần mỗi giây và vẽ trong `TickingCanvas` (không dàn lại cửa sổ). Tạm dừng hay bật Giảm
+/// chuyển động thì vạch đứng yên.
 struct AudioWaveBox: View {
     let playing: Bool
+    let meter: NodeAudioLevelMeter
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let background = Color(.sRGB, red: 0x1B / 255, green: 0x2A / 255, blue: 0x33 / 255)
     static let still: [Double] = [0.35, 0.7, 0.5, 0.9, 0.6, 0.8, 0.4, 0.55]
 
-    /// Mức của vạch `index` lúc `time` (0...1): nhịp chung cộng dao động riêng từng vạch, mượt, không ngẫu nhiên.
-    static func level(_ index: Int, time: Double) -> Double {
-        let beat = 0.55 + 0.45 * abs(sin(time * 3.8))
-        let own = 0.5 + 0.5 * sin(time * (5.1 + Double(index) * 0.73) + Double(index) * 1.9)
-        return min(1, max(0.15, beat * (0.45 + 0.55 * own)))
-    }
-
     var body: some View {
         ZStack {
             Self.background
-            if playing {
-                TickingCanvas(interval: 1.0 / 12) { context, size, date in
+            if playing, !reduceMotion {
+                TickingCanvas(interval: 1.0 / 12) { [meter] context, size, date in
+                    let levels = meter.read()
+                    let peak = max(levels.left, levels.right)
+                    let time = date.timeIntervalSinceReferenceDate
                     Self.draw(
-                        context, size: size,
-                        levels: (0..<8).map { Self.level($0, time: date.timeIntervalSinceReferenceDate) })
+                        context, size: size, levels: (0..<8).map { AudioLevelTap.barLevel($0, peak: peak, time: time) })
                 }
             } else {
                 TickingCanvas(interval: 3600) { context, size, _ in

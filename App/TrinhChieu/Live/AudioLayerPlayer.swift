@@ -1,6 +1,7 @@
 import AVFoundation
 import CoreModel
 import Foundation
+import NodeSync
 import os
 
 /// Bộ phát lớp Âm thanh (T1.18 PR 2): nhận ``AudioLayerState`` từ `ShowController` và phát bằng `AVPlayer`.
@@ -34,6 +35,8 @@ import os
     static let deviceLossGrace: Duration = .milliseconds(1_500)
 
     private let logger = Logger(.audio, "AudioLayerPlayer")
+    /// Mức tiếng của bản đang phát, cho khối sóng ở ô Lớp (``AudioLevelTap``). Luồng tiếng ghi, giao diện đọc.
+    let meter = NodeAudioLevelMeter()
     private var current: Deck?
     private var fading: [Deck] = []
     private var deviceID: String?
@@ -157,6 +160,12 @@ import os
         }
         let item = AVPlayerItem(url: url)
         let player = AVPlayer(playerItem: item)
+        // Bộ đo mức gắn sau, ở nền: không chờ, lỗi thì nhạc vẫn phát, khối sóng chỉ đứng.
+        let meter = meter
+        Task { @MainActor [weak item] in
+            guard let mix = await AudioLevelTap.meteringMix(url: url, meter: meter), let item else { return }
+            item.audioMix = mix
+        }
         player.automaticallyWaitsToMinimizeStalling = false
         // Thiết bị đã chọn vắng: theo hệ thống (đang tắt tiếng) để item không hỏng; cắm lại thì `setDevice` gắn lại.
         player.audioOutputDeviceUniqueID = isSilenced ? nil : deviceID
@@ -236,6 +245,7 @@ import os
         pendingFailure = nil
         parkedPlaybackID = nil
         current?.stop()
+        meter.reset()
         current = nil
         for deck in fading { deck.stop() }
         fading = []
