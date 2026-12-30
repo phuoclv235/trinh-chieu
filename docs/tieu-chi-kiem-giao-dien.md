@@ -27,6 +27,8 @@ Lỗi có sẵn từ trước PR và nằm ngoài phần PR sửa: Ghi nhận, k
 | Khó | Tên bài, tên mục, tên tệp dài khoảng 60 ký tự có dấu (ví dụ "Ngợi Khen Đấng Christ, Vua Bình An Muôn Đời (bản hòa âm Giáng Sinh 2026)"); 12 chip thứ tự hát; 40 trang trong một bài; 30 media; đủ sáu lớp cùng lên màn |
 | Trống | Chương trình trống, thư viện trống, khung Media trống, chưa cắm màn ngoài, chưa vào Zoom |
 
+**Nạp dữ liệu:** `scripts/du-lieu-thu.sh nap` dựng sẵn ba bộ vào một thư viện thử riêng và trỏ app sang đó, `scripts/du-lieu-thu.sh go` trả lại thư viện thật (`scripts/du-lieu-thu/README.md`, PR 657).
+
 **Trạng thái:** mặc định, rê chuột, đang lên màn, có cảnh báo. Mọi thay đổi có chuyển động thì chụp thêm một khung **giữa lúc chuyển** (hoặc quay màn hình ngắn).
 
 **Tiếng Anh:** chụp thêm cỡ 1180 khi bật English, vì chữ Anh thường dài hơn.
