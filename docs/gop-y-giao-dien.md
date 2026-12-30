@@ -34,8 +34,8 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 641 đ
 | 13 | Viền màu khung slide, bài hát bị đứt ở góc | Thiếu | mục 2.11 |
 | 14 | Chip thứ tự hát không đẩy hàng xuống; vẫn thao tác đủ, có thể mở khung nổi | Thiếu (thay cách xuống dòng của PR 631) | mục 2.11 |
 | 15 | Tách dải đáy (Trang chiếu, Bảng Zoom, công cụ Media) làm 2, gắn với khung của nó | Thiếu | mục 2.11 |
-| 16 | Thanh công cụ trên cùng liền một dải, không có ô nền dưới | Thiếu (đổi lại khay riêng của PR 638) | mục 2.11 |
-| 17 | Nút Kiểm tra cạnh nút Trực tiếp, bấm mở cửa sổ | Thiếu (đổi chỗ và cách mở của PR 636) | mục 2.11 |
+| 16 | Thanh công cụ trên cùng liền một dải, không có ô nền dưới | Đã có (PR 648) | mục 2.11 |
+| 17 | Nút Kiểm tra cạnh nút Trực tiếp, bấm mở cửa sổ | Đã có (PR 648) | mục 2.11 |
 | 18 | Cột Danh sách ở khung Media: tên "Danh sách" trên đầu, rồi Tất cả, rồi danh sách tự tạo thụt cấp, dưới cùng chỉ nút + | Thiếu, đã giao thread tách danh sách phát theo loại (mẫu trước) | mục 2.12 |
 | 19 | Rà toàn app bỏ dòng chữ mô tả chức năng | Thiếu, đã giao thread không viền (mẫu trước/sau) | mục 1, mục 2.12 |
 | 20 | Phiên dịch: nhãn "Đã sửa" 10 giây, đèn "Đang gửi", tên nhà cung cấp (mẫu TP.4m, 2/12) | Có vẻ thiếu trong mã | `docs/gop-y-giao-dien-truoc-30-12.md` mục kết quả đối chiếu |
@@ -150,8 +150,8 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 1. "viền màu của các khung slide, bài hát.... chưa liền lạc, bị mất ở góc". **Thiếu**.
 2. "các chip thứ tự sắp xếp không được đẩy hàng xuống, nhưng vẫn hiện để thao tác đủ, có thể mở ra một khung nổi để thao tác". **Thiếu**. Thay cho cách chip xuống dòng (PR 631, mục 2.5 ý 3) và cuộn ngang (PR 643). Phuoc hỏi "Ở cửa sổ hẹp dưới 820 điểm, chip thứ tự hát cuộn ngang thành một hàng như thế nào" (19:52). Đề xuất: giữ một hàng, mép mờ, nút "+n" ở cuối mở khung nổi đủ chip để kéo, thêm, xoá. Phuoc: "Chuột không có khả năng vuốt ngang" (19:55), nên cuộn ngang của PR 643 không dùng được; mọi chip phải bấm tới được bằng chuột. Đã giao: nút "+N" mở khung nổi, lăn bánh xe thì cuộn ngang, vẽ vào mẫu tổng chờ duyệt.
 3. "Dải dưới cùng của chọn Trang chiếu, Bàn Zoom & các công cụ Media cần tách ra làm 2, gắn với khung tương ứng." **Thiếu**. Đổi lại cách gom chung của PR 630 (mục 2.7 ý 3).
-4. "Toolbar đầu trên có thể theo kiểu liền lạc, không có ô nền dưới." **Thiếu**. Thay cho ghi chú "tách ra task bar một block riêng" (mục 2.1 ý 14, PR 638).
-5. "Nút kiểm tra hiện kế bên nút Trực Tiếp. bấm vào mở ra cửa sổ". **Thiếu**. Đổi chỗ nút và cách mở của PR 636 (mục 2.2 ý 1).
+4. "Toolbar đầu trên có thể theo kiểu liền lạc, không có ô nền dưới." **Đã có** (PR 648). Thay cho ghi chú "tách ra task bar một block riêng" (mục 2.1 ý 14, PR 638).
+5. "Nút kiểm tra hiện kế bên nút Trực Tiếp. bấm vào mở ra cửa sổ". **Đã có** (PR 648). Đổi chỗ nút và cách mở của PR 636 (mục 2.2 ý 1).
 
 ### 2.12 Khung Media và quy tắc bớt chữ (20:13)
 
