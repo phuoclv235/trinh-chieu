@@ -404,7 +404,11 @@ private struct ArrangementControls: View {
             .animation(
                 SlideGridMotion.reduceMotion ? nil : .timingCurve(0.65, 0, 0.35, 1, duration: 0.32),
                 value: occurrences)
-            orderMenu(editable: editable)
+            // Đầu khung hẹp: bỏ nút chọn thứ tự khỏi hàng (khung nổi "+N"/"≡" đã có), nhường bề rộng cho tên bài
+            // (ảnh app 1180, 30/12: tên rất ngắn vẫn còn "Bài t…").
+            if !compact {
+                orderMenu(editable: editable)
+            }
             FollowSongOrderSwitch(isOn: target.follows, compact: compact) {
                 environment.setFollowsSongOrder(!target.follows, for: source)
             }
