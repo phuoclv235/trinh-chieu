@@ -824,10 +824,13 @@ struct MediaPanel: View {
     private var sectionTitle: some View {
         HStack(spacing: 8) {
             LayerTag(kind: tab.layerTag, size: 14)
+            // Tên danh sách dài không được nới khung Media ra ngoài cửa sổ (1280): cắt "…", rê chuột xem đủ tên.
             Text(verbatim: currentPlaylist?.name ?? tab.title)
                 .font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
                 .lineLimit(1)
-                .fixedSize()
+                .truncationMode(.tail)
+                .layoutPriority(1)
+                .help(Text(verbatim: currentPlaylist?.name ?? tab.title))
             Text(verbatim: tab.hint)
                 .font(Typography.caption).foregroundStyle(Palette.text3)
                 .lineLimit(1)
@@ -837,7 +840,8 @@ struct MediaPanel: View {
             if currentPlaylist != nil, rows.count > 1 {
                 Text("Kéo thẻ để đổi thứ tự").font(Typography.caption).foregroundStyle(Palette.text3)
                     .lineLimit(1)
-                    .fixedSize()
+                    .truncationMode(.tail)
+                    .layoutPriority(-1)
             }
             if tab != .audio {
                 cardZoom
@@ -1422,6 +1426,8 @@ private struct PlaylistRowView: View {
                     .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
                     .lineLimit(1)
                     .truncationMode(.tail)
+                    // Tên bị cắt trong cột hẹp: chú giải hiện đủ tên (gắn vào chữ để chắc chắn hiện khi rê).
+                    .help(Text(verbatim: [title, meta].compactMap { $0 }.joined(separator: " · ")))
                 Spacer(minLength: 0)
                 if let count {
                     // Số mờ (Phuoc 2026-12-20): chữ đơn cách nhỏ, màu tắt để không tranh với tên danh sách.
