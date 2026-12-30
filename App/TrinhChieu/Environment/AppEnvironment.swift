@@ -77,6 +77,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     var generatedBackgroundEdit: GeneratedBackgroundEditRequest?
     /// Bảng "Mốc của clip" đang mở (N3b.2). Khung Media trình bày bảng này.
     var mediaCueEdit: MediaCueEditRequest?
+    /// Bảng "Lệch tiếng" của một clip đang mở từ menu thẻ (Phuoc 2026-12-30). Khung Media trình bày bảng này.
+    var audioOffsetEdit: AudioOffsetEditRequest?
     /// Lần bấm "Về đang chiếu" gần nhất (`⌃⌘L`): khung Chương trình, lưới trang, vùng giữa theo dõi số đếm để quay về.
     var liveReveal: LiveRevealRequest?
     /// "Phông camera: Mờ" ở ô Zoom (TV.6): làm mờ phông camera trên hình gửi Zoom cho buổi này. Không lưu: mở lại app
@@ -545,7 +547,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             // Video, âm thanh chưa biết thời lượng hay rãnh tiếng (nhập từ trước): quét bù ở nền, ưu tiên thấp.
             Task(priority: .background) { [weak self] in await self?.probeMissingDurations() }
             content.startObserving { [weak self, weak show] change in
-                self?.mediaLocator.update(from: self?.library)
+                if self?.mediaLocator.update(from: self?.library) == true { self?.engine?.audioOffsetsDidChange() }
                 show?.send(.contentDidChange(ids: change.documentIDs))
                 self?.contentRevision &+= 1
                 self?.syncActivePlan()

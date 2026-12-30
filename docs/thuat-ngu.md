@@ -100,6 +100,7 @@
 | Sáng, tương phản, bão hoà, cân trắng, xoay 180 độ của một Nguồn vào, chỉnh một lần, mọi đầu ra cùng thấy (N3a, ĐC11) | Chỉnh hình nguồn | `SourceAdjust`, `InputSource.adjust` | Bộ lọc nguồn (dễ lẫn Bộ lọc của vùng), color grading |
 | Bấm vào chỗ trắng trong hình để Hệ thống tự cân trắng | Lấy trắng | `SourceAdjust.whiteBalance(sample:keeping:)` | Cân bằng trắng tự động, eyedropper |
 | Làm tiếng chậm lại cho khớp môi với hình camera đến trễ | Trễ tiếng | `AudioDelayLine` | Audio delay, độ trễ âm |
+| Dời tiếng của một clip sớm hay trễ so với hình, lưu theo clip | Lệch tiếng | `MediaAssetInfo.audioOffsetMilliseconds`, `AudioOffsetPlan` | Offset, A/V sync, độ lệch âm |
 | Thời điểm đặt trong một clip để Hệ thống tự gửi lời nhắn lên màn hình nhắc, chạy Thao tác nhanh, sang trang hay sang mục kế (N3b, ĐC10) | Mốc | `MediaCue`, `MediaAssetInfo.cues` | Cue, marker, điểm đánh dấu (dễ lẫn mốc chương của bản ghi) |
 | Toàn bộ dữ liệu người dùng trên đĩa | Thư viện | `Library` | Kho, database |
 | Một bản Kinh Thánh | Bản dịch | `BibleTranslation` | Phiên bản (dễ nhầm) |

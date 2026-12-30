@@ -146,6 +146,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Recording/RecordingSession.swift` | `RecordingSession`, `RecordingRecovery`, `RecordingStats`: Sổ ghi dở (TG.1): ghi ra `recording-session.json` khi bắt đầu và sau mỗi lần mở phần mới, xoá khi dừng sạch. |
 | `Recording/RecordingSettings.swift` | `RecordingSettings`: Cài đặt ghi hình (TG.1), lưu trong cài đặt ứng dụng của máy. |
 | `Recording/RecordingSpaceGuard.swift` | `RecordingSpaceGuard`: Canh chỗ trống của thư mục ghi (TG.1). |
+| `Render/AudioOffsetPlan.swift` | `AudioOffsetPlan`, `MediaAudioOffsetLocator`: Lệch tiếng của clip (Phuoc 2026-12-30): cách dời rãnh tiếng so với rãnh hình khi dựng bản phát. |
 | `Render/BroadcastPacing.swift` | `BroadcastPacing`: Nhịp vẽ riêng của Cửa sổ phát (TR.7, biện pháp B2) |
 | `Render/GeneratedBackgroundCadence.swift` | `GeneratedBackgroundCadence`: Nhịp vẽ của Nền chuyển động (`.tcbg`), tách khỏi Metal để test được trên Linux. |
 | `Render/LayerMorph.swift` | `LayerMorphPace`, `LayerMorph`, `LayerMorphTrack`, `PixelRect` (mở rộng): Morph lớp trên LED (Phuoc chọn A 2026-12-28): nhịp, đường cong ease in-out, bám tay khi kéo, lớp nào chỉ đổi chỗ, cỡ, ánh xạ khung, lượt morph đổi hướng giữa chừng. |

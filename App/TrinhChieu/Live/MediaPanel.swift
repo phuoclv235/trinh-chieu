@@ -228,6 +228,15 @@ struct MediaPanel: View {
                 environment.mediaCueEdit = nil
             }
         }
+        .sheet(
+            item: Binding(
+                get: { environment.audioOffsetEdit },
+                set: { environment.audioOffsetEdit = $0 })
+        ) { request in
+            AudioOffsetEditor(media: request.media) {
+                environment.audioOffsetEdit = nil
+            }
+        }
         .task {
             environment.convertLegacyEmptyMediaGroups()
             await environment.splitMediaPlaylistsOnce()
@@ -1269,6 +1278,14 @@ struct MediaCard: View {
                             background: Palette.bgStage.opacity(0.85)
                         )
                         .padding(6)
+                    } else if info.effectiveAudioOffsetMilliseconds != 0 {
+                        // Lệch tiếng của clip (2026-12-30): huy hiệu "♪ +80".
+                        Pill(
+                            text: AudioOffsetText.badge(info.effectiveAudioOffsetMilliseconds),
+                            foreground: Palette.accent, background: Palette.bgStage.opacity(0.85)
+                        )
+                        .padding(6)
+                        .help(Text("Clip này có Lệch tiếng"))
                     }
                 }
                 .overlay(alignment: .topLeading) {
@@ -1416,6 +1433,16 @@ struct MediaCard: View {
                             : String(localized: "Mốc của clip…"))
                 }
                 .disabled(isMissing)
+                Button {
+                    environment.editAudioOffset(info.id)
+                } label: {
+                    let offset = info.effectiveAudioOffsetMilliseconds
+                    Text(
+                        verbatim: offset != 0
+                            ? UIText.s("Lệch tiếng (%@)…", AudioOffsetText.value(offset))
+                            : String(localized: "Lệch tiếng…"))
+                }
+                .disabled(isMissing || info.hasAudio == false)
                 thumbnailMenu.disabled(isMissing)
             }
             if info.kind != .audio {

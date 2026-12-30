@@ -1,6 +1,6 @@
 # Checklist dự án: yêu cầu của Phuoc, lộ trình, việc đang chờ
 
-Cập nhật: 2026-12-29. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
+Cập nhật: 2026-12-30. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
 
 **Quy tắc cập nhật:** mỗi PR làm xong, mở mới hoặc đổi thứ tự một task phải sửa tệp này trong cùng PR. Mỗi yêu cầu mới của Phuoc được chép **nguyên văn kèm ngày** vào mục 1 ngay trong lượt nhận. Phần lập luận và đặc tả vẫn ở `plans/giai-doan-0-1/`, `plans/giai-doan-1b/`, `docs/doi-chieu-tinh-nang.md`; khi lệch nhau về thứ tự hoặc trạng thái thì tệp này đúng.
 
@@ -371,6 +371,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-30 | "Text cho canh giữa và cân đối xuống dòng cho phù hợp luôn, tránh bị rớt 1 chữ làm chênh lệch dòng quá dài dòng quá ngắn" (06:43 giờ VN) | Chữ nút trang canh giữa, cân dòng từng dòng lời (`SlideTextBalance` ở lõi, cùng PR) |
 | 2026-12-30 | "Vẫn đang bị rớt 1 chữ kìa" (06:45 giờ VN) | Thay cách cân bằng bề rộng bằng quy hoạch động ở lõi `SlideTextBalance` (phạt dòng một chữ, ưu tiên dấu câu, giữ tên viết hoa), mẫu chạy cùng thuật toán (cùng PR) |
 | 2026-12-30 | "Slide chiếu chính cũng không được rớt chữ, gom vào 1 hàng hoặc cân đối" (06:46 giờ VN); chọn "A. Cân từng đoạn" (06:53) | Chữ trang chiếu trên LED và mọi xem trước: cân từng đoạn theo luật chung `SlideTextBalance`, giữ số dòng, canh trái/phải chỉ chống rớt chữ (`TextLineBalance.swift`; mẫu artifact `can-dong-led`) |
+| 2026-12-30 | "Bổ sung tính năng offset nhạc và hình của clip" (08:25 giờ VN); "Chỉnh riêng clip" (08:25); chọn "A. Dời rãnh tiếng (theo mẫu)" (08:32) | Lệch tiếng theo từng clip: `MediaAssetInfo.audioOffsetMilliseconds` (±500 ms), bộ phát dời rãnh tiếng (`AudioOffsetPlan`, `VideoPlayerPool.audioOffsetItem`), bảng "Lệch tiếng…" ở menu thẻ clip, chip "♪ Tiếng" trên dải tua (mẫu `design/clip-audio-offset.html`). Hoãn: Hoàn tác, cảnh báo ở Kiểm tra trước buổi nhóm, phím ⌥[ ⌥] ngoài bảng; tiếng clip trên Zoom còn bị lùi theo Trễ tiếng camera (Cần xác nhận) |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 

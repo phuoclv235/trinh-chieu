@@ -9,9 +9,9 @@ import SwiftUI
 ///
 /// Một hàng: nút biểu tượng chọn lớp tua (mỗi lớp đang chạy một nút, Âm thanh và Clip cùng phát thì tua riêng
 /// từng lớp; bấm dòng ở ô Lớp cũng chọn), cụm nút ⏮ Phát lại từ đầu, −10 (J), Tạm dừng (K), +10 (L), thanh tua, giờ
-/// đang chạy / độ dài, "Khi phát hết" của video ghim, nút "+" thêm mốc. Kéo thanh thì LED chưa đổi (kim mờ chỉ điểm
-/// sẽ tới, ô nhỏ hiện hình của điểm đó), thả mới tua; `Esc` khi đang kéo thì huỷ; bấm một điểm là tua ngay. Không có
-/// gì tua được thì không vẽ.
+/// đang chạy / độ dài, chip Lệch tiếng (clip có lệch, 2026-12-30), "Khi phát hết" của video ghim, nút "+" thêm mốc.
+/// Kéo thanh thì LED chưa đổi (kim mờ chỉ điểm sẽ tới, ô nhỏ hiện hình của điểm đó), thả mới tua; `Esc` khi đang
+/// kéo thì huỷ; bấm một điểm là tua ngay. Không có gì tua được thì không vẽ.
 struct ClipTransportStrip: View {
     nonisolated static let height: CGFloat = 34
     @Environment(AppEnvironment.self) private var environment
@@ -45,6 +45,9 @@ struct ClipTransportStrip: View {
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(Palette.text2)
                         .fixedSize()
+                }
+                if active.isVideo {
+                    AudioOffsetChip(media: active.mediaID)
                 }
                 endControls(active)
                 if active.isVideo {
