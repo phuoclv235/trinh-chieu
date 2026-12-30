@@ -108,13 +108,13 @@ extension AppEnvironment {
     }
 }
 
-/// Nút Kiểm tra trên thanh công cụ, ngay trước nút LIVE. Bấm là mở cửa sổ Kiểm tra (chưa có kết quả thì kiểm luôn);
-/// `⌥⌘P` vẫn kiểm lại. Cửa sổ riêng thay tấm bật lên của PR 636 (Phuoc 2026-12-30 "bấm vào mở ra cửa sổ"): kéo đi được,
-/// không tự tắt khi bấm chỗ khác.
+/// Nút Kiểm tra trên thanh công cụ, ngay trước nút LIVE. Bấm là mở bảng nổi Kiểm tra ngay dưới nút (chưa có kết quả
+/// thì kiểm luôn); `⌥⌘P` vẫn kiểm lại. Bảng nổi thay cửa sổ riêng (Phuoc 2026-12-30 "bảng nổi để hiện đúng chỗ ngay
+/// dưới nút", chọn A "Giữ mở khi làm việc"): không tự tắt khi bấm vào cửa sổ chính, cú bấm đó vẫn đi vào app.
 struct StatusCheckButton: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.openSettings) private var openSettings
     @Environment(\.toolbarIsCompact) private var isCompact
     /// Đã tự kiểm đầy đủ một lần trong lần mở app này.
     @State private var autoRan = false
@@ -134,13 +134,11 @@ struct StatusCheckButton: View {
         .help(Text(verbatim: help(level: level, count: count)))
         .accessibilityLabel(Text(verbatim: help(level: level, count: count)))
         .fixedSize()
-        .onChange(of: preflight.isPanelShown) { _, shown in
-            if shown {
-                openWindow(id: StatusWindow.windowID)
-            } else {
-                dismissWindow(id: StatusWindow.windowID)
+        .background(
+            StatusPopoverAnchor(isPresented: Bindable(preflight).isPanelShown) {
+                popoverContent
             }
-        }
+        )
         .onAppear {
             if environment.preflight.wasLiveOffAtLaunch == nil {
                 environment.preflight.wasLiveOffAtLaunch = !environment.isMainOutputLive
@@ -159,6 +157,23 @@ struct StatusCheckButton: View {
     }
 
     private var currentWarnings: [AppWarning] { environment.statusWarnings }
+
+    /// Nội dung bảng nổi; dựng trong NSHostingController riêng nên gắn lại `AppEnvironment`.
+    private var popoverContent: some View {
+        let environment = environment
+        let openSettings = openSettings
+        let openWindow = openWindow
+        return StatusPanel(
+            warnings: environment.statusWarnings, showsLiveOff: environment.statusShowsLiveOff,
+            perform: {
+                performRemedy($0, environment: environment, openSettings: openSettings, openWindow: openWindow)
+            },
+            dismiss: { environment.warnings.dismiss($0, library: environment.library) },
+            dismissLiveOff: { environment.preflight.liveOffDismissed = true },
+            close: { environment.preflight.isPanelShown = false }
+        )
+        .environment(environment)
+    }
 
     private var showsLiveOff: Bool { environment.statusShowsLiveOff }
 
@@ -234,28 +249,6 @@ struct StatusCheckButton: View {
     }
 }
 
-/// Cửa sổ Kiểm tra (Phuoc 2026-12-30 "bấm vào mở ra cửa sổ", mẫu tổng dòng 30): cửa sổ nhỏ nổi trên cùng như Đồng hồ,
-/// kéo đi được, không tự tắt khi bấm chỗ khác. Đóng cửa sổ là `isPanelShown` về sai để nút mở lại được.
-struct StatusWindow: View {
-    static let windowID = "status-check"
-    @Environment(AppEnvironment.self) private var environment
-    @Environment(\.openSettings) private var openSettings
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some View {
-        StatusPanel(
-            warnings: environment.statusWarnings, showsLiveOff: environment.statusShowsLiveOff,
-            perform: {
-                performRemedy($0, environment: environment, openSettings: openSettings, openWindow: openWindow)
-            },
-            dismiss: { environment.warnings.dismiss($0, library: environment.library) },
-            dismissLiveOff: { environment.preflight.liveOffDismissed = true }
-        )
-        .onAppear { environment.preflight.isPanelShown = true }
-        .onDisappear { environment.preflight.isPanelShown = false }
-    }
-}
-
 /// Bảng Tình trạng: "Đang xảy ra" (cảnh báo trực tiếp, Live đang tắt) ở trên, kết quả Kiểm tra trước buổi nhóm ở dưới.
 private struct StatusPanel: View {
     let warnings: [AppWarning]
@@ -263,9 +256,10 @@ private struct StatusPanel: View {
     let perform: (AppWarning.Remedy) -> Void
     let dismiss: (AppWarning) -> Void
     let dismissLiveOff: () -> Void
+    let close: () -> Void
     @Environment(AppEnvironment.self) private var environment
 
-    /// Cửa sổ cao theo nội dung tới mức này rồi mới cuộn: vừa màn 1080 trừ thanh menu và tiêu đề cửa sổ, nên trường hợp
+    /// Bảng cao theo nội dung tới mức này rồi mới cuộn: vừa màn 1080 trừ thanh menu và thanh công cụ, nên trường hợp
     /// thường gặp (vài sự cố, vài điểm nên sửa) thấy đủ không cần cuộn (Mac Studio 30/12: cửa sổ ~420 điểm phải cuộn).
     static let maxHeight: CGFloat = 640
 
@@ -276,10 +270,20 @@ private struct StatusPanel: View {
         ScrollView {
             if environment.activePlan != nil {
                 PreflightPanel(
-                    hiddenKinds: environment.statusHiddenFindingKinds, showsTitle: false, scrolls: false,
-                    prelude: AnyView(liveSection))
+                    hiddenKinds: environment.statusHiddenFindingKinds, title: .short, scrolls: false,
+                    prelude: AnyView(liveSection), onClose: close)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        Text("Kiểm tra")
+                            .font(Typography.bodyStrong)
+                            .foregroundStyle(Palette.text)
+                        Spacer(minLength: 8)
+                        IconButton(systemImage: "xmark", label: "Đóng", small: true, action: close)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(height: 40)
+                    Hairline()
                     liveSection
                     Text("Mở một chương trình để kiểm tra trước buổi nhóm.")
                         .font(Typography.control)
@@ -292,6 +296,13 @@ private struct StatusPanel: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(width: width)
         .background(Palette.bgOverlay)
+        // Esc đóng bảng khi bảng đang nhận phím (vừa bấm vào bảng).
+        .background {
+            Button("Đóng", action: close)
+                .keyboardShortcut(.cancelAction)
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
     }
 
     /// Sự cố đang xảy ra và dòng "Live đang tắt": nhóm đầu của danh sách.
