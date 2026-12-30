@@ -41,6 +41,26 @@ enum UpdateGate {
     /// Chờ bao lâu sau khi cửa sổ chính hiện thì kiểm bản mới (mỗi lần mở app, Phuoc 28/12).
     static let launchCheckDelay: Duration = .seconds(5)
 
+    /// Lượt kiểm khi mở app được chạy chưa. Lần nhìn đầu (`firstLook`, ngay sau `launchCheckDelay`) mà đang yên thì
+    /// kiểm ngay. Lúc mở app đang trình chiếu (Zoom đã mở camera ảo, LED có nội dung…) thì không bỏ lượt như trước
+    /// (Phuoc 30/12: mở app không thấy báo), mà chờ yên liên tục `relaunchQuietPeriod` rồi kiểm, để hộp hỏi không bật
+    /// lên lúc LED vừa trống giữa hai bài.
+    static func mayRunLaunchCheck(
+        firstLook: Bool, quietSince: ContinuousClock.Instant?, now: ContinuousClock.Instant
+    ) -> Bool {
+        guard let quietSince else { return false }
+        return firstLook || mayRelaunch(quietSince: quietSince, now: now)
+    }
+
+    /// Hệ thống tự đưa hộp "Có bản mới" lên ngay thay vì để Sparkle hoãn. Sparkle chỉ coi là "vừa mở app" trong 3 giây
+    /// sau khi bộ cập nhật khởi động; lượt kiểm khi mở app chạy sau 5 giây cộng thời gian tải appcast, nên với app
+    /// thường đang ở trước Sparkle hoãn hộp tới lần bạn rời app rồi quay lại: mở app không thấy báo (Phuoc 30/12).
+    /// Chỉ áp cho lượt kiểm khi mở app và khi app đang ở trước; lượt 6 giờ giữ cách hoãn của Sparkle, app ở sau thì
+    /// Sparkle hiện hộp lúc bạn quay lại app.
+    static func showsLaunchUpdateItself(immediateFocus: Bool, fromLaunchCheck: Bool, appActive: Bool) -> Bool {
+        !immediateFocus && fromLaunchCheck && appActive
+    }
+
     /// Đã yên đủ lâu để khởi động lại cài bản mới chưa. `quietSince` là lúc bắt đầu chuỗi yên hiện tại, `nil` khi
     /// đang bận.
     static func mayRelaunch(quietSince: ContinuousClock.Instant?, now: ContinuousClock.Instant) -> Bool {
