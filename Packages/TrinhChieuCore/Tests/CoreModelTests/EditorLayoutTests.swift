@@ -54,6 +54,24 @@ struct EditorLayoutTests {
         #expect(EditorLayout.gridColumns(width: width) == expected)
     }
 
+    /// Hai đoạn 5 và 2 trang, lưới 3 cột: hàng [0 1 2] [3 4] [5 6].
+    @Test(
+        "Mũi tên lên xuống trên lưới trang",
+        arguments: [
+            (0, 1, 3), (2, 1, 4), (4, 1, 6), (3, 1, 5), (5, -1, 3), (6, -1, 4), (4, -1, 1), (1, -1, 1), (6, 1, 6),
+            (0, 9, 5), (6, -9, 1),
+        ])
+    func gridRows(from: Int, rows: Int, expected: Int) {
+        #expect(EditorLayout.gridIndex(from: from, movingRows: rows, groupSizes: [5, 0, 2], columns: 3) == expected)
+    }
+
+    @Test("Lưới trống hay chỉ số lạ thì đứng yên")
+    func gridRowsInvalid() {
+        #expect(EditorLayout.gridIndex(from: 0, movingRows: 1, groupSizes: [], columns: 3) == 0)
+        #expect(EditorLayout.gridIndex(from: 9, movingRows: 1, groupSizes: [2], columns: 3) == 9)
+        #expect(EditorLayout.gridIndex(from: 0, movingRows: 1, groupSizes: [2], columns: 0) == 1)
+    }
+
     @Test("Cột Trang: mặc định 148, kẹp 132…320, hiện chữ từ 220")
     func pageColumn() {
         #expect(EditorLayout.pageColumnWidth() == 148)

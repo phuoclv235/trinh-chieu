@@ -43,6 +43,8 @@ Tra nhanh các phím dùng khi trình chiếu và soạn bài.
 | ⌘E | Sửa bài đang xem |
 | ⌘N, ⌘I | Bài hát mới, nhập tệp (khi soạn) |
 | ⇧⌘↩ | Lên màn (khi soạn) |
+| ⌥⌘T | Đổi chế độ Lời, Thiết kế (khi soạn) |
+| ⌃⌘S, ⌃⌘I | Gập, mở Thư viện, Thuộc tính (khi soạn) |
 | ⌘Z, ⇧⌘Z | Hoàn tác, làm lại |
 | ⌥⌘M | Hiện, ẩn khung Media |
 | ⌥⌘B | Gập, mở khung Thư viện |

@@ -2,21 +2,22 @@ import CoreModel
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Chế độ Soạn thảo theo mẫu `design/editor.html`: trái là đoạn và trang, giữa là khung vẽ và ô soạn (lời bài hát
-/// hoặc Soạn nhanh của bộ Nội dung), phải là thuộc tính. Kéo tệp vào cửa sổ để nhập.
+/// Cửa sổ Soạn thảo hai chế độ (mẫu `design/editor-modes.html`, T1.32, Phuoc chọn 2026-12-30). Lời: Thư viện, cột lời,
+/// dòng Thứ tự hát trên lưới mọi trang. Thiết kế: cột Trang, khung vẽ, Thuộc tính. Kéo tệp vào cửa sổ để nhập.
 struct EditorWorkspace: View {
     @Environment(AppEnvironment.self) private var environment
-    @SceneStorage("editor.lyricsOpen") private var lyricsOpen = true
-    /// "Phóng to ô soạn" (`⌥⌘T`), nhớ theo cửa sổ.
+    /// "Phóng to ô soạn" của bản cũ: chỉ đọc một lần để chuyển sang chế độ Lời.
     @SceneStorage("editor.quickWide") private var quickWide = false
-    /// Khung Thư viện (T1.26, `⌃⌘S` ở thanh công cụ). Vào trình soạn là tự mở (Phuoc 2026-12-20).
-    @AppStorage(EditorLibraryPane.openKey) private var libraryOpen = false
-    /// Bề rộng khung Thư viện đã kéo (0 là mặc định theo cỡ cửa sổ).
+    /// Bề rộng khung Thư viện, cột lời, cột Trang đã kéo (0 là mặc định).
     @AppStorage(EditorLibraryPane.widthKey) private var libraryWidth: Double = 0
-    /// Bề rộng đang kéo, chưa lưu; bề rộng lúc bắt đầu kéo.
-    @State private var dragLibraryWidth: CGFloat?
+    @AppStorage(EditorLayoutState.lyricsWidthKey) private var lyricsWidth: Double = 0
+    @AppStorage(EditorLayoutState.pageColumnWidthKey) private var pageColumnWidth: Double = 0
+    /// Cột đang kéo và bề rộng tạm, chưa lưu; bề rộng lúc bắt đầu kéo.
+    @State private var drag: (column: Column, width: CGFloat)?
     @State private var dragBase: CGFloat = 0
     @State private var isDropTargeted = false
+
+    private enum Column { case library, lyrics, pages }
 
     var body: some View {
         @Bindable var editing = environment.presentationEditing
@@ -31,7 +32,7 @@ struct EditorWorkspace: View {
             } else {
                 GeometryReader { window in
                     HStack(spacing: 0) {
-                        if libraryOpen {
+                        if environment.presentationEditing.layout.isLibraryOpen(nil) {
                             libraryColumn(windowWidth: window.size.width)
                         }
                         EditorStart()
@@ -61,96 +62,133 @@ struct EditorWorkspace: View {
             ImportReportSheet(report: report)
         }
         .onAppear {
-            // Bấm qua Soạn thảo là luôn hiện khung Thư viện bên trái (Phuoc 2026-12-20); `⌃⌘S` vẫn đóng được.
-            libraryOpen = true
+            let layout = environment.presentationEditing.layout
+            if quickWide {
+                layout.adoptQuickWide()
+                quickWide = false
+            }
             environment.openEditor(environment.editingPresentationID)
+            layout.didEnter(presentation: environment.editingPresentation)
         }
-        .onChange(of: environment.editingPresentationID) { _, id in environment.openEditor(id) }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: { width in
+            let layout = environment.presentationEditing.layout
+            let isNarrow = width < EditorLibraryPane.drawerBelow
+            if layout.isNarrow != isNarrow { layout.isNarrow = isNarrow }
+        }
+        .onChange(of: environment.editingPresentationID) { _, id in
+            environment.openEditor(id)
+            environment.presentationEditing.layout.didOpen(id)
+        }
         .onDisappear { environment.flushLyrics() }
     }
 
-    /// Các cột của trình soạn. Khung Thư viện (T1.26 cách A) là cột riêng bên trái; cửa sổ dưới 1400 px thì thành ngăn
-    /// trượt đè lên cột Đoạn và trang, chọn xong tự đóng.
+    /// Các cột theo chế độ. Khung Thư viện (T1.26 cách A) là cột riêng bên trái; cửa sổ dưới 1400 thì thành ngăn trượt
+    /// đè lên cột bên cạnh, chọn xong tự đóng.
     @ViewBuilder private func columns(_ presentation: Presentation, windowWidth: CGFloat) -> some View {
+        let layout = environment.presentationEditing.layout
+        let mode = layout.mode(for: presentation)
         let isDrawer = windowWidth < EditorLibraryPane.drawerBelow
+        let libraryOpen = layout.isLibraryOpen(mode)
+        let inspectorOpen = layout.isInspectorOpen(mode)
         HStack(spacing: 0) {
             if libraryOpen, !isDrawer {
                 libraryColumn(windowWidth: windowWidth)
             }
-            editorColumns(presentation)
+            GeometryReader { proxy in
+                switch mode {
+                case .lyrics: lyricsColumns(presentation, available: proxy.size.width)
+                case .design: designColumns(presentation)
+                }
+            }
+            if inspectorOpen {
+                Hairline(vertical: true)
+                PresentationInspector(presentation: presentation)
+                    .frame(width: Metrics.railRight)
+                    .background(Palette.bgPanel)
+            }
         }
         .overlay(alignment: .leading) {
             if libraryOpen, isDrawer {
-                EditorLibraryPane(onPicked: { libraryOpen = false })
+                EditorLibraryPane(onPicked: { layout.closeDrawer() })
                     .frame(width: EditorLibraryPane.drawerWidth)
                     .overlay(alignment: .trailing) { Hairline(vertical: true) }
                     .shadow(color: .black.opacity(0.45), radius: 16, x: 6)
                     .transition(.move(edge: .leading))
             }
         }
-        .onChange(of: environment.presentationEditing.lyricsFocusRequest) {
-            // Tạo mới từ thanh công cụ: ngăn trượt tự đóng như khi chọn một bộ, để thấy bộ vừa tạo.
-            if isDrawer { libraryOpen = false }
+    }
+
+    /// Lời: cột lời cao hết cửa sổ, bên phải là dòng Thứ tự hát và lưới mọi trang.
+    private func lyricsColumns(_ presentation: Presentation, available: CGFloat) -> some View {
+        let stored = drag?.column == .lyrics ? Double(drag?.width ?? 0) : lyricsWidth
+        let width = CGFloat(EditorLayout.lyricsColumnWidth(available: Double(available), stored: stored))
+        return HStack(spacing: 0) {
+            LyricsPanel(presentation: presentation, width: width)
+                .frame(width: width)
+            divider(
+                .lyrics, width: width, range: EditorLayout.lyricsColumnRange, stored: $lyricsWidth,
+                measure: UIText.s("Cột lời %@ điểm", "\(Int(width))"), label: "Bề rộng cột lời")
+            VStack(spacing: 0) {
+                if presentation.kind == .song || !presentation.arrangements.isEmpty {
+                    ArrangementBar(presentation: presentation)
+                }
+                PageGrid(presentation: presentation)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    /// Cột Thư viện và vạch co giãn ở mép phải: kéo để đổi bề rộng (nhớ lại cho lần sau), bấm đúp về mặc định.
+    /// Thiết kế: cột Trang hẹp, khung vẽ lấp phần còn lại.
+    private func designColumns(_ presentation: Presentation) -> some View {
+        let stored = drag?.column == .pages ? Double(drag?.width ?? 0) : pageColumnWidth
+        let width = EditorLayout.pageColumnWidth(stored: stored)
+        return HStack(spacing: 0) {
+            SectionList(presentation: presentation, showsText: EditorLayout.pageColumnShowsText(width: width))
+                .frame(width: CGFloat(width))
+                .background(Palette.bgPanel)
+            divider(
+                .pages, width: CGFloat(width), range: EditorLayout.pageColumnRange, stored: $pageColumnWidth,
+                measure: UIText.s("Cột Trang %@ điểm", "\(Int(width))"), label: "Bề rộng cột Trang")
+            EditorStage(presentation: presentation)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    /// Cột Thư viện và vạch co giãn ở mép phải.
     @ViewBuilder private func libraryColumn(windowWidth: CGFloat) -> some View {
-        let width = dragLibraryWidth ?? EditorLibraryPane.width(stored: libraryWidth, windowWidth: windowWidth)
+        let dragged = drag?.column == .library ? drag?.width : nil
+        let width = dragged ?? EditorLibraryPane.width(stored: libraryWidth, windowWidth: windowWidth)
+        let range = EditorLibraryPane.widthRange
         EditorLibraryPane()
             .frame(width: width)
+        divider(
+            .library, width: width, range: Double(range.lowerBound)...Double(range.upperBound), stored: $libraryWidth,
+            measure: UIText.s("Thư viện %@ điểm", "\(Int(width))"), label: "Bề rộng khung Thư viện")
+    }
+
+    /// Vạch co giãn: kéo để đổi bề rộng (nhớ lại cho lần sau), bấm đúp về mặc định.
+    private func divider(
+        _ column: Column, width: CGFloat, range: ClosedRange<Double>, stored: Binding<Double>, measure: String,
+        label: LocalizedStringKey
+    ) -> some View {
         PaneDivider(
             onDrag: { delta in
-                let range = EditorLibraryPane.widthRange
-                dragLibraryWidth = min(max(dragBase + delta, range.lowerBound), range.upperBound).rounded()
+                let wanted = min(max(Double(dragBase + delta), range.lowerBound), range.upperBound).rounded()
+                drag = (column, CGFloat(wanted))
             },
             onBegin: { dragBase = width },
             onEnd: {
-                if let dragged = dragLibraryWidth { libraryWidth = Double(dragged) }
-                dragLibraryWidth = nil
+                if let drag, drag.column == column { stored.wrappedValue = Double(drag.width) }
+                drag = nil
             },
             onReset: {
-                libraryWidth = 0
-                dragLibraryWidth = nil
+                stored.wrappedValue = 0
+                drag = nil
             },
-            measure: String(format: "Thư viện %lld điểm", Int(width)),
-            accessibilityLabel: "Bề rộng khung Thư viện")
-    }
-
-    @ViewBuilder private func editorColumns(_ presentation: Presentation) -> some View {
-        HStack(spacing: 0) {
-            SectionList(presentation: presentation)
-                .frame(width: 248)
-                .background(Palette.bgPanel)
-            Hairline(vertical: true)
-            VStack(spacing: 0) {
-                DocumentHeader(presentation: presentation)
-                if quickWide {
-                    // Phóng to ô soạn (T1.26 mục 4.2b): chữ bên trái khoảng 55%, khung vẽ bên phải;
-                    // cột giữa hẹp (cửa sổ dưới 1400 px) thì chia đôi.
-                    GeometryReader { proxy in
-                        let share = proxy.size.width < 900 ? 0.5 : 0.55
-                        HStack(spacing: 0) {
-                            LyricsPanel(
-                                presentation: presentation, isOpen: $lyricsOpen, isWide: $quickWide
-                            )
-                            .frame(width: (proxy.size.width * share).rounded())
-                            EditorStage(presentation: presentation)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        }
-                    }
-                } else {
-                    EditorStage(presentation: presentation)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    LyricsPanel(presentation: presentation, isOpen: $lyricsOpen, isWide: $quickWide)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Hairline(vertical: true)
-            PresentationInspector(presentation: presentation)
-                .frame(width: Metrics.railRight)
-                .background(Palette.bgPanel)
-        }
+            measure: measure,
+            accessibilityLabel: label)
     }
 }
 
