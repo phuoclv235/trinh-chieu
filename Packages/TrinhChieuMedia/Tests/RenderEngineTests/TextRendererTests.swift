@@ -334,4 +334,54 @@ struct TextRendererTests {
         }
         return total
     }
+
+    /// Bề rộng thật của chuỗi trên một dòng ở kiểu chữ của khối.
+    static func singleLineWidth(_ block: TextBlock) -> CGFloat {
+        let fonts = FontSource(family: block.style.fontFamily, weight: block.style.fontWeight)
+        let layout = TextLayout(
+            string: block.string, style: block.style, fonts: fonts, scale: 1, fontScale: 1, width: 100_000)
+        let line = CTLineCreateWithAttributedString(layout.attributed)
+        return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+    }
+
+    /// Chữ từng dòng sau khi dựng (đúng như lúc vẽ).
+    static func renderedLines(_ block: TextBlock, frame: CGSize) -> [String] {
+        let fonts = FontSource(family: block.style.fontFamily, weight: block.style.fontWeight)
+        let (layout, _) = TextRenderer.fittedLayout(
+            string: block.string, block: block, fonts: fonts, scale: 1, available: frame, maxLines: nil)
+        let text = block.string as NSString
+        return layout.lines.map {
+            text.substring(with: NSRange(location: $0.range.location, length: $0.range.length))
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+    }
+
+    @Test("Cân dòng (Phuoc 2026-12-30, chọn A): không rớt một chữ, giữ số dòng, dòng không vượt khung")
+    func balancesOrphanLine() {
+        let lyric = "Lòng đơn sơ con đây xin dâng lên Chúa hôm nay."
+        for alignment in [CoreModel.TextAlignment.center, .left] {
+            let block = Self.block(lyric, style: SceneKit.style(alignment: alignment))
+            // Khung hẹp hơn cả câu một chút: ngắt tham lam để "nay." một mình ở dòng dưới.
+            let frame = CGSize(width: (Self.singleLineWidth(block) - 4).rounded(.down), height: 640)
+            let lines = Self.renderedLines(block, frame: frame)
+            #expect(lines.count == 2)
+            #expect(lines.allSatisfy { $0.split(separator: " ").count >= 2 })
+            #expect(lines.joined(separator: " ") == lyric)
+            if alignment == .center {
+                // Chia đều: hai dòng chênh nhau không quá một phần ba.
+                let counts = lines.map(\.count)
+                #expect(Double(counts.min() ?? 0) >= Double(counts.max() ?? 0) * 0.66)
+            }
+            let result = TextRenderer.render(block, frameSize: frame, scale: 1)
+            #expect(result.lineCount == 2)
+            #expect(!result.truncated)
+        }
+    }
+
+    @Test("Cân dòng giữ chỗ xuống dòng có sẵn trong lời")
+    func balanceKeepsManualBreaks() {
+        let block = Self.block(Self.verse)
+        let lines = Self.renderedLines(block, frame: Self.frame)
+        #expect(lines == Self.verse.components(separatedBy: "\n"))
+    }
 }
