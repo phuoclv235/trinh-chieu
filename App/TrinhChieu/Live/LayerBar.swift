@@ -339,9 +339,6 @@ struct LayerKeyTable: View {
                     Text(verbatim: row.text).font(.system(size: 12)).foregroundStyle(Palette.text)
                 }
             }
-            Text("Giữ ⇧: cắt ngay, không mờ dần")
-                .font(.system(size: 11)).foregroundStyle(Palette.text3)
-                .padding(.top, 2)
         }
         .padding(12)
         .frame(width: 240, alignment: .leading)

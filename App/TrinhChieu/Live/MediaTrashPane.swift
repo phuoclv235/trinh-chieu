@@ -220,8 +220,6 @@ struct MediaTrashPane: View {
 
     private var footer: some View {
         HStack(spacing: 8) {
-            Text("Khôi phục đưa tệp về đúng ngăn và các trang đã dùng nó.")
-                .font(Typography.small).foregroundStyle(Palette.text3).lineLimit(1)
             Spacer(minLength: 8)
             Button {
                 purgeTarget = items
@@ -241,7 +239,7 @@ struct MediaTrashPane: View {
             Image(systemName: "trash").font(.system(size: 26, weight: .light)).foregroundStyle(Palette.text3)
                 .padding(.bottom, 6).accessibilityHidden(true)
             Text("Thùng rác trống").font(Typography.bodyStrong).foregroundStyle(Palette.text2)
-            Text("Media bạn xoá sẽ nằm đây 30 ngày.").font(Typography.body).foregroundStyle(Palette.text3)
+            Text("Giữ 30 ngày").font(Typography.body).foregroundStyle(Palette.text3)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

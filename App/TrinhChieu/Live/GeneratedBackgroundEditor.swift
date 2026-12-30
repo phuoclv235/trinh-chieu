@@ -146,7 +146,7 @@ struct GeneratedBackgroundEditor: View {
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
             HStack(spacing: 8) {
                 Image(systemName: "eye").font(.system(size: 11)).foregroundStyle(Palette.text3)
-                Text("Chữ mẫu trắng như trên trang chiếu").font(Typography.caption).foregroundStyle(
+                Text("Chữ mẫu").font(Typography.caption).foregroundStyle(
                     Palette.text3)
                 Spacer(minLength: 8)
                 Picker(selection: $showsText) {
@@ -312,9 +312,6 @@ struct GeneratedBackgroundEditor: View {
 
     private var foot: some View {
         HStack(spacing: 8) {
-            Text("Lặp mỗi 2 phút, không thấy mối nối · chạy trên GPU")
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text3)
             Spacer(minLength: 8)
             Button {
                 cancel()

@@ -145,9 +145,6 @@ struct ItemActionsSheet: View {
                 Text("Khi vào mục")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text2)
-                Text("chạy cùng một khung hình")
-                    .font(Typography.small)
-                    .foregroundStyle(Palette.text3)
             }
             programLookRow(item)
             ForEach(ItemActionsEditing.quickLookTargets, id: \.self) { target in

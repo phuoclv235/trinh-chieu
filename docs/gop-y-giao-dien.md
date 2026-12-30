@@ -19,25 +19,26 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 641 đ
 
 | # | Việc | Trạng thái | Nơi làm |
 | --- | --- | --- | --- |
-| 1 | Thanh cuộn mảnh, chỉ hiện khi cuộn hay rê | Thiếu, đã giao thread không viền | Còn `.scrollIndicators(.visible)` ở `MediaPanel.swift` (2 chỗ), `EverythingResults.swift`, `MediaTrashPane.swift`, `ComposeAssistantWindow.swift` |
-| 2 | ⚙ khung LED bị cắt, tên bài đầu khung mất đầu, tab và chip Thư viện cắt chữ | Đang làm | PR 643 |
-| 3 | Ô gộp Zoom / Dịch / Nhắc ở cửa sổ dưới 1700: tab không chọn chỉ còn biểu tượng (1A) | Đang làm, chờ code sau PR 643 | `MonitorBand.swift` |
-| 4 | Tên ô Bảng bấm nhanh bị cắt ở 1180–1280: ô hẹp tự về cỡ Nhỏ, tên một dòng dưới hàng (2A) | Đang làm, chờ code sau PR 643 | khung Media, Bảng bấm nhanh |
-| 5 | Tên ô dải trên (Cảnh, Lớp đang lên màn, Màn hình nhắc) chưa in hoa | Một phần, đã giao thread không viền | mẫu tổng [cắt chữ cửa sổ hẹp](https://claude.ai/artifact/QPdGPcSQ9HkFDYnqiewAFc) |
-| 6 | Nút tự vẽ còn viền hoặc bo cũ: Về đang chiếu, công tắc Chiếu theo thứ tự, chip lọc Thư viện | Một phần, đã giao thread không viền | mẫu tổng |
-| 7 | Tab ô gộp dải trên còn vạch cam đứng yên, chưa trượt kiểu Slate | Một phần | đi cùng việc 3 |
+| 1 | Thanh cuộn mảnh, chỉ hiện khi cuộn hay rê | Đã có (PR 643, `thinScrollers()`) | Còn `.scrollIndicators(.visible)` ở `MediaPanel.swift` (2 chỗ), `EverythingResults.swift`, `MediaTrashPane.swift`, `ComposeAssistantWindow.swift` |
+| 2 | ⚙ khung LED bị cắt, tên bài đầu khung mất đầu, tab và chip Thư viện cắt chữ | Đã có (PR 643); tên bài ở 1180 còn "B…", chip bị Mặc định đè ở 1280/1512: PR 647 | PR 643 |
+| 3 | Ô gộp Zoom / Dịch / Nhắc ở cửa sổ dưới 1700: tab không chọn chỉ còn biểu tượng (1A) | Đã có (PR 643) | `MonitorBand.swift` |
+| 4 | Tên ô Bảng bấm nhanh bị cắt ở 1180–1280: ô hẹp tự về cỡ Nhỏ, tên một dòng dưới hàng (2A) | Đã có (PR 643) | khung Media, Bảng bấm nhanh |
+| 5 | Tên ô dải trên (Cảnh, Lớp đang lên màn, Màn hình nhắc) chưa in hoa | Đã có (PR 643, `blockTitleStyle()`: Cảnh, Màn hình nhắc, Zoom; ô Lớp đã in hoa ở PR 642) | mẫu tổng [cắt chữ cửa sổ hẹp](https://claude.ai/artifact/QPdGPcSQ9HkFDYnqiewAFc) |
+| 6 | Nút tự vẽ còn viền hoặc bo cũ: Về đang chiếu, công tắc Chiếu theo thứ tự, chip lọc Thư viện | Đã có (PR 643) | mẫu tổng |
+| 7 | Tab ô gộp dải trên còn vạch cam đứng yên, chưa trượt kiểu Slate | Đã có (PR 643) | đi cùng việc 3 |
 | 8 | Dòng lớp mới: hình nhỏ trượt ra, tên lớp thẳng hàng, nút xoá kiểu C | Đang làm | PR 642 |
 | 9 | Sóng Âm thanh nhảy theo tiếng thật; hình nhỏ Clip chạy theo khung | Đang làm | Sóng ở PR riêng sau PR 642. Phuoc hỏi "Hình nhỏ theo clip thì có ổn và nặng không?" (19:51); Phuoc chốt "Đồng ý hình nhỏ 5 khung/s lấy từ 15 khung có sẵn" (19:55): lấy từ nguồn xem trước dùng chung (PR 207), không gắn thêm bộ lấy khung; đã giao thread dòng lớp |
 | 10 | Chip thứ tự hát khi khung giữa hẹp dưới 820 điểm (cửa sổ khoảng 1180–1512) thành một hàng cuộn ngang | Không đạt: chuột không vuốt ngang được (19:55); thay bằng việc 14 | PR 643 |
 | 11 | Bố cục khay không viền xem bằng mắt ở 1180, 1280, 1512, 1920 | Đã chụp app thật tối 30/12; lỗi cắt chữ thấy được đang sửa | PR 643 |
 | 12 | Góp ý trước 30/12: đã liệt kê, chưa kiểm lại trên app sau giao diện không viền | Một phần | `docs/gop-y-giao-dien-truoc-30-12.md` |
-| 13 | Viền màu khung slide, bài hát bị đứt ở góc | Thiếu | mục 2.11 |
+| 13 | Viền màu khung slide, bài hát bị đứt ở góc | Đã có (PR 643: viền nguồn bo theo khay, `RowHighlight`) | mục 2.11 |
 | 14 | Chip thứ tự hát không đẩy hàng xuống; vẫn thao tác đủ, có thể mở khung nổi | Thiếu (thay cách xuống dòng của PR 631) | mục 2.11 |
 | 15 | Tách dải đáy (Trang chiếu, Bảng Zoom, công cụ Media) làm 2, gắn với khung của nó | Thiếu | mục 2.11 |
 | 16 | Thanh công cụ trên cùng liền một dải, không có ô nền dưới | Thiếu (đổi lại khay riêng của PR 638) | mục 2.11 |
 | 17 | Nút Kiểm tra cạnh nút Trực tiếp, bấm mở cửa sổ | Thiếu (đổi chỗ và cách mở của PR 636) | mục 2.11 |
 | 18 | Bảng Phiên dịch theo mẫu TP.4m đã duyệt 2/12 ("đồng ý 3"): đèn "Đang gửi", nhãn "Đã sửa" 10 giây, chi phí buổi này, tên nhà cung cấp ở Cài đặt | Đang làm | PR 650 (`InterpretationBlock.swift`, `InterpretationSettingsTab.swift`) |
 | 19 | Dải màu dòng lớp: mờ khi nghỉ, cam rực khi chạy, chạy qua nút xoá, dải 1 điểm ngăn nút xoá, bỏ vạch trắng đáy, số đếm ngược nhạt (21:20–21:34) | Đang làm (Phuoc duyệt mẫu 21:42) | PR dải màu dòng lớp, mẫu `design/layer-band.html` |
+| 20 | Bớt chữ mô tả chức năng trên giao diện (Phuoc 20:13: "Giảm thiểu các dòng text mô tả chức năng trên giao diện để không bị rườm rà, rối mắt"); duyệt 52 chỗ | Đã có (PR 659) | quy tắc ở `docs/ui-rules.md` |
 
 ## 1. Quy tắc rút ra từ góp ý (áp cho mọi việc giao diện)
 

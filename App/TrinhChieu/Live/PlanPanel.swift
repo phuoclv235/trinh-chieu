@@ -811,10 +811,6 @@ private struct UpcomingBox: View {
                     .font(Typography.small)
                     .foregroundStyle(line.isMissing ? Palette.late : Palette.text3)
                 }
-                Text("Bấm giữ ⌥ để chiếu trần, không chạy hành động.")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(Palette.text3)
-                    .padding(.top, 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10)

@@ -257,9 +257,6 @@ struct ArrangementNameSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             if case .create = naming.mode {
                 Text("New arrangement").font(Typography.blockTitle).foregroundStyle(Palette.text)
-                Text("Copies the arrangement in use; then add, remove or drag sections.")
-                    .font(Typography.caption)
-                    .foregroundStyle(Palette.text3)
             } else {
                 Text("Rename arrangement").font(Typography.blockTitle).foregroundStyle(Palette.text)
             }
