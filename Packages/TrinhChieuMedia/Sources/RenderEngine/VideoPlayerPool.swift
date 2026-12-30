@@ -624,18 +624,18 @@ final class VideoPlayerPool: VideoFrameProvider, @unchecked Sendable {
         let logger = logger
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.audioOffsetBuildTimeout) { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, claimOpen(playbackID, token: token) else { return }
+                guard let self, self.claimOpen(playbackID, token: token) else { return }
                 logger.notice("Dựng bản lệch tiếng quá hạn, phát tệp gốc")
-                startPlayer(playbackID, url: url, template: nil, audioOffset: offset)
+                self.startPlayer(playbackID, url: url, template: nil, audioOffset: offset)
             }
         }
         Task { @MainActor [weak self] in
             let item = await Self.audioOffsetItem(url: url, milliseconds: offset)
-            guard let self, claimOpen(playbackID, token: token) else { return }
+            guard let self, self.claimOpen(playbackID, token: token) else { return }
             if item == nil {
                 logger.notice("Không dựng được bản lệch tiếng \(offset, privacy: .public) ms, phát tệp gốc")
             }
-            startPlayer(playbackID, url: url, template: item, audioOffset: offset)
+            self.startPlayer(playbackID, url: url, template: item, audioOffset: offset)
         }
     }
 
