@@ -171,21 +171,29 @@ struct ClipTransportStrip: View {
     }
 }
 
-/// Thanh tua nổi trên đáy khung Đầu ra chính: rất mờ khi không rê chuột (Phuoc 2026-12-29 "hiện khi hover chuột,
-/// bình thường hiện rất mờ"); đang gộp phím J, L thì rõ để thấy đích tua.
+/// Thanh tua nổi trên đáy khung Đầu ra chính: ẩn hẳn khi không rê chuột, rê chuột lên khung LED mới hiện (Phuoc
+/// 2026-12-30, thay mức "rất mờ" 0,28 của 2026-12-29); đang gộp phím J, L thì hiện để thấy đích tua. Lúc ẩn không
+/// nhận chuột, để bấm trúng khung không vô tình bấm nút tua.
 struct LEDTransportOverlay: View {
     /// Chuột đang ở trên khung LED.
     let isHovered: Bool
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static let restingOpacity: Double = 0.28
+    static let restingOpacity: Double = 0
+
+    /// Thanh có đang hiện không (khung LED dùng để đẩy huy hiệu lên khi thanh hiện).
+    static func isShown(hovered: Bool, environment: AppEnvironment) -> Bool {
+        hovered || environment.transportPending != nil
+    }
 
     var body: some View {
-        let visible = isHovered || environment.transportPending != nil
+        let visible = Self.isShown(hovered: isHovered, environment: environment)
         ClipTransportStrip()
             .padding(6)
             .opacity(visible ? 1 : Self.restingOpacity)
+            .allowsHitTesting(visible)
+            .accessibilityHidden(!visible)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: visible)
     }
 }
