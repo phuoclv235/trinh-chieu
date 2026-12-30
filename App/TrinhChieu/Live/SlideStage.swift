@@ -426,30 +426,42 @@ private struct ArrangementControls: View {
     }
 
     private func chip(
-        _ occurrence: Occurrence, count: Int, liveChip: Int?, editable: Bool, grip: Bool = false
+        _ occurrence: Occurrence, count: Int, liveChip: Int?, editable: Bool
     ) -> some View {
         SongOrderChip(
             group: occurrence.group, position: occurrence.position, count: count,
             isLive: occurrence.position == liveChip, editable: editable, source: source,
-            groups: presentation.groups, showsGrip: grip
+            groups: presentation.groups
         )
         // Lưới đang hiện trang gốc: chip mờ hơn, như bản nháp của lần bật Chiếu theo thứ tự.
         .opacity(target.follows ? 1 : 0.62)
     }
 
-    /// Khung nổi "+N" / "≡" (mẫu tổng 30/12): đủ chuỗi chip có tay nắm ⋮⋮ để kéo, "+ Thêm đoạn", chọn thứ tự và công
-    /// tắc Chiếu theo thứ tự. Mọi thao tác làm bằng chuột thường (kéo, bấm, chuột phải).
+    /// Khung nổi "+N" / "≡" (mẫu tổng 30/12): đủ chuỗi đoạn, mỗi dòng có tay nắm ⋮⋮ kéo đổi chỗ (danh sách sắp xếp của
+    /// macOS, kéo ngay trong khung nên khung không đóng như kéo chip ra cửa sổ kéo), nút ✕ luôn bấm được, chuột phải
+    /// nhân đôi, thêm đoạn sau; dưới cùng "+ Thêm đoạn", chọn thứ tự, công tắc. Không có dòng chữ hướng dẫn (Phuoc
+    /// 2026-12-30: "Giảm thiểu các dòng text mô tả chức năng"); cách dùng ở chú giải.
     private func allChips(_ occurrences: [Occurrence], liveChip: Int?, editable: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Song order").font(Typography.caption).foregroundStyle(Palette.text3)
-            ChipFlow(spacing: 6) {
+        VStack(alignment: .leading, spacing: 10) {
+            List {
                 ForEach(occurrences) { occurrence in
-                    chip(occurrence, count: occurrences.count, liveChip: liveChip, editable: editable, grip: editable)
+                    SongOrderListRow(
+                        group: occurrence.group, position: occurrence.position, count: occurrences.count,
+                        isLive: occurrence.position == liveChip, editable: editable, source: source,
+                        groups: presentation.groups
+                    )
+                    .listRowInsets(EdgeInsets(top: 1, leading: 4, bottom: 1, trailing: 4))
                 }
+                .onMove { from, to in
+                    guard editable, let first = from.first else { return }
+                    environment.moveSongOrderChip(source, from: first, to: to)
+                }
+                .moveDisabled(!editable)
             }
-            .animation(
-                SlideGridMotion.reduceMotion ? nil : .timingCurve(0.65, 0, 0.35, 1, duration: 0.32),
-                value: occurrences)
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .frame(height: min(CGFloat(occurrences.count) * 30 + 8, 360))
+            .help(Text("Kéo ⋮⋮ để đổi chỗ, chuột phải để nhân đôi hay thêm đoạn sau"))
             HStack(spacing: 8) {
                 if editable {
                     addSectionMenu
@@ -460,14 +472,9 @@ private struct ArrangementControls: View {
                     environment.setFollowsSongOrder(!target.follows, for: source)
                 }
             }
-            if editable {
-                Text("Kéo chip để đổi chỗ · chuột phải để nhân đôi, thêm đoạn sau")
-                    .font(Typography.caption)
-                    .foregroundStyle(Palette.text3)
-            }
         }
-        .padding(14)
-        .frame(width: 420, alignment: .leading)
+        .padding(12)
+        .frame(width: 340, alignment: .leading)
     }
 
     /// "+ Thêm đoạn" trong khung nổi: cùng danh sách với nút "+" trên hàng.
@@ -628,6 +635,82 @@ private struct FollowSongOrderSwitch: View {
     }
 }
 
+/// Một dòng của khung nổi thứ tự hát: ⋮⋮, tên đoạn theo màu đoạn, ✕; chuột phải như chip.
+private struct SongOrderListRow: View {
+    let group: SlideGroup
+    let position: Int
+    let count: Int
+    let isLive: Bool
+    let editable: Bool
+    let source: LiveSource
+    let groups: [SlideGroup]
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if editable {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Palette.text3)
+                    .accessibilityHidden(true)
+            }
+            Text(verbatim: group.label.displayName)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(isLive ? Palette.text : GroupChip.tint(group.color, kind: group.label.kind))
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            if isLive {
+                Circle().fill(Palette.accent).frame(width: 6, height: 6).accessibilityHidden(true)
+            }
+            if editable {
+                Button {
+                    environment.removeSongOrderChip(source, at: position)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(Palette.text3)
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(count < 2)
+                .help(Text("Remove from arrangement"))
+                .accessibilityLabel(Text("Remove from arrangement"))
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 28)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .fill(Palette.bgRaised)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Metrics.radius)
+                        .strokeBorder(isLive ? Palette.accent : .clear, lineWidth: 1))
+        )
+        .contextMenu {
+            if editable {
+                Button("Nhân đôi đoạn") {
+                    environment.duplicateSongOrderChip(source, at: position)
+                }
+                Button("Remove from arrangement") {
+                    environment.removeSongOrderChip(source, at: position)
+                }
+                .disabled(count < 2)
+                Divider()
+                Menu("Thêm đoạn sau") {
+                    ForEach(groups) { group in
+                        Button(group.label.displayName) {
+                            environment.addSongOrderChip(source, groupID: group.id, at: position + 1)
+                        }
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: group.label.displayName))
+    }
+}
+
 /// Hàng chip thứ tự hát một dòng: đo bề rộng chữ từng chip, hiện liền mạch các chip vừa chỗ (dời cửa sổ để chip đang
 /// chiếu luôn có mặt), còn lại gom vào nút "+N" mở khung nổi đủ chip; đủ chỗ thì nút là "≡".
 private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
@@ -655,7 +738,8 @@ private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
         let window = visibleRange()
         HStack(spacing: Self.spacing) {
             ForEach(Array(window), id: \.self) { position in
-                chip(position)
+                // Chip không bao giờ bị bóp mất chữ: không vừa thì gom vào "+N".
+                chip(position).fixedSize()
             }
             let hidden = occurrences.count - window.count
             // Luôn có nút mở khung nổi (mẫu tổng 30/12): "+N" khi còn chip không vừa, "≡" khi hàng đủ chỗ.
@@ -724,8 +808,8 @@ private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
     private func visibleRange() -> Range<Int> {
         let count = occurrences.count
         guard count > 0 else { return 0..<0 }
-        // Chưa đo xong bề rộng (khung đầu): chỉ hiện chip đầu, không vẽ tràn đè nút bên phải.
-        guard available > 0 else { return 0..<1 }
+        // Chưa đo xong bề rộng (khung đầu): chưa hiện chip, không vẽ tràn đè nút bên phải.
+        guard available > 0 else { return 0..<0 }
         let addSpace = editable ? Self.addWidth + Self.spacing : 0
         let total = (0..<count).reduce(CGFloat(0)) { $0 + width($1) } + Self.spacing * CGFloat(count - 1)
         // Hàng đủ chỗ: nút "≡" rộng như nút "+".
@@ -742,8 +826,8 @@ private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
             end = live + 1
             while start < live, !fits(start..<end) { start += 1 }
         }
-        // Hẹp tới mức không vừa chip nào: vẫn hiện một chip (chip đang chiếu hay chip đầu) cho có chỗ kéo thả.
-        if start >= end { return (liveChip ?? 0)..<((liveChip ?? 0) + 1) }
+        // Hẹp tới mức không vừa chip nào: không hiện chip bị bóp mất chữ, chỉ còn "+N" (ảnh app 1180, 30/12).
+        if start >= end { return 0..<0 }
         return start..<end
     }
 }
@@ -757,8 +841,6 @@ private struct SongOrderChip: View {
     let editable: Bool
     let source: LiveSource
     let groups: [SlideGroup]
-    /// Tay nắm ⋮⋮ đầu chip trong khung nổi thứ tự hát.
-    var showsGrip = false
     @Environment(AppEnvironment.self) private var environment
     @State private var hovering = false
     /// Đang kéo chip khác qua: chèn trước (`false`) hay sau (`true`) chip này.
@@ -766,13 +848,6 @@ private struct SongOrderChip: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            if showsGrip {
-                Image(systemName: "line.3.horizontal")
-                    .font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(Palette.text3)
-                    .rotationEffect(.degrees(90))
-                    .accessibilityHidden(true)
-            }
             // Màu đoạn đi qua chữ, không còn vạch màu ở đầu chip ("Không dùng gạch đầu nút", mẫu `design/khong-vien/`,
             // Phuoc duyệt 2026-12-30).
             Text(verbatim: group.label.displayName)

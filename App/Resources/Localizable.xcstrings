@@ -76040,6 +76040,17 @@
           }
         }
       }
+    },
+    "Kéo ⋮⋮ để đổi chỗ, chuột phải để nhân đôi hay thêm đoạn sau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag ⋮⋮ to reorder, right-click to duplicate or add a section after"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
