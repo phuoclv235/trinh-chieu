@@ -37,6 +37,7 @@ Chốt theo mẫu T0.3, hướng **Bàn trộn** (Phuoc tạm chọn 2026-11-27,
 
 - Phông hệ thống (SF Pro Text, SF Pro Display); số, giờ, phím tắt dùng SF Mono.
 - Cỡ: 11, 12, 12.5 cho chữ nhỏ; 13 chữ thân; 15 tiêu đề khối; 16 tiêu đề cột; 26 tiêu đề nguồn; 40 đồng hồ. Tên khối, tên khay in hoa đậm 11, giãn chữ nhẹ, màu `--text-2` sáng (Phuoc chấp nhận 2026-12-30 để biết đâu là tiêu đề); ngoài tên khối không dùng chữ in hoa nhỏ. Không biểu tượng ⓘ đứng riêng.
+- Bớt chữ mô tả (Phuoc 2026-12-30: "Giảm thiểu các dòng text mô tả chức năng trên giao diện để không bị rườm rà, rối mắt"): nút, khối, ngăn, bảng nổi không kèm câu giải thích cách dùng ("Bấm là…", "Kéo để…", "Giữ ⇧…", "Lưu theo máy…"). Giải thích nằm ở chú giải khi rê (`.help`) và bài Hướng dẫn. Giữ chữ khi đó là trạng thái ("Chưa gắn màn LED"), cảnh báo, lỗi kèm cách sửa, hay hậu quả trước khi xoá, ghi đè. Ô trống chỉ một dòng ngắn nói đang trống, kèm nút làm việc đầu tiên nếu có; không kể cách dùng. Nút thêm chỉ có dấu cộng kèm chú giải, không kèm chữ mô tả.
 
 ## Đèn trạng thái và chuyển động
 
