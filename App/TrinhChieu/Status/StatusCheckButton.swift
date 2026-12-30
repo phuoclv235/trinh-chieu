@@ -179,7 +179,7 @@ struct StatusCheckButton: View {
             }
         }
         .foregroundStyle(filled ? Palette.onDanger : Palette.text)
-        .padding(.horizontal, 10)
+        .padding(.horizontal, isCompact ? 7 : 10)
         .frame(height: Metrics.controlHeight)
         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(filled ? Palette.dangerFill : Palette.bgRaised))
         .overlay(

@@ -49,8 +49,10 @@ struct MainToolbar: View {
         // Cửa sổ hẹp: ô tìm và khoảng trống co thêm. Thử tay 26/12 ở 1180 tiếng Việt: nút cuối còn tràn 10 điểm qua lề
         // phải 12 khi ô tìm tối thiểu 120 và khoảng trống 12.
         Spacer(minLength: isNarrow ? 8 : 12)
-        PaletteLauncher()
-            .frame(minWidth: isNarrow ? 88 : 220, maxWidth: 440)
+        // Cửa sổ hẹp: ô tìm chỉ còn kính lúp vuông (⌘K ở lời nhắc) để nhường chỗ cho nút Kiểm tra (30/12). Ước tính ở
+        // 1180 tiếng Việt: ô 88 → 30 trả lại 58 điểm, nút Kiểm tra gọn (biểu tượng + số) chiếm khoảng 50.
+        PaletteLauncher(isIconOnly: isNarrow)
+            .frame(minWidth: isNarrow ? Metrics.controlHeight : 220, maxWidth: isNarrow ? Metrics.controlHeight : 440)
         // Nút Kiểm tra gom cảnh báo (Phuoc 2026-12-30, mẫu `design/status-check-button.html`).
         StatusCheckButton()
             .fixedSize()
@@ -218,6 +220,8 @@ struct ToolbarClock: View {
 
 /// Ô tìm trên thanh công cụ: bấm để mở Bảng lệnh (cũng mở bằng `⌘K`).
 struct PaletteLauncher: View {
+    /// Cửa sổ hẹp: chỉ kính lúp.
+    var isIconOnly = false
     @Environment(AppEnvironment.self) private var environment
     @State private var isHovered = false
 
@@ -230,14 +234,17 @@ struct PaletteLauncher: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Palette.text3)
                     .accessibilityHidden(true)
-                Text("Search songs, Bible verses, commands…")
-                    .font(Typography.body)
-                    .foregroundStyle(Palette.text3)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                KeyCap(keys: "⌘K")
+                if !isIconOnly {
+                    Text("Search songs, Bible verses, commands…")
+                        .font(Typography.body)
+                        .foregroundStyle(Palette.text3)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    KeyCap(keys: "⌘K")
+                }
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, isIconOnly ? 0 : 10)
+            .frame(maxWidth: .infinity)
             .frame(height: Metrics.controlHeight)
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
             .overlay(
