@@ -74647,6 +74647,28 @@
         }
       }
     },
+    "%@ kết quả": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ results"
+          }
+        }
+      }
+    },
+    "%@ mẫu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ themes"
+          }
+        }
+      }
+    },
     "Dừng nhấp nháy lời nhắn (⌃⇧⌘M)": {
       "extractionState": "manual",
       "localizations": {
@@ -74658,13 +74680,13 @@
         }
       }
     },
-    "Nhấp nháy lời nhắn 10 giây trên màn hình nhắc (⌃⇧⌘M). Gõ lời nhắn rồi ⌥↩ để gửi và nhấp nháy": {
+    "Nhấp nháy lời nhắn 10 giây (⌃⇧⌘M). Gõ rồi ⌥↩ để gửi kèm nhấp nháy": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Flash the message on the stage display for 10 seconds (⌃⇧⌘M). Type a message and press ⌥↩ to send and flash"
+            "value": "Flash the message for 10 seconds (⌃⇧⌘M). Type, then press ⌥↩ to send and flash"
           }
         }
       }

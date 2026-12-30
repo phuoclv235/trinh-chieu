@@ -42,9 +42,9 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case stageTextLarger
     case stageTextSmaller
     case cycleStageZoom
-    case clearStageMessage
     /// Nhấp nháy lời nhắn đang hiện trên màn hình nhắc (30/12), bấm lại khi đang chớp thì dừng.
     case flashStageMessage
+    case clearStageMessage
     /// Tạm dừng hoặc phát tiếp video ghim ở lớp Nền, Clip, Lớp phủ (T1.22).
     case toggleBackgroundVideoPause
     case toggleClipVideoPause

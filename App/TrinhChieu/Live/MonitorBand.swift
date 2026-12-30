@@ -444,7 +444,7 @@ struct StageCell: View {
             Text(
                 flashing
                     ? "Dừng nhấp nháy lời nhắn (⌃⇧⌘M)"
-                    : "Nhấp nháy lời nhắn 10 giây trên màn hình nhắc (⌃⇧⌘M). Gõ lời nhắn rồi ⌥↩ để gửi và nhấp nháy"))
+                    : "Nhấp nháy lời nhắn 10 giây (⌃⇧⌘M). Gõ rồi ⌥↩ để gửi kèm nhấp nháy"))
         .accessibilityLabel(Text(flashing ? "Dừng nhấp nháy lời nhắn" : "Nhấp nháy lời nhắn"))
     }
 
