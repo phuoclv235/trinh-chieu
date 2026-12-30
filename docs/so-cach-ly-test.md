@@ -4,7 +4,7 @@ Test chập chờn (lúc xanh lúc đỏ) **không được** tắt hay bỏ qua
 
 | # | Test | Từ ngày | Triệu chứng | Nguyên nhân nghi ngờ | Người xử lý | Hạn |
 | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | |
+| 1 | `MediaCleanupTests` ("2 000 bộ trình chiếu, 3 000 media: quét dưới ngưỡng", `MediaCleanupTests.swift:466`) | 30/12 (CI macOS trên 4dc4e1b, PR 643) | 1,55 giây, vượt ngưỡng 1,5 giây | Máy CI macOS của GitHub bận; Mac Studio `--full` cùng mã đạt. Chưa cách ly (vẫn chặn), không sửa ngưỡng; gặp lại thì chạy lặp và xét đo nhiều vòng lấy vòng tốt nhất như `replayOneHour` | Thread không viền | 06/01/2027 |
 
 Quy tắc:
 
