@@ -75963,6 +75963,17 @@
           }
         }
       }
+    },
+    "Sửa bài, Theo nhịp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit, follow timing"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

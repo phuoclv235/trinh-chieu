@@ -55,6 +55,8 @@ struct PageTimingStrip: View {
     let presentationID: UUID
     /// Đầu khung hẹp: nút "Theo nhịp" chỉ còn biểu tượng, câu trạng thái dài về biểu tượng có chú giải.
     var compact = false
+    /// Đầu khung hẹp gom nút "Theo nhịp" vào menu "…" (``PageTimingMenuItem``): ở đây chỉ hiện khi đang theo hay đã dừng.
+    var hidesAvailable = false
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -62,6 +64,8 @@ struct PageTimingStrip: View {
         Group {
             switch state {
             case .none:
+                EmptyView()
+            case .available where hidesAvailable:
                 EmptyView()
             case .available(let trackID, let ready, let missingMedia):
                 Button {
@@ -96,7 +100,9 @@ struct PageTimingStrip: View {
                             .foregroundStyle(Palette.text2)
                             .fixedSize()
                     }
-                    UpcomingPageBar()
+                    if !compact {
+                        UpcomingPageBar()
+                    }
                     IconButton(systemImage: "pause.fill", label: "Dừng nhịp", small: true) {
                         environment.send(.setPageTiming(trackID: nil))
                     }
@@ -139,11 +145,38 @@ struct PageTimingStrip: View {
     }
 
     private var currentState: PageTimingStripState {
+        Self.state(presentationID: presentationID, environment: environment)
+    }
+
+    static func state(presentationID: UUID, environment: AppEnvironment) -> PageTimingStripState {
         guard let library = environment.library else { return .none }
         return PageTimingStripState.make(
             presentationID: presentationID, run: environment.show?.state.pageTiming,
             tracks: library.pageTimings(for: presentationID), audio: environment.show?.state.audio,
             hasMedia: { library.pageTimingHasMedia($0) })
+    }
+}
+
+/// Mục "Theo nhịp" trong menu "…" ở đầu khung Trang chiếu hẹp; không có nhịp sẵn sàng để bắt đầu thì không có mục.
+struct PageTimingMenuItem: View {
+    let presentationID: UUID
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        if case .available(let trackID, let ready, _) = PageTimingStrip.state(
+            presentationID: presentationID, environment: environment)
+        {
+            Button {
+                environment.send(.setPageTiming(trackID: trackID))
+            } label: {
+                Label {
+                    Text("Theo nhịp")
+                } icon: {
+                    Image(systemName: "metronome")
+                }
+            }
+            .disabled(!ready)
+        }
     }
 }
 

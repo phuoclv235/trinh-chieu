@@ -163,14 +163,47 @@ struct SourceHeader: View {
     /// Bề rộng đầu khung đủ cho tên bài, chip thứ tự hát và các nút có chữ (chụp app thật 2026-12-30: 1512 trở xuống
     /// thiếu chỗ, 1920 đủ).
     static let compactWidth: CGFloat = 820
-    /// Bề rộng tối thiểu của khối tên bài (cả chip nguồn, chấm phím, ⓘ): đọc được khoảng 14 chữ.
-    static let titleFloor: CGFloat = 190
+    /// Bề rộng tối thiểu của khối tên bài (cả chip nguồn, chấm phím, ⓘ): đọc được khoảng 10 chữ. Tổng tối thiểu của
+    /// hàng ở cỡ hẹp (tên 150, chip 44, Mặc định ~70, công tắc 34, Về đang chiếu 30, "…" 24, khoảng cách) ~330 điểm,
+    /// vừa khung giữa ở cửa sổ 1180 (~400 điểm trong lề).
+    static let titleFloor: CGFloat = 150
 
     var body: some View {
         let presentation = presentationID.flatMap { environment.library?.presentations[$0] }
         // Đầu khung gọn tối đa (Phuoc chọn 2026-12-30, mẫu `design/status-check-button.html`): tên bài và chip thứ tự
         // hát chung một hàng; dải chip nhận phần bề rộng còn lại, dài thì xuống dòng (PR 631). Tập thánh ca, tác giả, số
         // trang nằm ở nút ⓘ (rê chuột là hiện).
+        HStack(alignment: .top, spacing: 8) {
+            mainArea(presentation)
+                // Phần co giãn (tên, chip, thứ tự, công tắc) lỡ rộng hơn chỗ còn lại thì bị cắt ở mép phải của nó; nút
+                // bên phải (Về đang chiếu, "…") luôn thấy (chụp app thật 2026-12-30: 1180 mất Về đang chiếu).
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .clipped()
+            trailingButtons
+        }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(Palette.bgPanel)
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.size.width < Self.compactWidth
+        } action: { compact in
+            isCompact = compact
+        }
+        .contextMenu {
+            if let presentationID {
+                Button {
+                    onEdit(presentationID)
+                } label: {
+                    Text("Sửa bài hát…")
+                }
+                TextTemplateMenu(presentationID: presentationID)
+                QuickPinButton(target: .document(presentationID))
+            }
+        }
+    }
+
+    private func mainArea(_ presentation: Presentation?) -> some View {
         HStack(alignment: .top, spacing: 8) {
             let origin = BrowseOrigin(source)
             HStack(alignment: .center, spacing: 8) {
@@ -204,46 +237,64 @@ struct SourceHeader: View {
             } else {
                 Spacer(minLength: 0)
             }
-            HStack(spacing: 6) {
-                if let presentationID {
+        }
+    }
+
+    /// Nút bên phải: đủ chỗ thì bút, Dò theo lời, Theo nhịp, Về đang chiếu như cũ; hẹp thì bút và Theo nhịp vào menu
+    /// "…", Về đang chiếu chỉ còn biểu tượng nhưng luôn hiện.
+    private var trailingButtons: some View {
+        HStack(spacing: 6) {
+            if let presentationID {
+                if isCompact {
+                    LyricFollowBadge(presentationID: presentationID, compact: true)
+                    PageTimingStrip(presentationID: presentationID, compact: true, hidesAvailable: true)
+                } else {
                     IconButton(
                         systemImage: "pencil", label: "Edit this presentation", shortcutHint: "⌘E", small: true
                     ) {
                         onEdit(presentationID)
                     }
-                    .keyboardShortcut("e", modifiers: .command)
-                    // Nút không đổi nhãn khi sang bộ khác nên SwiftUI giữ hành động cũ cho ⌘E: chọn bộ trống sau khi
-                    // xem bài đang chiếu thì ⌘E mở bài cũ (thử tay PR 547 bước 4). Đổi định danh theo bộ để dựng lại.
-                    .id(presentationID)
-                    LyricFollowBadge(presentationID: presentationID, compact: isCompact)
-                    PageTimingStrip(presentationID: presentationID, compact: isCompact)
+                    LyricFollowBadge(presentationID: presentationID)
+                    PageTimingStrip(presentationID: presentationID)
                 }
-                RevealLiveButton(compact: isCompact)
             }
-            .frame(height: 26)
-            .fixedSize()
-        }
-        // Bề rộng luôn bằng khung (minWidth 0): hàng lỡ rộng hơn thì tràn sang phải và bị cắt ở mép khung, tên bài bên
-        // trái không bao giờ mất đầu.
-        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-        .clipped()
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
-        .background(Palette.bgPanel)
-        .onGeometryChange(for: Bool.self) { proxy in
-            proxy.size.width < Self.compactWidth
-        } action: { compact in
-            isCompact = compact
-        }
-        .contextMenu {
-            if let presentationID {
-                Button {
-                    onEdit(presentationID)
+            RevealLiveButton(compact: isCompact)
+            if let presentationID, isCompact {
+                Menu {
+                    Button {
+                        onEdit(presentationID)
+                    } label: {
+                        Label {
+                            Text("Edit this presentation")
+                        } icon: {
+                            Image(systemName: "pencil")
+                        }
+                    }
+                    PageTimingMenuItem(presentationID: presentationID)
                 } label: {
-                    Text("Sửa bài hát…")
+                    Image(systemName: "ellipsis").font(.system(size: 12, weight: .semibold))
                 }
-                TextTemplateMenu(presentationID: presentationID)
-                QuickPinButton(target: .document(presentationID))
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
+                .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
+                .fixedSize()
+                .help(Text("Sửa bài, Theo nhịp"))
+                .accessibilityLabel(Text("Sửa bài, Theo nhịp"))
+            }
+        }
+        .frame(height: 26)
+        .fixedSize()
+        .background {
+            // ⌘E luôn mở trình soạn, kể cả khi nút bút nằm trong menu "…". Nút không đổi nhãn khi sang bộ khác nên
+            // SwiftUI giữ hành động cũ cho ⌘E: chọn bộ trống sau khi xem bài đang chiếu thì ⌘E mở bài cũ (thử tay PR 547
+            // bước 4). Đổi định danh theo bộ để dựng lại.
+            if let presentationID {
+                Button("") { onEdit(presentationID) }
+                    .keyboardShortcut("e", modifiers: .command)
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .id(presentationID)
             }
         }
     }
