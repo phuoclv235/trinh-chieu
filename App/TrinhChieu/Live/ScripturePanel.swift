@@ -29,7 +29,8 @@ struct ScripturePanel: View {
         VStack(spacing: 0) {
             VStack(spacing: 8) {
                 SearchField(
-                    text: $text, prompt: "Reference, e.g. John 3:16", isFocused: $fieldFocused, symbol: "book"
+                    text: $text, prompt: "Reference, e.g. John 3:16", isFocused: $fieldFocused, symbol: "book",
+                    tint: Palette.sourceLibrary
                 )
                 .onKeyPress(.upArrow) { moveCandidate(-1, in: result) }
                 .onKeyPress(.downArrow) { moveCandidate(1, in: result) }

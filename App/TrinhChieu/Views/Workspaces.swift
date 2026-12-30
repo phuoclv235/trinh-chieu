@@ -185,10 +185,14 @@ struct LiveWorkspace: View {
                 VStack(spacing: 0) {
                     ServicePlanPanel(scrollToken: planScrollToken)
                         .frame(maxHeight: .infinity)
-                        .background(Palette.bgWindow)
+                        .railTray(fill: Palette.bgWindow)
                         .returnsToSlidesOnTap()
+                    Color.clear.frame(height: PaneDivider.gutterThickness)
                     LibraryFoldBar { isLibraryFolded = false }
+                        .railTray(fill: Palette.bgPanel, library: true)
                 }
+                .padding(LeftRailTray.inset)
+                .background(Palette.bgStage)
             } else {
                 splitRail(height: proxy.size.height)
             }
@@ -197,13 +201,13 @@ struct LiveWorkspace: View {
     }
 
     private func splitRail(height: CGFloat) -> some View {
-        let usable = max(0, height - 9)
+        let usable = max(0, height - PaneDivider.gutterThickness - LeftRailTray.inset * 2)
         let fraction = livePlanSplit ?? LivePaneSizes.clampPlanSplit(planSplit)
         let planHeight = (usable * fraction).rounded()
         return VStack(spacing: 0) {
             ServicePlanPanel(scrollToken: planScrollToken)
                 .frame(height: planHeight)
-                .background(Palette.bgWindow)
+                .railTray(fill: Palette.bgWindow)
                 .returnsToSlidesOnTap()
             PaneDivider(
                 horizontal: true,
@@ -222,7 +226,8 @@ struct LiveWorkspace: View {
                     planScrollToken &+= 1
                 },
                 measure: String(format: "Chương trình %lld%%", Int((fraction * 100).rounded())),
-                accessibilityLabel: "Chiều cao khung Chương trình")
+                accessibilityLabel: "Chiều cao khung Chương trình",
+                gutter: true)
             CompactLibrary(
                 hidesMedia: showsMediaPanel, ownsFindShortcut: !showsMediaPanel || showsStageBoard,
                 onFold: { isLibraryFolded = true }
@@ -232,8 +237,11 @@ struct LiveWorkspace: View {
                 }
             }
             .frame(maxHeight: .infinity)
+            .railTray(fill: Palette.bgPanel, library: true)
             .returnsToSlidesOnTap()
         }
+        .padding(LeftRailTray.inset)
+        .background(Palette.bgStage)
     }
 
     /// Chiều cao dải: đã kéo thì theo đó, chưa thì mặc định theo cỡ cửa sổ; phóng khung LED thì cao 60% cửa sổ.
@@ -412,5 +420,31 @@ private struct PaneKeyBar: View {
             .animation(.easeOut(duration: 0.12), value: active)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+/// Hai khay của cột trái Trực tiếp (Phuoc chọn A 2026-12-30, mẫu `design/plan-library-split.html`): Chương trình và
+/// Thư viện mỗi khung một khay bo góc trên nền tối của cột, cách nhau khe kéo được. Viền khay Thư viện ngả tím
+/// (`Palette.sourceLibraryLine`) ở mép trên để liếc là biết khung nào.
+enum LeftRailTray {
+    static let inset: CGFloat = 3
+    static let radius: CGFloat = 8
+}
+
+extension View {
+    func railTray(fill: Color, library: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: LeftRailTray.radius, style: .continuous)
+        let edge: AnyShapeStyle =
+            library
+            ? AnyShapeStyle(
+                LinearGradient(
+                    stops: [
+                        .init(color: Palette.sourceLibraryLine, location: 0),
+                        .init(color: Palette.line, location: 0.08),
+                    ], startPoint: .top, endPoint: .bottom))
+            : AnyShapeStyle(Palette.line)
+        return background(fill)
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(edge, lineWidth: 1).allowsHitTesting(false) }
     }
 }
