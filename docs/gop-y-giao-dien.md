@@ -30,7 +30,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 641 đ
 | 9 | Sóng Âm thanh nhảy theo tiếng thật | Đang làm | PR riêng sau PR 642 (Phuoc đã yêu cầu). Hình nhỏ Clip giữ ảnh đại diện |
 | 10 | Chip thứ tự hát khi khung giữa hẹp dưới 820 điểm (cửa sổ khoảng 1180–1512) thành một hàng cuộn ngang | Cần xác nhận | PR 643 |
 | 11 | Bố cục khay không viền xem bằng mắt ở 1180, 1280, 1512, 1920 | Đã chụp app thật tối 30/12; lỗi cắt chữ thấy được đang sửa | PR 643 |
-| 12 | Các góp ý trước 30/12 chưa gom vào tệp này | Thiếu | mục 3 |
+| 12 | Góp ý trước 30/12: đã liệt kê, chưa kiểm lại trên app sau giao diện không viền | Một phần | `docs/gop-y-giao-dien-truoc-30-12.md` |
 | 13 | Viền màu khung slide, bài hát bị đứt ở góc | Thiếu | mục 2.11 |
 | 14 | Chip thứ tự hát không đẩy hàng xuống; vẫn thao tác đủ, có thể mở khung nổi | Thiếu (thay cách xuống dòng của PR 631) | mục 2.11 |
 | 15 | Tách dải đáy (Trang chiếu, Bảng Zoom, công cụ Media) làm 2, gắn với khung của nó | Thiếu | mục 2.11 |
@@ -151,7 +151,7 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 
 ## 3. Các ngày trước 30/12
 
-Chưa gom vào tệp này. Nguồn để gom ở PR sau: `plans/CHECKLIST.md` mục 1 (các dòng trước 2026-12-30 có chữ giao diện, khung, nút, màu), `plans/feedback-queue.md`, `docs/ui-rules.md`, và các mẫu đã duyệt ở `design/`. Khi gom, giữ cùng cách ghi: nguyên văn, giờ VN, trạng thái, bằng chứng, câu bị thay thì gạch ngang.
+Ở tệp riêng `docs/gop-y-giao-dien-truoc-30-12.md`: đầu tệp là các quyết định cũ dễ bị giao diện mới làm mất (màu nguồn, in hoa chỉ cho tên khối, ba ô Zoom/Dịch/Nhắc từ 1700, Về đang chiếu luôn hiện...), sau đó là 150 dòng góp ý lọc từ `plans/CHECKLIST.md` mục 1, xếp theo ngày, kèm việc đã làm. Trạng thái ở đó theo CHECKLIST, chưa kiểm lại trên app.
 
 ## 4. Cách giữ tệp này đúng
 
