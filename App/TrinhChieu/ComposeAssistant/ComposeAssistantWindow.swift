@@ -270,6 +270,7 @@ private struct ComposeDraftColumn: View {
                     .padding(.horizontal, 20)
                     .padding(.top, 8)
                     .padding(.bottom, 20)
+                    .thinScrollers()
                 }
                 // Lưới co giãn: thanh cuộn luôn giữ chỗ để khỏi vòng lặp bố cục (xem MediaPanel).
                 .scrollIndicators(.visible)

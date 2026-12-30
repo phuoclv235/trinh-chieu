@@ -30,7 +30,7 @@ struct LookStrip: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 BandFoldButton()
-                Text("Cảnh").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
+                Text("Cảnh").blockTitleStyle()
                 Spacer(minLength: 8)
                 visibilityMenu(all)
                 Button {

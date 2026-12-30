@@ -304,11 +304,12 @@ struct LiveWorkspace: View {
                     LiveCenterDrawer()
                 }
                 .liveTray()
-                // Viền hồng màu lớp Zoom (mục 5 mẫu `design/ui-fix-0926.html`), bo theo khay để không đứt ở góc.
+                // Viền hồng màu lớp Zoom (mục 5 mẫu `design/ui-fix-0926.html`), bo theo góc khay.
                 .overlay {
-                    RoundedRectangle(cornerRadius: LiveTray.radius, style: .continuous)
-                        .strokeBorder(Palette.layerZoom.opacity(0.7), lineWidth: 1)
-                        .allowsHitTesting(false)
+                    RoundedRectangle(cornerRadius: LiveTray.radius, style: .continuous).strokeBorder(
+                        Palette.layerZoom.opacity(0.7), lineWidth: 1
+                    )
+                    .allowsHitTesting(false)
                 }
                 .transition(.opacity)
                 .zIndex(1)
