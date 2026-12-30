@@ -201,6 +201,15 @@ public struct InputSource: Sendable, Hashable, Codable, Identifiable {
         sources.lazy.filter { $0.kind.isCamera && running.contains($0.id) }.map(\.audioDelayMilliseconds).max() ?? 0
     }
 
+    /// Trễ tiếng gửi Zoom khi tính cả clip (Phuoc chọn "Chỉnh riêng" 2026-12-30): tiếng clip đi chung đường Wing với
+    /// micro, còn hình clip gửi Zoom không trễ, nên lúc clip có tiếng đang phát thì bỏ trễ camera để tiếng clip khớp
+    /// hình; clip dừng, hết hay tắt tiếng thì trễ lại theo camera.
+    public static func sendAudioDelay(
+        of sources: [InputSource], running: Set<InputSourceID>, clipAudioPlaying: Bool
+    ) -> Int {
+        clipAudioPlaying ? 0 : sendAudioDelay(of: sources, running: running)
+    }
+
     /// Mã cho nguồn mới: `capture-<uuid>`. Nguồn Zoom giữ mã ``InputSourceID/zoomWindow``.
     public static func newID() -> InputSourceID {
         InputSourceID("capture-" + UUID().uuidString.lowercased())
