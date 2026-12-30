@@ -75,6 +75,7 @@ Màn điều khiển khi chiếu: lưới trang, phím, chương trình buổi n
 | `MediaPlaylistCommands.swift` | `AppEnvironment` (mở rộng), `MediaPlaylistPrompt`: Hộp hỏi tên danh sách phát. |
 | `MediaRemainingFeed.swift` | `AppEnvironment` (mở rộng): Thẻ chữ động `{{video}}`, `{{audio}}` (TD.5 PR 2): mỗi giây báo cho bộ dựng số giây còn lại của video đang lên (Clip, rồi Nền, rồi Lớp phủ) và của bản nhạc ở lớp Âm thanh, tính từ mốc phát đã có trong |
 | `MediaRoleCommands.swift` | `AppEnvironment` (mở rộng): Ngăn media của khung Media (T1.23): đọc ngăn đang có hiệu lực, chuyển ngăn có Hoàn tác, ghi ngăn Lớp phủ cho ảnh trong suốt vừa đọc xong. |
+| `MediaSelection.swift` | `MediaSelection`, `MediaSelectionRules`, `MediaSelectionKeys`, `AppEnvironment` (mở rộng), `MediaBulkDelete`, `Notification` (mở rộng): chọn nhiều thẻ ở khung Media để xoá một lần (Phuoc 2026-12-30, mẫu `design/media-multi-select.html`): nút Chọn, `⌘` bấm, `⇧` bấm dãy, `⌘A`, `⌫`, Esc (phím qua bộ nghe phím Trực tiếp), xoá nhiều một phiếu thùng rác. |
 | `MediaThumbnailCommands.swift` | `AppEnvironment` (mở rộng), `MediaThumbnailMarks`: Các mốc gợi ý trong menu "Ảnh đại diện": phần tư, giữa, ba phần tư video. |
 | `MediaThumbnails.swift` | `MediaThumbnails`, `OnceGate`: Ảnh thu nhỏ của thẻ media trong khung Media (T1.17), cạnh dài 320 px. |
 | `MediaTrashPane.swift` | `MediaTrashPane`, `MediaTrashCard`, `MediaTrashText`, `Notification` (mở rộng), `MediaDeletedToast`: Ngăn Thùng rác ở khung Media (Phuoc chọn A 2026-12-29, mẫu `design/media-trash.html` phương án A1). |

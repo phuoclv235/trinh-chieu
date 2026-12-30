@@ -74646,6 +74646,204 @@
           }
         }
       }
+    },
+    "%@ tệp không còn trên ổ (ổ ngoài đã tháo, hay tệp bị dời, đổi tên)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files are no longer on disk (drive unplugged, or files moved or renamed)"
+          }
+        }
+      }
+    },
+    "%@ tệp thiếu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ missing"
+          }
+        }
+      }
+    },
+    "%@ tệp đang được dùng. Những chỗ đó sẽ báo thiếu tệp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ files are in use. Those places will show a missing file."
+          }
+        }
+      }
+    },
+    "Bấm thẻ để chọn, không lên màn · ⇧ bấm chọn cả dãy · ⌘A chọn hết": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click a card to select it, nothing goes on screen · ⇧-click selects a range · ⌘A selects all"
+          }
+        }
+      }
+    },
+    "Chỉ hiện thẻ thiếu tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show only cards with missing files"
+          }
+        }
+      }
+    },
+    "Chọn hết": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select all"
+          }
+        }
+      }
+    },
+    "Chọn nhiều thẻ để xoá một lần (⌘ bấm một thẻ cũng được)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select several cards to delete at once (or ⌘-click a card)"
+          }
+        }
+      }
+    },
+    "Chọn thẻ để xoá": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select cards to delete"
+          }
+        }
+      }
+    },
+    "Hiện lại mọi thẻ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all cards"
+          }
+        }
+      }
+    },
+    "Không nơi nào đang dùng các tệp này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing uses these files."
+          }
+        }
+      }
+    },
+    "Thêm vào danh sách phát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to playlist"
+          }
+        }
+      }
+    },
+    "Xoá %@ tệp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %@ files"
+          }
+        }
+      }
+    },
+    "Xoá %@ tệp khỏi thư viện?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %@ files from the library?"
+          }
+        }
+      }
+    },
+    "Xoá %@ tệp…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %@ files…"
+          }
+        }
+      }
+    },
+    "và %@ tệp khác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "and %@ more"
+          }
+        }
+      }
+    },
+    "Đang trên màn hoặc đang Khoá, không chọn được": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On screen or locked, can't be selected"
+          }
+        }
+      }
+    },
+    "Đã chuyển %@ tệp vào thùng rác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moved %@ files to the trash"
+          }
+        }
+      }
+    },
+    "Đã chọn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
