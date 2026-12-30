@@ -39,7 +39,7 @@ Bài học lớn nhất: **khoảng một phần ba số job đỏ là lỗi đ�
 3. Mã trong `Packages/TrinhChieuCore` không `import AppKit/UIKit/AVFoundation/Metal`, không dùng API chỉ Foundation của Apple mới có (CI-04, CI-05) Dùng `CGRect`, `CGPoint`, `CGSize` thì thêm `#if canImport(CoreGraphics) import CoreGraphics #endif` (CI-48). Không gọi `DispatchSemaphore.wait()`, `NSLock.lock()` trong hàm `async` (CI-49).
 4. `#expect` / `#require` gọi hàm ném lỗi thì có `try` trong ngoặc; hàm async thì có `await` (CI-08). Không gọi hàm `mutating` bên trong `#require` / `#expect`: gán ra biến trước (CI-07).
 5. Biểu thức dài trong `#expect` (nhiều phép so sánh, literal lồng nhau) tách thành biến có ghi kiểu (CI-09).
-6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23); thêm phím mặc định thì sửa cả `legacyKey` của `KeyBindingParityTests` (CI-41). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12); hàm `nonisolated` trong kiểu `@MainActor` không dùng hằng main actor ở giá trị mặc định (CI-59); hằng của View dùng trong `onGeometryChange` ghi `nonisolated static let` (CI-79); không đặt `await` sau `||`, `&&`, `??` (CI-80). Chèn khai báo mới trên một hàm có sẵn: chú thích và thuộc tính của hàm cũ phải còn liền với hàm (CI-57).
+6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23); thêm phím mặc định thì sửa cả `legacyKey` của `KeyBindingParityTests` (CI-41). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12); hàm `nonisolated` trong kiểu `@MainActor` không dùng hằng main actor ở giá trị mặc định (CI-59); hằng của View dùng trong `onGeometryChange` ghi `nonisolated static let` (CI-79); không đặt `await` sau `||`, `&&`, `??` (CI-81). Chèn khai báo mới trên một hàm có sẵn: chú thích và thuộc tính của hàm cũ phải còn liền với hàm (CI-57).
 7. Test có hạn giờ (`withDeadline`, `eventually`, đếm nhịp) nhân hạn với `CorpusBudget.timeFactor` (CI-14).
 8. Đổi kiểu trong `CoreModel/Document/*` hoặc cách dựng hình: cập nhật giá trị chốt cứng (dấu vân tay, ảnh chuẩn) trong cùng PR (CI-16).
 9. Đổi mã `Extensions/ZoomBridge/Kit`: chạy `scripts/zoom-kit-version.sh --write` và commit tệp phiên bản (CI-03).
@@ -675,7 +675,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** khai báo `nonisolated static let narrowWidth: CGFloat = …` (hằng giá trị Sendable).
 - **Phòng:** hằng của View dùng trong `onGeometryChange`, `GeometryReader` chạy nền, `Task.detached` hay hàm `nonisolated` thì ghi `nonisolated static let`; cảnh báo kiểu này trên Mac Studio cũng phải sửa; Mac Studio đạt chưa chắc CI macOS đạt (mục 3).
 
-### CI-80. `await` trong vế phải của `||`, `&&`, `??`: autoclosure không nhận concurrency
+### CI-81. `await` trong vế phải của `||`, `&&`, `??`: autoclosure không nhận concurrency
 
 - **Dấu hiệu:** `'async' call in an autoclosure that does not support concurrency`
 - **Lần gặp:** 1 (30/12, nhánh sửa quyền Ghi màn hình, `ZoomSourceController.swift:148` `CGRequestScreenCaptureAccess() || (await ScreenCaptureAccess.confirm(…))`; lộ ở build trên Mac Studio, `--quick` trên Linux đạt vì mã App không build trên Linux).

@@ -145,7 +145,7 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
 
     /// Người dùng bấm "Tiếp" ở bước giải thích: macOS hỏi quyền (chỉ hỏi một lần; đã từ chối thì không hỏi lại).
     func requestPermission() async {
-        // Không viết `a || await b`: vế phải của `||` là autoclosure không nhận `await` (CI-80).
+        // Không viết `a || await b`: vế phải của `||` là autoclosure không nhận `await` (CI-81).
         var granted = CGRequestScreenCaptureAccess()
         if !granted { granted = await ScreenCaptureAccess.confirm(userInitiated: true) }
         if granted {
