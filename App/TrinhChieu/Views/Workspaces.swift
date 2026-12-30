@@ -423,7 +423,9 @@ struct LiveWorkspace: View {
 /// Khay của màn Trực tiếp (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30): mỗi khung một khay bo 10 màu
 /// `bgPanel`, khe đen `gap` giữa các khay bằng bề dày vạch kéo (`PaneDivider.gutterThickness`).
 enum LiveTray {
-    static let gap: CGFloat = PaneDivider.gutterThickness
+    /// Bằng `PaneDivider.gutterThickness` (8). Ghi số thẳng: hằng của `PaneDivider` (kiểu View, main actor) không dùng
+    /// được làm giá trị hằng của kiểu không cách ly (CI-59).
+    static let gap: CGFloat = 8
     static let radius: CGFloat = 10
 }
 
