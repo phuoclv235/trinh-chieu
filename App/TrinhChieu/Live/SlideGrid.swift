@@ -36,6 +36,9 @@ struct SlideGrid: NSViewRepresentable {
     var extraMenu: (@MainActor (Int) -> [SlideCardMenuEntry])?
     /// Mã kéo của thẻ (T1.31): nắm hàng số trang, nhãn dưới hình mà kéo lên nút Cảnh. `nil`: thẻ không kéo được.
     var dragPayload: (@MainActor (Int) -> String?)?
+    /// Bài đang hiện (mã bộ trình chiếu). Cùng bài mà thứ tự thẻ đổi (sửa thứ tự hát, bật tắt Chiếu theo thứ tự) thì
+    /// thẻ chuyển động về chỗ mới (``SlideGridMotion``); khác bài thì đổi ngay.
+    var motionKey: UUID?
     /// Chỉ số thẻ và `bare` (giữ `⌥`: chiếu trần).
     let onActivate: @MainActor (Int, Bool) -> Void
 
@@ -73,6 +76,7 @@ struct SlideGrid: NSViewRepresentable {
     private var onDrop: (@MainActor (Int, String, Bool) -> Bool)?
     private var extraMenu: (@MainActor (Int) -> [SlideCardMenuEntry])?
     private var dragPayload: (@MainActor (Int) -> String?)?
+    private var motionKey: UUID?
 
     func makeScrollView() -> NSScrollView {
         let collection = SlideCollectionView()
@@ -116,10 +120,25 @@ struct SlideGrid: NSViewRepresentable {
             layout.columns = grid.columns
             layout.invalidateLayout()
         }
+        defer { motionKey = grid.motionKey }
         let liveChanged = liveIndex != grid.liveIndex
         let modeChanged = textOnly != grid.textOnly
         textOnly = grid.textOnly
         if cards != grid.cards || modeChanged {
+            // Cùng bài, thứ tự trang đổi: chụp thẻ đang thấy để chuyển động về chỗ mới sau khi nạp lại.
+            let reordered =
+                grid.motionKey != nil && grid.motionKey == motionKey && !modeChanged
+                && cards.map(\.slideID) != grid.cards.map(\.slideID) && !SlideGridMotion.reduceMotion
+            let snapshot =
+                reordered
+                ? collectionView.map { SlideGridMotion.capture($0, keys: SlideGridMotion.keys(cards.map(\.slideID))) }
+                : nil
+            defer {
+                if let snapshot, let collectionView {
+                    SlideGridMotion.animate(
+                        collectionView, keys: SlideGridMotion.keys(cards.map(\.slideID)), from: snapshot)
+                }
+            }
             cards = grid.cards
             layout.sections = SlideGridSection.runs(labels: grid.cards.map(\.label))
             liveIndex = grid.liveIndex

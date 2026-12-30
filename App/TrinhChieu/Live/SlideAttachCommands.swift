@@ -147,7 +147,7 @@ extension AppEnvironment {
     /// Sửa bài chứa trang `target` theo đường ``DraftPolicy`` (chung cho sửa trang và gán đoạn). `false` khi không
     /// đổi gì hoặc bị chặn.
     @discardableResult
-    private func editPresentationFromLive(
+    func editPresentationFromLive(
         _ target: SlideAttachTarget, actionName: String, verb: String, appliesNow: Bool = false,
         changesScreen: Bool = true, notice: ((SlideEditOutcome) -> String?)? = nil,
         _ edit: @escaping (inout Presentation) -> Bool

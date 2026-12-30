@@ -61,15 +61,28 @@ public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
     }
     /// Rời mục thì trả lại những gì mục đã đổi (TD.9). `nil`: trả lại khi mục có ``entryActions``.
     public var restoreOnLeave: Bool?
+    /// Chiếu theo thứ tự hát (Phuoc 2026-12-30): `false` là lưới và trang kế chỉ đi qua trang gốc, mỗi đoạn một lần;
+    /// `true` là nhân bản đoạn theo thứ tự hát. `nil` (tệp cũ, chưa có trường này): bật khi thứ tự của mục khác trang
+    /// gốc, để chương trình đã soạn chiếu y như trước. Mục mới tạo: bật khi tạo kèm mã thứ tự hát (bài đang xem theo thứ
+    /// tự ở Thư viện thả vào chương trình), không thì `false`. Đọc qua ``followsArrangement(in:)``.
+    public var followsArrangement: Bool?
 
     public init(
         id: UUID = UUID(), presentationID: UUID, arrangementID: UUID? = nil, themeID: UUID? = nil,
         plannedDuration: Double? = nil, audio: PlanItemAudio? = nil, atPlannedStart: PlannedStartBehavior? = nil,
-        lookID: UUID? = nil, entryActions: [SlideAction] = [], restoreOnLeave: Bool? = nil
+        lookID: UUID? = nil, entryActions: [SlideAction] = [], restoreOnLeave: Bool? = nil,
+        followsArrangement: Bool? = nil
     ) {
         self.id = id
         self.presentationID = presentationID
-        self.arrangementID = arrangementID
+        self.followsArrangement = followsArrangement ?? (arrangementID != nil)
+        // Nguồn xem trang gốc từ thư viện thả vào chương trình: mục không trỏ thứ tự nào, tắt chiếu theo thứ tự.
+        if arrangementID == Arrangement.originalOrderID {
+            self.arrangementID = nil
+            self.followsArrangement = false
+        } else {
+            self.arrangementID = arrangementID
+        }
         self.themeID = themeID
         self.plannedDuration = plannedDuration
         self.audio = audio
@@ -90,10 +103,12 @@ public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
         case lookID
         case entryActions
         case restoreOnLeave
+        case followsArrangement
     }
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        followsArrangement = (try? container.decodeIfPresent(Bool.self, forKey: .followsArrangement)) ?? nil
         id = try container.decode(UUID.self, forKey: .id)
         presentationID = try container.decode(UUID.self, forKey: .presentationID)
         arrangementID = try container.decodeIfPresent(UUID.self, forKey: .arrangementID)
@@ -117,6 +132,18 @@ public struct PlanPresentationItem: Sendable, Hashable, Codable, Identifiable {
         try container.encodeIfPresent(atPlannedStart, forKey: .atPlannedStart)
         try container.encodeIfPresent(lookID, forKey: .lookID)
         try PlanItemActionsCoding.encode(entryActions, restoreOnLeave, into: &container, .entryActions, .restoreOnLeave)
+        try container.encodeIfPresent(followsArrangement, forKey: .followsArrangement)
+    }
+
+    /// Mục có chiếu theo thứ tự hát không: theo ``followsArrangement``; tệp cũ chưa có trường thì bật khi thứ tự của
+    /// mục khác trang gốc.
+    public func followsArrangement(in presentation: Presentation) -> Bool {
+        followsArrangement ?? presentation.hasCustomOrder(arrangementID: arrangementID)
+    }
+
+    /// Thứ tự dùng để dựng chuỗi trang của mục: thứ tự hát của mục khi bật, trang gốc khi tắt.
+    public func sequenceArrangementID(in presentation: Presentation) -> UUID? {
+        followsArrangement(in: presentation) ? arrangementID : Arrangement.originalOrderID
     }
 }
 
