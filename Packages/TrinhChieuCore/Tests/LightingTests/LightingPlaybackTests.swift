@@ -347,9 +347,13 @@ struct LightingPlaybackTests {
         ]
         var generator = SplitMix(seed: 2_026)
         let fades: [Double?] = [nil, 0.5, 1, 3, -1, .nan, .infinity, 0]
-        // Lệch đặc tả: mặc định 150 chuỗi cho CI nhanh (2.000 chuỗi chạy khoảng 3 phút ở bản debug); đặt
-        // LIGHTING_FUZZ_FULL=1 để chạy đủ 2.000 chuỗi như đặc tả.
-        let chains = ProcessInfo.processInfo.environment["LIGHTING_FUZZ_FULL"] == nil ? 150 : 2_000
+        // Lệch đặc tả: mặc định 150 chuỗi cho CI nhanh (bản debug trên container 4 nhân: khoảng 145 giây); đặt
+        // LIGHTING_FUZZ_FULL=1 để chạy đủ 2.000 chuỗi như đặc tả. Dưới TSan (TRINHCHIEU_FUZZ_LIMIT=N) chỉ chạy 5×N
+        // chuỗi: 150 chuỗi mất hơn 10 phút và giữ khoá metadata của runtime Swift, làm cả bể luồng async của bộ test
+        // đứng chờ (docs/nhat-ky-loi-ci.md CI-71).
+        let environment = ProcessInfo.processInfo.environment
+        let limit = environment["TRINHCHIEU_FUZZ_LIMIT"].flatMap { Int($0) }.map { max($0, 1) * 5 }
+        let chains = environment["LIGHTING_FUZZ_FULL"] != nil ? 2_000 : min(150, limit ?? 150)
         for chain in 0..<chains {
             var h = PlaybackHarness(scenes: scenes)
             let smooth = chain % 2 == 0
