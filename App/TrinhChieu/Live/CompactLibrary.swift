@@ -646,21 +646,12 @@ struct LibraryRowView: View {
         }
         .padding(.leading, 10)
         .padding(.trailing, 12)
-        // Dòng đang mở ở khung trang giữa: tím Thư viện, vạch trái 3 điểm (mục 5 mẫu `design/ui-fix-0926.html`).
-        .background(isSelected ? Palette.sourceLibrarySoft : (isHovered ? Palette.bgHover : Color.clear))
-        .overlay {
-            if isSelected {
-                Rectangle().strokeBorder(Palette.sourceLibraryLine, lineWidth: 1)
-            }
-        }
-        .overlay(alignment: .leading) {
-            if isSelected {
-                UnevenRoundedRectangle(bottomTrailingRadius: 2, topTrailingRadius: 2)
-                    .fill(Palette.sourceLibrary)
-                    .frame(width: 3)
-                    .padding(.vertical, 4)
-                    .allowsHitTesting(false)
-            }
+        // Dòng đang mở ở khung trang giữa: nền và viền tím Thư viện liền bốn góc, thụt vào trong khay (Phuoc 2026-12-30
+        // "viền màu ... chưa liền lạc, bị mất ở góc"; bỏ vạch trái theo "Không dùng gạch đầu nút").
+        .background {
+            RowHighlight(
+                fill: isSelected ? Palette.sourceLibrarySoft : (isHovered ? Palette.bgHover : Color.clear),
+                stroke: isSelected ? Palette.sourceLibraryLine : nil)
         }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
@@ -994,5 +985,24 @@ struct LibraryTitleRow: View {
         .padding(.bottom, 2)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Nền dòng được chọn trong danh sách của khay: khối bo 4 thụt 4 điểm hai bên, viền 1 điểm liền bốn góc. Viền hình chữ
+/// nhật sát mép khay bị cắt ở góc bo của khay và đứt với vạch trái cũ (Phuoc 2026-12-30).
+struct RowHighlight: View {
+    var fill: Color
+    var stroke: Color?
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 4)
+        shape.fill(fill)
+            .overlay {
+                if let stroke {
+                    shape.strokeBorder(stroke, lineWidth: 1)
+                }
+            }
+            .padding(.horizontal, 4)
+            .allowsHitTesting(false)
     }
 }

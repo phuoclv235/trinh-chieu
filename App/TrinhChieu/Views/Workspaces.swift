@@ -300,10 +300,12 @@ struct LiveWorkspace: View {
                 if showsStageBoard {
                     StageBoard { LiveCenterPane.set(boardOpen: false) }
                         .liveTray()
-                        // Viền hồng màu lớp Zoom (mục 5 mẫu `design/ui-fix-0926.html`).
+                        // Viền hồng màu lớp Zoom (mục 5 mẫu `design/ui-fix-0926.html`), bo theo góc khay.
                         .overlay {
-                            Rectangle().strokeBorder(Palette.layerZoom.opacity(0.7), lineWidth: 1)
-                                .allowsHitTesting(false)
+                            RoundedRectangle(cornerRadius: LiveTray.radius, style: .continuous).strokeBorder(
+                                Palette.layerZoom.opacity(0.7), lineWidth: 1
+                            )
+                            .allowsHitTesting(false)
                         }
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                         .zIndex(1)

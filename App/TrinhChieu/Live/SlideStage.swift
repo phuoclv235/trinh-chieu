@@ -96,9 +96,12 @@ struct SlideStage: View {
             }
         }
         .overlay {
-            // Viền theo nguồn (mục 5 mẫu `design/ui-fix-0926.html`): cam Chương trình, tím Thư viện.
+            // Viền theo nguồn (mục 5 mẫu `design/ui-fix-0926.html`): cam Chương trình, tím Thư viện. Bo theo góc khay:
+            // viền chữ nhật vuông bị khay bo 10 cắt mất ở bốn góc (Phuoc 2026-12-30 "bị mất ở góc").
             if let origin = source.map(BrowseOrigin.init) {
-                Rectangle().strokeBorder(origin.color.opacity(0.7), lineWidth: 1).allowsHitTesting(false)
+                RoundedRectangle(cornerRadius: LiveTray.radius, style: .continuous).strokeBorder(
+                    origin.color.opacity(0.7), lineWidth: 1
+                ).allowsHitTesting(false)
             }
         }
         .dropDestination(for: String.self) { values, _ in
