@@ -209,7 +209,7 @@ ul.notes{padding-left:18px;color:var(--t2);font-size:13px}ul.notes li{margin:4px
     <li><b>Bảng thả xuống</b> có hai nhóm: "Đang xảy ra" (cảnh báo trực tiếp của dải tím cũ, có nút sửa và nút ẩn) và "Trước buổi nhóm" (kết quả Kiểm tra như bảng hiện nay). <code>⌥⌘P</code> vẫn mở bảng và kiểm lại.</li>
     <li><b>Mức nặng (đỏ):</b> màn đầu ra mất hay không mở được, thiết bị âm thanh bị rút, Zoom mất hình khi đang lên màn, tiếng gửi Zoom bị ngắt, ổ thư viện rớt, điểm "sẽ hỏng trên màn" của Kiểm tra. Còn lại là vàng.</li>
     <li><b>Gom vào nút:</b> dải cảnh báo tím và dải "Live đang tắt" (thành một dòng có nút "Gắn màn LED"). <b>Giữ dải riêng:</b> hỏi khôi phục sau khi app sập, dải Khoá, dải "Đã tới giờ nhóm", vì cần bạn trả lời ngay.</li>
-    <li><b>Cửa sổ hẹp dưới 1400:</b> nút chỉ còn biểu tượng và số, chữ "Kiểm tra" hiện trong chú thích.</li>
+    <li><b>Cửa sổ hẹp dưới 1400 (cần duyệt thêm):</b> nút chỉ còn biểu tượng và số, chữ "Kiểm tra" hiện trong chú thích. Để thanh công cụ không tràn ở 1180, ô tìm ⌘K thu thành nút kính lúp vuông (bấm vẫn mở Bảng lệnh). Bấm "Cửa sổ hẹp 1180" trên thanh để xem.</li>
     <li>Chữ mới có bản tiếng Anh ("Check", "Happening now", "Before the service") trong cùng PR.</li>
   </ul>
   <h2>Cần xác nhận</h2>
@@ -254,7 +254,7 @@ function toolbar(){
  const old=S.h==='cur';
  return `<div class="tb"><div class="lights"><i></i><i></i><i></i></div>
  <div class="seg"><b class="on">Trực tiếp</b><b>Soạn thảo</b></div>
- <div class="search">⌕ Tìm bài, câu Kinh Thánh, lệnh<kbd>⌘K</kbd></div>
+ ${S.n&&!old?'<div class="btn ic" title="Tìm (⌘K)">⌕</div>':'<div class="search">⌕ Tìm bài, câu Kinh Thánh, lệnh<kbd>⌘K</kbd></div>'}
  ${old?'':chkBtn()}
  <div class="sp"></div>
  <span class="clock">09:41</span><span class="meter"><i></i>60</span>
