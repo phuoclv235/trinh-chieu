@@ -399,7 +399,7 @@ private struct ArrangementControls: View {
                 addMenu: { addMenu },
                 overflow: { allChips(occurrences, liveChip: liveChip, editable: editable) }
             )
-            .frame(minWidth: 60, maxWidth: .infinity, alignment: .leading)
+            .frame(minWidth: 72, maxWidth: .infinity, alignment: .leading)
             .layoutPriority(-1)
             .animation(
                 SlideGridMotion.reduceMotion ? nil : .timingCurve(0.65, 0, 0.35, 1, duration: 0.32),
@@ -468,9 +468,10 @@ private struct ArrangementControls: View {
                 }
                 Spacer(minLength: 8)
                 orderMenu(editable: editable)
-                FollowSongOrderSwitch(isOn: target.follows) {
-                    environment.setFollowsSongOrder(!target.follows, for: source)
-                }
+            }
+            // Công tắc một dòng riêng: chung dòng với hai nút trên thì chữ bị cắt mép phải (ảnh app 30/12).
+            FollowSongOrderSwitch(isOn: target.follows) {
+                environment.setFollowsSongOrder(!target.follows, for: source)
             }
         }
         .padding(12)
@@ -697,6 +698,16 @@ private struct SongOrderListRow: View {
                 }
                 .disabled(count < 2)
                 Divider()
+                // Đường dự phòng chắc chắn khi kéo không tiện (Mac Studio 30/12: kéo dòng làm khung đóng).
+                Button("Đưa lên") {
+                    environment.moveSongOrderChip(source, from: position, to: position - 1)
+                }
+                .disabled(position == 0)
+                Button("Đưa xuống") {
+                    environment.moveSongOrderChip(source, from: position, to: position + 2)
+                }
+                .disabled(position >= count - 1)
+                Divider()
                 Menu("Thêm đoạn sau") {
                     ForEach(groups) { group in
                         Button(group.label.displayName) {
@@ -725,23 +736,41 @@ private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
     @ViewBuilder let chip: (Int) -> Chip
     @ViewBuilder let addMenu: () -> AddMenu
     @ViewBuilder let overflow: () -> Overflow
+    /// Bề rộng thật của vùng chip (đã trừ nút "+N", "+" và cụm bên phải vì chúng nằm ngoài vùng này).
     @State private var available: CGFloat = 0
     @State private var labelWidths: [Int: CGFloat] = [:]
     @State private var showsAll = false
 
     private static var spacing: CGFloat { 6 }
-    /// Nút "+N" và nút "+" (thêm đoạn) cố định bề rộng để tính trước được.
-    private static var overflowWidth: CGFloat { 40 }
+    /// Nút mở khung nổi ("+N" hay "≡") và nút "+" cố định bề rộng, luôn có chỗ trước chip.
+    private static var overflowWidth: CGFloat { 34 }
     private static var addWidth: CGFloat { 24 }
 
     var body: some View {
-        let window = visibleRange()
+        let window = SongOrderFit.visibleRange(
+            widths: occurrences.map { Double(width($0.position)) }, available: Double(available),
+            spacing: Double(Self.spacing), live: liveChip)
+        let hidden = occurrences.count - window.count
         HStack(spacing: Self.spacing) {
-            ForEach(Array(window), id: \.self) { position in
-                // Chip không bao giờ bị bóp mất chữ: không vừa thì gom vào "+N".
-                chip(position).fixedSize()
-            }
-            let hidden = occurrences.count - window.count
+            // Vùng chip: khung rỗng co giãn (bề rộng lý tưởng 0) nên chip không bao giờ đẩy hàng tràn ra ngoài hay
+            // đè công tắc (ảnh app 1285, 30/12); chip đặt chồng lên, cắt ở mép vùng.
+            Color.clear
+                .frame(minWidth: 0, maxWidth: .infinity)
+                .frame(height: 24)
+                .overlay(alignment: .leading) {
+                    HStack(spacing: Self.spacing) {
+                        ForEach(Array(window), id: \.self) { position in
+                            // Chip không bao giờ bị bóp mất chữ: không vừa thì gom vào "+N".
+                            chip(position).fixedSize()
+                        }
+                    }
+                }
+                .clipped()
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    available = $0
+                }
             // Luôn có nút mở khung nổi (mẫu tổng 30/12): "+N" khi còn chip không vừa, "≡" khi hàng đủ chỗ.
             Button {
                 showsAll = true
@@ -754,7 +783,7 @@ private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
                     }
                 }
                 .foregroundStyle(Palette.text2)
-                .frame(width: hidden > 0 ? Self.overflowWidth : Self.addWidth, height: 24)
+                .frame(width: Self.overflowWidth, height: 24)
                 .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
                 .contentShape(Rectangle())
             }
@@ -764,21 +793,14 @@ private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
                 hidden > 0
                     ? Text(UIText.s("Mở khung thứ tự hát, còn %@ đoạn", "\(hidden)")) : Text("Mở khung thứ tự hát")
             )
-            .popover(isPresented: $showsAll, arrowEdge: .bottom) {
-                overflow()
-            }
             if editable {
                 addMenu().frame(width: Self.addWidth)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 1)
-        // Lỡ ước bề rộng chip hụt vài điểm thì cắt ở mép hàng, không đè nút chọn thứ tự (ảnh PR 643: "Mặc định" đè chip).
-        .clipped()
-        .onGeometryChange(for: CGFloat.self) {
-            $0.size.width
-        } action: {
-            available = $0
+        // Khung nổi gắn vào cả hàng, không vào nút: nút đổi nhãn "+8" → "+7" ngay khi bỏ đoạn trong khung, khung vẫn mở.
+        .popover(isPresented: $showsAll, arrowEdge: .bottom) {
+            overflow()
         }
         // Đo chữ từng chip ở lớp ẩn: bề rộng chip = chữ + lề trái 9 + (✕ 14 + lề 8 khi sửa được, lề 8 khi không).
         .background(alignment: .topLeading) {
@@ -800,35 +822,8 @@ private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
     }
 
     private func width(_ position: Int) -> CGFloat {
-        (labelWidths[position] ?? 40) + 9 + (editable ? 4 + 4 + 14 : 8)
-    }
-
-    /// Cửa sổ chip liền mạch: bắt đầu từ chip đầu; không vừa thì chừa chỗ cho "+N"; chip đang chiếu nằm ngoài thì dời
-    /// cửa sổ tới vừa đủ chứa nó.
-    private func visibleRange() -> Range<Int> {
-        let count = occurrences.count
-        guard count > 0 else { return 0..<0 }
-        // Chưa đo xong bề rộng (khung đầu): chưa hiện chip, không vẽ tràn đè nút bên phải.
-        guard available > 0 else { return 0..<0 }
-        let addSpace = editable ? Self.addWidth + Self.spacing : 0
-        let total = (0..<count).reduce(CGFloat(0)) { $0 + width($1) } + Self.spacing * CGFloat(count - 1)
-        // Hàng đủ chỗ: nút "≡" rộng như nút "+".
-        if total + addSpace + Self.addWidth + Self.spacing <= available { return 0..<count }
-        let room = available - addSpace - Self.overflowWidth - Self.spacing
-        func fits(_ range: Range<Int>) -> Bool {
-            range.reduce(CGFloat(0)) { $0 + width($1) } + Self.spacing * CGFloat(max(range.count - 1, 0)) <= room
-        }
-        var end = 0
-        while end < count, fits(0..<(end + 1)) { end += 1 }
-        var start = 0
-        if let live = liveChip, live >= end, live < count {
-            // Dời cửa sổ: giữ chip đang chiếu ở cuối cửa sổ, bỏ dần chip đầu.
-            end = live + 1
-            while start < live, !fits(start..<end) { start += 1 }
-        }
-        // Hẹp tới mức không vừa chip nào: không hiện chip bị bóp mất chữ, chỉ còn "+N" (ảnh app 1180, 30/12).
-        if start >= end { return 0..<0 }
-        return start..<end
+        // Làm tròn lên một điểm cho khỏi hụt vì số lẻ của chữ.
+        (labelWidths[position] ?? 40).rounded(.up) + 1 + 9 + (editable ? 4 + 4 + 14 : 8)
     }
 }
 
