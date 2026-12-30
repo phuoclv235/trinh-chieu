@@ -258,6 +258,11 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         runMediaCues()
         _ = handleLedCountdownEnd()
+        publishIfChanged()
+    }
+
+    /// Dựng lại cảnh, chỉ xuất khi có đầu ra đổi (đồng hồ nhảy số, lời nhắn đổi pha chớp).
+    private func publishIfChanged() {
         var publication = resolver.resolve(state: state, provider: provider, now: clock.now)
         // Chữ động (TD.5): chỉ xuất lại khi chuỗi kết quả thật sự đổi; cảnh không có thẻ thì giống hệt lần trước.
         let outputsChanged =
@@ -273,6 +278,26 @@ public enum IgnoreReason: Sendable, Equatable {
         }
         deliver(publication)
         pruneEndedPlaybacks()
+    }
+
+    /// Nhịp nhanh của lời nhắn nhấp nháy: mỗi nửa chu kỳ dựng lại màn hình nhắc; hết giờ chớp (hay lời nhắn đã mất)
+    /// thì về đứng yên và tắt nhịp nhanh.
+    private func tickStageFlash() {
+        if let start = state.stageMessageFlashStart, state.stageMessage != nil,
+            !StageLayout.messageFlashEnded(start: start, now: clock.now)
+        {
+            publishIfChanged()
+            return
+        }
+        stopStageFlash()
+        publishIfChanged()
+    }
+
+    private func stopStageFlash() {
+        if state.stageMessageFlashStart != nil {
+            state.stageMessageFlashStart = nil
+        }
+        clock.stopFastTicking()
     }
 
     // MARK: - Xử lý lệnh
@@ -375,6 +400,21 @@ public enum IgnoreReason: Sendable, Equatable {
                 .replacingOccurrences(of: "\n", with: " ")
             let message = trimmed.isEmpty ? nil : String(trimmed.prefix(ShowState.maxStageMessage))
             state.stageMessage = message
+            stopStageFlash()
+            pendingTransition = .cut
+            return .applied
+        case .flashStageMessage(let enabled):
+            guard enabled else {
+                guard state.stageMessageFlashStart != nil else { return .ignored(.nothingLive) }
+                stopStageFlash()
+                pendingTransition = .cut
+                return .applied
+            }
+            guard state.stageMessage != nil else { return .ignored(.nothingLive) }
+            state.stageMessageFlashStart = clock.now
+            clock.startFastTicking(interval: StageLayout.messageFlashHalfPeriod) { [weak self] in
+                self?.tickStageFlash()
+            }
             pendingTransition = .cut
             return .applied
         case .runMacro(let id):
@@ -767,6 +807,7 @@ public enum IgnoreReason: Sendable, Equatable {
             _ = applyCaptions(.setCaptionsVisible(target, visible))
         case (.stageMessage, .text(let text)):
             state.stageMessage = text
+            stopStageFlash()
         case (.mediaMuted, .flag(let muted)):
             _ = setMediaMuted(muted)
         case (.zoomRibbon, .flag(let ribbon)):

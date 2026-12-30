@@ -151,6 +151,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
     /// Thông báo cho người đứng trên sân khấu: một dòng chữ nổi bật chỉ trên màn hình nhắc, không bao giờ lên LED hay
     /// phát sóng. `nil` hoặc chỉ khoảng trắng: xoá. Dài quá ``ShowState/maxStageMessage`` ký tự thì cắt.
     case setStageMessage(String?)
+    /// Nhấp nháy lời nhắn đang hiện trên màn hình nhắc để người trên bục để ý: `true` chớp lại từ đầu
+    /// ``StageLayout/messageFlashDuration`` giây, `false` dừng. Chưa có lời nhắn: `.ignored(.nothingLive)`.
+    case flashStageMessage(Bool)
     /// Hình Zoom trên màn hình nhắc: tắt, khung nhỏ ở góc, toàn màn. Dùng chung lần chụp với nguồn Zoom (F5).
     case setStageInput(StageInputMode)
     /// Phát lại từ đầu media đang ghim ở `layer` (Nền, Clip, Lớp phủ): lần phát mới, cùng media. Lớp không có media
@@ -257,6 +260,7 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case mediaDidEnd
         case setLayerEndAction
         case setStageMessage
+        case flashStageMessage
         case setStageInput
         case restartLayerMedia
         case setLayerMediaPaused
@@ -369,6 +373,8 @@ public enum ShowCommand: Sendable, Equatable, Codable {
             self = .setLayerEndAction(layer, try container.decodeIfPresent(EndAction.self, forKey: .endAction))
         case .setStageMessage:
             self = .setStageMessage(try container.decodeIfPresent(String.self, forKey: .text))
+        case .flashStageMessage:
+            self = .flashStageMessage(try container.decodeIfPresent(Bool.self, forKey: .enabled) ?? true)
         case .setStageInput:
             self = .setStageInput(try container.decode(StageInputMode.self, forKey: .mode))
         case .restartLayerMedia:
@@ -526,6 +532,9 @@ public enum ShowCommand: Sendable, Equatable, Codable {
         case .setStageMessage(let text):
             try container.encode(Kind.setStageMessage, forKey: .type)
             try container.encodeIfPresent(text, forKey: .text)
+        case .flashStageMessage(let enabled):
+            try container.encode(Kind.flashStageMessage, forKey: .type)
+            try container.encode(enabled, forKey: .enabled)
         case .setStageInput(let mode):
             try container.encode(Kind.setStageInput, forKey: .type)
             try container.encode(mode, forKey: .mode)

@@ -26,6 +26,7 @@ Mở trực tiếp bằng trình duyệt, không cần máy chủ, không tải 
 | `media-trash.html` | Thùng rác ở khung Media (29/12, Phuoc chọn A; **duyệt A1 29/12, nút chỉ biểu tượng**): nút thùng rác có số tệp ở đầu khung Media, ngăn Thùng rác nhóm theo lần xoá (thẻ ảnh mờ, tên, ngăn cũ, vạch còn bao nhiêu ngày), khôi phục từng tệp, chọn nhiều, xoá hẳn hỏi lại, thùng rác trống, thông báo sau khi xoá, chuột phải thẻ "Tệp đã mất"; A1 ngăn trong khung (đề xuất), A2 ô nổi để so. Trang đứng một mình |
 | `plan-library-split.html` | Tách khung Chương trình với Thư viện ở cột trái Trực tiếp (30/12): hiện trạng, A hai khay riêng (đề xuất), B chỉ đổi màu và thêm tên, C ngăn chìm. Trang đứng một mình, thu nhỏ nguyên khối, Phuoc chọn A 30/12 |
 | `stage.html` | Màn hình nhắc (hình ra đầu ra, luôn nền đen) |
+| `stage-message-flash.html` | Lời nhắn màn hình nhắc nhấp nháy (30/12): nút tia chớp cạnh ô lời nhắn, A dải đảo màu (đề xuất), B viền màn chớp, C cả hai; chớp thật 1 lần/giây trong 10 giây. **Phuoc chọn A 2026-12-30** |
 | `theme-edit.html` | Thêm, sửa, xoá Mẫu trình bày (Sửa mẫu trong trình soạn, quản lý ở Cài đặt › Thư viện) và ô Mẫu chữ khi chiếu ở màn Trực tiếp (Phuoc duyệt như mẫu 2026-12-20) |
 | `tokens.css`, `ui.css`, `ui.js`, `data.js` | Biến thiết kế, thành phần, biểu tượng và thanh duyệt, dữ liệu mẫu |
 | `translation.html` | Bảng Phiên dịch: mọi trạng thái cạnh nhau, đúng bề rộng cột phải (TP.1m) |

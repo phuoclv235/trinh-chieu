@@ -41,6 +41,9 @@ public struct ShowState: Sendable, Equatable {
     public var ledCountdown: LedCountdown?
     /// Thông báo đang hiện trên màn hình nhắc (`setStageMessage`). Không lên LED, không nhớ qua lần khởi động.
     public var stageMessage: String?
+    /// Lúc bắt đầu nhấp nháy lời nhắn (`flashStageMessage(true)`). Chớp ``StageLayout/messageFlashDuration`` giây rồi
+    /// tự về `nil`; gửi lời nhắn mới hay xoá cũng về `nil`. Không nhớ qua lần khởi động.
+    public var stageMessageFlashStart: Date?
     /// Hình Zoom trên màn hình nhắc (⌃⌘Z): tắt, khung nhỏ ở góc, toàn màn. Không nhớ qua lần khởi động.
     public var stageInput: StageInputMode = .off
     /// Lớp Zoom ở kiểu Dải (TB.6): người dự thành một hàng khung nhỏ ngay trên phần khuất của Màn LED, chữ co lên
