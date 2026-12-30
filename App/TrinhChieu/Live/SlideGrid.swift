@@ -441,7 +441,12 @@ extension SlideCard {
                 srgbRed: CGFloat(custom.red) / 255, green: CGFloat(custom.green) / 255,
                 blue: CGFloat(custom.blue) / 255, alpha: CGFloat(custom.alpha) / 255)
         }
-        switch groupKind {
+        return Self.sectionColor(groupKind)
+    }
+
+    /// Màu theo loại đoạn; `nil` khi loại đoạn không có màu (tên riêng).
+    @MainActor static func sectionColor(_ kind: GroupLabelKind?) -> NSColor? {
+        switch kind {
         case .verse: return NSColor(Palette.groupVerse)
         case .chorus, .prechorus: return NSColor(Palette.groupChorus)
         case .bridge: return NSColor(Palette.groupBridge)
@@ -1048,6 +1053,7 @@ final class SlideCardView: NSView {
         if !extra.isEmpty {
             if !menu.items.isEmpty { menu.addItem(.separator()) }
             for entry in extra {
+                if entry.separatorBefore { menu.addItem(.separator()) }
                 menu.addItem(Self.menuItem(entry))
             }
         }
@@ -1056,6 +1062,14 @@ final class SlideCardView: NSView {
 
     private static func menuItem(_ entry: SlideCardMenuEntry) -> NSMenuItem {
         let item = NSMenuItem(title: entry.title, action: nil, keyEquivalent: "")
+        item.state = entry.isChecked ? .on : .off
+        if let dot = entry.dot {
+            item.image = dotImage(dot)
+        }
+        if entry.isCaption {
+            item.isEnabled = false
+            return item
+        }
         if entry.children.isEmpty {
             let target = SlideCardMenuTarget(entry.action)
             item.action = #selector(SlideCardMenuTarget.run)
@@ -1065,11 +1079,23 @@ final class SlideCardView: NSView {
         } else {
             let submenu = NSMenu()
             for child in entry.children {
+                if child.separatorBefore { submenu.addItem(.separator()) }
                 submenu.addItem(menuItem(child))
             }
             item.submenu = submenu
         }
         return item
+    }
+
+    /// Chấm tròn 8 pt màu đoạn cho mục trình đơn.
+    private static func dotImage(_ color: NSColor) -> NSImage {
+        let image = NSImage(size: NSSize(width: 8, height: 8), flipped: false) { rect in
+            color.setFill()
+            NSBezierPath(ovalIn: rect).fill()
+            return true
+        }
+        image.isTemplate = false
+        return image
     }
 
     @objc private func pinFromMenu() {
@@ -1139,6 +1165,14 @@ struct SlideCardMenuEntry {
     var title: String
     var action: (@MainActor () -> Void)?
     var children: [SlideCardMenuEntry] = []
+    /// Dấu ✓ (đoạn hiện tại của trang ở mục Đoạn).
+    var isChecked = false
+    /// Chấm màu trước chữ (màu đoạn).
+    var dot: NSColor?
+    /// Dòng chú thích mờ, không bấm được.
+    var isCaption = false
+    /// Vạch ngăn đứng trước mục.
+    var separatorBefore = false
 }
 
 /// Đích của mục trình đơn thẻ trang, giữ sống theo mục (`representedObject`).
