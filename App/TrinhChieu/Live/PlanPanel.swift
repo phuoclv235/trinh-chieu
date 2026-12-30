@@ -297,6 +297,13 @@ private struct PlanHeader: View {
                 planMenu(current: plan)
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
+                    // Tên khung, cân với "THƯ VIỆN" ở khay dưới (Phuoc chọn A 2026-12-30).
+                    Text("Chương trình")
+                        .font(.system(size: 10, weight: .bold))
+                        .tracking(0.8)
+                        .textCase(.uppercase)
+                        .foregroundStyle(Palette.text3)
+                        .padding(.bottom, 1)
                     HStack(spacing: 4) {
                         if plan != nil {
                             PreflightLamp(planID: plan?.id)
