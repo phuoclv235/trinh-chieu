@@ -76382,28 +76382,6 @@
         }
       }
     },
-    "\"%@\" bị rút: đang im lặng, không phát ra loa máy. Cắm lại là có tiếng.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "\"%@\" is unplugged; staying silent, not using the Mac speakers. Plug it back in for sound."
-          }
-        }
-      }
-    },
-    "Màn \"%@\" đang chứa cửa sổ chính. Kéo cửa sổ chính sang màn khác.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Screen \"%@\" holds the main window. Drag the main window to another screen."
-          }
-        }
-      }
-    },
     "Bài đang mở vẫn chiếu được; gắn ổ lại là Hệ thống tự đọc tiếp.": {
       "extractionState": "manual",
       "localizations": {
@@ -76411,6 +76389,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open songs still present; reconnect the drive and the system picks up again."
+          }
+        }
+      }
+    },
+    "Đang im lặng, không phát ra loa máy. Cắm lại là có tiếng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staying silent, not using the Mac speakers. Plug it back in for sound."
+          }
+        }
+      }
+    },
+    "Cắm lại là tự lên hình.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plug it back in and the picture returns."
+          }
+        }
+      }
+    },
+    "Màn này đang chứa cửa sổ chính. Kéo cửa sổ sang màn khác.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This screen holds the main window. Drag the window to another screen."
+          }
+        }
+      }
+    },
+    "Chưa đưa được hình ra màn này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot show the picture on this screen yet."
           }
         }
       }

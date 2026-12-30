@@ -73,39 +73,64 @@ struct WarningRows: View {
             HStack(alignment: .top, spacing: 10) {
                 StatusSymbol(level: warning.isCritical ? .critical : .warn, onFill: false)
                     .padding(.top, 1)
-                // Tên ngắn đậm một dòng, lời báo nhỏ tối đa hai dòng (lời đủ ở lời nhắc), để cửa sổ Kiểm tra thấy đủ
-                // không phải cuộn (mẫu `design/status-window-merge.html`).
-                VStack(alignment: .leading, spacing: 1) {
-                    if let title = warning.shortTitle {
-                        Text(verbatim: title)
-                            .font(Typography.controlStrong)
-                            .foregroundStyle(Palette.text)
-                            .lineLimit(1)
+                if let title = warning.shortTitle {
+                    // Hàng đầu: tên ngắn đậm + nút sửa; bên dưới, trải hết bề ngang: tên thiết bị một dòng (cắt
+                    // giữa) và lời gọn tối đa hai dòng. Lời đủ ở lời nhắc. Cửa sổ Kiểm tra thấy đủ không cuộn dù tên dài
+                    // (mẫu `design/status-window-merge.html`).
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(alignment: .center, spacing: 8) {
+                            Text(verbatim: title)
+                                .font(Typography.controlStrong)
+                                .foregroundStyle(Palette.text)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            actions(for: warning)
+                        }
+                        if let subject = warning.subject {
+                            Text(verbatim: subject)
+                                .font(Typography.small)
+                                .foregroundStyle(Palette.text2)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                        Text(verbatim: warning.brief ?? warning.message)
+                            .font(Typography.small)
+                            .foregroundStyle(Palette.text3)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Text(verbatim: warning.shortTitle == nil ? warning.message : (warning.brief ?? warning.message))
-                        .font(warning.shortTitle == nil ? Typography.control : Typography.small)
-                        .foregroundStyle(warning.shortTitle == nil ? Palette.text : Palette.text3)
-                        .lineLimit(warning.shortTitle == nil ? 3 : 2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .help(Text(verbatim: warning.message))
+                } else {
+                    Text(verbatim: warning.message)
+                        .font(Typography.control)
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .help(Text(verbatim: warning.message))
-                if let remedy = warning.remedy {
-                    Button {
-                        perform(remedy)
-                    } label: {
-                        Text(remedyTitle(remedy))
-                    }
-                    .buttonStyle(ControlButtonStyle(small: true))
-                }
-                IconButton(systemImage: "xmark", label: "Hide warning", small: true) {
-                    dismiss(warning)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .help(Text(verbatim: warning.message))
+                    actions(for: warning)
                 }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
             .background(warning.isCritical ? Palette.danger.opacity(0.12) : .clear)
             .overlay(alignment: .bottom) { Hairline() }
+        }
+    }
+
+    /// Nút sửa (nếu có) và nút ẩn của một cảnh báo.
+    @ViewBuilder private func actions(for warning: AppWarning) -> some View {
+        if let remedy = warning.remedy {
+            Button {
+                perform(remedy)
+            } label: {
+                Text(remedyTitle(remedy))
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+        }
+        IconButton(systemImage: "xmark", label: "Hide warning", small: true) {
+            dismiss(warning)
         }
     }
 }
