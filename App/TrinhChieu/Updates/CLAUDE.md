@@ -6,7 +6,7 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 
 ## Việc
 
-Sparkle (TU.1): kiểm (mỗi lần mở app, `scheduleLaunchCheck`, và mỗi 6 giờ), tải, cài bản mới; chặn khi đang chiếu; quay về bản trước. Phát hành: `docs/phat-hanh.md`.
+Sparkle (TU.1): kiểm (mỗi lần mở app, `scheduleLaunchCheck`, và mỗi 6 giờ), tải, cài bản mới; chặn khi đang chiếu; quay về bản trước. Lượt kiểm khi mở app: mở lúc đang chiếu thì chờ yên 10 phút rồi kiểm; có bản mới thì tự đưa hộp lên ngay (delegate `SPUStandardUserDriverDelegate`), vì Sparkle chỉ coi 3 giây sau khi khởi động là "vừa mở app" và hoãn hộp tới lần bạn quay lại app. Phát hành: `docs/phat-hanh.md`.
 
 ## Kiểu chính
 

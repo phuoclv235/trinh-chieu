@@ -33,6 +33,27 @@ struct AppUpdateTests {
         #expect(UpdateGate.mayRelaunch(quietSince: start, now: start + .seconds(600)))
     }
 
+    @Test("Kiểm khi mở app: yên thì kiểm ngay, mở lúc đang chiếu thì chờ yên 10 phút chứ không bỏ lượt")
+    func launchCheckWaitsForQuiet() {
+        let start = ContinuousClock.now
+        #expect(UpdateGate.mayRunLaunchCheck(firstLook: true, quietSince: start, now: start))
+        #expect(!UpdateGate.mayRunLaunchCheck(firstLook: true, quietSince: nil, now: start))
+        #expect(!UpdateGate.mayRunLaunchCheck(firstLook: false, quietSince: start, now: start + .seconds(30)))
+        #expect(UpdateGate.mayRunLaunchCheck(firstLook: false, quietSince: start, now: start + .seconds(600)))
+    }
+
+    @Test("Hộp có bản mới của lượt kiểm khi mở app hiện ngay, không chờ rời app rồi quay lại (Phuoc 30/12)")
+    func launchUpdateShownImmediately() {
+        // Sparkle quá 3 giây "vừa mở app" nên định hoãn: Hệ thống tự đưa hộp lên.
+        #expect(UpdateGate.showsLaunchUpdateItself(immediateFocus: false, fromLaunchCheck: true, appActive: true))
+        // Sparkle tự hiện ngay được thì để Sparkle làm.
+        #expect(!UpdateGate.showsLaunchUpdateItself(immediateFocus: true, fromLaunchCheck: true, appActive: true))
+        // Lượt 6 giờ giữ cách hoãn của Sparkle (không bật hộp giữa lúc đang dùng app).
+        #expect(!UpdateGate.showsLaunchUpdateItself(immediateFocus: false, fromLaunchCheck: false, appActive: true))
+        // App đang ở sau: Sparkle hiện hộp lúc bạn quay lại app.
+        #expect(!UpdateGate.showsLaunchUpdateItself(immediateFocus: false, fromLaunchCheck: true, appActive: false))
+    }
+
     @Test("Chỉ bản phát hành có khoá và địa chỉ https mới bật bộ cập nhật")
     func availability() {
         let feed = "https://github.com/phuoclv235/trinh-chieu/releases/latest/download/appcast.xml"
