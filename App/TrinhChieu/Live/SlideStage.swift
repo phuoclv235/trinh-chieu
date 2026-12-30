@@ -786,6 +786,10 @@ private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
                 .frame(width: Self.overflowWidth, height: 24)
                 .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
                 .contentShape(Rectangle())
+                // Đổi số ngay, không theo chuyển động 0,32 s của hàng: khi khung nổi đang mở, cửa sổ phía sau không phải
+                // cửa sổ chính nên khung hình chuyển động bị dồn, "+8" chờ vài giây mới thành "+7" (Mac Studio 30/12).
+                .id(hidden)
+                .transaction { $0.animation = nil }
             }
             .buttonStyle(.plain)
             .help(Text("Mở khung thứ tự hát"))

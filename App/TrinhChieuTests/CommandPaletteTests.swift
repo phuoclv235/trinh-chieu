@@ -106,4 +106,14 @@ struct CommandPaletteTests {
         #expect(reopened.value.paletteRecents == [item])
         #expect(reopened.value.paletteCommandUsage == ["clearAll": 3])
     }
+
+    @Test("Tệp âm thanh trong Bảng lệnh: ↵ phát ở lớp Âm thanh, nhãn Phát ngay; ảnh, video vẫn lên làm nền")
+    func audioMediaPlays() {
+        #expect(AppEnvironment.paletteMediaRoute(.audio) == .playAudio)
+        #expect(AppEnvironment.paletteMediaRoute(.video) == .background)
+        #expect(AppEnvironment.paletteMediaRoute(.image) == .background)
+        let media = PaletteTarget.media(MediaID("a"))
+        #expect(CommandPalette.primaryLabel(media, audio: true) == "Play now")
+        #expect(CommandPalette.primaryLabel(media) == "Show as background")
+    }
 }
