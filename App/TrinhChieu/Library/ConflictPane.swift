@@ -313,10 +313,6 @@ struct ConflictPane: View {
             .background(
                 RoundedRectangle(cornerRadius: Metrics.radiusLarge).fill(isOn ? Palette.accentSoft : Palette.bgPanel)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radiusLarge)
-                    .strokeBorder(isOn ? Palette.accentLine : Palette.line, lineWidth: 1)
-            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

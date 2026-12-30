@@ -16,6 +16,8 @@ enum Palette {
     static let bgRaised = dynamic(dark: 0x2A2C33, light: 0xFFFFFF)
     static let bgHover = dynamic(dark: 0x33363E, light: 0xEBE8E4)
     static let bgPressed = dynamic(dark: 0x3A3D46, light: 0xE0DDD8)
+    /// Lớp sáng phủ lên nền nút đang bật khi rê chuột (nút không viền, Phuoc 2026-12-30).
+    static let hoverLift = dynamic(dark: 0xFFFFFF, light: 0x000000, darkAlpha: 0.06, lightAlpha: 0.05)
     static let bgOverlay = dynamic(dark: 0x202228, light: 0xFFFFFF)
     static let scrim = dynamic(dark: 0x030406, light: 0x141210, darkAlpha: 0.66, lightAlpha: 0.32)
 

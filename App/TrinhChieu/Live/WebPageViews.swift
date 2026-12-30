@@ -23,7 +23,9 @@ private struct AddWebPageTile: View {
     let isHovered: Bool
 
     var body: some View {
-        Color.clear
+        // Nút không viền (Phuoc 2026-12-30): ô thêm là khối xám, rê sáng nền.
+        RoundedRectangle(cornerRadius: Metrics.radius)
+            .fill(isHovered ? Palette.bgHover : Palette.bgRaised)
             .aspectRatio(16 / 9, contentMode: .fit)
             .frame(maxWidth: .infinity)
             .overlay {
@@ -33,12 +35,6 @@ private struct AddWebPageTile: View {
                 }
                 .foregroundStyle(isHovered ? Palette.text : Palette.text2)
             }
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(
-                        isHovered ? Palette.accentLine : Palette.lineStrong,
-                        style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-            )
             .contentShape(Rectangle())
     }
 }

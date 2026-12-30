@@ -17,6 +17,9 @@ struct InterpretationSettingsTab: View {
     @State private var hasAnthropicKey: Bool?
     /// Có khoá Gemini (đọc ở nền); `nil` khi chưa đọc xong.
     @State private var hasGeminiKey: Bool?
+    /// Kết quả nút "Kiểm tra kết nối" của từng dịch vụ (TP.4m); xoá khi khoá đổi.
+    @State private var checks: [InterpretationService: ServiceCheckResult] = [:]
+    @State private var checking: Set<InterpretationService> = []
 
     var body: some View {
         SettingsPage {
@@ -59,7 +62,9 @@ struct InterpretationSettingsTab: View {
                     HStack(spacing: 10) {
                         InputLevelMeter(level: isListening ? controller.inputLevel : testLevel)
                         Button(action: toggleTest) {
-                            Text(verbatim: tester == nil ? "Thử 5 giây" : "Dừng thử")
+                            Text(
+                                verbatim: tester == nil
+                                    ? String(localized: "Thử 5 giây") : String(localized: "Dừng thử"))
                         }
                         .buttonStyle(ControlButtonStyle(small: true))
                         .disabled(isListening)
@@ -81,15 +86,27 @@ struct InterpretationSettingsTab: View {
                 ) {
                     controller.askKey(name: "gemini", title: String(localized: "Khoá Gemini (nhận dạng giọng nói)"))
                 }
+                connectionRow(.speech, hasKey: hasGeminiKey)
+            }
+            SettingsGroup {
                 serviceRow(
                     title: String(localized: "Dịch"),
                     detail: UIText.s(
                         "%@: dịch từng câu, giữ nguyên các câu Kinh Thánh đã chọn bản dịch",
                         ClaudeTranslator.providerName),
-                    hasKey: hasAnthropicKey, showsDivider: false
+                    hasKey: hasAnthropicKey, showsDivider: true
                 ) {
                     controller.askKey(name: "anthropic", title: String(localized: "Khoá Anthropic (dịch bằng Claude)"))
                 }
+                connectionRow(.translation, hasKey: hasAnthropicKey)
+            }
+            if let total = InterpretationCostEstimate.totalUSDPerHour(
+                recognition: recognitionPerHour, translation: controller.measuredTranslationUSDPerHour)
+            {
+                Text(verbatim: UIText.s("Cộng hai dịch vụ: khoảng %@ USD mỗi giờ phiên dịch", Self.usd(total)))
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.text3)
+                    .help(Text("Số ước, không phải hoá đơn: chưa gồm thuế, mức miễn phí hay giảm giá của tài khoản"))
             }
             SectionHeader(
                 title: "Gợi ý Kinh Thánh", systemImage: "book",
@@ -132,12 +149,10 @@ struct InterpretationSettingsTab: View {
                     }
                 }
             }
-            Text(verbatim: controller.status)
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text3)
         }
         .onAppear { devices = AudioDevices.inputs() }
         .task(id: controller.keysRevision) {
+            checks = [:]
             hasAnthropicKey = await KeychainSecrets.value("anthropic") != nil
             hasGeminiKey = await KeychainSecrets.value("gemini") != nil
         }
@@ -166,6 +181,105 @@ struct InterpretationSettingsTab: View {
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
             }
+            // Không cho bố trí bóp nút ("Đặt kho…", "Set Ke…", Mac Studio 30/12): phần mô tả bên trái xuống dòng.
+            .fixedSize()
+        }
+    }
+
+    private var recognitionPerHour: Double? {
+        InterpretationCostEstimate.recognitionUSDPerHour(model: GeminiLiveMessages.defaultModel)
+    }
+
+    nonisolated static func usd(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(2)))
+    }
+
+    /// Hàng "Kết nối" dưới mỗi dịch vụ (mẫu TP.4m): ước chi phí mỗi giờ ở dòng mô tả, kết quả kiểm và nút bên phải.
+    private func connectionRow(_ service: InterpretationService, hasKey: Bool?) -> some View {
+        let result = checks[service]
+        let isChecking = checking.contains(service)
+        return SettingsRow(
+            title: "Trạng thái kết nối", detail: connectionDetail(service, hasKey: hasKey, result: result),
+            detailColor: result == .keyRejected ? Palette.warn : Palette.text3, showsDivider: false
+        ) {
+            HStack(spacing: 8) {
+                Lamp(style: isChecking ? .breathing(Palette.text3) : Self.lamp(result))
+                Text(verbatim: isChecking ? String(localized: "Đang kiểm…") : Self.resultText(result))
+                    .font(Typography.caption)
+                    .foregroundStyle(result == nil || isChecking ? Palette.text3 : Palette.text2)
+                    .help(Text(service == .speech ? speechCostHelp : translationCostHelp))
+                Button {
+                    runCheck(service)
+                } label: {
+                    Text("Kiểm tra kết nối")
+                }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .disabled(isChecking || hasKey != true)
+            }
+            .fixedSize()
+        }
+    }
+
+    private var speechCostHelp: String {
+        UIText.s(
+            "Giá Gemini 3.5 Transcribe Live của Google, khoảng 0,009 USD mỗi phút tiếng, tra ngày %@. Tiếng gửi liên tục khi phiên dịch bật. Chưa gồm thuế, mức miễn phí hay giảm giá của tài khoản",
+            InterpretationCostEstimate.recognitionPriceCheckedOn)
+    }
+
+    private var translationCostHelp: String {
+        String(
+            localized:
+                "Tính từ token thật của buổi phiên dịch gần nhất dài từ 10 phút; buổi nói nhiều thì tốn hơn. Chưa gồm thuế hay giảm giá của tài khoản"
+        )
+    }
+
+    private func connectionDetail(_ service: InterpretationService, hasKey: Bool?, result: ServiceCheckResult?)
+        -> String
+    {
+        if result == .keyRejected {
+            return String(localized: "Kiểm tra lại khoá trong trang quản lý của dịch vụ rồi dán lại")
+        }
+        if hasKey == false { return String(localized: "Đặt khoá rồi bấm Kiểm tra kết nối") }
+        switch service {
+        case .speech:
+            guard let perHour = recognitionPerHour else { return String(localized: "Chưa có giá cho model này") }
+            return UIText.s("Ước chi phí: khoảng %@ USD mỗi giờ, theo bảng giá của Google", Self.usd(perHour))
+        case .translation:
+            guard let perHour = controller.measuredTranslationUSDPerHour else {
+                return String(localized: "Ước chi phí hiện sau buổi phiên dịch đầu tiên dài từ 10 phút")
+            }
+            return UIText.s("Ước chi phí: khoảng %@ USD mỗi giờ, theo buổi gần nhất", Self.usd(perHour))
+        }
+    }
+
+    static func lamp(_ result: ServiceCheckResult?) -> Lamp.Style {
+        switch result {
+        case nil, .missingKey: .idle
+        case .connected: .steady(Palette.ok)
+        case .keyRejected: .steady(Palette.warn)
+        case .offline, .noResponse: .steady(Palette.late)
+        }
+    }
+
+    nonisolated static func resultText(_ result: ServiceCheckResult?) -> String {
+        switch result {
+        case nil: String(localized: "Chưa kiểm")
+        case .connected(let latency):
+            UIText.s("Đã kết nối · trễ %@ ms", Int(saturating: (latency * 1000).rounded()).formatted())
+        case .missingKey: String(localized: "Chưa có khoá")
+        case .keyRejected: String(localized: "Khoá bị từ chối")
+        case .offline: String(localized: "Không có mạng")
+        case .noResponse: String(localized: "Dịch vụ không trả lời")
+        }
+    }
+
+    private func runCheck(_ service: InterpretationService) {
+        guard !checking.contains(service) else { return }
+        checking.insert(service)
+        Task {
+            let result = await controller.checkConnection(service: service)
+            checks[service] = result
+            checking.remove(service)
         }
     }
 
@@ -174,7 +288,7 @@ struct InterpretationSettingsTab: View {
     }
 
     private var paraphraseDetail: String {
-        if hasAnthropicKey == false { return "Cần khoá Anthropic (menu Phiên dịch › Đặt khoá Anthropic…)." }
+        if hasAnthropicKey == false { return String(localized: "Cần khoá Anthropic: đặt ở Dịch vụ › Dịch") }
         return String(
             localized: """
                 Chỉ câu có dấu hiệu nhắc Kinh Thánh mới được gửi tới Claude để đoán câu, tối đa 120 lần mỗi giờ, \

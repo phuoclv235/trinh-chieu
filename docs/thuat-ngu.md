@@ -83,6 +83,8 @@
 | Một trang web chạy ngay trong Hệ thống, đưa lên màn như một Nguồn vào (Kahoot, Slido, bảng điểm) | Nguồn trang web | `InputSource` với `kind` `.webPage(WebPageRef)`, luật địa chỉ `WebPagePolicy` | Nguồn web, trình duyệt nhúng, browser source |
 | Bỏ phông một màu (xanh lá, xanh dương) của một Nguồn vào để người, đồ hoạ đứng trên nền của Hệ thống; cách thứ hai của Tách nền | Khoá màu | `ChromaKey`, `InputSource.chromaKey`, `MatteMode.chroma` | Chroma key, phông xanh (trên nhãn chính) |
 | Cửa sổ rời để thao tác trực tiếp trên trang của một Nguồn trang web (đăng nhập, bấm Bắt đầu) | Cửa sổ điều khiển trang | (Mac, TH.1 PR 2) | Cửa sổ trình duyệt |
+| Chế độ của Nguồn trang web có địa chỉ là video YouTube: mở trình phát nhúng chính thức đầy khung, điều khiển phát bằng nút của Hệ thống (TH.2) | Chỉ video | `WebPageRef.videoOnly` (`VideoOnlyOptions`), `YouTubeLink`, `YouTubePlayback` | Chế độ YouTube, phát YouTube, video only |
+| Số giây Hệ thống dừng trước khi video YouTube hết, để thẻ cuối video không lên màn | Dừng sớm | `VideoOnlyOptions.stopEarly` | Cắt đuôi, bỏ đoạn cuối |
 | Nguồn lỗi hay mất hình thì đầu ra giữ khung cuối thay vì hiện đen | Giữ hình | `BlackFrameWatch` (canh khung đen) | Đóng băng |
 | Lớp không hình phát một bản nhạc, độc lập với các lớp hình | Lớp Âm thanh | `AudioLayerState`, `playAudio`, `stopAudio` | Audio layer, Audio bin |
 | Bản nhạc gắn với một mục chương trình (nhạc đệm, bài thu sẵn), có thể tự phát khi lên màn | Nhạc của mục | `PlanItemAudio` | Slide audio, Item soundtrack |

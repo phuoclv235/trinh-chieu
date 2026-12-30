@@ -464,10 +464,9 @@ struct NewGeneratedBackgroundTile: View {
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 ZStack {
+                    // Nút không viền (Phuoc 2026-12-30): ô thêm là khối xám, rê sáng nền.
                     RoundedRectangle(cornerRadius: Metrics.radius)
-                        .strokeBorder(
-                            isHovered ? Palette.text3 : Palette.lineStrong,
-                            style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                        .fill(isHovered ? Palette.bgHover : Palette.bgRaised)
                     VStack(spacing: 4) {
                         Image(systemName: "plus")
                             .font(.system(size: 16, weight: .light))
