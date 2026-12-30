@@ -16429,17 +16429,6 @@
         }
       }
     },
-    "‹ Thu gọn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "‹ Collapse"
-          }
-        }
-      }
-    },
     "Mở cột danh sách phát": {
       "extractionState": "manual",
       "localizations": {
@@ -16469,28 +16458,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Playlists"
-          }
-        }
-      }
-    },
-    "+ Danh sách mới": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+ New list"
-          }
-        }
-      }
-    },
-    "Tạo danh sách phát mới. Kéo media thả vào đây để tạo danh sách có sẵn media đó.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create a new playlist. Drop media here to create a list that already has it."
           }
         }
       }
@@ -76279,6 +76246,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Set Key…"
+          }
+        }
+      }
+    },
+    "Danh sách": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playlists"
+          }
+        }
+      }
+    },
+    "Danh sách mới (thả media để thêm)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New playlist (drop media to add)"
           }
         }
       }
