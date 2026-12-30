@@ -555,27 +555,42 @@ final class HorizontalWheelProbe: NSView {
         }
         guard window != nil else { return }
         monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
-            MainActor.assumeIsolated { self?.handle(event) ?? event }
+            // NSEvent không Sendable (Swift 6.2+ báo lỗi khi đưa vào `assumeIsolated`): lấy số ra trước, trong đó chỉ
+            // trả Bool "đã cuộn" (CI-76).
+            let wheel = Wheel(
+                deltaX: event.scrollingDeltaX, deltaY: event.scrollingDeltaY,
+                precise: event.hasPreciseScrollingDeltas, location: event.locationInWindow,
+                windowNumber: event.windowNumber)
+            let handled = MainActor.assumeIsolated { self?.handle(wheel) ?? false }
+            return handled ? nil : event
         }
     }
 
-    /// Trả `nil` khi đã cuộn ngang hàng (nuốt sự kiện), trả lại sự kiện trong mọi trường hợp khác.
-    private func handle(_ event: NSEvent) -> NSEvent? {
-        guard let scroll = enclosingScrollView, let window, event.window === window,
-            abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX),
+    private struct Wheel: Sendable {
+        var deltaX: CGFloat
+        var deltaY: CGFloat
+        var precise: Bool
+        var location: CGPoint
+        var windowNumber: Int
+    }
+
+    /// `true` khi đã cuộn ngang hàng (nuốt sự kiện), `false` để sự kiện đi tiếp như thường.
+    private func handle(_ wheel: Wheel) -> Bool {
+        guard let scroll = enclosingScrollView, let window, wheel.windowNumber == window.windowNumber,
+            abs(wheel.deltaY) > abs(wheel.deltaX),
             let document = scroll.documentView
-        else { return event }
-        let point = scroll.convert(event.locationInWindow, from: nil)
-        guard scroll.bounds.contains(point) else { return event }
+        else { return false }
+        let point = scroll.convert(wheel.location, from: nil)
+        guard scroll.bounds.contains(point) else { return false }
         let clip = scroll.contentView
         let maxX = document.frame.width - clip.bounds.width
-        guard maxX > 0.5 else { return event }
-        let step = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.scrollingDeltaY * 12
+        guard maxX > 0.5 else { return false }
+        let step = wheel.precise ? wheel.deltaY : wheel.deltaY * 12
         var origin = clip.bounds.origin
         origin.x = min(max(0, origin.x - step), maxX)
         clip.scroll(to: origin)
         scroll.reflectScrolledClipView(clip)
-        return nil
+        return true
     }
 
     override func removeFromSuperview() {

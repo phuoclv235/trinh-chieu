@@ -643,6 +643,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** đổi tên kiểu lồng (`StyledLabel`), không dùng `Body`.
 - **Phòng:** không đặt tên kiểu lồng trùng associatedtype của giao thức đang theo (`Body`, `Content`, `Configuration`, `Label`); mã App không kiểm được trên Linux (mục 3).
 
+### CI-76. `NSEvent` đưa vào `MainActor.assumeIsolated`: NSEvent không Sendable
+
+- **Dấu hiệu:** `conformance of 'NSEvent' to 'Sendable' is unavailable`
+- **Lần gặp:** 1 (30/12, PR 643 `HorizontalWheelProbe` trong `App/TrinhChieu/Design/Components.swift`; lộ ở `check.sh --full` trên Mac Studio, Swift 6.4; Linux không build app).
+- **Nguyên nhân:** closure của `NSEvent.addLocalMonitorForEvents` gọi `MainActor.assumeIsolated { … event … }` và trả lại `NSEvent` từ trong đó; closure của `assumeIsolated` phải trả kiểu Sendable.
+- **Cách sửa:** lấy các số cần (delta, vị trí, `windowNumber`) ra một struct Sendable trước, trong `assumeIsolated` chỉ trả `Bool`, ngoài đó mới trả `nil` hay `event`.
+- **Phòng:** không cho `NSEvent`, `NSView`, `NSWindow` đi qua ranh giới `assumeIsolated` hay `Task`; mã App không kiểm được trên Linux (mục 3).
+
 ## 5. Mẫu thêm mục mới
 
 ```
