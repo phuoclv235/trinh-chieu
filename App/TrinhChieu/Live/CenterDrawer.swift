@@ -1,19 +1,17 @@
 import CoreModel
 import SwiftUI
 
-/// Ngăn kéo của vùng giữa chế độ Trực tiếp (Phuoc 2026-12-20): thanh mảnh ở đáy vùng giữa, hai ngăn "Trang chiếu & Media"
-/// và "Bảng Zoom" (`⌥S`). Bấm ngăn Bảng Zoom thì Bảng Sân khấu trượt lên thay chỗ hai khung; bấm lại hoặc bấm ngăn kia thì
-/// trả về. Cùng một khoá `live.stageBoard` với nút Bảng ở ô Zoom, khung Sân khấu thu nhỏ ở ô Zoom và phím `⌥S`.
+/// Thanh đáy của khung giữa chế độ Trực tiếp: chọn "Trang chiếu" hay "Bảng Zoom" (`⌥S`). Từ 2026-12-30 là phần dưới
+/// của khay khung giữa (khay Trang chiếu, hay khay Bảng Zoom khi Bảng đang mở), không còn dải chung bắc qua khung Media;
+/// nhóm nút Media nằm ở thanh đáy riêng của khay Media (Phuoc 2026-12-30 "Dải dưới cùng của chọn Trang chiếu, Bàn Zoom &
+/// các công cụ Media cần tách ra làm 2, gắn với khung tương ứng", mẫu tổng màn Trực tiếp ý 27, 28). Cùng khoá
+/// `live.stageBoard` với nút Bảng ở ô Zoom, khung Sân khấu thu nhỏ ở ô Zoom và phím `⌥S`.
 ///
-/// Tự trả về Trang chiếu & Media khi bấm khung Chương trình, khung Thư viện (Bài hát), khung xem trước LED hay Màn nhắc
-/// (``View/returnsToSlidesOnTap()``).
-///
-/// Bên phải là nhóm nút của khung Media (Phuoc 2026-12-30, mẫu `design/media-tools-drawer.html`): khung Media gửi lên
-/// qua ``LiveDrawerToolsKey``; mở Bảng Zoom, ẩn khung Media hay mở Thùng rác thì nhóm nút tự mất. Cửa sổ hẹp thì dòng
-/// trạng thái Zoom nhường chỗ cho nhóm nút.
+/// Chấm cạnh "Trang chiếu" là màu nguồn của khung trang (cam Chương trình, tím Thư viện); tên nguồn ở chú thích khi rê.
+/// Tự trả về Trang chiếu khi bấm khung Chương trình, Thư viện, xem trước LED hay Màn nhắc (``View/returnsToSlidesOnTap()``).
 struct LiveCenterDrawer: View {
-    static let height: CGFloat = 28
-    var trailing: LiveDrawerTools?
+    /// Cao bằng thanh đáy khay Media để hai đáy thẳng hàng.
+    static let height: CGFloat = 34
 
     @Environment(AppEnvironment.self) private var environment
     @AppStorage(LiveCenterPane.storageKey) private var showsStageBoard = false
@@ -21,104 +19,52 @@ struct LiveCenterDrawer: View {
     var body: some View {
         let meeting = environment.zoomMeeting
         let isLive = environment.show?.state.pinnedInput?.id == .zoomFeed(.stage)
-        HStack(spacing: 0) {
-            let origin = environment.browseOrigin
-            tab(
-                title: String(localized: "Trang chiếu & Media"), systemImage: "rectangle.split.2x1",
-                selected: !showsStageBoard,
-                tint: origin?.color ?? Palette.accent,
-                source: origin.map {
-                    (color: $0.color, title: $0.title(planPosition: environment.planPosition(of: $0)))
-                }
-            ) {
-                LiveCenterPane.set(boardOpen: false)
-            }
-            Rectangle().fill(Palette.line).frame(width: 1).padding(.vertical, 6)
-            tab(
-                title: String(localized: "Bảng Zoom"), systemImage: "rectangle.3.group", selected: showsStageBoard,
-                key: "⌥S",
-                tint: Palette.layerZoom
-            ) {
-                LiveCenterPane.set(boardOpen: !showsStageBoard)
-            }
+        let origin = environment.browseOrigin
+        HStack(spacing: 8) {
+            SegmentedChoice(
+                options: [
+                    .init(value: false, title: String(localized: "Trang chiếu")),
+                    .init(value: true, title: String(localized: "Bảng Zoom")),
+                ],
+                selection: Binding(get: { showsStageBoard }, set: { LiveCenterPane.set(boardOpen: $0) }),
+                accessibilityTitle: Text("Bảng Zoom"),
+                small: true,
+                marks: origin.map { [false: $0.color] } ?? [:]
+            )
+            .help(Text(verbatim: helpText(origin: origin)))
+            KeyCap(keys: "⌥S", bare: true)
             if let status = LiveCenterPane.zoomStatus(
                 inRoom: meeting.currentRoom != nil, guests: meeting.guests.count, isLive: isLive)
             {
-                // Không đủ chỗ thì bỏ hẳn dòng trạng thái, không cắt chữ chồng lên nhóm nút.
+                // Không đủ chỗ thì bỏ hẳn dòng trạng thái, không cắt chữ.
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {
                         Lamp(style: isLive ? .breathing(Palette.ok) : .steady(Palette.ok))
                         Text(verbatim: status)
                             .font(Typography.small).foregroundStyle(Palette.text3).lineLimit(1).fixedSize()
                     }
-                    .padding(.leading, 10)
+                    .padding(.leading, 4)
                     Color.clear.frame(width: 0)
                 }
                 .allowsHitTesting(false)
             }
-            Spacer(minLength: 8)
-            if let trailing {
-                trailing.content
-                    .fixedSize()
-                    .layoutPriority(1)
-            }
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 12)
         .frame(height: Self.height)
         .frame(maxWidth: .infinity)
-        .background(Palette.bgPanel)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
     }
 
-    /// `tint`: màu vạch trên ngăn đang mở theo nguồn (cam Chương trình, tím Thư viện, hồng Bảng Zoom). `source`: chấm
-    /// màu và tên nguồn của khung trang, để khi đang xem Bảng Zoom vẫn biết bấm về sẽ gặp bài nào (mục 5 mẫu
-    /// `design/ui-fix-0926.html`).
-    private func tab(
-        title: String, systemImage: String, selected: Bool, key: String? = nil, tint: Color,
-        source: (color: Color, title: String)? = nil, action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: systemImage).font(.system(size: 11))
-                Text(verbatim: title).font(selected ? Typography.controlStrong : Typography.control).lineLimit(1)
-                if let source {
-                    Circle().fill(source.color).frame(width: 6, height: 6)
-                    Text(verbatim: source.title)
-                        .font(Typography.small).foregroundStyle(Palette.text3).lineLimit(1)
-                }
-                if let key { KeyCap(keys: key, bare: true) }
-            }
-            .foregroundStyle(selected ? Palette.text : Palette.text2)
-            .padding(.horizontal, 10)
-            .frame(maxHeight: .infinity)
-            .background(selected ? Palette.bgPressed : Color.clear)
-            .overlay(alignment: .top) {
-                if selected { Rectangle().fill(tint).frame(height: 2) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .help(Text(verbatim: key == nil ? title : "\(title) (\(key ?? ""))"))
+    private func helpText(origin: BrowseOrigin?) -> String {
+        guard let origin else { return String(localized: "Trang chiếu") }
+        let source = origin.title(planPosition: environment.planPosition(of: origin))
+        return String(localized: "Trang chiếu") + " · " + source
     }
 }
 
-/// Nhóm nút mà khung Media đặt lên ngăn kéo dưới. Không so sánh được (giữ một view), nên chỉ đọc bằng
-/// `overlayPreferenceValue`, không dùng `onPreferenceChange`.
-struct LiveDrawerTools {
-    let content: AnyView
-}
-
-/// Khung Media gửi nhóm nút lên; khung không có trong cây (Bảng Zoom, ẩn khung, Thùng rác) thì giá trị là `nil`.
-struct LiveDrawerToolsKey: PreferenceKey {
-    static var defaultValue: LiveDrawerTools? { nil }
-
-    static func reduce(value: inout LiveDrawerTools?, nextValue: () -> LiveDrawerTools?) {
-        value = value ?? nextValue()
-    }
-}
-
-/// Ô tìm mọi thứ của khung Media, nằm ở ngăn kéo dưới. Giữ `FocusState` riêng (nằm ngoài cây của khung Media);
-/// `focusTick` tăng là xin con trỏ (khung tăng sau khi ô đã dựng). Mất con trỏ thì báo `onBlur` để khung thu ô về biểu tượng khi ô trống.
+/// Ô tìm mọi thứ của khung Media, nằm ở thanh đáy khay Media, giữ `FocusState` riêng. `focusTick` tăng là xin con trỏ
+/// (khung tăng sau khi ô đã dựng). Mất con trỏ thì báo `onBlur` để khung thu ô về biểu tượng khi ô trống.
 struct MediaDrawerSearch: View {
     @Binding var query: String
     let focusTick: Int

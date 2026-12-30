@@ -75963,6 +75963,105 @@
           }
         }
       }
+    },
+    "Sửa bài, Theo nhịp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit, follow timing"
+          }
+        }
+      }
+    },
+    "Khung hẹp: tên ô hiện ở dòng dưới hàng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narrow panel: slot names show on the line below the row"
+          }
+        }
+      }
+    },
+    "đang lên màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on screen"
+          }
+        }
+      }
+    },
+    "Kéo ⋮⋮ để đổi chỗ, chuột phải để nhân đôi hay thêm đoạn sau": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag ⋮⋮ to reorder, right-click to duplicate or add a section after"
+          }
+        }
+      }
+    },
+    "Mở khung thứ tự hát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open song order panel"
+          }
+        }
+      }
+    },
+    "Mở khung thứ tự hát, còn %@ đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open song order panel, %@ more sections"
+          }
+        }
+      }
+    },
+    "Thêm đoạn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add section"
+          }
+        }
+      }
+    },
+    "Đưa lên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move up"
+          }
+        }
+      }
+    },
+    "Đưa xuống": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move down"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

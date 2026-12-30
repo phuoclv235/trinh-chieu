@@ -242,13 +242,28 @@ struct OutputPreviewCard: View {
 
     /// Đầu khung. Khung LED hẹp (cửa sổ dưới 1700: khung ~400 điểm) không đủ chỗ cho hai ô "Mẫu chữ: …",
     /// "Hiệu ứng: …" đầy đủ nên đầu khung tràn hai bên, đè sang ô Lớp và mất nút ⚙ (Phuoc 2026-12-28 "Giao diện bị
-    /// cắt, bể, chồng lấn"). Thiếu chỗ thì hai ô về nhãn gọn trước, rồi chữ màn hình đang gắn mới rút "…" ở giữa.
+    /// cắt, bể, chồng lấn"). Thiếu chỗ thì hai ô về nhãn gọn trước, rồi chữ màn hình đang gắn rút gọn, rồi chỉ còn
+    /// biểu tượng.
+    ///
+    /// Nút Chỉnh vị trí và ⚙ nằm ngoài phần co giãn, luôn giữ chỗ ở mép phải: ô Menu của macOS báo bề rộng lý tưởng
+    /// thiếu phần mũi tên nên `ViewThatFits` từng chọn hàng "vừa" mà vẽ ra rộng hơn, đẩy ⚙ ra khỏi khay ở cả bốn cỡ
+    /// cửa sổ (chụp app thật 2026-12-30). Phần co giãn lỡ rộng hơn chỗ còn lại thì bị cắt ở mép phải của chính nó.
     private var header: some View {
-        ViewThatFits(in: .horizontal) {
-            headerRow(compactMenus: false, status: .full)
-            headerRow(compactMenus: true, status: .full)
-            headerRow(compactMenus: true, status: .short)
-            headerRow(compactMenus: true, status: .icon)
+        HStack(spacing: 6) {
+            ViewThatFits(in: .horizontal) {
+                headerRow(menus: .full, status: .full)
+                headerRow(menus: .compact, status: .full)
+                headerRow(menus: .compact, status: .short)
+                headerRow(menus: .compact, status: .icon)
+                headerRow(menus: .icon, status: .icon)
+            }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .clipped()
+            if role == .program {
+                LivePlacementButton()
+                // Bảng "Màn LED" (Phuoc 2026-12-20 "Thêm nút setting màn LED").
+                LEDOutputSettingsButton()
+            }
         }
         .frame(height: 24)
     }
@@ -257,8 +272,8 @@ struct OutputPreviewCard: View {
     /// 2026-12-30 "Tối ưu phần hiển thị text trên màn preview", ảnh "Màn đ…ị rút ra"); câu đủ luôn ở tooltip.
     private enum StatusFit { case full, short, icon }
 
-    private func headerRow(compactMenus: Bool, status: StatusFit) -> some View {
-        HStack(spacing: compactMenus ? 6 : 8) {
+    private func headerRow(menus: LiveHeaderMenuFit, status: StatusFit) -> some View {
+        HStack(spacing: menus == .full ? 8 : 6) {
             Lamp(style: isReceiving ? .breathing(Palette.accent) : .idle)
             Text(verbatim: role.localizedName)
                 .font(Typography.bodyStrong)
@@ -267,16 +282,11 @@ struct OutputPreviewCard: View {
                 .fixedSize()
             Spacer(minLength: 8)
             if role == .program {
-                LiveTextStyleMenu(compact: compactMenus)
-                LiveTextMotionMenu(compact: compactMenus)
+                LiveTextStyleMenu(fit: menus)
+                LiveTextMotionMenu(fit: menus)
             }
             screenStatus(status)
                 .help(Text(verbatim: screenDescription))
-            if role == .program {
-                LivePlacementButton()
-                // Bảng "Màn LED" (Phuoc 2026-12-20 "Thêm nút setting màn LED").
-                LEDOutputSettingsButton()
-            }
         }
     }
 

@@ -5,8 +5,8 @@ import SwiftUI
 /// `design/text-motion.html`, Phuoc duyệt 2026-12-22): "Theo mẫu" (mỗi bài theo Mẫu trình bày của nó), "Tắt" (cả buổi
 /// về Mờ chéo) hay một kiểu cho mọi trang. Chỉ đổi cách hiện khi chiếu; xem trước luôn giống LED.
 struct LiveTextMotionMenu: View {
-    /// Nhãn gọn (biểu tượng + tên hiệu ứng) cho khung LED hẹp.
-    var compact = false
+    /// Cỡ nhãn theo chỗ trống ở đầu khung LED.
+    var fit: LiveHeaderMenuFit = .full
     @Environment(AppEnvironment.self) private var environment
 
     private var choice: TextMotionChoice { environment.settings.value.liveTextMotion }
@@ -27,13 +27,17 @@ struct LiveTextMotionMenu: View {
                 }
             }
         } label: {
-            if compact {
+            switch fit {
+            case .icon:
+                // Khung LED rất hẹp: chỉ biểu tượng, tên hiệu ứng ở chú giải.
+                Image(systemName: "sparkles").font(.system(size: 11, weight: .semibold))
+            case .compact:
                 // Khung LED hẹp (Phuoc 2026-12-28 "Giao diện bị cắt"): biểu tượng + tên hiệu ứng, bỏ "Hiệu ứng:".
                 HStack(spacing: 4) {
                     Image(systemName: "sparkles").font(.system(size: 10, weight: .semibold))
                     Text(verbatim: compactLabel).font(Typography.caption).lineLimit(1)
                 }
-            } else {
+            case .full:
                 Text(verbatim: label)
                     .font(Typography.caption)
                     .lineLimit(1)

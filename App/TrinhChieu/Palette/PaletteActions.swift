@@ -384,15 +384,28 @@ extension AppEnvironment {
         if secondary {
             let duration = info.duration.map { ($0 / 60).rounded(.up) * 60 }
             appendToPlan(.media(PlanMediaItem(mediaID: id, plannedDuration: duration)))
-        } else if info.kind == .audio {
-            // Tệp âm thanh không có hình: phát ở lớp Âm thanh như bấm thẻ ở ngăn Âm thanh, không lên làm nền.
-            guard content?.mediaURL(id) != nil else { return .unavailable }
-            return playAudio(id, inPlaylist: nil, enqueue: false) ? .close : .unavailable
         } else {
-            // Chuỗi trang của media là một trang nền: lên màn là thay nền đang chiếu.
-            send(.goLive(.media(id), slideIndex: 0))
+            switch Self.paletteMediaRoute(info.kind) {
+            case .playAudio:
+                // Tệp âm thanh không có hình: phát ở lớp Âm thanh như bấm thẻ ở ngăn Âm thanh, không lên làm nền.
+                guard content?.mediaURL(id) != nil else { return .unavailable }
+                return playAudio(id, inPlaylist: nil, enqueue: false) ? .close : .unavailable
+            case .background:
+                // Chuỗi trang của media là một trang nền: lên màn là thay nền đang chiếu.
+                send(.goLive(.media(id), slideIndex: 0))
+            }
         }
         return .close
+    }
+
+    /// ↵ trên hàng media của Bảng lệnh: tệp âm thanh phát ở lớp Âm thanh, ảnh và video lên làm nền.
+    enum PaletteMediaRoute: Equatable {
+        case playAudio
+        case background
+    }
+
+    nonisolated static func paletteMediaRoute(_ kind: MediaKind) -> PaletteMediaRoute {
+        kind == .audio ? .playAudio : .background
     }
 
     private func performPlanItem(_ id: UUID, secondary: Bool) -> PaletteOutcome {
