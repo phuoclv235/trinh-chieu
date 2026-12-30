@@ -1505,7 +1505,7 @@ private struct RemovedMediaCard: View {
     }
 }
 
-/// Thẻ media (`.mcard`): hình thu nhỏ 16:9, nhãn "Trên nền" hoặc "Trên lớp phủ", tên, thời lượng.
+/// Thẻ media (`.mcard`): hình thu nhỏ 16:9 (đang lên màn thì thở như nút trang Slides), tên, thời lượng.
 struct MediaCard: View {
     let info: MediaAssetInfo
     /// Các danh sách phát (menu "Danh sách phát" khi chuột phải).
@@ -1532,7 +1532,7 @@ struct MediaCard: View {
         let onOverlay = state?.overlayMedia == info.id
         let onClip = state?.clipMedia == info.id
         let isLive = onBackground || onOverlay || onClip
-        // Tạm dừng (T1.22): huy hiệu "Tạm dừng" thay nhãn lớp.
+        // Tạm dừng (T1.22): huy hiệu "Tạm dừng", hình thôi thở.
         let isPaused =
             (onBackground && state?.isLayerMediaPaused(.background) == true)
             || (onOverlay && state?.isLayerMediaPaused(.overlay) == true)
@@ -1544,6 +1544,8 @@ struct MediaCard: View {
         let isPicked = environment.mediaSelection.ids.contains(info.id)
         VStack(alignment: .leading, spacing: 6) {
             MediaThumbnailView(info: info, isMissing: isMissing, checkerboard: role == .overlay)
+                // Phuoc 2026-12-30: bỏ nhãn "Trên lớp Clip / Trên nền / Trên lớp phủ", hình đang lên màn thở như Slides.
+                .liveBreathing(isLive && !isMissing, still: isPaused)
                 .overlay(
                     RoundedRectangle(cornerRadius: Metrics.radius)
                         .strokeBorder(
@@ -1559,26 +1561,9 @@ struct MediaCard: View {
                         )
                         .padding(6)
                     } else if isPaused {
+                        // Tạm dừng vẫn ghi chữ (trạng thái, không phải tên lớp); đang chạy thì chỉ thở.
                         Pill(
                             text: String(localized: "Tạm dừng"), foreground: Palette.bgWindow, background: Palette.late
-                        )
-                        .padding(6)
-                    } else if onBackground {
-                        Pill(
-                            text: String(localized: "On background"), foreground: Palette.onAccent,
-                            background: Palette.accent
-                        )
-                        .padding(6)
-                    } else if onOverlay {
-                        Pill(
-                            text: String(localized: "On overlay"), foreground: Palette.onAccent,
-                            background: Palette.accent
-                        )
-                        .padding(6)
-                    } else if onClip {
-                        Pill(
-                            text: String(localized: "Trên lớp Clip"), foreground: Palette.onAccent,
-                            background: Palette.accent
                         )
                         .padding(6)
                     }
@@ -2047,21 +2032,13 @@ struct ZoomSourceCard: View {
             }
             .aspectRatio(16 / 9, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            .liveBreathing(isLive)
             .overlay(
                 RoundedRectangle(cornerRadius: Metrics.radius)
                     .strokeBorder(
                         isLive ? Palette.accent : (isHovered ? Palette.text3 : Palette.lineStrong),
                         lineWidth: isLive ? 2 : 1)
             )
-            .overlay(alignment: .topTrailing) {
-                if isLive {
-                    Pill(
-                        text: String(localized: "On background"), foreground: Palette.onAccent,
-                        background: Palette.accent
-                    )
-                    .padding(6)
-                }
-            }
             HStack(spacing: 6) {
                 Image(systemName: "person.3").font(.system(size: 11)).foregroundStyle(Palette.text3)
                     .accessibilityHidden(true)
