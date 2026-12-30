@@ -155,21 +155,32 @@ struct MediaPanel: View {
                         selectionRaw: listBinding, folded: $listsFolded, playlists: playlists, layer: tab.playlistLayer,
                         width: MediaPlaylistRules.columnWidth(panelWidth: panelWidth, folded: listsFolded),
                         allCount: libraryTabCount, counts: playlistCounts)
-                    ScrollViewReader { proxy in
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 0) {
-                                content
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.bottom, 16)
+                    VStack(spacing: 0) {
+                        // Thanh đang phát ghim trên ô cuộn: cuộn danh sách dài vẫn thấy và bấm được (Phuoc 2026-12-30).
+                        if tab == .audio, let playing = environment.show?.state.audio {
+                            NowPlayingBar(playing: playing, queueCount: environment.show?.state.audioQueue.count ?? 0)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 8)
+                                .background(Palette.bgPanel)
+                                .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 1) }
+                                .zIndex(1)
                         }
-                        // Thanh cuộn luôn giữ chỗ: với "Luôn hiện thanh cuộn" của macOS, thanh cuộn tự ẩn hiện làm lưới
-                        // co giãn đổi số cột, đổi chiều cao, lại ẩn hiện thanh cuộn: vòng lặp bố cục làm app tự thoát
-                        // (2026-12-10).
-                        .scrollIndicators(.visible)
-                        // "Về đang chiếu": thẻ có trong lưới (ngay, hoặc sau khi đổi ngăn nạp xong) thì cuộn tới.
-                        .onChange(of: revealScroll) { scrollToRevealed(proxy) }
-                        .onChange(of: items.map(\.id)) { scrollToRevealed(proxy) }
+                        ScrollViewReader { proxy in
+                            ScrollView {
+                                VStack(alignment: .leading, spacing: 0) {
+                                    content
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.bottom, 16)
+                            }
+                            // Thanh cuộn luôn giữ chỗ: với "Luôn hiện thanh cuộn" của macOS, thanh cuộn tự ẩn hiện
+                            // làm lưới co giãn đổi số cột, đổi chiều cao, lại ẩn hiện thanh cuộn: vòng lặp bố cục làm
+                            // app tự thoát (2026-12-10).
+                            .scrollIndicators(.visible)
+                            // "Về đang chiếu": thẻ có trong lưới (ngay, hoặc sau khi đổi ngăn nạp xong) thì cuộn tới.
+                            .onChange(of: revealScroll) { scrollToRevealed(proxy) }
+                            .onChange(of: items.map(\.id)) { scrollToRevealed(proxy) }
+                        }
                     }
                 }
             }
@@ -2073,9 +2084,6 @@ private struct AudioList: View {
     var body: some View {
         let state = environment.show?.state
         VStack(alignment: .leading, spacing: 6) {
-            if let playing = state?.audio {
-                NowPlayingBar(playing: playing, queueCount: state?.audioQueue.count ?? 0)
-            }
             ForEach(items) { info in
                 AudioRow(
                     info: info, isPlaying: state?.audio?.mediaID == info.id,
