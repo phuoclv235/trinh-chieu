@@ -227,6 +227,19 @@ struct YouTubePlaybackTests {
         #expect(playback.isHolding)
     }
 
+    @Test("Trình phát tự dừng: giữ hình ngay, phát lại thì thả")
+    func playerPausedItself() {
+        var playback = ready()
+        _ = playback.requestPlay()
+        _ = playback.handle(.state(.playing, time: 5, duration: 252), now: 1)
+        let paused = playback.handle(.state(.paused, time: 6, duration: 252), now: 2)
+        #expect(paused == [.hold])
+        let again = playback.handle(.state(.paused, time: 6, duration: 252), now: 2.5)
+        #expect(again.isEmpty)
+        let resumed = playback.handle(.state(.playing, time: 6, duration: 252), now: 3)
+        #expect(resumed == [.release])
+    }
+
     @Test("Dừng sớm 0 vẫn chừa nửa giây để không lên lưới gợi ý")
     func zeroStopEarly() {
         let playback = ready(VideoOnlyOptions(stopEarly: 0), duration: 100)

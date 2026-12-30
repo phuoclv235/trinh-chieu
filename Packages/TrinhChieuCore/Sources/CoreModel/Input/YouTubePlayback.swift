@@ -169,7 +169,14 @@ public struct YouTubePlayback: Sendable, Equatable {
             }
             return commands + checkStop()
         case .paused:
-            if phase != .ended { phase = .paused }
+            if phase == .ended { return [] }
+            phase = .paused
+            // Trình phát tự dừng (bấm vào video, quảng cáo, hết dữ liệu): giữ hình để lớp phủ không lên LED; phát lại
+            // thì thả.
+            if !isHolding {
+                isHolding = true
+                return [.hold]
+            }
             return []
         case .buffering:
             if phase != .ended {
