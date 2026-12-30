@@ -56,7 +56,7 @@ struct WelcomeView: View {
             .padding(28)
             .frame(width: 560)
             .background(RoundedRectangle(cornerRadius: Metrics.radiusPop).fill(Palette.bgOverlay))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.radiusPop).strokeBorder(Palette.lineStrong, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: Metrics.radiusPop).fill(Palette.bgRaised))
             .shadow(color: .black.opacity(0.4), radius: 20, y: 16)
             .disabled(isWorking)
         }

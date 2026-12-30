@@ -756,7 +756,7 @@ private struct GridFooter: View {
             viewSegment(String(localized: "Chỉ chữ"), selected: textOnly) { textOnly = true }
         }
         .clipShape(RoundedRectangle(cornerRadius: 4))
-        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
         .fixedSize()
         .background {
             Button("") { textOnly.toggle() }

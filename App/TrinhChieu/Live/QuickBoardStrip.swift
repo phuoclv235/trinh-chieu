@@ -87,7 +87,7 @@ struct QuickBoardStrip: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 4))
-        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Cỡ ô Bảng bấm nhanh"))
     }

@@ -237,7 +237,7 @@ private struct DiagnosticExportView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.bgWindow)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
     }
 
     private var footer: some View {

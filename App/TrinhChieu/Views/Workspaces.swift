@@ -46,7 +46,6 @@ struct LiveWorkspace: View {
             VStack(spacing: 0) {
                 if showsBand {
                     LiveMonitorBand(height: bandHeight, isWide: isWide, isLEDExpanded: $isLEDExpanded)
-                        .liveTray()
                         .transition(.move(edge: .top).combined(with: .opacity))
                     PaneDivider(
                         horizontal: true,

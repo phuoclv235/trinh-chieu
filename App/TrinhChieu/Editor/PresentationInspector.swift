@@ -56,7 +56,7 @@ private struct InspectorTabs: View {
         .frame(height: 26)
         .background(Palette.bgRaised)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
         .padding(.horizontal, InspectorMetrics.margin)
         .frame(height: InspectorMetrics.columnHeader)
         .overlay(alignment: .bottom) { Hairline() }

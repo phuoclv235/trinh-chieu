@@ -322,7 +322,7 @@ private struct SharedOutputPreview: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
         .accessibilityElement()
         .accessibilityLabel(Text("Xem trước hình chia sẻ"))
     }
