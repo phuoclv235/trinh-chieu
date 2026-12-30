@@ -47,7 +47,6 @@ Chốt theo mẫu T0.3, hướng **Bàn trộn** (Phuoc tạm chọn 2026-11-27,
 
 - Nút chính dùng động từ ("Lên màn", "Lưu thay đổi", "Chuyển vào Thùng rác"); không "OK".
 - Nút biểu tượng luôn có chú giải kèm phím tắt và nhãn trợ năng.
-- Giảm tối đa dòng chữ mô tả chức năng trên giao diện (Phuoc 2026-12-30 "Giảm thiểu các dòng text mô tả chức năng trên giao diện để không bị rườm rà, rối mắt"): nút có biểu tượng rõ nghĩa thì chỉ để biểu tượng kèm chú giải, không thêm nhãn hay câu giải thích; tên khối đã nói thì không lặp lại. Ví dụ cột danh sách khung Media chỉ có dòng "+ Thêm" (`design/media-list-column.html`). Dòng thêm mục ở cuối danh sách: chữ cam nhẹ, không nền, viền đứt (Phuoc 2026-12-30).
 - Chú giải ngắn gọn: một cụm từ, tối đa khoảng 8 chữ, không giải thích dài (Phuoc 2026-12-19 "Tooltip ngắn gọn thôi"). Giải thích dài để ở chữ phụ trong khung hoặc hướng dẫn.
 - Xoá luôn hỏi xác nhận nêu tên đối tượng, có Hoàn tác (⌘Z). Riêng xoá mục khỏi chương trình không hỏi, có Hoàn tác.
 - Khối Luồng tín hiệu: lớp là nút bên trái, đầu ra là nút bên phải, dây cam đất có dòng chảy khi lớp đang ra đầu ra; bấm nút lớp là xoá lớp.
