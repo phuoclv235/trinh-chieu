@@ -591,6 +591,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** tách thành vài `let` có ghi kiểu (`let baseRows: CGFloat = …`, `let controlRows: CGFloat = hasRows ? … : 0`) rồi cộng lại.
 - **Phòng:** trong mã App, phép tính cỡ giao diện có trên ba toán tử hay có `?:` thì tách ra từng `let` có kiểu `CGFloat`.
 
+### CI-70. Test cắm lại dây đèn chờ 2 giây, mà dây tự mở lại mỗi 1 giây: dưới TSan hết hạn trước khi gửi tiếp
+
+- **Dấu hiệu:** `LightingSessionTests\.swift:[0-9]+:[0-9]+: Expectation failed: await waitFor\(2, tick: session\)`
+- **Lần gặp:** 1 (29/12, job tsan trên main `20be0c3`; test "Dây thật qua cổng giả… cắm lại thì gửi tiếp" chạy 12 giây, suite phiên đèn 1.429 giây, cả bộ 1.831 giây).
+- **Nguyên nhân:** lỗi của test, không phải của phiên đèn. Dây cắm lại vẫn cùng số máy nên vẫn là `EnttecProTransport` cũ, và đường gửi này chỉ thử mở lại cổng mỗi `reopenInterval` (1 giây) để khỏi dò liên tục khi dây rời. Đo trên container lúc máy rảnh (29/12): từ lúc cắm lại tới `.sending` mất 0,98 đến 1,02 giây, nên hạn 2 giây chỉ dư khoảng 1 giây cho nhịp dò dây, nhịp `tick` và vòng gửi. Dưới TSan, cả bộ test chạy cùng lúc nên các nhịp này tới muộn nhiều giây. Cùng kiểu với CI-51 và CI-65.
+- **Cách sửa:** ba bước chờ không phải tiêu chí thời gian (dây được nhận, bắt đầu gửi, cắm lại gửi tiếp) dùng hạn `stepDeadline` 60 giây; vòng chờ trả về ngay khi đúng nên test không chậm hơn. Bước "báo rớt trong 2 giây" là tiêu chí của TL.5 nên giữ hạn 2 giây.
+- **Phòng:** hạn chờ trong test phải lớn hơn hẳn nhịp cố định của mã (ở đây là mở lại mỗi 1 giây), không chỉ lớn hơn thời gian đo lúc máy rảnh; chỉ bước nào là tiêu chí đã duyệt mới giữ hạn sát.
+
 ## 5. Mẫu thêm mục mới
 
 ```
