@@ -30,8 +30,12 @@ import RenderEngine
     private(set) var machineDeferred = false
     /// Kết quả tự kiểm phần Nội dung theo chương trình (đèn cạnh tên).
     private(set) var autoReports: [UUID: PreflightReport] = [:]
-    /// Tấm kết quả đang mở.
+    /// Cửa sổ Kiểm tra đang mở (`StatusWindow`; đổi giá trị là nút Kiểm tra mở hay đóng cửa sổ).
     var isPanelShown = false
+    /// Dải "Live đang tắt" cũ (T1.25), nay là một dòng của cửa sổ Kiểm tra: chỉ nhắc khi mở app mà Live đang tắt.
+    var wasLiveOffAtLaunch: Bool?
+    /// Đã bấm Ẩn dòng "Live đang tắt".
+    var liveOffDismissed = false
 
     @ObservationIgnored private var task: Task<Void, Never>?
     /// Chương trình của lần kiểm đang chạy.

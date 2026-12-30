@@ -83,9 +83,10 @@ struct LiveWorkspace: View {
                 .frame(maxHeight: .infinity)
             }
             // Các khung là khay bo góc trên mặt bàn đen, cách nhau khe kéo được (mẫu `design/khong-vien/`, Phuoc duyệt
-            // 2026-12-30); thanh công cụ là khay riêng ở trên.
+            // 2026-12-30). Thanh công cụ ở trên liền với mặt bàn (không khay): nút của nó đã cách đáy thanh 12, nên
+            // khe trên chỉ còn 2.
             .padding([.horizontal, .bottom], LiveTray.gap)
-            .padding(.top, LiveTray.gap - MainToolbar.trayInset)
+            .padding(.top, 2)
             .background(Palette.bgDesk)
         }
         .background {
