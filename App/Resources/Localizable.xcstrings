@@ -75864,6 +75864,105 @@
           }
         }
       }
+    },
+    "Lùi 10 giây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back 10 seconds"
+          }
+        }
+      }
+    },
+    "Tới 10 giây": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forward 10 seconds"
+          }
+        }
+      }
+    },
+    "Phát tiếp từ chỗ dừng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume"
+          }
+        }
+      }
+    },
+    "Đã huỷ tua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seek cancelled"
+          }
+        }
+      }
+    },
+    "Thả tay: không tua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release to cancel"
+          }
+        }
+      }
+    },
+    "Quay lại %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go back to %@"
+          }
+        }
+      }
+    },
+    "Bấm để quay lại %@, chỗ lẽ ra đang phát nếu không tua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to go back to %@, where it would be playing without the seek"
+          }
+        }
+      }
+    },
+    "Kéo ngang trên dòng để tua; Esc hoặc kéo ra ngoài để huỷ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag across the row to seek; press Esc or drag away to cancel"
+          }
+        }
+      }
+    },
+    "Bấm để tua tới điểm đó; kéo rồi thả để tua (Esc hoặc kéo ra xa thanh: huỷ)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to seek to that point; drag and release to seek (Esc or drag away from the bar: cancel)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

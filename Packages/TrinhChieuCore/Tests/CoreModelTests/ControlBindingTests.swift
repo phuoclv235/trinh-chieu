@@ -22,9 +22,9 @@ struct ControlBindingTests {
             (K.f3, .shift, false, .cutLayer(.slide)), (K.f4, .shift, false, .cutLayer(.zoom)),
             (K.f5, .shift, false, .cutLayer(.clip)), (K.f6, .shift, false, .cutLayer(.overlay)),
             (K.f7, .shift, false, .cutAudio), (K.space, .option, false, .toggleAudioPause),
-            (K.j, [], false, .nudgeTransport(seconds: -10)), (K.k, [], false, .toggleTransportPause),
-            (K.l, [], false, .nudgeTransport(seconds: 10)), (K.j, .shift, false, .nudgeTransport(seconds: -30)),
-            (K.l, .shift, false, .nudgeTransport(seconds: 30)), (K.s, .option, false, .toggleStageBoard),
+            // Phím J, K, L đã bỏ (Phuoc 2026-12-30): không còn chạy gì.
+            (K.j, [], false, nil), (K.k, [], false, nil), (K.l, [], false, nil), (K.j, .shift, false, nil),
+            (K.l, .shift, false, nil), (K.s, .option, false, .toggleStageBoard),
             (K.s, .option, true, .toggleStageBoard),
             // Bảng Sân khấu mở: phím của Bảng.
             (K.digits[0], [], true, .stageLayout(0)), (K.digits[3], [], true, .stageLayout(3)),

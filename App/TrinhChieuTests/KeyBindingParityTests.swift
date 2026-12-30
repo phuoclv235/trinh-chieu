@@ -9,7 +9,7 @@ import Testing
 @Suite("Phím tắt gán được: bảng mặc định khớp phím cũ (K2)")
 @MainActor
 struct KeyBindingParityTests {
-    /// Bản sao `LiveKeyMap.key` trước K2 (T1.25, TD.3 PR 2, T1.24), giữ để so.
+    /// Bản sao `LiveKeyMap.key` trước K2 (T1.25, TD.3 PR 2, T1.24), giữ để so. Phím J, K, L đã bỏ (Phuoc 2026-12-30).
     static func legacyKey(keyCode: UInt16, modifiers: NSEvent.ModifierFlags) -> LiveKey? {
         typealias K = LiveKeyMap
         let relevant = modifiers.intersection([.command, .option, .control, .shift])
@@ -46,8 +46,6 @@ struct KeyBindingParityTests {
         }
         if relevant == .shift {
             switch keyCode {
-            case K.j: return .nudgeTransport(-30)
-            case K.l: return .nudgeTransport(30)
             case K.f2: return .unpinBackground
             case K.f3: return .cutLayer(.slide)
             case K.f4: return .cutLayer(.zoom)
@@ -71,9 +69,6 @@ struct KeyBindingParityTests {
         case K.f6: return .clearOverlay
         case K.f7: return .clearAudio
         case K.backspace, K.forwardDelete: return .delete
-        case K.j: return .nudgeTransport(-10)
-        case K.k: return .toggleTransportPause
-        case K.l: return .nudgeTransport(10)
         case K.slash: return .focusLibrarySearch
         default:
             if let index = K.digits.prefix(4).firstIndex(of: keyCode) { return .stageLayout(index) }
