@@ -82,12 +82,18 @@ extension AppEnvironment {
     }
 
     /// Gắn vào trang `target`. Đang Khoá: bị chặn, nút khoá rung như khi sửa mục.
+    ///
+    /// Thả thẻ là lệnh chủ ý một bước nên lưu và đổi màn ngay (Phuoc 2026-12-30 "Bây giờ lại không gán nền vào slide
+    /// bằng kéo thả được", "Cho kéo thả, cho gỡ ra"): trước đây ở chế độ nháp, thả nền lên trang đang chiếu chỉ vào bản
+    /// nháp, và từ đó mọi lần thả lên bài đó đều vào nháp, lưới và LED không đổi.
     @discardableResult
     func attachToSlide(_ attachment: SlideAttachment, target: SlideAttachTarget) -> Bool {
         guard let content else { return false }
         let lights = lighting.sceneDirectory
-        return editSlide(target, actionName: String(localized: "Gắn vào trang"), verb: String(localized: "gắn")) {
-            slide in
+        return editSlide(
+            target, actionName: String(localized: "Gắn vào trang"), verb: String(localized: "gắn"), appliesNow: true,
+            changesScreen: attachment.isOwnBackground
+        ) { slide in
             SlideAttachEditing.attach(attachment, to: &slide, lights: lights, provider: content)
         }
     }
@@ -129,7 +135,7 @@ extension AppEnvironment {
     @discardableResult
     private func editSlide(
         _ target: SlideAttachTarget, actionName: String, verb: String, appliesNow: Bool = false,
-        _ body: @escaping (inout Slide) -> Bool
+        changesScreen: Bool = true, _ body: @escaping (inout Slide) -> Bool
     ) -> Bool {
         guard !isShowLocked else {
             lockFeedback.noteBlocked()
@@ -168,7 +174,8 @@ extension AppEnvironment {
             slideEditUndo = outcome
             slideAttachNotice = SlideAttachNotice(
                 text: Self.slideEditNotice(
-                    outcome, target: target, verb: verb, isLive: isLiveSlide(target), appliesNow: appliesNow),
+                    outcome, target: target, verb: verb, isLive: isLiveSlide(target), appliesNow: appliesNow,
+                    changesScreen: changesScreen),
                 canUndo: true)
             return true
         } catch {
@@ -291,13 +298,18 @@ extension AppEnvironment {
     }
 
     /// Lời báo theo đường đã đi (bảng mục 4.2 của đặc tả).
+    /// - Parameter changesScreen: thay đổi đổi hình của trang (nền riêng); `false` là hành động theo trang, chỉ chạy từ
+    ///   lần trang lên màn kế tiếp.
     static func slideEditNotice(
-        _ outcome: SlideEditOutcome, target: SlideAttachTarget, verb: String, isLive: Bool, appliesNow: Bool = false
+        _ outcome: SlideEditOutcome, target: SlideAttachTarget, verb: String, isLive: Bool, appliesNow: Bool = false,
+        changesScreen: Bool = true
     ) -> String {
         switch outcome.destination {
         case .draft where appliesNow:
             return String(localized: "Bài đang có bản nháp: đã gỡ trong bản nháp. Mở Soạn thảo để Áp dụng")
-        case .library where appliesNow && isLive:
+        case .library where appliesNow && isLive && changesScreen && verb == "gắn":
+            return UIText.s("Đã gắn nền riêng vào trang %@, màn đổi ngay", "\(target.label)")
+        case .library where appliesNow && isLive && changesScreen:
             return UIText.s("Đã gỡ nền riêng ở trang %@, màn về nền mẫu", "\(target.label)")
         case .draft:
             return isLive
