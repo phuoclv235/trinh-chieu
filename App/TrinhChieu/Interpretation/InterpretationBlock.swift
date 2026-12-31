@@ -191,6 +191,8 @@ struct InterpretationBlock: View {
 /// nút mở bảng đầy đủ (``InterpretationBlock`` trong bảng nổi); dòng trạng thái; nút Bật dịch hoặc Tắt dịch rộng hết
 /// ô; menu Chiều dịch; ba nút phụ đề lên LED, Zoom, Màn nhắc; nút Người nói mới.
 struct InterpretationCompactBlock: View {
+    /// Tắt khi nằm trong thẻ của ô đầu (cửa sổ hẹp): tên thẻ đã ghi PHIÊN DỊCH kèm đèn, không lặp lại (2026-12-31).
+    var showsTitle = true
     @Environment(AppEnvironment.self) private var environment
     @Environment(InterpretationController.self) private var controller
     @State private var showsFull = false
@@ -199,8 +201,10 @@ struct InterpretationCompactBlock: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 BandFoldButton()
-                Lamp(style: controller.isRunning || controller.listensOnly ? .breathing(Palette.ok) : .off)
-                Text("Phiên dịch").blockTitleStyle()
+                if showsTitle {
+                    Lamp(style: controller.isRunning || controller.listensOnly ? .breathing(Palette.ok) : .off)
+                    Text("Phiên dịch").blockTitleStyle()
+                }
                 Spacer(minLength: 0)
                 // Thu gọn thì đèn gửi tiếng chỉ còn chấm (TP.4m mục 5).
                 AudioSendIndicator(
