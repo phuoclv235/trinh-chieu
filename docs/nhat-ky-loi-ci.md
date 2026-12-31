@@ -132,7 +132,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-11. Trùng tên kiểu
 
 - **Dấu hiệu:** `is ambiguous for type lookup in this context|invalid redeclaration of|ambiguous use of '[A-Z]`
-- **Lần gặp:** 8 (`TextAlignment`, `VerticalAlignment`, `EdgeInsets` hai lần, lần sau ở PR 455 trong chữ ký hàm App, `TextStyle`, `StageLayout`; 28/12 PR 587 `CutSerialTracker` hai bản giống hệt trong `LayerSlot.swift`).
+- **Lần gặp:** 9 (31/12 PR 680 `SlideNumberBadge` ở `PageGrid.swift` trùng `SlideNumberCommands.swift`; trước khi đẩy, `grep` tên mọi kiểu mới trong `App`; `TextAlignment`, `VerticalAlignment`, `EdgeInsets` hai lần, lần sau ở PR 455 trong chữ ký hàm App, `TextStyle`, `StageLayout`; 28/12 PR 587 `CutSerialTracker` hai bản giống hệt trong `LayerSlot.swift`).
 - **Cách sửa:** trong App ghi `CoreModel.TextStyle`; trong lõi tra `docs/thuat-ngu.md` trước khi đặt tên kiểu mới (bài học TZ.10: dùng `StageLayoutSolver`).
 - **Gộp nhánh sinh bản trùng (PR 587):** nhánh lấy gốc là nhánh của một PR còn mở, PR đó merge kiểu squash, rồi gộp `main`: git thấy hai lần thêm cùng một khối ở hai chỗ lân cận và giữ cả hai, không báo xung đột. Gói `TrinhChieuMedia` không build trên Linux nên `--quick` không thấy. Sau khi gộp `main` có PR gốc squash, chạy `git diff origin/main --stat` và soát tệp của PR gốc: chỉ còn phần của mình.
 
