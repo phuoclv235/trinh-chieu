@@ -33,7 +33,8 @@ public struct PreflightFinding: Sendable, Hashable, Codable, Identifiable {
         case missingTheme
         /// Cảnh đầu ra mà một đầu ra đang dùng không còn.
         case missingLook
-        /// Cảnh đầu ra đang dùng có vùng Nguồn vào mà máy này không có trong danh sách Nguồn bắt hình (TZ.4).
+        /// Cảnh đầu ra đang dùng có vùng Nguồn vào mà máy này không có trong danh sách Nguồn bắt hình (TZ.4);
+        /// `subject` là ``PreflightContent/MissingInput/subject``.
         case missingInput
         /// Hành động khi vào mục (TD.9) trỏ tới Cảnh đầu ra, nguồn vào hay Thao tác nhanh không còn: hành động đó sẽ bị
         /// bỏ qua. `subject` là `look:<mã>`, `input:<mã>`, `macro:<mã>`, `device:<mã>` (thiết bị ngoài không có trên máy, N11),
@@ -194,6 +195,17 @@ public struct PreflightGroup: Sendable, Hashable {
     }
 }
 
+extension PreflightFinding.Kind {
+    /// Loại của nhóm Nội dung (``Preflight/contentChecks``, tự kiểm khi sửa chương trình): mọi loại khai báo tới
+    /// ``checkIncomplete``, cộng ``lightingOff`` (``ItemActionCheck`` báo). Loại nhóm Máy chỉ có khi bấm Kiểm tra.
+    public var isContent: Bool {
+        if self == .lightingOff { return true }
+        let all = Self.allCases
+        guard let index = all.firstIndex(of: self), let last = all.firstIndex(of: .checkIncomplete) else { return false }
+        return index <= last
+    }
+}
+
 /// Kết quả một lần kiểm tra trước buổi nhóm.
 public struct PreflightReport: Sendable, Hashable, Codable {
     /// Đã sắp: mức nặng trước, rồi theo thứ tự mục trong chương trình, điểm chung cuối.
@@ -205,6 +217,16 @@ public struct PreflightReport: Sendable, Hashable, Codable {
         self.findings = findings
         self.checkedAt = checkedAt
         self.itemCount = itemCount
+    }
+
+    /// Kết quả đầy đủ (bấm Kiểm tra) với phần Nội dung lấy từ lần tự kiểm `content` mới hơn: đổi Cảnh, sửa chương trình
+    /// thì dòng Nội dung cập nhật ngay, dòng nhóm Máy giữ tới lần bấm sau (Phuoc 31/12: đổi Cảnh LED mà dòng báo còn).
+    public func replacingContent(with content: PreflightReport, itemOrder: [UUID: Int] = [:]) -> PreflightReport {
+        let fresh = Set(content.findings.map(\.kind))
+        let kept = findings.filter { !$0.kind.isContent && !fresh.contains($0.kind) }
+        return PreflightReport(
+            findings: Self.sorted(content.findings + kept, itemOrder: itemOrder), checkedAt: content.checkedAt,
+            itemCount: content.itemCount)
     }
 
     /// Mức nặng nhất, `nil` khi sạch.

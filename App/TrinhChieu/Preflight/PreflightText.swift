@@ -15,6 +15,10 @@ enum PreflightText {
         case rehearseStandby
         case openScreenCapturePrivacy
         case revealInFinder
+        /// Sao lưu chương trình ngay, ngay tại dòng báo (Phuoc 31/12).
+        case backupNow
+        /// Mở Cảnh đầu ra có ô nguồn vào thiếu trong trình soạn Cảnh, để gỡ ô hay đổi nguồn.
+        case openLook
     }
 
     static func icon(_ kind: PreflightFinding.Kind) -> String {
@@ -98,10 +102,7 @@ enum PreflightText {
                 UIText.s("%@ đầu ra sẽ về bố cục mặc định", "\(count)")
             )
         case .missingInput:
-            return (
-                UIText.s("%@ nguồn vào chưa có trên máy này", "\(count)"),
-                String(localized: "Thêm lại ở Nguồn bắt hình")
-            )
+            return missingInputLines(group.findings.map { MissingInputSubject($0.subject) })
         case .brokenItemAction:
             let items = Set(group.findings.compactMap(\.planItemID)).count
             return (
@@ -339,7 +340,7 @@ enum PreflightText {
         case .backupMissing:
             return (
                 String(localized: "Chương trình chưa có bản sao lưu mới"),
-                UIText.s("%@. Bấm Sao lưu ngay ở Cài đặt › Sao lưu", group.findings.first?.subject ?? "")
+                UIText.s("%@. Bấm Sao lưu ngay", group.findings.first?.subject ?? "")
             )
         case .webPageAudioMissing:
             return (
@@ -387,6 +388,8 @@ enum PreflightText {
         case .standbyVersion: return .showStandbyUpdate
         case .standbyRehearsalDue: return .rehearseStandby
         case .screenCaptureDenied: return .openScreenCapturePrivacy
+        case .backupMissing: return .backupNow
+        case .missingInput: return .openLook
         default: return nil
         }
     }
@@ -401,7 +404,78 @@ enum PreflightText {
         case .rehearseStandby: return StandbyText.rehearseButton
         case .openScreenCapturePrivacy: return String(localized: "Mở quyền Ghi màn hình")
         case .revealInFinder: return String(localized: "Hiện trong Finder")
+        case .backupNow: return String(localized: "Sao lưu ngay")
+        case .openLook: return String(localized: "Mở Cảnh")
         }
+    }
+
+    /// Các phần của `subject` một điểm ``PreflightFinding/Kind/missingInput`` (``PreflightContent/MissingInput``).
+    struct MissingInputSubject: Equatable {
+        var target: OutputTarget?
+        var lookID: UUID?
+        var lookName: String
+        var inputID: InputSourceID
+        var regionName: String
+
+        init(_ subject: String) {
+            let parts = PreflightText.fields(subject)
+            func part(_ index: Int) -> String { index < parts.count ? parts[index] : "" }
+            if parts.count >= 5 {
+                target = OutputTarget(rawValue: part(0))
+                lookID = UUID(uuidString: part(1))
+                lookName = part(2)
+                inputID = InputSourceID(part(3))
+                regionName = part(4)
+            } else {
+                // Kết quả cũ chỉ có mã nguồn.
+                lookName = ""
+                inputID = InputSourceID(subject)
+                regionName = ""
+            }
+        }
+
+        /// Tên ô hiện trên bảng: tên bạn đặt, hay tên nguồn.
+        var slotName: String {
+            if !regionName.isEmpty { return regionName }
+            if inputID == .zoomWindow { return String(localized: "Nguồn Zoom") }
+            if inputID == .mainCamera { return String(localized: "Camera chính") }
+            return inputID.isCamera ? "Camera" : inputID.rawValue
+        }
+    }
+
+    static func outputName(_ target: OutputTarget?) -> String {
+        switch target {
+        case .program: return String(localized: "Màn LED")
+        case .broadcast: return String(localized: "Hình gửi Zoom")
+        case .stage: return String(localized: "Màn hình nhắc")
+        case nil: return String(localized: "Đầu ra")
+        }
+    }
+
+    /// Ô nguồn vào thiếu: ghi rõ đầu ra, Cảnh, ô để biết sửa ở đâu (Phuoc 31/12: "thêm nguồn gì?").
+    static func missingInputLines(_ subjects: [MissingInputSubject]) -> (title: String, detail: String) {
+        guard let first = subjects.first else { return ("", "") }
+        if subjects.count == 1 {
+            let title =
+                first.lookName.isEmpty
+                ? String(localized: "Cảnh đầu ra có ô nguồn vào máy này không có")
+                : UIText.s("Cảnh “%@” có ô nguồn vào máy này không có", "\(first.lookName)")
+            return (
+                title,
+                UIText.s(
+                    "%@: ô “%@” sẽ trống. Không dùng thì gỡ ô ở Cảnh", "\(outputName(first.target))",
+                    "\(first.slotName)")
+            )
+        }
+        let places = subjects.map { subject in
+            subject.lookName.isEmpty
+                ? "\(outputName(subject.target)) · \(subject.slotName)"
+                : "\(outputName(subject.target)) · “\(subject.lookName)” · \(subject.slotName)"
+        }
+        return (
+            UIText.s("%@ ô nguồn vào máy này không có", "\(subjects.count)"),
+            places.joined(separator: "\n")
+        )
     }
 
     /// Dòng con của một điểm gắn với mục: tên tệp hay tên bài, kèm số mục.

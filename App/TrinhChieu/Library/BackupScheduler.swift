@@ -231,6 +231,12 @@ private let backupLog = Logger(.lib, "BackupScheduler")
         if let record {
             last = record
             if let data = try? JSONEncoder().encode(record) { UserDefaults.standard.set(data, forKey: Self.lastKey) }
+            // Dòng "chưa có bản sao lưu mới" của bảng Kiểm tra hết đúng ngay, không chờ bấm kiểm lại.
+            if let environment, let library = environment.library,
+                preflightMissing(plan: environment.activePlan, library: library) == nil
+            {
+                environment.preflight.dropFindings(of: .backupMissing)
+            }
         }
         self.problem = problem
         refreshStatus()
@@ -261,8 +267,13 @@ private let backupLog = Logger(.lib, "BackupScheduler")
 
     /// Dòng phụ cho phép kiểm trước buổi nhóm (TS.4): `nil` khi tự sao lưu tắt, không có chương trình, hay bản gần nhất
     /// đã là của đúng chương trình này và chương trình không sửa từ đó.
-    func preflightMissing(plan: ServicePlan?, library: LibraryStore) -> String? {
+    ///
+    /// Chỉ báo khi `plan` đúng là chương trình mà "Sao lưu ngay" và lịch sẽ sao lưu: chương trình đã qua ngày, hay có
+    /// chương trình khác gần hơn, thì bấm Sao lưu cũng không sao lưu nó (Phuoc 31/12).
+    func preflightMissing(plan: ServicePlan?, library: LibraryStore, now: Date = Date()) -> String? {
         guard settings.enabled, let plan else { return nil }
+        let policy = BundleBackupPolicy(settings: settings)
+        guard policy.isBackupTarget(plan, in: Array(library.plans.values), today: now) else { return nil }
         if let last, last.planID == plan.id, last.planFingerprint == library.backupFingerprint(of: plan) {
             return nil
         }
@@ -270,7 +281,8 @@ private let backupLog = Logger(.lib, "BackupScheduler")
         return UIText.s(
             "Bản gần nhất: %@ %@", "\(ServiceLogFormat.dayTitle(last.finishedAt))",
             "\(ServiceLogFormat.clock(last.finishedAt))")
-            + (last.planID == plan.id ? ", chương trình đã sửa sau đó" : ", của chương trình khác")
+            + (last.planID == plan.id
+                ? String(localized: ", chương trình đã sửa sau đó") : String(localized: ", của chương trình khác"))
     }
 
     private func refreshStatus() {

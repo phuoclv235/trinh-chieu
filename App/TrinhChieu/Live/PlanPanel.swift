@@ -376,8 +376,9 @@ private struct PlanHeader: View {
         .padding(.trailing, 12)
         .padding(.top, 9)
         .padding(.bottom, 6)
-        // Tự kiểm phần Nội dung khi nạp hoặc sửa chương trình (TD.8), chờ 1 giây cho thôi gõ rồi mới kiểm.
-        .task(id: plan) {
+        // Tự kiểm phần Nội dung khi nạp hoặc sửa chương trình (TD.8), chờ 1 giây cho thôi gõ rồi mới kiểm. Đổi Cảnh của
+        // một đầu ra cũng kiểm lại, để dòng "ô nguồn vào thiếu" của Cảnh cũ không còn treo trên bảng (Phuoc 31/12).
+        .task(id: AutoCheckKey(plan: plan, looks: environment.show?.state.looks ?? [:])) {
             guard plan != nil else { return }
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
@@ -1631,4 +1632,10 @@ final class LiveRowWaveView: NSView {
         animation.isRemovedOnCompletion = false
         wave.add(animation, forKey: Self.animationKey)
     }
+}
+
+/// Khoá tự kiểm phần Nội dung: chương trình và Cảnh của từng đầu ra.
+private struct AutoCheckKey: Equatable {
+    var plan: ServicePlan?
+    var looks: [OutputTarget: UUID]
 }

@@ -350,11 +350,47 @@ struct PreflightTests {
         fixture.provider.inputs[.zoomWindow] = InputRef(id: .zoomWindow)
         let builtIn = OutputLook.builtIns(canvas: .fullHD)[0].id
         let report = await fixture.report(looks: [.program: look.id, .broadcast: look.id, .stage: builtIn])
-        #expect(kinds(report) == [.missingInput])
-        #expect(report.findings.first?.subject == "capture-mat")
-        #expect(report.findings.first?.severity == .shouldFix)
+        #expect(kinds(report) == [.missingInput, .missingInput])
+        // Mỗi đầu ra một dòng, mang tên Cảnh để bảng chỉ đúng chỗ (Phuoc 31/12).
+        let subjects = Set(report.findings.map(\.subject))
+        for target in [OutputTarget.program, .broadcast] {
+            let expected = PreflightContent.MissingInput(
+                target: target, lookID: look.id, lookName: "Hai nguồn", inputID: lost)
+            #expect(subjects.contains(expected.subject))
+        }
+        #expect(report.findings.allSatisfy { $0.severity == .shouldFix })
         fixture.provider.inputs.removeValue(forKey: .zoomWindow)
         #expect(await fixture.report(looks: [.program: builtIn]).findings.isEmpty)
+    }
+
+    @Test("Ô Nguồn vào đang ẩn trong Cảnh không cần nguồn có trên máy")
+    func hiddenInputRegionIgnored() async throws {
+        let fixture = try PreflightFixture()
+        var hidden = LookRegion(component: .input(.mainCamera))
+        hidden.visible = false
+        let look = OutputLook(
+            id: fixedID(761), name: "Camera ẩn", canvasSize: .fullHD, regions: [hidden, LookRegion(component: .slide)])
+        fixture.provider.looks[look.id] = look
+        #expect(await fixture.report(looks: [.broadcast: look.id]).findings.isEmpty)
+    }
+
+    @Test("Kết quả đầy đủ lấy phần Nội dung mới, giữ dòng nhóm Máy")
+    func replacingContentKeepsMachineFindings() {
+        let old = PreflightReport(
+            findings: [
+                PreflightFinding(kind: .missingInput, severity: .shouldFix, subject: "cu"),
+                PreflightFinding(kind: .backupMissing, severity: .shouldFix, subject: "Chưa có bản nào"),
+                PreflightFinding(kind: .outputUnattached, severity: .blocking, subject: "LED"),
+            ], checkedAt: Date(timeIntervalSince1970: 0), itemCount: 3)
+        let fresh = PreflightReport(
+            findings: [PreflightFinding(kind: .emptyPresentation, severity: .shouldFix, subject: "Bài")],
+            checkedAt: Date(timeIntervalSince1970: 60), itemCount: 4)
+        let merged = old.replacingContent(with: fresh)
+        #expect(merged.findings.map(\.kind) == [.outputUnattached, .backupMissing, .emptyPresentation])
+        #expect(merged.checkedAt == fresh.checkedAt)
+        #expect(merged.itemCount == 4)
+        #expect(PreflightFinding.Kind.lightingOff.isContent)
+        #expect(!PreflightFinding.Kind.backupMissing.isContent)
     }
 
     @Test("Thời lượng dự kiến vượt giờ kết thúc: Biết thôi, kèm giờ kết thúc tính được")

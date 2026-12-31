@@ -58,8 +58,9 @@ public struct PreflightContent: Sendable {
     public var items: [Item]
     /// Cảnh đầu ra từng đầu ra đang dùng mà không còn (không phải bố cục dựng sẵn, không có trong thư viện).
     public var missingLooks: [OutputTarget: UUID]
-    /// Nguồn vào mà Cảnh đầu ra tự tạo đang dùng có vùng, nhưng máy này không có (TZ.4). Mỗi mã một lần, đã sắp.
-    public var missingInputs: [InputSourceID]
+    /// Ô Nguồn vào (vùng đang hiện) của Cảnh đầu ra tự tạo đang dùng mà máy này không có nguồn đó (TZ.4). Mỗi đầu ra,
+    /// mỗi nguồn một lần, sắp theo đầu ra rồi mã nguồn; mang tên Cảnh để bảng Kiểm tra chỉ đúng chỗ (Phuoc 31/12).
+    public var missingInputs: [MissingInput]
     /// Nguồn vào mà Cảnh đầu ra tự tạo đang dùng (có hay không có trong danh sách), để tầng Mac dò camera thiếu.
     public var usedInputs: [InputSourceID] = []
     /// Mã các bản dịch Kinh Thánh đã nhập. `nil`: không biết, mục Kinh Thánh không tra được chỉ báo địa chỉ.
@@ -75,7 +76,7 @@ public struct PreflightContent: Sendable {
 
     public init(
         plan: ServicePlan, items: [Item], missingLooks: [OutputTarget: UUID] = [:],
-        missingInputs: [InputSourceID] = [], translations: Set<String>? = nil, plannedEnd: String? = nil
+        missingInputs: [MissingInput] = [], translations: Set<String>? = nil, plannedEnd: String? = nil
     ) {
         self.plan = plan
         self.items = items
@@ -83,6 +84,32 @@ public struct PreflightContent: Sendable {
         self.missingInputs = missingInputs
         self.translations = translations
         self.plannedEnd = plannedEnd
+    }
+
+    /// Một ô Nguồn vào của Cảnh đầu ra mà máy này không có nguồn.
+    public struct MissingInput: Sendable, Hashable {
+        public var target: OutputTarget
+        public var lookID: UUID
+        public var lookName: String
+        public var inputID: InputSourceID
+        /// Tên bạn đặt cho ô (vùng) trong Cảnh, nếu có.
+        public var regionName: String?
+
+        public init(
+            target: OutputTarget, lookID: UUID, lookName: String, inputID: InputSourceID, regionName: String? = nil
+        ) {
+            self.target = target
+            self.lookID = lookID
+            self.lookName = lookName
+            self.inputID = inputID
+            self.regionName = regionName
+        }
+
+        /// `subject` của điểm cần xem: `<đầu ra>\u{1F}<mã Cảnh>\u{1F}<tên Cảnh>\u{1F}<mã nguồn>\u{1F}<tên ô>`.
+        public var subject: String {
+            [target.rawValue, lookID.uuidString, lookName, inputID.rawValue, regionName ?? ""].joined(
+                separator: "\u{1F}")
+        }
     }
 
     /// Thứ tự mục theo mã, để sắp các điểm cần xem.
@@ -184,25 +211,32 @@ public struct PreflightContent: Sendable {
                         ? nil : provider.attachedLook(of: item).flatMap { provider.hasLook($0) ? nil : $0 }))
         }
         var missingLooks: [OutputTarget: UUID] = [:]
-        var missingInputs: Set<InputSourceID> = []
+        var missingInputs: [MissingInput] = []
         var usedInputs: Set<InputSourceID> = []
-        for (target, lookID) in looks where OutputLook.builtIn(id: lookID, canvas: .fullHD) == nil {
+        for (target, lookID) in looks.sorted(by: { $0.key.rawValue < $1.key.rawValue })
+        where OutputLook.builtIn(id: lookID, canvas: .fullHD) == nil {
             // Bố cục dựng sẵn dùng Nguồn Zoom, nguồn dựng sẵn của mọi máy: chỉ Cảnh đầu ra tự tạo cần kiểm nguồn vào.
             guard let look = provider.look(lookID) else {
                 missingLooks[target] = lookID
                 continue
             }
             // Vùng "chỗ lớp Zoom" chỉ giữ chỗ cho nguồn đang ở lớp Zoom, không cần nguồn ghi trong tệp có trên máy.
-            let regions = look.regions.filter { !OutputLook.isZoomPlacementRegion($0) }
-            for case .input(let inputID) in regions.map(\.component) {
+            // Vùng đang ẩn không vẽ gì nên không cần nguồn (Phuoc 31/12: báo thiếu nguồn mà không biết ở đâu).
+            let regions = look.regions.filter { $0.visible && !OutputLook.isZoomPlacementRegion($0) }
+            var seen: Set<InputSourceID> = []
+            for region in regions {
+                guard case .input(let inputID) = region.component else { continue }
                 usedInputs.insert(inputID)
-                if provider.inputRef(for: inputID) == nil {
-                    missingInputs.insert(inputID)
+                if provider.inputRef(for: inputID) == nil, seen.insert(inputID).inserted {
+                    missingInputs.append(
+                        MissingInput(
+                            target: target, lookID: look.id, lookName: look.name, inputID: inputID,
+                            regionName: region.name))
                 }
             }
         }
         var content = PreflightContent(
-            plan: plan, items: items, missingLooks: missingLooks, missingInputs: missingInputs.sorted(),
+            plan: plan, items: items, missingLooks: missingLooks, missingInputs: missingInputs,
             translations: translations, plannedEnd: plannedEnd)
         content.lightActionCount = lightActionCount
         content.lightingAvailable = directory.isAvailable

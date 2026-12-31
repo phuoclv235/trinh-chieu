@@ -260,6 +260,7 @@ private struct PreflightGroupRow: View {
     let group: PreflightGroup
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
     @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.outputs.rawValue
     @State private var isOpen = false
 
@@ -268,7 +269,7 @@ private struct PreflightGroupRow: View {
     }
 
     var body: some View {
-        let lines = PreflightText.lines(for: group)
+        let lines = rowLines
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 10) {
                 Image(systemName: PreflightText.icon(group.kind))
@@ -313,6 +314,15 @@ private struct PreflightGroupRow: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// Câu của dòng; dòng sao lưu hiện lỗi của lần bấm Sao lưu ngay (đang có nội dung trên màn, ổ chưa cắm).
+    private var rowLines: (title: String, detail: String) {
+        let lines = PreflightText.lines(for: group)
+        if group.kind == .backupMissing, let problem = environment.backup.problem {
+            return (lines.title, problem)
+        }
+        return lines
+    }
+
     @ViewBuilder private var trailing: some View {
         if expandable {
             Image(systemName: isOpen ? "chevron.up" : "chevron.down")
@@ -323,9 +333,12 @@ private struct PreflightGroupRow: View {
             Button {
                 perform(action, finding: group.findings.first)
             } label: {
-                Text(verbatim: PreflightText.actionTitle(action))
+                Text(
+                    verbatim: action == .backupNow && environment.backup.isRunning
+                        ? String(localized: "Đang sao lưu…") : PreflightText.actionTitle(action))
             }
             .buttonStyle(ControlButtonStyle(small: true))
+            .disabled(action == .backupNow && environment.backup.isRunning)
         } else if let finding = group.findings.first {
             actionButton(for: finding)
         }
@@ -388,6 +401,18 @@ private struct PreflightGroupRow: View {
         case .revealInFinder:
             guard let path = finding?.subject, path.hasPrefix("/") else { return }
             FilePicker.revealInFinder(URL(fileURLWithPath: path))
+        case .backupNow:
+            environment.backup.backupNow()
+        case .openLook:
+            let subject = PreflightText.MissingInputSubject(finding?.subject ?? "")
+            if let lookID = subject.lookID {
+                UserDefaults.standard.set(lookID.uuidString, forKey: OutputLookEditorWindow.selectionKey)
+            }
+            if let target = subject.target {
+                UserDefaults.standard.set(target.rawValue, forKey: OutputLookEditorWindow.targetKey)
+            }
+            environment.preflight.isPanelShown = false
+            openWindow(id: OutputLookEditorWindow.windowID)
         }
     }
 }

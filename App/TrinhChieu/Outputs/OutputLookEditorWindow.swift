@@ -16,6 +16,8 @@ struct OutputLookEditorWindow: View {
     /// Cảnh đang mở trong trình soạn (UUID dạng chuỗi), chung với dải Cảnh: "Sửa trong trình soạn cảnh" đặt khoá này
     /// rồi mở cửa sổ. Trình soạn chỉ soạn, không đổi cảnh trên LED (Phuoc 2026-12-03, sau thử #122).
     static let selectionKey = "lookEditor.selectedLook"
+    /// Thẻ đầu ra đang soạn (máy nhớ); bảng Kiểm tra đặt khoá này khi mở một Cảnh của đầu ra cụ thể.
+    static let targetKey = "lookEditor.target"
 
     @Environment(AppEnvironment.self) private var environment
     @State private var look: OutputLook?
@@ -43,7 +45,7 @@ struct OutputLookEditorWindow: View {
     /// Lỗi của lần xoá gần nhất; hiện thay dòng hướng dẫn ở đầu khung vẽ.
     @State private var deleteError: String?
     /// Đầu ra đang soạn (thẻ LED, Cửa sổ phát); máy nhớ.
-    @AppStorage("lookEditor.target") private var targetRaw = OutputTarget.program.rawValue
+    @AppStorage(OutputLookEditorWindow.targetKey) private var targetRaw = OutputTarget.program.rawValue
     /// Z31: thẻ đầu ra trước khi bấm sang thẻ khác lúc còn bản nháp; chọn "Ở lại cảnh này" thì trả thẻ về đây để thẻ
     /// và khung vẽ khớp nhau.
     @State private var revertTargetRaw: String?
