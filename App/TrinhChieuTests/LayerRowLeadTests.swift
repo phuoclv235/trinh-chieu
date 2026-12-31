@@ -17,6 +17,31 @@ struct LayerRowLeadTests {
         #expect(LayerRow.leadWidth(height: 48, tight: true) == 30)
     }
 
+    @Test("Đường tua bắt đầu từ mép phải hình nhỏ: kéo trên hình nhỏ là đầu bài, tới mép nút lớp là cuối")
+    func trackStartsAfterLead() {
+        #expect(LayerRow.trackFraction(x: 10, leadWidth: 68, rowWidth: 268) == 0)
+        #expect(LayerRow.trackFraction(x: 68, leadWidth: 68, rowWidth: 268) == 0)
+        #expect(LayerRow.trackFraction(x: 168, leadWidth: 68, rowWidth: 268) == 0.5)
+        #expect(LayerRow.trackFraction(x: 300, leadWidth: 68, rowWidth: 268) == 1)
+        #expect(LayerRow.trackFraction(x: 50, leadWidth: 68, rowWidth: 40) == 0)
+        // Clip 8 giây, dòng 1920 (nút lớp 235, hình nhỏ 68): đầu, giữa, cuối đường tua là 0, 4, 8 giây.
+        let middle = 68 + (235 - 68) / 2.0
+        #expect(LayerRow.trackFraction(x: 68, leadWidth: 68, rowWidth: 235) * 8 == 0)
+        #expect(abs(LayerRow.trackFraction(x: middle, leadWidth: 68, rowWidth: 235) * 8 - 4) < 0.001)
+        #expect(LayerRow.trackFraction(x: 235, leadWidth: 68, rowWidth: 235) * 8 == 8)
+    }
+
+    @Test("Hình xem trước khi tua mở xuống khi bên dưới đủ chỗ, không thì mở lên; hàng cuối luôn mở lên")
+    func peekDirection() {
+        // 1920, dòng 38: Clip (thứ 3) mở xuống; Nền mở lên.
+        #expect(!LayerRow.peekOpensUp(order: 2, rowHeight: 38, peekHeight: LayerRow.videoPeekHeight))
+        #expect(LayerRow.peekOpensUp(order: 5, rowHeight: 38, peekHeight: LayerRow.videoPeekHeight))
+        // 1180, dòng 26: Clip không đủ chỗ bên dưới nên mở lên.
+        #expect(LayerRow.peekOpensUp(order: 2, rowHeight: 26, peekHeight: LayerRow.videoPeekHeight))
+        // Âm thanh chỉ có ô giờ: luôn mở xuống.
+        #expect(!LayerRow.peekOpensUp(order: 0, rowHeight: 26, peekHeight: 30))
+    }
+
     @Test("Chấm ghim: hình nhỏ hẹp (ô chật, cửa sổ 1180) thì chấm 10 điểm, hình đủ rộng thì 14")
     func pinBadgeShrinks() {
         #expect(PinBadge.fitting(leadWidth: LayerRow.leadWidth(height: 38, tight: false)) == 14)
