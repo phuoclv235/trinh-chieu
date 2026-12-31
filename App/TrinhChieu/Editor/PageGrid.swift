@@ -114,7 +114,7 @@ struct PageGrid: View {
                 value: Binding(
                     get: { Double(range.upperBound - columns) },
                     set: { value in
-                        let wanted = range.upperBound - Int(value.rounded())
+                        let wanted = range.upperBound - Int(saturating: value.rounded())
                         if wanted != columns { cardWidth = EditorLayout.gridCard(columns: wanted, width: width) }
                     }),
                 range: 0...Double(range.count - 1), step: 1, sliderWidth: 120)

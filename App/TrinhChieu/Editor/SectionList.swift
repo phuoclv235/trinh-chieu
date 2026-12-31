@@ -285,7 +285,7 @@ struct SlideThumbnail: View {
     /// cỡ slide không dựng lại liên tục.
     nonisolated static func sharpPixelWidth(for width: CGFloat) -> Int {
         guard width.isFinite, width > 220 else { return 0 }
-        return min(1920, Int((width / 80).rounded(.up)) * 160)
+        return min(1920, Int(saturating: Double((width / 80).rounded(.up))) * 160)
     }
 
     var body: some View {
