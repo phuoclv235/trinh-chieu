@@ -195,7 +195,7 @@ struct HelpWindow: View {
                 if selected { Capsule().fill(Palette.accent).frame(width: 2).padding(.vertical, 8) }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 

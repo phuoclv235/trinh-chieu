@@ -49,7 +49,7 @@ private struct InspectorTabs: View {
                         .background(selected ? Palette.bgPressed : Color.clear)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }

@@ -709,7 +709,7 @@ struct IconChoice<Value: Hashable>: View {
                         }
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .help(Text(option.label))
                 .accessibilityLabel(Text(option.label))
                 .accessibilityAddTraits(selected ? .isSelected : [])

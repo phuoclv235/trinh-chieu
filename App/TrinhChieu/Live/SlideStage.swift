@@ -529,7 +529,7 @@ private struct ArrangementControls: View {
                         .strokeBorder(Palette.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .menuIndicator(.hidden)
         .fixedSize()
         .help(Text("Thêm đoạn vào thứ tự hát"))
@@ -626,7 +626,7 @@ private struct FollowSongOrderSwitch: View {
             .contentShape(Rectangle())
             .animation(SlideGridMotion.reduceMotion ? nil : .easeInOut(duration: 0.15), value: isOn)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .fixedSize()
         .keyboardShortcut("o", modifiers: [.control, .command])
         .help(Text("Chiếu theo thứ tự: lặp đoạn theo thứ tự hát đã chọn (⌃⌘O)"))
@@ -672,7 +672,7 @@ private struct SongOrderListRow: View {
                         .frame(width: 22, height: 22)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .disabled(count < 2)
                 .help(Text("Remove from arrangement"))
                 .accessibilityLabel(Text("Remove from arrangement"))
@@ -790,7 +790,7 @@ private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
                 .id(hidden)
                 .transaction { $0.animation = nil }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Mở khung thứ tự hát"))
             .accessibilityLabel(
                 hidden > 0
@@ -861,7 +861,7 @@ private struct SongOrderChip: View {
                         .foregroundStyle(Palette.text3)
                         .frame(width: 14, height: 14)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.plain)  // tự đổi màu khi rê
                 .opacity(hovering && count > 1 ? 1 : 0)
                 .disabled(count < 2)
                 .help(Text("Remove from arrangement"))
@@ -1150,7 +1150,7 @@ private struct GridFooter: View {
                 .background(selected ? Palette.bgPressed : .clear)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -1203,7 +1203,7 @@ private struct GridFooter: View {
         } label: {
             KeyCap(keys: keys)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .keyboardShortcut(key, modifiers: .command)
         .help(Text(label) + Text(verbatim: " (\(keys))"))
         .accessibilityLabel(Text(label))
@@ -1270,7 +1270,7 @@ struct RevealLiveButton: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .fixedSize()
     }
 }

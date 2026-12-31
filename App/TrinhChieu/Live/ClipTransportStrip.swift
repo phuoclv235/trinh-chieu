@@ -83,7 +83,7 @@ struct ClipTransportStrip: View {
                         )
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .help(
                     Text(
                         verbatim: UIText.s(
@@ -213,7 +213,7 @@ private struct AddCueButton: View {
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .fixedSize()
         .disabled(!environment.canEditMediaCues)
         .help(Text("Thêm mốc ở vị trí đang chạy, rồi đặt tên và việc làm (⌘K: “Thêm mốc”)"))
@@ -241,7 +241,7 @@ private struct StripButton: View {
                 .frame(width: 24, height: 22)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: help))
         .accessibilityLabel(Text(verbatim: help))
     }

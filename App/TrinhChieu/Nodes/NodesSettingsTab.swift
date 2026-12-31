@@ -550,7 +550,7 @@ private struct NodeBlock: View {
                     .foregroundStyle(Palette.text3)
                     .frame(width: 16, height: 16)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .accessibilityLabel(Text(verbatim: "\(open ? "Thu gọn" : "Mở") \(row.name)"))
             Lamp(style: lampStyle)
             VStack(alignment: .leading, spacing: 2) {
@@ -571,7 +571,7 @@ private struct NodeBlock: View {
                                 .frame(width: 18, height: 18)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.hoverPlain)
                         .help(Text("Đổi tên"))
                         .accessibilityLabel(Text(verbatim: UIText.s("Đổi tên %@", "\(row.name)")))
                     }
@@ -708,7 +708,7 @@ private struct NodeBlock: View {
                             .contentShape(Rectangle())
                     }
                     .menuStyle(.button)
-                    .buttonStyle(.plain)
+                    .buttonStyle(.hoverPlain)
                     .menuIndicator(.hidden)
                     .fixedSize()
                     .disabled(!interactive)
@@ -770,7 +770,7 @@ private struct NodeBlock: View {
             .contentShape(Rectangle())
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .menuIndicator(.hidden)
         .fixedSize()
         .disabled(!interactive || display.target == nil)

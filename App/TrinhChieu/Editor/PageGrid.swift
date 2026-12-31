@@ -177,7 +177,7 @@ private struct PageGridHeader: View {
                     .contentShape(Rectangle())
             }
             .menuStyle(.button)
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .menuIndicator(.hidden)
             .fixedSize()
             .help(Text("Đổi tên, màu, xoá đoạn"))

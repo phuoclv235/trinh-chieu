@@ -332,21 +332,21 @@ struct StandbyReturnOverlay: View {
                 } label: {
                     option(request.text.follow, isDefault: true)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .keyboardShortcut(.defaultAction)
                 Button {
                     environment.nodes.standby.choose(.reclaim)
                 } label: {
                     option(request.text.reclaim, isDefault: false)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 if let seize = request.text.seize {
                     Button {
                         environment.nodes.standby.choose(.seize)
                     } label: {
                         option(seize, isDefault: false, isRisky: true)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.hoverPlain)
                 }
             }
             HStack(spacing: 12) {

@@ -197,7 +197,7 @@ struct TimersPanel: View {
                 )
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(
             Text(
                 verbatim: isOn
@@ -310,7 +310,7 @@ struct TimersPanel: View {
                 .background(Capsule().fill(Palette.bgRaised))
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
     }
 
     /// "Tới giờ…": gõ giờ trong ngày, ví dụ 10:30.

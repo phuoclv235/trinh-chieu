@@ -96,7 +96,7 @@ struct ZoomSourceSheet: View {
                     } label: {
                         WindowCard(candidate: candidate)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.hoverPlain)
                 }
             }
             actions {

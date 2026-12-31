@@ -101,7 +101,7 @@ private struct LightingLiveFull: View {
                     } label: {
                         Image(systemName: "xmark").font(.system(size: 9, weight: .semibold))
                     }
-                    .buttonStyle(.plain).foregroundStyle(Palette.text3)
+                    .buttonStyle(.hoverPlain).foregroundStyle(Palette.text3)
                     .accessibilityLabel(Text("Ẩn lời báo"))
                 }
             }

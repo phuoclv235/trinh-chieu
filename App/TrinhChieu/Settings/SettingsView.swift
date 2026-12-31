@@ -291,7 +291,7 @@ struct SettingsView: View {
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -677,7 +677,7 @@ struct SettingsDisclosure<Content: View>: View {
                 .padding(.vertical, 10)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .accessibilityValue(isExpanded ? Text("Đang mở") : Text("Đang gập"))
             if isExpanded {
                 Hairline()

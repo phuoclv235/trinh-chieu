@@ -118,7 +118,7 @@ struct CountdownStylePanel: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
@@ -231,7 +231,7 @@ struct CountdownStylePanel: View {
                 .padding(3)
                 .overlay(Circle().strokeBorder(isOn ? Palette.accent : Color.clear, lineWidth: 2))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: name))
         .accessibilityLabel(Text(verbatim: name))
         .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -265,7 +265,7 @@ struct CountdownStylePanel: View {
                 .fill(isOn ? Palette.accent : Palette.bgRaised)
                 .frame(width: 26, height: 18)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityLabel(
             Text(verbatim: "Neo \(CountdownAnchor.allCases.firstIndex(of: anchor).map { $0 + 1 } ?? 0)")
         )
@@ -398,7 +398,7 @@ struct CountdownStylePanel: View {
                 .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
     }
 
     /// Danh sách phông đọc ở nền (Core Text), không chặn luồng chính; lỗi thì chỉ còn phông hệ thống.
@@ -516,7 +516,7 @@ struct SegmentRow<Value: Hashable>: View {
                         .background(isOn ? Palette.accentSoft : Color.clear)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .accessibilityAddTraits(isOn ? .isSelected : [])
                 if index < options.count - 1 {
                     Rectangle().fill(Palette.lineStrong).frame(width: 1, height: 28)

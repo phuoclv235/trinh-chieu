@@ -48,7 +48,7 @@ struct SceneButton: View, Equatable {
             )
             .contentShape(RoundedRectangle(cornerRadius: Metrics.radius))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: help))
         .accessibilityLabel(Text(verbatim: summary.name))
         .accessibilityAddTraits(isOn ? .isSelected : [])

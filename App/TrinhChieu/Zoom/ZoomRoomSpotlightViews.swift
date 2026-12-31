@@ -79,7 +79,7 @@ struct RoomSpotlightButton: View {
                 .opacity(isPending && blink ? 0.45 : 1)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .disabled(!enabled)
         .onHover { isHovered = $0 }
         .help(Text(verbatim: helpText(isOn: isOn, blocker: blocker)))
@@ -136,7 +136,7 @@ struct RoomSpotlightBand: View {
                     } label: {
                         Image(systemName: "xmark").font(.system(size: 9, weight: .semibold))
                     }
-                    .buttonStyle(.plain).foregroundStyle(Palette.text3)
+                    .buttonStyle(.hoverPlain).foregroundStyle(Palette.text3)
                     .accessibilityLabel(Text("Đóng"))
                 }
             }
@@ -197,7 +197,7 @@ struct RoomSpotlightClearButton: View {
             .overlay(Capsule().strokeBorder(Palette.layerZoom.opacity(0.55), lineWidth: 1))
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .disabled(blocked || meeting.roomSpotlight.isEmpty)
         .help(
             Text(

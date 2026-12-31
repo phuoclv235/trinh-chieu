@@ -154,7 +154,7 @@ struct MacroManagerSheet: View {
                         Image(systemName: "plus")
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .font(Typography.small)
                 .foregroundStyle(Palette.text2)
                 .padding(.horizontal, 12)
