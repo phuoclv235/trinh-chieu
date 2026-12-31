@@ -1045,6 +1045,37 @@ private struct ZoomBackdropToggle: View {
     }
 }
 
+private struct StageModeRow: View {
+    /// Ô thẻ hẹp: giãn đủ hàng, kèm ô vuông Bảng ⌥S. Ô rộng: bề rộng tự nhiên, nút Bảng ở cột lên màn.
+    var compact = true
+    @Environment(AppEnvironment.self) private var environment
+    @AppStorage(LiveCenterPane.storageKey) private var showsStageBoard = false
+
+    var body: some View {
+        let meeting = environment.zoomMeeting
+        HStack(spacing: 6) {
+            ZoomRowIcon(systemName: "square.grid.2x2")
+            SegmentedChoice(
+                options: ZoomMeetingController.StageMode.allCases.map { .init(value: $0, title: $0.title) },
+                selection: Binding(get: { meeting.stageMode }, set: { meeting.setStageMode($0) }),
+                accessibilityTitle: Text("Bố cục Sân khấu"),
+                small: true, fills: compact
+            )
+            .fixedSize(horizontal: !compact, vertical: false)
+            .disabled(meeting.status != .receiving)
+            if compact {
+                IconButton(
+                    systemImage: "rectangle.leadinghalf.inset.filled", label: "Bảng Sân khấu", shortcutHint: "⌥S",
+                    isOn: showsStageBoard, small: true
+                ) {
+                    LiveCenterPane.set(boardOpen: !showsStageBoard)
+                }
+            }
+        }
+        .frame(maxWidth: compact ? ZoomCell.width : nil).frame(height: Metrics.controlHeightSmall)
+    }
+}
+
 /// Bố cục của màn hình nhắc: "Màn nhắc mặc định" (chữ trang, trang kế, ghi chú) hoặc một Cảnh đầu ra như LED (nền,
 /// trang, hình Zoom, phụ đề). Đồng hồ, đếm ngược, thông báo và hình Zoom của ⌃⌘Z vẫn đè lên ở mọi bố cục.
 private struct StageLookMenu: View {
