@@ -30,6 +30,19 @@
     NSDictionary *_pendingJoin;
     /// TZ.17: lần vào phòng đang dùng ZAK; Zoom từ chối thì vào lại một lần như khách (không ZAK).
     NSDictionary *_zakJoin;
+    /// Lần vào phòng cuối (số phòng, mật khẩu, ZAK): vào lại khi Zoom kết thúc phiên giữa lúc đổi phòng phụ.
+    NSDictionary *_lastJoin;
+    /// Lệnh vào phòng tới khi SDK chưa ra hẳn phòng cũ: chờ phòng cũ kết thúc rồi mới vào (sự cố 31/12/2026).
+    NSDictionary *_joinAfterLeave;
+    /// Số lần liền nhau phải ra phiên cũ trước khi vào: quá 2 lần thì thôi, báo lỗi để Hệ thống mở Cầu nối mới.
+    int _leaveBeforeJoin;
+    /// Tới mốc này (CACurrentMediaTime) Cầu nối đang đổi phòng phụ: phiên kết thúc lúc này là đổi phòng, không phải
+    /// phòng kết thúc thật.
+    double _roomSwitchUntil;
+    /// Đã tự vào lại một lần sau khi đổi phòng phụ làm phiên kết thúc.
+    BOOL _roomSwitchRejoined;
+    /// Đang ở phòng phụ (hay hậu trường hội thảo): trạng thái 14, 16 bật, 15, 17 tắt.
+    BOOL _inBreakout;
     NSString *_lastState;
     /// Luồng Hệ thống muốn nhận (lệnh `subscribe` cuối), áp lại khi có quyền ghi.
     NSArray<NSDictionary *> *_wanted;
@@ -217,6 +230,14 @@
     ms.getMeetingActionController.delegate = self;
     ms.getRecordController.delegate = self;
     ms.getASController.delegate = self;
+    if (![self sdkIsOutOfMeeting:ms]) {
+        // Sự cố 31/12/2026: bị xếp vào phòng phụ, Rời rồi Vào lại thì không vào được. SDK còn ở phiên cũ (đang ra,
+        // đang đổi phòng) thì lệnh vào phòng bị từ chối: ra hẳn phiên cũ, kết thúc xong mới vào (`finishPendingJoin`).
+        [self joinAfterLeavingMeeting:meeting passcode:passcode zak:hasZak ? zak : @"" service:ms];
+        return;
+    }
+    _lastJoin = @{@"meeting": meeting, @"passcode": [passcode isKindOfClass:NSString.class] ? passcode : @"",
+        @"zak": hasZak ? zak : @""};
 
     NSString *digits = [[meeting componentsSeparatedByCharactersInSet:NSCharacterSet.decimalDigitCharacterSet.invertedSet]
         componentsJoinedByString:@""];
@@ -249,9 +270,61 @@
     if (e != ZoomSDKError_Success) [self fail:@"sdk" code:e];
 }
 
+/// SDK đã ra khỏi mọi phiên (lệnh vào phòng mới sẽ được nhận).
+- (BOOL)sdkIsOutOfMeeting:(ZoomSDKMeetingService *)ms {
+    switch ([ms getMeetingStatus]) {
+        case ZoomSDKMeetingStatus_Idle:
+        case ZoomSDKMeetingStatus_Ended:
+        case ZoomSDKMeetingStatus_Failed:
+            return YES;
+        default:
+            return NO;
+    }
+}
+
+- (void)joinAfterLeavingMeeting:(NSString *)meeting passcode:(NSString *)passcode zak:(NSString *)zak
+                        service:(ZoomSDKMeetingService *)ms {
+    NSLog(@"Cầu nối Zoom: SDK còn ở phiên cũ (trạng thái %d), ra hẳn rồi mới vào phòng", (int)[ms getMeetingStatus]);
+    if (++_leaveBeforeJoin > 2) {
+        _leaveBeforeJoin = 0;
+        _joinAfterLeave = nil;
+        [self fail:@"sdk" code:3001];
+        return;
+    }
+    _joinAfterLeave = @{@"meeting": meeting, @"passcode": passcode ?: @"", @"zak": zak ?: @""};
+    _roomSwitchUntil = 0;
+    _leaving = YES;
+    [self status:@"joining"];
+    [ms leaveMeetingWithCmd:LeaveMeetingCmd_Leave];
+    NSDictionary *pending = _joinAfterLeave;
+    // SDK không báo kết thúc trong 15 giây: báo lỗi để Hệ thống mở Cầu nối mới (tiến trình mới thì SDK sạch).
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(15 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (self->_joinAfterLeave != pending) return;
+        self->_joinAfterLeave = nil;
+        NSLog(@"Cầu nối Zoom: phiên cũ không kết thúc sau 15 giây");
+        [self fail:@"sdk" code:3001];
+    });
+}
+
+/// Phiên cũ đã kết thúc: vào phòng đang chờ (nếu có). Trả YES khi đã vào.
+- (BOOL)finishPendingJoin {
+    NSDictionary *j = _joinAfterLeave;
+    if (!j) return NO;
+    _joinAfterLeave = nil;
+    // Đợi một nhịp cho SDK dọn xong phiên cũ rồi mới vào.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self joinMeeting:j[@"meeting"] passcode:j[@"passcode"] zak:j[@"zak"]];
+    });
+    return YES;
+}
+
 - (void)leave {
     _pendingJoin = nil;
     _zakJoin = nil;
+    _joinAfterLeave = nil;
+    _lastJoin = nil;
+    _roomSwitchUntil = 0;
+    _inBreakout = NO;
     if (!_sdkReady) { [self status:@"idle"]; return; }
     _leaving = YES;
     ZoomSDKMeetingService *ms = ZoomSDK.sharedSDK.getMeetingService;
@@ -300,6 +373,7 @@
             [self resetSending];
             [self resetAudioSending];
             [self stopAudio];
+            if ([self finishPendingJoin]) break;
             if (_zakJoin && ![self isRoomError:error]) {
                 // ZAK hết hạn hay không hợp lệ: không để mất hình, vào lại như khách và báo Hệ thống.
                 NSDictionary *j = _zakJoin;
@@ -309,6 +383,12 @@
                 break;
             }
             _zakJoin = nil;
+            if (_roomSwitchRejoined && [self isRoomError:error]) {
+                // Tự vào lại sau khi đổi phòng phụ mà phòng đã đóng: chủ phòng kết thúc cuộc họp lúc Cầu nối ở phòng phụ.
+                _roomSwitchRejoined = NO;
+                [self status:@"ended"];
+                break;
+            }
             [self failForMeetingError:error];
             break;
         case ZoomSDKMeetingStatus_Ended:
@@ -318,9 +398,11 @@
             [self resetSending];
             [self resetAudioSending];
             [self stopAudio];
-            if (_leaving) [self status:@"idle"];
-            else [self status:@"ended"];
             [self emitRosterNow];
+            if ([self finishPendingJoin]) break;
+            if (_leaving) [self status:@"idle"];
+            else if ([self rejoinAfterRoomSwitch]) break;
+            else [self status:@"ended"];
             break;
         default:
             // Vào, ra phòng phụ hay hậu trường hội thảo: SDK dựng lại đường tiếng nhưng không gọi lại micro ảo.
@@ -338,10 +420,66 @@
 
 /// Sự cố 17/12/2026 08:06:49: chủ phòng xếp Cầu nối vào phòng phụ; SDK lấy micro của máy (BlackHole) thay micro ảo,
 /// phòng chính mất tiếng tới khi Cầu nối vào lại. Gỡ hẳn micro ảo rồi gắn lại khi đường tiếng mới sẵn sàng.
+///
+/// Sự cố 31/12/2026: bị xếp vào phòng phụ thì mất hình. Phòng phụ là một phiên Zoom khác: mã người dự đổi, bộ nhận hình,
+/// nhận tiếng thô và quyền ghi cục bộ của phiên cũ không còn tác dụng, nhưng Cầu nối vẫn tưởng đang nhận (`_rawStarted`)
+/// nên không bắt đầu lại. Gỡ hết, báo Hệ thống đang nối lại, rồi nhận lại từ đầu ở phiên mới (xin lại quyền ghi nếu cần).
 - (void)roomSwitched:(ZoomSDKMeetingStatus)state {
-    NSLog(@"Cầu nối Zoom: đổi phòng (trạng thái %d), gắn lại micro ảo", (int)state);
+    NSLog(@"Cầu nối Zoom: đổi phòng (trạng thái %d), nhận lại hình, tiếng và gắn lại micro ảo", (int)state);
     [self emit:@{@"ev": @"room", @"state": @"switched", @"code": @((int)state)}];
+    int raw = (int)state;
+    _inBreakout = raw == 14 || raw == 16;
+    _roomSwitchUntil = CACurrentMediaTime() + 45;
+    _roomSwitchRejoined = NO;
+    if (_rawStarted) {
+        [self dropStreams];
+        [self stopAudio];
+        [ZoomSDK.sharedSDK.getMeetingService.getRecordController stopRawRecording];
+        _rawStarted = NO;
+    }
+    if (_sourceAttached) [self resetSending];
+    if (!_leaving) [self status:@"reconnecting"];
     [self reattachMicAfter:3.0 reason:@"roomChange"];
+    // Có bản SDK báo vào phiên mới bằng InMeeting (`inMeeting` lo), có bản không báo gì thêm: tự nhận lại sau 3 và 10 giây.
+    for (NSNumber *delay in @[@3, @10]) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)),
+            dispatch_get_main_queue(), ^{ [self restoreAfterRoomSwitch]; });
+    }
+}
+
+/// Chỉ chạy khi SDK chưa báo InMeeting cho phiên mới (`inMeeting` xoá `_roomSwitchUntil`), để chủ phòng không nhận hai
+/// lời xin quyền ghi.
+- (void)restoreAfterRoomSwitch {
+    if (!_inMeeting || _leaving || _rawStarted || _roomSwitchUntil == 0) return;
+    ZoomSDKMeetingStatus now = [ZoomSDK.sharedSDK.getMeetingService getMeetingStatus];
+    if (now != ZoomSDKMeetingStatus_InMeeting) return;
+    NSLog(@"Cầu nối Zoom: nhận lại sau khi đổi phòng");
+    [self emitRosterNow];
+    [self applySending];
+    [self tryStartRaw];
+    if (!_rawStarted) {
+        [self status:@"needsPermission"];
+        [ZoomSDK.sharedSDK.getMeetingService.getRecordController requestLocalRecordingPrivilege];
+    }
+}
+
+/// Zoom kết thúc phiên ngay trong lúc đổi phòng phụ (nhật ký 17/12: trạng thái 4 rồi 7 khi về phòng chính): không coi là
+/// phòng kết thúc. SDK tự vào phiên mới thì thôi; 6 giây sau vẫn ở ngoài thì Cầu nối tự vào lại phòng một lần.
+- (BOOL)rejoinAfterRoomSwitch {
+    BOOL switching = _inBreakout || CACurrentMediaTime() < _roomSwitchUntil;
+    if (!switching || _roomSwitchRejoined || !_lastJoin) return NO;
+    _roomSwitchRejoined = YES;
+    _inBreakout = NO;
+    NSDictionary *j = _lastJoin;
+    NSLog(@"Cầu nối Zoom: phiên kết thúc giữa lúc đổi phòng, chờ vào phiên mới");
+    [self status:@"reconnecting"];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (self->_leaving || self->_lastJoin != j) return;
+        if (![self sdkIsOutOfMeeting:ZoomSDK.sharedSDK.getMeetingService]) return;
+        NSLog(@"Cầu nối Zoom: tự vào lại phòng sau khi đổi phòng");
+        [self joinMeeting:j[@"meeting"] passcode:j[@"passcode"] zak:j[@"zak"]];
+    });
+    return YES;
 }
 /// Lỗi do chính phòng (sai mật khẩu, không có phòng, đã kết thúc, SDK cũ): vào lại không ZAK cũng không giúp gì.
 - (BOOL)isRoomError:(ZoomSDKMeetingError)error {
@@ -382,6 +520,9 @@
 - (void)inMeeting {
     _inMeeting = YES;
     _zakJoin = nil;
+    _roomSwitchUntil = 0;
+    _roomSwitchRejoined = NO;
+    _leaveBeforeJoin = 0;
     [self emitRosterNow];
     [self emitSpotlight];
     [self startTick];

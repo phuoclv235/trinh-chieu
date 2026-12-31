@@ -105,6 +105,9 @@ import os
     @ObservationIgnored private var generation = 0
     /// Kết nối hiện tại đã mở thành phần Cầu nối thành công (dùng lại được khi vào phòng lần nữa, Z4).
     @ObservationIgnored private var isOpen = false
+    /// Cầu nối đang mở đã bị xếp qua phòng phụ (tin `room`). Sự cố 31/12/2026: Rời rồi Vào lại trên Cầu nối đó thì
+    /// không vào được, nên lần vào sau mở Cầu nối mới (SDK sạch) thay vì dùng lại.
+    @ObservationIgnored private var bridgeSwitchedRoom = false
     @ObservationIgnored private var meeting: (number: String, passcode: String)?
     @ObservationIgnored private var policy = ZoomBridgeRestartPolicy()
     @ObservationIgnored private var watchdog: Task<Void, Never>?
@@ -288,7 +291,9 @@ import os
         // tiến trình Cầu nối tự thoát, kết nối mới chạm tiến trình đang thoát nên bị ngắt, mỗi lần tốn thêm khoảng 3
         // giây và lượt sập cho phép của ``ZoomBridgeRestartPolicy``.
         // Chỉ dùng lại sau khi rời êm (về nghỉ, phòng kết thúc); lỗi SDK hay quá hạn thì mở Cầu nối mới cho sạch.
-        if isOpen, connection != nil, policy.attempts == 0, status == .idle || status == .meetingEnded {
+        if isOpen, connection != nil, policy.attempts == 0, !bridgeSwitchedRoom,
+            status == .idle || status == .meetingEnded
+        {
             await joinOnOpenConnection(meeting)
             return
         }
@@ -411,6 +416,7 @@ import os
 
     private func tearDown() {
         isOpen = false
+        bridgeSwitchedRoom = false
         generation += 1
         watchdog?.cancel()
         joinDeadline?.cancel()
@@ -565,8 +571,9 @@ import os
                 logger.info("Gửi tiếng lên phòng: \(event.state ?? "?", privacy: .public)")
             }
         case "room":
-            logger.error(
-                "Cầu nối bị chuyển phòng trong cuộc họp (mã \(event.code ?? 0, privacy: .public)), gắn lại micro ảo")
+            bridgeSwitchedRoom = true
+            let code = event.code ?? 0
+            logger.error("Cầu nối bị chuyển phòng (mã \(code, privacy: .public)), nhận lại hình và tiếng")
         case "streams":
             guard let reports = event.streams?.elements else { break }
             applyStreams(reports)

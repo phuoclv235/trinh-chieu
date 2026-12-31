@@ -287,6 +287,25 @@ struct ZoomBridgeClientTests {
         #expect(fake.commands.map(\.cmd) == ["configure", "join", "leave", "configure", "join"])
     }
 
+    @Test("Phòng phụ (31/12): Cầu nối bị xếp qua phòng phụ thì Rời rồi Vào lại mở Cầu nối mới, không dùng lại")
+    func rejoinAfterBreakoutOpensFreshBridge() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        fake.emit(ZoomBridgeWire.Event(ev: "room", state: "switched", code: 14).encoded())
+        fake.emit(ZoomBridgeWire.Event.status("reconnecting").encoded())
+        try await until {
+            if case .reconnecting = client.status { return true }
+            return false
+        }
+        client.leave()
+        try await until { fake.commands.last?.cmd == "leave" }
+        client.join(meeting: "1", passcode: "")
+        try await until { fake.opens == 2 }
+        try await until { client.status == .receiving }
+    }
+
     @Test("Khung qua XPC vào Hub; luồng đăng ký gửi lại sau khi cầu nối mở lại")
     func framesAndSubscriptions() async throws {
         let fake = FakeBridge()
