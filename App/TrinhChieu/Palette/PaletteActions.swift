@@ -203,6 +203,10 @@ extension AppEnvironment {
                     title: String(localized: "Mờ phông camera trên hình gửi Zoom: bật / tắt"),
                     keywords: ["blur camera background", "mo phong camera", "zoom"], shortcut: nil),
                 PaletteCommand(
+                    id: .toggleZoomBackdrop, title: String(localized: "Mờ nền khi bật Zoom: bật / tắt"),
+                    keywords: ["zoom backdrop", "dim background", "mo nen", "toi nen", "lam mo", "zoom"],
+                    shortcut: nil),
+                PaletteCommand(
                     id: .toggleBroadcastSendInputs, title: String(localized: "Gửi cả nguồn vào lên Zoom: bật / tắt"),
                     keywords: ["send inputs zoom", "gui nguon vao", "chup cua so", "kahoot", "zoom"], shortcut: nil),
                 PaletteCommand(
@@ -480,6 +484,7 @@ extension AppEnvironment {
         case .textMotionSweep: setLiveTextMotion(.fixed(TextMotion(kind: .sweep, pace: liveTextMotionPace)))
         case .toggleBroadcastBlurCamera: toggleBroadcastBlurCamera()
         case .toggleBroadcastSendInputs: setBroadcastSendInputs(!settings.value.broadcastSendInputs)
+        case .toggleZoomBackdrop: setZoomBackdrop(!settings.value.zoomBackdrop)
         case .handOverToStandby: nodes.standby.requestHandover(self)
         // Hộp Chỉnh hình mở sau khi Bảng lệnh đã đóng.
         case .adjustInputSource: Task { @MainActor [weak self] in self?.openAdjustForLiveInput() }

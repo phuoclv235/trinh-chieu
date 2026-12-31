@@ -77096,6 +77096,50 @@
           }
         }
       }
+    },
+    "Làm mờ, tối Nền và Trang chiếu dưới hình Zoom trên LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blur and darken the Background and Slides under the Zoom picture on the LED"
+          }
+        }
+      }
+    },
+    "Mờ nền": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dim backdrop"
+          }
+        }
+      }
+    },
+    "Mờ nền khi bật Zoom: bật / tắt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dim backdrop when Zoom is on: on / off"
+          }
+        }
+      }
+    },
+    "Đang bật": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

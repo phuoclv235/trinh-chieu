@@ -244,4 +244,16 @@ struct ControlBindingTests {
             _ = try? JSONDecoder().decode(KeyBindingSet.self, from: variant.data)
         }
     }
+
+    @Test("Mờ nền khi bật Zoom (31/12): mã hoá đi về, mặc định không gán phím, không cho remote, có dòng ở bảng phím")
+    func zoomBackdropAction() throws {
+        let data = try JSONEncoder().encode(ControlAction.toggleZoomBackdrop)
+        #expect(String(decoding: data, as: UTF8.self) == #"{"type":"toggleZoomBackdrop"}"#)
+        #expect(try JSONDecoder().decode(ControlAction.self, from: data) == .toggleZoomBackdrop)
+        #expect(!ControlAction.toggleZoomBackdrop.isRemoteSafe)
+        #expect(!ControlAction.toggleZoomBackdrop.isSafeWhileTyping)
+        #expect(KeyBindingResolver.label(for: .toggleZoomBackdrop, in: KeyBindingDefaults.table) == nil)
+        let rows = KeyBindingCatalog.groups(macros: [], bindings: KeyBindingDefaults.table).flatMap(\.rows)
+        #expect(rows.contains { $0.action == .toggleZoomBackdrop })
+    }
 }

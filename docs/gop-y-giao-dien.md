@@ -164,6 +164,7 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 2. "bổ sung thêm cái phần mà gửi thông báo cho người đứng ở trên bục á, thì nó sẽ có thêm cái nút nhấp nháy nữa để cho tạo sự chú ý." (11:49); chọn "A · Dải đảo màu" (11:54). **Đã có**: PR 619.
 
 3. (31/12 09:32) "Khung này chưa có padding đủ, chữ trùng, dư thừa" (ô Zoom, Nhận về); thêm 09:36–09:37 "chưa có đồng nhất về cái vị trí layout cố định" giữa Nhận về và Gửi đi, "cân lại hết tất cả các cái nút của hai tab" (lưới chung khung 264, cột nút 120, ba hàng cố định). **Đang làm**: mẫu `design/zoom-cell-trim.html`, Phuoc duyệt mẫu 09:50; PR 685 chờ Mac Studio kiểm.
+4. (31/12 23:53) "Đưa nút on/off mờ nền khi bật Zoom ra ngoài bảng điều khiển luôn"; (1/1 00:01) "nút to qua 2 hàng tiếng và bố cục". **Đang làm**: mẫu `design/zoom-backdrop-toggle.html` chờ duyệt, PR nháp nút Mờ nền ở ô Zoom.
 
 ### 2.10 Cửa sổ Soạn thảo
 

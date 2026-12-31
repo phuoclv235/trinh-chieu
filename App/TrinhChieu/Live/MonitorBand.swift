@@ -684,19 +684,31 @@ struct ZoomCell: View {
             SendInputsBlockedNotice()
         } else {
             ZoomRoomStatusLine()
-            WideRow(icon: "square.grid.2x2", spansColumn: true) {
-                StageModeChoice()
-            } trailing: {
-                EmptyView()
+            // Nút Mờ nền to, cao qua hai hàng Bố cục và Tiếng ở cột nút (Phuoc 2026-12-31 "nút to qua 2 hàng tiếng và
+            // bố cục", mẫu `design/zoom-backdrop-toggle.html`); hai hàng thu về đúng bề ngang khung.
+            HStack(alignment: .top, spacing: Self.gap) {
+                VStack(alignment: .leading, spacing: 6) {
+                    WideRow(icon: "square.grid.2x2", spansColumn: true, width: Self.previewWidth) {
+                        StageModeChoice()
+                    } trailing: {
+                        EmptyView()
+                    }
+                    .disabled(!inMeeting)
+                    .opacity(inMeeting ? 1 : 0.4)
+                    WideRow(
+                        icon: environment.zoomAudioMode == .off ? "speaker.slash" : "speaker.wave.2", spansColumn: true,
+                        width: Self.previewWidth
+                    ) {
+                        ZoomAudioChoice()
+                    } trailing: {
+                        EmptyView()
+                    }
+                    .help(Text("Tiếng người dự ra loa hội trường: theo hình Zoom trên LED, luôn bật hoặc tắt"))
+                }
+                ZoomBackdropButton(fills: true)
+                    .frame(width: Self.columnWidth)
             }
-            .disabled(!inMeeting)
-            .opacity(inMeeting ? 1 : 0.4)
-            WideRow(icon: environment.zoomAudioMode == .off ? "speaker.slash" : "speaker.wave.2", spansColumn: true) {
-                ZoomAudioChoice()
-            } trailing: {
-                EmptyView()
-            }
-            .help(Text("Tiếng người dự ra loa hội trường: theo hình Zoom trên LED, luôn bật hoặc tắt"))
+            .frame(width: Self.width, alignment: .leading)
         }
     }
 
@@ -969,9 +981,73 @@ private struct ZoomAudioRow: View {
                 small: true, fills: compact
             )
             .fixedSize(horizontal: !compact, vertical: false)
+            .help(Text("Tiếng người dự ra loa hội trường: theo hình Zoom trên LED, luôn bật hoặc tắt"))
+            if compact {
+                // Ô vuông Mờ nền cuối hàng, như ô vuông Bảng ở hàng Bố cục (Phuoc 2026-12-31).
+                ZoomBackdropButton()
+            }
         }
         .frame(maxWidth: compact ? ZoomCell.width : nil).frame(height: Metrics.controlHeightSmall)
-        .help(Text("Tiếng người dự ra loa hội trường: theo hình Zoom trên LED, luôn bật hoặc tắt"))
+    }
+}
+
+/// Nút "Mờ nền" ở tab Nhận về của ô Zoom (Phuoc 2026-12-31 "Đưa nút on/off mờ nền khi bật Zoom ra ngoài bảng điều
+/// khiển luôn", mẫu `design/zoom-backdrop-toggle.html` phương án A): cùng công tắc với Cài đặt › Zoom "Làm mờ, tối nền
+/// khi bật Zoom" (`ShowSettings.zoomBackdrop`), bấm là đổi ngay trên LED và xem trước. Ô rộng: nút to cao qua hai hàng
+/// Bố cục và Tiếng, rộng đúng cột nút; ô thẻ hẹp: ô vuông biểu tượng cuối hàng Tiếng. Dùng được cả khi chưa vào phòng
+/// (nguồn chụp cửa sổ Zoom).
+private struct ZoomBackdropButton: View {
+    /// Ô rộng: nút chữ cao qua hai hàng, giãn đủ cột nút. Không thì ô vuông biểu tượng.
+    var fills = false
+    /// Cao nút ở ô rộng: hai hàng 24 và khe 6.
+    static let tallHeight: CGFloat = 24 * 2 + 6
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let on = environment.settings.value.zoomBackdrop
+        if fills {
+            Button {
+                environment.setZoomBackdrop(!on)
+            } label: {
+                VStack(spacing: 1) {
+                    HStack(spacing: 5) {
+                        Circle().fill(on ? Palette.accent : Palette.textDisabled).frame(width: 6, height: 6)
+                        Text("Mờ nền").lineLimit(1)
+                    }
+                    .font(Typography.controlStrong)
+                    Text(on ? "Bật" : "Tắt")
+                        .font(Typography.caption)
+                        .foregroundStyle(on ? Palette.accent : Palette.text3)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            // Cao bằng hai hàng 24 và khe 6 giữa chúng.
+            .buttonStyle(ControlButtonStyle(small: true, height: Self.tallHeight))
+            .overlay(alignment: .leading) {
+                if on {
+                    Rectangle().fill(Palette.accent).frame(width: 3).padding(.vertical, 1)
+                }
+            }
+            .accessibilityAddTraits(on ? .isSelected : [])
+            .accessibilityLabel(Text("Làm mờ, tối nền khi bật Zoom"))
+            .help(Text(verbatim: Self.help(on: on, keys: environment.keyLabel(.toggleZoomBackdrop))))
+        } else {
+            IconButton(
+                systemImage: "aqi.medium", label: "Làm mờ, tối nền khi bật Zoom",
+                shortcutHint: environment.keyLabel(.toggleZoomBackdrop), isOn: on, small: true
+            ) {
+                environment.setZoomBackdrop(!on)
+            }
+        }
+    }
+
+    private static func help(on: Bool, keys: String?) -> String {
+        let state = on ? String(localized: "Đang bật") : String(localized: "Đang tắt")
+        var text = String(localized: "Làm mờ, tối Nền và Trang chiếu dưới hình Zoom trên LED") + " · " + state
+        if let keys {
+            text += " · " + keys
+        }
+        return text
     }
 }
 
@@ -1202,6 +1278,8 @@ private struct SendLookMenu: View {
 private struct WideRow<Lead: View, Trail: View>: View {
     let icon: String
     var spansColumn = false
+    /// Bề ngang cả hàng; hàng Bố cục, Tiếng đứng cạnh nút Mờ nền thì bằng khung xem trước.
+    var width: CGFloat = ZoomCell.width
     @ViewBuilder var lead: Lead
     @ViewBuilder var trailing: Trail
 
@@ -1217,7 +1295,7 @@ private struct WideRow<Lead: View, Trail: View>: View {
                 }
             }
         }
-        .frame(width: ZoomCell.width, height: Metrics.controlHeightSmall, alignment: .leading)
+        .frame(width: width, height: Metrics.controlHeightSmall, alignment: .leading)
     }
 }
 

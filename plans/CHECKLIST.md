@@ -1,6 +1,6 @@
 # Checklist dự án: yêu cầu của Phuoc, lộ trình, việc đang chờ
 
-Cập nhật: 2026-12-30. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
+Cập nhật: 2026-12-31. Tệp này là **nơi duy nhất** ghi yêu cầu Phuoc đã nêu, thứ tự việc và tiến độ, để không thread nào phải dựa vào trí nhớ của phiên làm việc (Phuoc yêu cầu 2026-12-01).
 
 **Quy tắc cập nhật:** mỗi PR làm xong, mở mới hoặc đổi thứ tự một task phải sửa tệp này trong cùng PR. Mỗi yêu cầu mới của Phuoc được chép **nguyên văn kèm ngày** vào mục 1 ngay trong lượt nhận. Phần lập luận và đặc tả vẫn ở `plans/giai-doan-0-1/`, `plans/giai-doan-1b/`, `docs/doi-chieu-tinh-nang.md`; khi lệch nhau về thứ tự hoặc trạng thái thì tệp này đúng.
 
@@ -446,6 +446,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-31 | "Vẫn bị hở cam chỗ bo góc, chưa cắt thẳng ở cạnh phải thumb / Hiệu ứng gỡ lớp cũng chưa đồng bộ nhịp nhàng giữa gỡ nút clear, gỡ dải và gỡ thumb" (22:53 giờ VN) | Ý 1: `MediaThumbnailView(bare:)` phủ kín ô đầu dòng, không bo, không giữ 16:9 (PR riêng). Ý 2: mẫu chuyển động gỡ lớp chờ Phuoc duyệt |
 | 2026-12-31 | "Khi người tham gia tắt cam thì hiện ra thẻ tên nhưng mà mặt của người đó ở trên thẻ tên 1-2s rồi mới chuyển thành tên, tôi muốn chuyển liền, animation thu nhỏ nhanh màn thành thẻ" (09:14 giờ VN) | `StageVideoLevels` (hình về thẻ trong 0,12 s theo `hasVideo`, không chờ hạn giữ khung cuối 5 s), khung thu về thẻ 0,25 s (`StageTiming.cardSwapSeconds`), xếp lại ngay khi Cầu nối báo (`onRosterChange`); Sân khấu và Dải Zoom. PR 683; Phuoc duyệt mẫu chuyển động 2026-12-31 09:51 giờ VN ("Duyệt"); còn thử tay trên Mac |
 | 2026-12-31 | "Title của cái khung lớp đăng lên bàn đầu ra chính, rồi media thì lại chưa có in hoa, tab phiên dịch nữa để Trần cũng cho nó in hoa. Rồi những cái indicator của những cái tab nào mà nó đang online thì để màu xanh lá thay vì màu cam." (giọng nói: khung Lớp đang lên màn, Đầu ra chính, Media, tab Phiên dịch in hoa; đèn online xanh lá) | PR "In hoa tên khung, đèn online xanh lá"; `docs/ui-rules.md` mục Màu |
+| 2026-12-31 | "Đưa nút on/off mờ nền khi bật Zoom ra ngoài bảng điều khiển luôn" (23:53 giờ VN); thêm "nút to qua 2 hàng tiếng và bố cục" (00:01 ngày 1/1 giờ VN) | Nút Mờ nền ở tab Nhận về ô Zoom: ô rộng nút to cao qua hai hàng Bố cục và Tiếng, ô thẻ hẹp ô vuông cuối hàng Tiếng (`ZoomBackdropButton` trong `MonitorBand.swift`), chung công tắc `zoomBackdrop` với Cài đặt; ⌘K và gán phím `ControlAction.toggleZoomBackdrop` (mặc định không gán, không cho remote). Mẫu `design/zoom-backdrop-toggle.html` chờ Phuoc duyệt; PR nháp |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 

@@ -137,6 +137,7 @@ public enum KeyBindingCatalog {
                     KeyBindingRow(
                         .toggleZoomRibbon, UIText.t("Dải Zoom lên LED, gỡ xuống"),
                         note: UIText.t("Cần vào phòng Zoom bằng Cầu nối")),
+                    KeyBindingRow(.toggleZoomBackdrop, UIText.t("Mờ nền khi bật Zoom: bật / tắt")),
                     KeyBindingRow(
                         .toggleProgramAudio, UIText.t("Gửi tiếng chương trình: bật / tắt"),
                         note: UIText.t("Cần bật Máy con ở Cài đặt")),
