@@ -200,6 +200,8 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 2. Chữ PHIÊN DỊCH lặp hai lần trong thẻ Phiên dịch ở cửa sổ 1180 (tên thẻ và tên khối), Mac Studio thấy khi chấm PR 684; coordinator chọn thay "bỏ tên khối trùng" theo góp ý "chữ trùng, dư thừa" cùng sáng. **Đã có**: PR 688 (cả thẻ Màn nhắc; đèn thẻ Màn nhắc xanh khi gắn).
 3. Mac Studio thấy khi chấm PR 688: thẻ Màn nhắc ở 1280 cắt hàng lời nhắn ở đáy; ở 1180 nút "Bắt đầ…" cắt chữ, ô lời nhắn chỉ còn "Thông báo cho ng". **Đã có**: PR 689; chữ gợi ý ngắn "Lời nhắn" khi ô hẹp: PR "Gợi ý lời nhắn ngắn" (`StageCell(availableHeight:)`, nút chỉ ▶ khi hẹp).
 
+4. "Nút Chọn bấm vào thì thẻ hiện hướng dẫn ở đáy khung luôn" (khung Media, 23:56 VN). **Đã có**: PR "Thanh chọn Media ở đáy" (`selectionBar` dời xuống trên `mediaFooter`, dòng hướng dẫn `⇧` bấm, `⌘A` theo mẫu `design/media-multi-select.html`, khung hẹp tự bớt).
+
 ## 3. Các ngày trước 30/12
 
 Ở tệp riêng `docs/gop-y-giao-dien-truoc-30-12.md`: đầu tệp là các quyết định cũ dễ bị giao diện mới làm mất (màu nguồn, in hoa chỉ cho tên khối, ba ô Zoom/Dịch/Nhắc từ 1700, Về đang chiếu luôn hiện...), sau đó là 150 dòng góp ý lọc từ `plans/CHECKLIST.md` mục 1, xếp theo ngày, kèm việc đã làm. Trạng thái ở đó theo CHECKLIST, chưa kiểm lại trên app.

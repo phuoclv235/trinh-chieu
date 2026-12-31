@@ -203,9 +203,6 @@ struct MediaPanel: View {
     private var panel: some View {
         VStack(spacing: 0) {
             header
-            if picks.isActive && !isSearching && !inputsOpen {
-                selectionBar
-            }
             if missingOnly && !isSearching && !inputsOpen {
                 missingBar
             }
@@ -262,6 +259,11 @@ struct MediaPanel: View {
                     }
                 }
             }
+            // Thanh chọn ở đáy, sát nút Chọn: bấm là thấy ngay hướng dẫn (Phuoc 2026-12-31 "Nút Chọn bấm vào thì thẻ hiện
+            // hướng dẫn ở đáy khung luôn"); trước đây nằm dưới đầu khung, xa nút nên dễ không thấy.
+            if picks.isActive && !isSearching && !inputsOpen {
+                selectionBar
+            }
             mediaFooter
         }
         .background(Palette.bgPanel)
@@ -275,7 +277,7 @@ struct MediaPanel: View {
                     },
                     onUndo: { _ = environment.undoMediaDelete() }
                 )
-                .padding(.bottom, 16 + LiveCenterDrawer.height)
+                .padding(.bottom, 16 + LiveCenterDrawer.height + (picks.isActive ? Self.selectionBarHeight : 0))
                 .task(id: name) {
                     try? await Task.sleep(for: .seconds(6))
                     if environment.mediaDeletedNotice == name { environment.mediaDeletedNotice = nil }
@@ -451,6 +453,14 @@ struct MediaPanel: View {
         return HStack(spacing: 8) {
             if count == 0 {
                 Text("Chọn thẻ để xoá").font(Typography.controlStrong).foregroundStyle(Palette.text)
+                    .lineLimit(1).fixedSize()
+                // Hướng dẫn phím theo mẫu `design/media-multi-select.html`; khung hẹp thì bớt dần, không xuống dòng.
+                ViewThatFits(in: .horizontal) {
+                    selectionHint("Bấm thẻ để chọn · ⇧ bấm chọn cả dãy · ⌘A chọn hết")
+                    selectionHint("⇧ bấm chọn dãy · ⌘A chọn hết")
+                    Color.clear.frame(width: 0, height: 0)
+                }
+                .layoutPriority(-1)
             } else {
                 Text(verbatim: UIText.s("Đã chọn %@ tệp", "\(count)"))
                     .font(Typography.controlStrong).foregroundStyle(Palette.text)
@@ -501,9 +511,17 @@ struct MediaPanel: View {
             .disabled(count == 0 || environment.show?.state.isLocked == true)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 7)
+        .frame(height: Self.selectionBarHeight)
         .background(Palette.accentSoft)
-        .overlay(alignment: .bottom) { Hairline() }
+        .overlay(alignment: .top) { Hairline() }
+        .help(Text("Bấm thẻ để chọn, không lên màn. ⇧ bấm chọn cả dãy, ⌘A chọn hết, ⌫ xoá, Esc xong."))
+    }
+
+    /// Cao thanh chọn ở đáy khung, để thông báo vừa xoá nổi trên nó.
+    private static let selectionBarHeight: CGFloat = 34
+
+    private func selectionHint(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(Typography.caption).foregroundStyle(Palette.text3).lineLimit(1).fixedSize()
     }
 
     private var missingBar: some View {

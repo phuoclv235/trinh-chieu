@@ -74531,6 +74531,39 @@
         }
       }
     },
+    "Bấm thẻ để chọn · ⇧ bấm chọn cả dãy · ⌘A chọn hết": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click cards to select · ⇧-click selects a range · ⌘A selects all"
+          }
+        }
+      }
+    },
+    "⇧ bấm chọn dãy · ⌘A chọn hết": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⇧-click for a range · ⌘A for all"
+          }
+        }
+      }
+    },
+    "Bấm thẻ để chọn, không lên màn. ⇧ bấm chọn cả dãy, ⌘A chọn hết, ⌫ xoá, Esc xong.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click cards to select them without sending to screen. ⇧-click selects a range, ⌘A selects all, ⌫ deletes, Esc finishes."
+          }
+        }
+      }
+    },
     "Chọn thẻ để xoá": {
       "extractionState": "manual",
       "localizations": {
