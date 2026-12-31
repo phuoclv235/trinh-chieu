@@ -700,14 +700,13 @@ struct MediaPanel: View {
     /// Một hàng: tiêu đề và năm ngăn. Nhóm nút (Tìm, tệp thiếu, Chọn, Nhập, Thùng rác, Ẩn) nằm ở thanh đáy của chính
     /// khay Media (``mediaFooter``), để đầu khung đủ chỗ cho tên ngăn (Phuoc 2026-12-30, mẫu
     /// `design/media-tools-drawer.html`; tách khỏi dải đáy chung theo việc 15 `docs/gop-y-giao-dien.md`).
-    /// Khung hẹp thì bỏ tiêu đề; hẹp nữa thì chỉ ngăn đang mở giữ tên (Phuoc 2026-12-28, cửa sổ 1180). Khi chỉ ngăn
-    /// đang mở giữ tên mà còn chỗ thì tên MEDIA quay lại (Phuoc 2026-12-31 nêu đích danh tên Media).
+    /// Tên MEDIA luôn hiện như tên các khung khác (Phuoc 2026-12-31); khung hẹp dần thì bớt chữ của ngăn: chỉ ngăn đang
+    /// mở giữ tên, rồi chỉ biểu tượng (Phuoc 2026-12-28, cửa sổ 1180). Chỉ khi biểu tượng cũng không vừa mới bỏ tên.
     private var header: some View {
         ViewThatFits(in: .horizontal) {
             titledRow(.all)
-            headerRow(.all)
             titledRow(.selected)
-            headerRow(.selected)
+            titledRow(.none)
             headerRow(.none)
         }
         .padding(.horizontal, 16)
