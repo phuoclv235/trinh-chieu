@@ -160,6 +160,8 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 1. "Nguồn vào led rồi không gửi này là cái gì? Và nếu như không gửi lên Zoom thì là cái review nó cũng đừng có lên, đừng có hiện, hay là hiện sau đó để hiểu rằng là đang gửi hay là không gửi." (15:58); chọn "A. Mờ khung + nhãn" (16:03). **Đã có**: PR 633.
 2. "bổ sung thêm cái phần mà gửi thông báo cho người đứng ở trên bục á, thì nó sẽ có thêm cái nút nhấp nháy nữa để cho tạo sự chú ý." (11:49); chọn "A · Dải đảo màu" (11:54). **Đã có**: PR 619.
 
+3. (31/12 09:32) "Khung này chưa có padding đủ, chữ trùng, dư thừa" (ô Zoom, Nhận về); thêm 09:36–09:37 "chưa có đồng nhất về cái vị trí layout cố định" giữa Nhận về và Gửi đi, "cân lại hết tất cả các cái nút của hai tab" (lưới chung khung 264, cột nút 120, ba hàng cố định). **Đang làm**: mẫu `design/zoom-cell-trim.html`, Phuoc duyệt mẫu 09:50; PR 685 chờ Mac Studio kiểm.
+
 ### 2.10 Cửa sổ Soạn thảo
 
 1. "Trong khung soạn thảo thì bố cục đang khá là nhiều, đang khá là rối. Ra lại hết cái bố cục và cái trình bày của khung soạn thảo này để đề xuất cái khung nó hợp lý hơn và nó tối ưu không gian hơn. Cũng như là những cái nút toggle mà để bật tắt thì nó cũng sẽ được canh với nhau đều đặn hơn." (11:53); chọn "C: Hai chế độ Lời / Thiết kế". **Đã có**: PR 618, 620, 622, 625 (T1.32). Chưa thử tay.
@@ -188,6 +190,10 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 5. Nhãn "Bài hát · 8 trang" ở cột Chương trình bị cắt còn một chữ "B" ở cửa sổ hẹp; chọn "A. Nhãn rút dần" (22:19, mẫu https://claude.ai/artifact/YEgF8qiGcxT4Uvfn4WX28d). **Đã có**: PR 663 (mẫu `design/nhan-loai-muc.html`), ô trống khung giữa và Soạn thảo chỉ còn tiêu đề.
 6. "Ok, lập một cái bảng tiêu chí chung đi. Rồi bổ sung các tiêu chí của tôi vào... giao diện không có bị bể, không có bị lỗi viền, không có những cái ừm, giống như là bị xô lệch, hoặc là nó quá rối mắt, nó bị thừa thông tin hoặc là bố cục nằm chưa có hợp lý, chưa có theo cái thói quen US của người dùng." (21:16, nói qua cuộc gọi) / "Đồng ý bảng tiêu chí" (21:46). **Đã có**: PR 655 (`docs/tieu-chi-kiem-giao-dien.md`).
 7. "Thay đổi cửa sổ của Kiểm tra thành bảng nổi để hiện đúng chỗ ngay dưới nút" (23:49); chọn "A. Giữ mở khi làm việc" (23:52, mẫu `design/status-popover.html`). **Đang làm**: PR 670.
+
+## 2b. Ngày 31/12/2026
+
+1. "Title của cái khung lớp đăng lên bàn đầu ra chính, rồi media thì lại chưa có in hoa, tab phiên dịch nữa để Trần cũng cho nó in hoa. Rồi những cái indicator của những cái tab nào mà nó đang online thì để màu xanh lá thay vì màu cam." (09:38 VN, giọng nói). **Đang làm**: PR "In hoa tên khung, đèn online xanh lá" (`blockTitleStyle()` cho LỚP ĐANG LÊN MÀN, ĐẦU RA CHÍNH, MEDIA, PHIÊN DỊCH, thẻ ô đầu và thanh gập; đèn Màn hình nhắc, Đầu ra chính, Lớp, đèn "Đang gửi" Phiên dịch sang `--ok`).
 
 ## 3. Các ngày trước 30/12
 
