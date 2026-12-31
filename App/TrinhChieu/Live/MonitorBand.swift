@@ -1267,7 +1267,8 @@ private struct ZoomMeetingFrame: View {
         let meeting = environment.zoomMeeting
         let stage = environment.zoomStage
         ZStack {
-            Palette.bgWindow
+            // Nền đen như khung Gửi đi: hai tab cùng một khung, thấy rõ mép (Phuoc 2026-12-31).
+            Color.black
             ZoomLiveView { stage.latestSurface() }
                 .contentShape(Rectangle())
                 .onTapGesture { LiveCenterPane.set(boardOpen: true) }
@@ -1313,7 +1314,8 @@ private struct ZoomReceiveFrame: View {
     var body: some View {
         let zoom = environment.zoomSource
         ZStack {
-            Palette.bgWindow
+            // Nền đen như khung Gửi đi: hai tab cùng một khung, thấy rõ mép (Phuoc 2026-12-31).
+            Color.black
             if zoom.isReady {
                 ZoomLiveView { zoom.latestSurface() }
             } else {
