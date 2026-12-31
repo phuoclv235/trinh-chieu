@@ -73,6 +73,7 @@ private struct PTZPresetRow: View {
                             Text(verbatim: UIText.s("Thêm… %@", "\(presets.count - Self.shown)"))
                         }
                         .menuStyle(.borderlessButton).fixedSize()
+                        .menuHover()
                     }
                     Spacer(minLength: 0)
                 }
@@ -128,7 +129,7 @@ struct PTZPresetTile: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityLabel(Text(verbatim: preset.name))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }

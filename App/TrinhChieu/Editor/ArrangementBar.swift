@@ -82,7 +82,7 @@ struct ArrangementBar: View {
                             .strokeBorder(Palette.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
             }
             .menuStyle(.button)
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .menuIndicator(.hidden)
             .fixedSize()
             .help(Text("Add a section to the arrangement"))
@@ -157,6 +157,7 @@ struct ArrangementBar: View {
         .menuStyle(.button)
         .controlSize(.small)
         .fixedSize()
+        .menuHover()
         .accessibilityLabel(Text("Choose arrangement"))
     }
 }

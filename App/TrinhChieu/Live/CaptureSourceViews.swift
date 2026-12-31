@@ -538,7 +538,7 @@ private struct SetMainButton: View {
                 .background(RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.66)))
                 .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.white.opacity(0.55), lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: NodeHostText.setMainHelp))
     }
 }
@@ -616,7 +616,7 @@ private struct AddCameraCard: View {
         } label: {
             AddTileBox(symbol: "video.badge.plus", title: String(localized: "Thêm camera"), isHovered: isHovered)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text("Camera cắm USB, card thu HDMI, camera của máy hoặc iPhone qua Camera Liền mạch"))
         .accessibilityLabel(Text("Thêm camera"))
@@ -639,7 +639,7 @@ private struct AddSourceCard: View {
             AddTileBox(symbol: "plus", title: String(localized: "Thêm nguồn"), isHovered: isHovered)
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .menuIndicator(.hidden)
         .onHover { isHovered = $0 }
         // Lời hướng dẫn cũ dưới lưới đã bỏ (Phuoc 2026-12-16 "Bỏ cụm text này"); giữ ý chính ở chú giải.

@@ -109,7 +109,7 @@ struct LookControls: View {
                         .frame(width: 20, height: 20)
                         .overlay(Circle().strokeBorder(selected ? Palette.text : Palette.lineStrong, lineWidth: 1.5))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .accessibilityLabel(
                     Text(
                         verbatim: UIText.s(

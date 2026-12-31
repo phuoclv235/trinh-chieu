@@ -45,6 +45,7 @@ struct LiveTextMotionMenu: View {
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
+        .menuHover()
         .foregroundStyle(choice == .theme ? Palette.text3 : Palette.text)
         .help(Text("Hiệu ứng chữ khi đổi trang cho cả buổi; “Theo mẫu” là theo Mẫu trình bày của từng bài"))
         .accessibilityLabel(Text("Hiệu ứng chữ"))

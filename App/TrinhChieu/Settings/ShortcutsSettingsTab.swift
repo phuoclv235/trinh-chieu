@@ -184,7 +184,7 @@ struct ShortcutsSettingsTab: View {
                             RoundedRectangle(cornerRadius: 4)
                                 .strokeBorder(Palette.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .help(Text(verbatim: UIText.s("Gán thêm phím cho %@", "\(row.title)")))
                 .accessibilityLabel(Text(verbatim: UIText.s("Gán thêm phím cho %@", "\(row.title)")))
                 if !buttons.isEmpty || capturing != nil {
@@ -218,7 +218,7 @@ struct ShortcutsSettingsTab: View {
                             RoundedRectangle(cornerRadius: 4)
                                 .strokeBorder(Palette.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .help(Text("Nhấn một nút MIDI, hoặc nhập địa chỉ OSC"))
                 .accessibilityLabel(Text(verbatim: UIText.s("Gán nút cho %@", "\(row.title)")))
             }
@@ -263,7 +263,7 @@ struct ShortcutsSettingsTab: View {
                         menuTitle != nil ? Palette.late : (custom ? Palette.accentLine : Palette.lineStrong),
                         lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(
             Text(
                 verbatim: menuTitle.map {
@@ -317,7 +317,7 @@ struct ShortcutsSettingsTab: View {
                     .strokeBorder(
                         faded ? Palette.line : Palette.accentLine, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(
             Text(
                 verbatim: away

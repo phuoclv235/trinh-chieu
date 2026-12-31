@@ -330,7 +330,7 @@ private struct PlanHeader: View {
                 .contentShape(Rectangle())
             }
             .menuStyle(.button)
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .menuIndicator(.hidden)
             .fixedSize(horizontal: false, vertical: true)
             .help(Text(verbatim: plan.map(helpText) ?? String(localized: "Choose a service plan")))
@@ -365,7 +365,7 @@ private struct PlanHeader: View {
                     .contentShape(Rectangle())
             }
             .menuStyle(.button)
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .menuIndicator(.hidden)
             .fixedSize()
             .disabled(plan == nil)
@@ -1084,7 +1084,7 @@ private struct PlanRow: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text(verbatim: ItemActionText.tooltip(item, environment: environment)))
             .accessibilityLabel(Text("Hành động của mục"))
         }

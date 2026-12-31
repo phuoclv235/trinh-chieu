@@ -328,6 +328,7 @@ struct ItemActionsSheet: View {
             .menuStyle(.button)
             .controlSize(.small)
             .fixedSize()
+            .menuHover()
             if current != nil {
                 IconButton(systemImage: "xmark", label: LocalizedStringKey(removeLabel), small: true) { onChange(nil) }
             }

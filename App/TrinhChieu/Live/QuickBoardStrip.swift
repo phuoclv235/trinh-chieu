@@ -69,7 +69,7 @@ struct QuickBoardStrip: View {
                     Text(verbatim: QuickBoardEdit.expandTitle(expanded: isExpanded, count: all.count))
                         .font(.system(size: 11))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .foregroundStyle(Palette.accent)
                 .help(
                     Text(
@@ -99,7 +99,7 @@ struct QuickBoardStrip: View {
                         .background(selected ? Palette.bgPressed : .clear)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .disabled(isNarrow && value.showsName)
                 .help(
                     Text(

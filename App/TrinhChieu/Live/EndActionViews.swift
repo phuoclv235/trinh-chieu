@@ -138,7 +138,7 @@ struct EndActionBadge: View {
                 .contentShape(Rectangle())
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .menuIndicator(.hidden)
         .fixedSize()
         .disabled(locked)
@@ -204,7 +204,7 @@ struct CuePickerSheet: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
             }
             .frame(minHeight: 260)
             HStack {
@@ -297,7 +297,7 @@ struct LayerEndActionMenu: View {
                 .contentShape(Rectangle())
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .menuIndicator(.hidden)
         .fixedSize()
         .help(Text(verbatim: UIText.s("Khi phát hết (lần phát này): %@", "\(EndActionText.title(end.action))")))

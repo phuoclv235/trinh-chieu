@@ -182,7 +182,7 @@ struct LayerBar: View {
             } label: {
                 Text("Xem bảng").font(.system(size: 11, weight: .medium))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .foregroundStyle(Palette.accent)
             .popover(isPresented: $showsKeyTable, arrowEdge: .bottom) {
                 LayerKeyTable()
@@ -194,7 +194,7 @@ struct LayerBar: View {
                     .frame(width: 18, height: 18)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .foregroundStyle(Palette.text3)
             .help(Text("Đã hiểu, ẩn thông báo"))
             .accessibilityLabel(Text("Ẩn thông báo"))
@@ -981,7 +981,7 @@ struct LayerRow: View {
         Button(action: onUnpin) {
             PinBadge(side: side)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text("Đang ghim: bấm để nền trở về theo trang (⇧F2)"))
         .accessibilityLabel(Text("Cho nền trở về theo trang"))
     }

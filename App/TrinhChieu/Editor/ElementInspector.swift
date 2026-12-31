@@ -506,6 +506,7 @@ private struct BackgroundFields: View {
                     .lineLimit(1)
             }
             .menuStyle(.button)
+            .menuHover()
         }
         if current?.kind == .video {
             VStack(spacing: 0) {
@@ -709,7 +710,7 @@ struct IconChoice<Value: Hashable>: View {
                         }
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .help(Text(option.label))
                 .accessibilityLabel(Text(option.label))
                 .accessibilityAddTraits(selected ? .isSelected : [])

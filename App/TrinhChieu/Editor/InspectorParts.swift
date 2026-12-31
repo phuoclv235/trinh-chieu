@@ -58,7 +58,7 @@ struct SwitchRow: View {
             .frame(height: 28)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityRepresentation { Toggle(title, isOn: $isOn) }
         .hangingOverrideDot(reset)
     }
@@ -76,7 +76,7 @@ struct OverrideDot: View {
                 .padding(3)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text("Differs from theme. Click to reset to theme"))
         .accessibilityLabel(Text("Reset to theme"))
     }
@@ -138,7 +138,7 @@ struct InspectorSection<Content: View>: View {
                 .frame(height: 20)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .accessibilityAddTraits(.isHeader)
             .accessibilityValue(isCollapsed ? Text("Đang gập") : Text("Expanded"))
             if !isCollapsed { content }

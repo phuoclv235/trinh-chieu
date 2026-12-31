@@ -166,7 +166,7 @@ struct OutputWarpEditor: View {
                         } label: {
                             Image(systemName: "xmark").font(.system(size: 10, weight: .semibold))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.hoverPlain)
                         .foregroundStyle(Palette.text3)
                         .help(Text("Bỏ ô che"))
                     }

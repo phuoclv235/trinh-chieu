@@ -420,7 +420,7 @@ struct TestPatternTag: View {
                     .frame(height: 18)
                     .background(RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.25)))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Tắt ảnh thử, trở lại hình đang chiếu"))
         }
         .foregroundStyle(.white)

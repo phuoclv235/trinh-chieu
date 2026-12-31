@@ -187,7 +187,7 @@ struct ServiceLogPane: View {
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(selected ? Palette.bgPressed : .clear))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .contextMenu {
             if !summary.isCurrent {

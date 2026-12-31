@@ -286,7 +286,7 @@ struct AudioOffsetChip: View {
                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accentLine, lineWidth: 1))
                     .fixedSize()
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Lệch tiếng của clip này. Bấm để chỉnh."))
             .popover(isPresented: $open, arrowEdge: .top) {
                 AudioOffsetEditor(media: media, onClose: nil)

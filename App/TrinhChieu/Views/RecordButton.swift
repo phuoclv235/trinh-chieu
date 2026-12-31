@@ -32,7 +32,7 @@ struct RecordButton: View {
                 )
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: tooltip(look: look, recording: recording)))
         .accessibilityLabel(Text("Ghi hình"))
         .popover(isPresented: $isShown, arrowEdge: .bottom) {
