@@ -371,7 +371,9 @@ struct QuickBoardPagesTests {
         QuickItem(id: fixedID(900 + number), target: .document(fixedID(950 + number)), position: position)
     }
 
-    @Test("Tệp cũ không có vị trí: xếp 0, 1, 2… đúng thứ tự; vị trí trùng, ngoài bảng xếp vào ô trống đầu tiên")
+    @Test(
+        "Tệp cũ không có vị trí: xếp 0, 1, 2…; vị trí trùng, ngoài bảng xếp vào ô trống đầu tiên; mỗi trang dồn về đầu trang"
+    )
     func legacyAndConflictingPositions() throws {
         let old = QuickBoard(pinned: [Self.item(1), Self.item(2), Self.item(3)])
         #expect(old.pinned.map(\.position) == [0, 1, 2])
@@ -379,12 +381,12 @@ struct QuickBoardPagesTests {
             Self.item(1, at: 20), Self.item(2, at: 20), Self.item(3, at: 99), Self.item(4, at: -1), Self.item(5, at: 0),
         ])
         #expect(mixed.pinned.map(\.id) == [fixedID(905), fixedID(902), fixedID(903), fixedID(904), fixedID(901)])
-        #expect(mixed.pinned.map(\.position) == [0, 1, 2, 3, 20])
+        #expect(mixed.pinned.map(\.position) == [0, 1, 2, 3, 18])
 
         let json =
             #"{"schemaVersion":1,"pinned":[{"id":"\#(fixedID(1))","position":"x","target":{"type":"macro","macro":"\#(fixedID(5))"}},{"id":"\#(fixedID(2))","position":14,"target":{"type":"macro","macro":"\#(fixedID(6))"}}]}"#
         let decoded = try DocumentCoding.decode(QuickBoard.self, from: Data(json.utf8))
-        #expect(decoded.pinned.map(\.position) == [0, 14])
+        #expect(decoded.pinned.map(\.position) == [0, 9])
         #expect(decoded.autoFill)
     }
 
@@ -404,8 +406,8 @@ struct QuickBoardPagesTests {
         let decoded = try DocumentCoding.decode(QuickBoard.self, from: data)
         #expect(decoded == board)
         #expect(!decoded.autoFill)
-        #expect(decoded.item(at: 30)?.appearance?.color == "#1F618D")
-        #expect(decoded.item(at: 4)?.appearance == nil)
+        #expect(decoded.item(at: 27)?.appearance?.color == "#1F618D")
+        #expect(decoded.item(at: 0)?.appearance == nil)
     }
 
     @Test("Hình ô sai dạng: bỏ từng trường, không bỏ ô")
@@ -426,59 +428,77 @@ struct QuickBoardPagesTests {
         #expect(board.pinned[2].appearance == QuickAppearance(color: "#00FF00"))
     }
 
-    @Test("Đặt ô vào vị trí bất kỳ; dời sang ô có sẵn thì đổi chỗ; sửa ô giữ vị trí")
+    @Test("Chèn ô đẩy các ô sau; kéo ô sang chỗ khác thì dồn rồi chèn; không có ô trống giữa; sửa ô giữ vị trí")
     func placeMoveUpdate() {
         var board = QuickBoard()
         do {
             let ok = board.place(Self.item(1), at: 5)
-            #expect(ok == true)
+            #expect(ok)
         }
+        #expect(board.item(at: 0)?.id == fixedID(901))
         do {
-            let ok = board.place(Self.item(2), at: 5)
-            #expect(ok == false)
+            let ok = board.place(Self.item(2), at: 0)
+            #expect(ok)
         }
+        #expect(board.pinned.map(\.id) == [fixedID(902), fixedID(901)])
         do {
-            let ok = board.place(Self.item(1), at: 7)
-            #expect(ok == false)
+            let ok = board.place(Self.item(1), at: 1)
+            #expect(!ok)
         }
         do {
             let ok = board.place(Self.item(3), at: 36)
-            #expect(ok == false)
+            #expect(!ok)
         }
         do {
-            let ok = board.place(Self.item(2), at: 27)
-            #expect(ok == true)
+            let ok = board.place(Self.item(3), at: 1)
+            #expect(ok)
         }
-        #expect(board.pinned.map(\.position) == [5, 27])
+        #expect(board.pinned.map(\.id) == [fixedID(902), fixedID(903), fixedID(901)])
         do {
-            let ok = board.move(fixedID(901), to: 27)
-            #expect(ok == true)
+            let ok = board.move(fixedID(901), to: 0)
+            #expect(ok)
         }
-        #expect(board.item(at: 27)?.id == fixedID(901))
-        #expect(board.item(at: 5)?.id == fixedID(902))
+        #expect(board.pinned.map(\.id) == [fixedID(901), fixedID(902), fixedID(903)])
+        #expect(board.pinned.map(\.position) == [0, 1, 2])
         do {
-            let ok = board.move(fixedID(902), to: 35)
-            #expect(ok == true)
+            let ok = board.move(fixedID(902), to: 30)
+            #expect(ok)
         }
-        #expect(board.pinned.map(\.position) == [27, 35])
+        #expect(board.pinned.map(\.position) == [0, 1, 27])
+        #expect(board.item(at: 1)?.id == fixedID(903))
         do {
             let ok = board.move(fixedID(999), to: 1)
-            #expect(ok == false)
+            #expect(!ok)
         }
         do {
             let ok = board.move(fixedID(901), to: -1)
-            #expect(ok == false)
+            #expect(!ok)
         }
         do {
-            let ok = board.update(fixedID(901)) {
+            let ok = board.update(fixedID(902)) {
                 $0.title = "Nhạc dạo"
                 $0.position = 0
             }
-            #expect(ok == true)
+            #expect(ok)
         }
         #expect(board.item(at: 27)?.title == "Nhạc dạo")
-        #expect(board.items(onPage: 3).count == 2)
-        #expect(board.items(onPage: 0).isEmpty)
+        #expect(board.items(onPage: 3).count == 1)
+
+        var full = QuickBoard(pinned: (0..<9).map { Self.item($0, at: $0) } + [Self.item(20, at: 9)])
+        do {
+            let ok = full.place(Self.item(30), at: 3)
+            #expect(!ok)
+        }
+        do {
+            let ok = full.move(fixedID(920), to: 2)
+            #expect(!ok)
+        }
+        do {
+            let ok = full.move(fixedID(905), to: 10)
+            #expect(ok)
+        }
+        #expect(full.items(onPage: 0).count == 8)
+        #expect(full.items(onPage: 1).map(\.id) == [fixedID(920), fixedID(905)])
     }
 
     @Test("Trang và vị trí; ô trống đầu tiên ưu tiên trang đang mở, vòng lại; bảng đầy thì nil")
@@ -500,11 +520,11 @@ struct QuickBoardPagesTests {
 
 @MainActor @Suite("Bảng bấm nhanh 4 trang: giải ô theo trang")
 struct QuickBoardPageResolverTests {
-    @Test("Ô ở đúng vị trí, chừa khoảng trống; tự lấp chỉ ô trống trang 1; tắt tự lấp thì không lấp")
+    @Test("Ô ở đúng vị trí, dồn về đầu trang; tự lấp chỉ ô trống trang 1; tắt tự lấp thì không lấp")
     func pageSlots() {
         let world = QuickWorld()
         let macro = QuickItem(id: fixedID(1), target: .macro(world.macroID), position: 0)
-        let later = QuickItem(id: fixedID(2), target: .macro(world.macroID), position: 12)
+        let later = QuickItem(id: fixedID(2), target: .macro(world.macroID), position: 12)  // dồn về 9
         var board = QuickBoard(pinned: [macro, later])
         let page1 = QuickBoardResolver.slots(
             board: board, plan: world.library.plan, provider: world.library.provider, state: world.state, page: 0)
@@ -512,13 +532,13 @@ struct QuickBoardPageResolverTests {
         #expect(page1.map(\.isPinned) == [true, false])
         let page2 = QuickBoardResolver.slots(
             board: board, plan: world.library.plan, provider: world.library.provider, state: world.state, page: 1)
-        #expect(page2.map(\.index) == [12])
+        #expect(page2.map(\.index) == [9])
         #expect(
             QuickBoardResolver.slots(
                 board: board, plan: world.library.plan, provider: world.library.provider, state: world.state, page: 4
             ).isEmpty)
-        #expect(world.slots(board, limit: QuickBoard.slotCount).map(\.index) == [0, 1, 12])
+        #expect(world.slots(board, limit: QuickBoard.slotCount).map(\.index) == [0, 1, 9])
         board.autoFill = false
-        #expect(world.slots(board, limit: QuickBoard.slotCount).map(\.index) == [0, 12])
+        #expect(world.slots(board, limit: QuickBoard.slotCount).map(\.index) == [0, 9])
     }
 }

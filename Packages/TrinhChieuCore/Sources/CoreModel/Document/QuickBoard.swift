@@ -2,7 +2,8 @@ import Foundation
 
 /// Bảng bấm nhanh (TD.7): các ô ghim của thư viện, tệp `quick-board.json` ở gốc thư viện. Bốn trang chín ô (Phuoc
 /// 2027-01-01): mỗi ô ghim nằm ở một vị trí ``QuickItem/position`` (0 là trang 1 `⌃1`, 9 là trang 2 `⌃1`), gán vào ô
-/// nào cũng được, để trống ở giữa được. Các ô trống của trang 1 được lấp bằng media của chương trình đang chạy
+/// nào cũng được bằng kéo thả; ô trong trang luôn nối tiếp từ `⌃1`, không có ô trống ở giữa. Các ô trống của trang 1
+/// được lấp bằng media của chương trình đang chạy
 /// (``QuickBoardResolver``) trừ khi tắt ``autoFill``. Giải mã khoan dung: ô có đích lạ bị bỏ từng ô, ô không còn chỗ
 /// bị bỏ.
 public struct QuickBoard: Sendable, Hashable, Codable {
@@ -19,7 +20,7 @@ public struct QuickBoard: Sendable, Hashable, Codable {
     public static let maxHidden = 500
 
     public var schemaVersion: Int
-    /// Các ô ghim, xếp theo vị trí; mỗi ô có vị trí riêng trong `0..<slotCount`.
+    /// Các ô ghim, xếp theo vị trí; mỗi ô có vị trí riêng trong `0..<slotCount`, mỗi trang dồn về đầu trang.
     public private(set) var pinned: [QuickItem]
     /// Media người dùng đã ẩn khỏi các ô tự lấp từ chương trình ("Ẩn khỏi Bảng bấm nhanh"). Trường cộng thêm (Phuoc
     /// 2026-12-20): tệp cũ không có trường này đọc thành rỗng; rỗng thì không ghi, nên tệp của bảng chưa ẩn gì giữ
@@ -58,9 +59,11 @@ public struct QuickBoard: Sendable, Hashable, Codable {
         return result.dropped
     }
 
-    /// Bỏ ô trùng mã (giữ ô đầu). Ô có vị trí hợp lệ còn trống giữ vị trí đó; ô không có vị trí (tệp cũ, ô mới ghim),
-    /// vị trí ngoài bảng hay trùng ô trước được xếp vào vị trí trống đầu tiên theo thứ tự trong danh sách; hết chỗ thì
-    /// bỏ. Kết quả xếp theo vị trí. Tệp cũ chưa có vị trí đọc thành 0, 1, 2… đúng thứ tự cũ.
+    /// Bỏ ô trùng mã (giữ ô đầu). Ô có vị trí hợp lệ còn trống giữ trang và thứ tự của vị trí đó; ô không có vị trí
+    /// (tệp cũ, ô mới ghim), vị trí ngoài bảng hay trùng ô trước được xếp vào vị trí trống đầu tiên theo thứ tự trong
+    /// danh sách; hết chỗ thì bỏ. Sau đó mỗi trang dồn ô về đầu trang (Phuoc 2027-01-01 "không có ô rỗng ở giữa"):
+    /// ô `⌃5` mà `⌃4` trống thì thành `⌃4`. Kết quả xếp theo vị trí. Tệp cũ chưa có vị trí đọc thành 0, 1, 2… đúng thứ
+    /// tự cũ.
     public static func normalized(_ items: [QuickItem]) -> (items: [QuickItem], dropped: Int) {
         var seen: Set<UUID> = []
         let unique = items.filter { seen.insert($0.id).inserted }
@@ -81,6 +84,12 @@ public struct QuickBoard: Sendable, Hashable, Codable {
             placed.append(item)
         }
         placed.sort { ($0.position ?? 0) < ($1.position ?? 0) }
+        var countOnPage = [Int](repeating: 0, count: pageCount)
+        for index in placed.indices {
+            let page = (placed[index].position ?? 0) / pageSize
+            placed[index].position = page * pageSize + countOnPage[page]
+            countOnPage[page] += 1
+        }
         return (placed, items.count - placed.count)
     }
 
@@ -105,39 +114,58 @@ public struct QuickBoard: Sendable, Hashable, Codable {
         return page * pageSize + column
     }
 
-    /// Vị trí trống đầu tiên, ưu tiên trang `page` rồi các trang sau, vòng lại từ trang 1. Bảng đầy: `nil`.
+    /// Vị trí cho ô mới: cuối trang `page` nếu trang còn chỗ, không thì cuối trang còn chỗ kế tiếp, vòng lại từ trang
+    /// 1. Bảng đầy: `nil`.
     public func firstFreePosition(preferringPage page: Int = 0) -> Int? {
-        let taken = Set(pinned.compactMap(\.position))
-        let start = (0..<Self.pageCount).contains(page) ? page * Self.pageSize : 0
-        return (0..<Self.slotCount).lazy.map { (start + $0) % Self.slotCount }.first { !taken.contains($0) }
+        let start = (0..<Self.pageCount).contains(page) ? page : 0
+        for offset in 0..<Self.pageCount {
+            let candidate = (start + offset) % Self.pageCount
+            let count = items(onPage: candidate).count
+            if count < Self.pageSize {
+                return candidate * Self.pageSize + count
+            }
+        }
+        return nil
     }
 
-    /// Đặt ô mới vào vị trí `position`. Vị trí đã có ô hay ngoài bảng, mã ô đã có: `false`, không đổi gì.
+    /// Chèn ô mới vào vị trí `position`: các ô từ đó trở đi của trang lùi một ô; vị trí sau ô cuối trang thì thêm vào
+    /// cuối trang. Trang đầy, vị trí ngoài bảng hay mã ô đã có: `false`, không đổi gì.
     @discardableResult
     public mutating func place(_ item: QuickItem, at position: Int) -> Bool {
-        guard Self.page(of: position) != nil, self.item(at: position) == nil,
+        guard let page = Self.page(of: position), items(onPage: page).count < Self.pageSize,
             !pinned.contains(where: { $0.id == item.id })
         else { return false }
-        var item = item
-        item.position = position
-        setPinned(pinned + [item])
+        setPinned(Self.inserting(item, at: position, into: pinned))
         return true
     }
 
-    /// Dời ô `id` tới vị trí `position`; vị trí đã có ô thì hai ô đổi chỗ. Không có ô đó hay vị trí ngoài bảng: `false`.
+    /// Dời ô `id` tới vị trí `position` (kéo thả): rút ô khỏi chỗ cũ, các ô sau dồn lên, rồi chèn vào chỗ mới. Sang
+    /// trang khác đã đầy, không có ô đó hay vị trí ngoài bảng: `false`.
     @discardableResult
     public mutating func move(_ id: UUID, to position: Int) -> Bool {
-        guard Self.page(of: position) != nil, let index = pinned.firstIndex(where: { $0.id == id }) else {
+        guard let page = Self.page(of: position), let item = pinned.first(where: { $0.id == id }) else {
             return false
         }
-        var items = pinned
-        let from = items[index].position
-        if let other = items.firstIndex(where: { $0.position == position && $0.id != id }) {
-            items[other].position = from
-        }
-        items[index].position = position
-        setPinned(items)
+        let rest = Self.normalized(pinned.filter { $0.id != id }).items
+        guard rest.filter({ Self.page(of: $0.position ?? -1) == page }).count < Self.pageSize else { return false }
+        setPinned(Self.inserting(item, at: position, into: rest))
         return true
+    }
+
+    /// Chèn `item` vào `position` của danh sách đã dồn trang: ô cùng trang từ vị trí đó lùi một ô.
+    static func inserting(_ item: QuickItem, at position: Int, into items: [QuickItem]) -> [QuickItem] {
+        let pageEnd = (position / pageSize + 1) * pageSize
+        var result = items.map { other -> QuickItem in
+            var other = other
+            if let current = other.position, current >= position, current < pageEnd {
+                other.position = current + 1
+            }
+            return other
+        }
+        var item = item
+        item.position = position
+        result.append(item)
+        return result
     }
 
     /// Sửa một ô ghim (tên, đích, hình ô). Không có ô đó: `false`. Vị trí giữ nguyên dù `change` đổi.
