@@ -577,7 +577,12 @@ import os
         case "room":
             bridgeSwitchedRoom = true
             let code = event.code ?? 0
-            logger.error("Cầu nối bị chuyển phòng (mã \(code, privacy: .public)), nhận lại hình và tiếng")
+            if event.state == "stuckInBreakout" {
+                // giữ tiếng Việt: nhật ký
+                logger.error("Cầu nối không tự về phòng chính được (mã \(code, privacy: .public))")
+            } else {
+                logger.error("Cầu nối bị chuyển phòng (mã \(code, privacy: .public)), nhận lại hình và tiếng")
+            }
         case "streams":
             guard let reports = event.streams?.elements else { break }
             applyStreams(reports)

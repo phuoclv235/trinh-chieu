@@ -10,6 +10,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import <Accelerate/Accelerate.h>
 #import <os/lock.h>
+#import <objc/message.h>
 
 /// Gói tiếng gửi: 10 ms ở 48 kHz hai kênh xen kẽ (trái, phải), PCM 16 bit. Hệ thống luôn đưa stereo; Zoom không nhận
 /// stereo thì Cầu nối trộn về một kênh ngay lúc gửi.
@@ -47,6 +48,8 @@
     BOOL _roomSwitchRejoined;
     /// Đang ở phòng phụ (hay hậu trường hội thảo): trạng thái 14, 16 bật, 15, 17 tắt.
     BOOL _inBreakout;
+    /// Số lần đã thử tự về phòng chính cho lần bị xếp vào phòng phụ này (Phuoc chọn 31/12/2026).
+    int _returnAttempts;
     NSString *_lastState;
     /// Luồng Hệ thống muốn nhận (lệnh `subscribe` cuối), áp lại khi có quyền ghi.
     NSArray<NSDictionary *> *_wanted;
@@ -450,11 +453,51 @@
     if (_sourceAttached) [self resetSending];
     if (!_leaving) [self status:@"reconnecting"];
     [self reattachMicAfter:3.0 reason:@"roomChange"];
+    if (raw == 14) {
+        // Phuoc chọn 31/12/2026: Oneway Studio là hình và tiếng hội trường cho phòng chính, bị xếp vào phòng phụ thì tự
+        // về phòng chính. SDK chỉ cho rời phòng phụ khi đã vào hẳn phiên mới: thử sau 2, 6 và 15 giây.
+        _returnAttempts = 0;
+        for (NSNumber *delay in @[@2, @6, @15]) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)),
+                dispatch_get_main_queue(), ^{ [self returnToMainSession]; });
+        }
+    }
     // Có bản SDK báo vào phiên mới bằng InMeeting (`inMeeting` lo), có bản không báo gì thêm: tự nhận lại sau 3 và 10 giây.
     for (NSNumber *delay in @[@3, @10]) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)),
             dispatch_get_main_queue(), ^{ [self restoreAfterRoomSwitch]; });
     }
+}
+
+/// Rời phòng phụ về phòng chính (API phòng phụ của SDK: `getNewBreakoutRoomController`, `getBOMeetingAttendee`,
+/// `isCanReturnMainSession`, `leaveBO`). Gọi qua bộ chọn để bản SDK thiếu API này vẫn dựng được và chỉ bỏ qua. Chủ phòng
+/// không cho quay về thì ở lại phòng phụ, vẫn nhận hình ở đó (`roomSwitched`) và báo Hệ thống `stuckInBreakout`.
+- (void)returnToMainSession {
+    if (!_inBreakout || _leaving || _returnAttempts >= 3) return;
+    _returnAttempts++;
+    id ms = ZoomSDK.sharedSDK.getMeetingService;
+    SEL controllerSel = NSSelectorFromString(@"getNewBreakoutRoomController");
+    SEL attendeeSel = NSSelectorFromString(@"getBOMeetingAttendee");
+    SEL canSel = NSSelectorFromString(@"isCanReturnMainSession");
+    SEL leaveSel = NSSelectorFromString(@"leaveBO");
+    id controller = [ms respondsToSelector:controllerSel] ? ((id (*)(id, SEL))objc_msgSend)(ms, controllerSel) : nil;
+    id attendee = [controller respondsToSelector:attendeeSel]
+        ? ((id (*)(id, SEL))objc_msgSend)(controller, attendeeSel) : nil;
+    if (![attendee respondsToSelector:leaveSel]) {
+        NSLog(@"Cầu nối Zoom: chưa có quyền người dự phòng phụ (lần %d), chờ thử lại", _returnAttempts);
+        if (_returnAttempts >= 3) [self emit:@{@"ev": @"room", @"state": @"stuckInBreakout", @"code": @(-1)}];
+        return;
+    }
+    BOOL canReturn = [attendee respondsToSelector:canSel] ? ((BOOL (*)(id, SEL))objc_msgSend)(attendee, canSel) : YES;
+    if (!canReturn) {
+        NSLog(@"Cầu nối Zoom: chủ phòng không cho về phòng chính, ở lại phòng phụ");
+        _returnAttempts = 3;
+        [self emit:@{@"ev": @"room", @"state": @"stuckInBreakout", @"code": @0}];
+        return;
+    }
+    int e = ((int (*)(id, SEL))objc_msgSend)(attendee, leaveSel);
+    NSLog(@"Cầu nối Zoom: tự về phòng chính = %d", e);
+    if (e == ZoomSDKError_Success) _returnAttempts = 3;
 }
 
 /// Chỉ chạy khi SDK chưa báo InMeeting cho phiên mới (`inMeeting` xoá `_roomSwitchUntil`), để chủ phòng không nhận hai
