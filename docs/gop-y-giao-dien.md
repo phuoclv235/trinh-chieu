@@ -32,6 +32,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 663 đ
 | 9 | Chấm ảnh app thật theo bảng tiêu chí ở cả bốn cỡ 1180, 1280, 1512, 1920 sau khi mọi PR tối 30/12 vào | Đang làm (bên điều phối rà một lượt trước Deploy) | `docs/tieu-chi-kiem-giao-dien.md` |
 | 10 | Mọi nút không viền khi rê và khi bật, chỉ đổi màu nền (23:53: "Các nút giống như Khoá, Tập Dượt đang có viền khi tôi hover chuột…"); giữ vòng phím Tab | Đã có (PR 672) | PR 672, mẫu https://claude.ai/artifact/BLNKbmqi1Si8BRG9nJwmRB |
 | 11 | Dải lớp 31/12 (07:01): xoá Âm thanh rút ngay, hình nhỏ khít dải bo trái, vạch tua từ mép hình nhỏ, hình xem trước khi tua dưới dải | Phuoc duyệt mẫu Bản 5 (31/12 10:11); PR 678 | `LayerBar.swift`, `design/layer-band.html` |
+| 12 | Dải lớp 31/12 (22:53): hình nhỏ hở cam ở hai góc phải (ý 1, PR sửa); gỡ lớp chưa chung nhịp giữa nút xoá, dải và hình nhỏ (ý 2) | Ý 1 đang sửa; ý 2 chờ Phuoc duyệt mẫu chuyển động | `LayerBar.swift`, `MediaPanel.swift` |
 | 12 | "Tất cả các nút bấm phải có chuyển màu hover" và "Nút Nguồn vào đang không có indicator" (07:11 31/12) | Đã có (PR 679) | PR màu rê mọi nút: `.hoverPlain` cho 131 nút tự vẽ, kiểm `scripts/kiem-nut-re.py`; vạch trượt dưới ngăn Nguồn vào |
 
 ### Đã xong tối 30/12 (đã merge, chưa phát hành)
