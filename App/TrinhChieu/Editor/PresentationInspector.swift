@@ -26,49 +26,25 @@ struct PresentationInspector: View {
     }
 }
 
-/// Hàng thẻ: một nút ba đoạn bằng nhau cao 26 trong đầu cột cao 40.
+/// Hàng thẻ: ba mục chia đều, phiến xám trượt tới thẻ đang mở.
 private struct InspectorTabs: View {
     @Binding var selection: InspectorTab
     let isSong: Bool
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(InspectorTab.allCases, id: \.self) { tab in
-                let selected = tab == selection
-                if tab != .element {
-                    Rectangle().fill(Palette.lineStrong).frame(width: 1)
-                }
-                Button {
-                    selection = tab
-                } label: {
-                    Text(title(tab))
-                        .font(selected ? Typography.controlStrong : Typography.control)
-                        .foregroundStyle(selected ? Palette.text : Palette.text2)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(selected ? Palette.bgPressed : Color.clear)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-        }
-        .frame(height: 26)
-        .background(Palette.bgRaised)
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+        SegmentedChoice(
+            options: InspectorTab.allCases.map { .init(value: $0, title: title($0)) }, selection: $selection,
+            accessibilityTitle: Text("Property groups"), fills: true
+        )
         .padding(.horizontal, InspectorMetrics.margin)
         .frame(height: InspectorMetrics.columnHeader)
-        .overlay(alignment: .bottom) { Hairline() }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Property groups"))
     }
 
-    private func title(_ tab: InspectorTab) -> LocalizedStringKey {
+    private func title(_ tab: InspectorTab) -> String {
         switch tab {
-        case .element: return "Phần tử"
-        case .slide: return "Trang"
-        case .presentation: return isSong ? "Bài" : "Bộ"
+        case .element: return String(localized: "Phần tử")
+        case .slide: return String(localized: "Trang")
+        case .presentation: return isSong ? String(localized: "Bài") : String(localized: "Bộ")
         }
     }
 }
@@ -87,12 +63,12 @@ private struct PresentationFields: View {
                     TextField("Title", text: binding(\.title, key: "title"))
                 }
                 field("Type") {
-                    Picker("Type", selection: kindBinding) {
-                        Text("Song").tag(PresentationKind.song)
-                        Text("Presentation").tag(PresentationKind.generic)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    SegmentedChoice(
+                        options: [
+                            .init(value: PresentationKind.song, title: String(localized: "Song")),
+                            .init(value: PresentationKind.generic, title: String(localized: "Presentation")),
+                        ],
+                        selection: kindBinding, accessibilityTitle: Text("Type"), fills: true)
                 }
                 if presentation.kind == .generic {
                     // Kệ Nội dung (T1.26): loại quyết định biểu tượng và chỗ trong Thư viện; Giữ lâu dài không bị Dọn.
@@ -147,8 +123,7 @@ private struct PresentationFields: View {
                 .labelsHidden()
                 themeActions
                 TextTemplateMenu(presentationID: presentation.id)
-                    .menuStyle(.button)
-                    .controlSize(.small)
+                    .buttonStyle(ControlButtonStyle(small: true))
                     .fixedSize()
             }
             // Nhịp trang (TA.6 PR 3): chỉ cho bộ đã lưu vào thư viện (nhịp gắn với mã bộ trình chiếu).
@@ -157,7 +132,7 @@ private struct PresentationFields: View {
                 LyricFollowRow(presentationID: presentation.id)
             }
         }
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(EditorFieldStyle())
         .font(Typography.body)
     }
 
@@ -178,17 +153,13 @@ private struct PresentationFields: View {
                 Text("Mẫu mới…").frame(maxWidth: .infinity)
             }
             .disabled(themeID == nil)
+            .help(Text("Lấy kiểu chữ và nền của bài này"))
         }
         .buttonStyle(ControlButtonStyle(small: true))
-        Text(
-            verbatim:
-                UIText.s(
-                    "Sửa mẫu đổi cho cả %@ bài dùng mẫu này. \"Mẫu mới\" lấy kiểu chữ và nền của bài này làm mẫu.",
-                    "\(usage)")
-        )
-        .font(Typography.caption)
-        .foregroundStyle(Palette.text3)
-        .fixedSize(horizontal: false, vertical: true)
+        Text(verbatim: UIText.s("%@ bài dùng mẫu này", "\(usage)"))
+            .font(Typography.caption)
+            .foregroundStyle(Palette.text3)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Nhân bản mẫu của bài, lấy kiểu chữ ô Lời và nền của trang đầu có chữ làm mẫu mới, rồi mở cửa sổ Sửa mẫu.

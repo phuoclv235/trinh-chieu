@@ -599,6 +599,8 @@ struct LibraryRowView: View {
     var status: LibraryRowStatus = .none
     /// Bộ có bản nháp chưa áp dụng (khung Thư viện trong trình soạn, T1.26): bút chì trước chấm trạng thái.
     var hasDraft = false
+    /// Chữ thể loại ở cuối dòng; khung Thư viện của Soạn thảo bỏ cho gọn (mẫu `design/editor-lean.html`).
+    var showsKind = true
     @State private var isHovered = false
 
     static let height: CGFloat = 30
@@ -623,7 +625,7 @@ struct LibraryRowView: View {
                 }
                 statusDot
                 let kind = row.kindLabel.isEmpty ? row.subtitle : row.kindLabel
-                if !kind.isEmpty {
+                if showsKind, !kind.isEmpty {
                     Text(verbatim: kind)
                         .font(Typography.small)
                         .foregroundStyle(Palette.text3)

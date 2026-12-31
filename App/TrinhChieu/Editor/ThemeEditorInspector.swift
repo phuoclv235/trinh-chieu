@@ -41,30 +41,12 @@ struct ThemeEditorInspector: View {
     }
 
     private var tabs: some View {
-        HStack(spacing: 0) {
-            ForEach(ThemeEditorTab.allCases, id: \.self) { item in
-                let selected = item == tab
-                Button {
-                    tab = item
-                } label: {
-                    Text(verbatim: item.title)
-                        .font(selected ? Typography.controlStrong : Typography.control)
-                        .foregroundStyle(selected ? Palette.text : Palette.text2)
-                        .padding(.horizontal, 9)
-                        .frame(maxHeight: .infinity)
-                        .overlay(alignment: .bottom) {
-                            if selected { Rectangle().fill(Palette.accent).frame(height: 2) }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 6)
-        .frame(height: 40)
-        .overlay(alignment: .bottom) { Hairline() }
+        SegmentedChoice(
+            options: ThemeEditorTab.allCases.map { .init(value: $0, title: $0.title) }, selection: $tab,
+            accessibilityTitle: Text("Property groups"), fills: true
+        )
+        .padding(.horizontal, InspectorMetrics.margin)
+        .frame(height: InspectorMetrics.columnHeader)
     }
 }
 
@@ -350,6 +332,7 @@ private struct ThemeBackgroundFields: View {
                 Text(verbatim: current?.originalName ?? String(localized: "Chọn từ Media…")).lineLimit(1)
             }
             .menuStyle(.button)
+            .buttonStyle(ControlButtonStyle(small: true))
         }
         if current?.kind == .video {
             InspectorGroup(spacing: 0) {

@@ -722,8 +722,9 @@ private struct SongOrderListRow: View {
 }
 
 /// Hàng chip thứ tự hát một dòng: đo bề rộng chữ từng chip, hiện liền mạch các chip vừa chỗ (dời cửa sổ để chip đang
-/// chiếu luôn có mặt), còn lại gom vào nút "+N" mở khung nổi đủ chip; đủ chỗ thì nút là "≡".
-private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
+/// chiếu luôn có mặt), còn lại gom vào nút "+N" mở khung nổi đủ chip; đủ chỗ thì nút là "≡". Dùng chung với dòng Thứ tự
+/// hát của Soạn thảo (`ArrangementBar`).
+struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
     struct Item: Equatable {
         let position: Int
         let label: String

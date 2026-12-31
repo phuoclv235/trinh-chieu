@@ -239,11 +239,15 @@ struct SegmentedChoice<Value: Hashable>: View {
     struct Option {
         let value: Value
         let title: String
+        /// Có thì mục hiện biểu tượng này, `title` thành chú giải và nhãn trợ năng.
+        var systemImage: String?
     }
 
     let options: [Option]
     @Binding var selection: Value
     var accessibilityTitle: Text
+    /// Màu rãnh: thanh công cụ đứng trên mặt bàn đen dùng màu khay cho rãnh thấy được.
+    var track: Color = Palette.bgStage
     /// Cao 24 như nút nhỏ (`ControlButtonStyle(small:)`), để đứng chung hàng với nút nhỏ không lệch.
     var small = false
     /// Giãn đủ bề ngang hàng, các mục chia đều (ô Zoom 20/12).
@@ -273,10 +277,18 @@ struct SegmentedChoice<Value: Hashable>: View {
                     selection = option.value
                 } label: {
                     HStack(spacing: 5) {
-                        Text(verbatim: option.title)
-                            .font(Typography.controlStrong)
-                            .foregroundStyle(selected ? Palette.text : Palette.text2)
-                            .lineLimit(1)
+                        Group {
+                            if let systemImage = option.systemImage {
+                                Image(systemName: systemImage)
+                                    .font(.system(size: 12, weight: .medium))
+                                    .accessibilityLabel(Text(verbatim: option.title))
+                            } else {
+                                Text(verbatim: option.title)
+                                    .font(Typography.controlStrong)
+                                    .lineLimit(1)
+                            }
+                        }
+                        .foregroundStyle(selected ? Palette.text : Palette.text2)
                         if let mark = marks[option.value] {
                             Circle().fill(mark).frame(width: 6, height: 6)
                         }
@@ -288,7 +300,7 @@ struct SegmentedChoice<Value: Hashable>: View {
                 .buttonStyle(.plain)
                 .disabled(isDisabled)
                 .opacity(isDisabled ? 0.4 : 1)
-                .help(isDisabled ? (disabledHelp ?? "") : "")
+                .help(isDisabled ? (disabledHelp ?? "") : (option.systemImage == nil ? "" : option.title))
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .onGeometryChange(for: CGRect.self) { proxy in
                     proxy.frame(in: .named(segmentedChoiceSpace))
@@ -302,7 +314,7 @@ struct SegmentedChoice<Value: Hashable>: View {
         .background(alignment: .leading) { indicator }
         .coordinateSpace(.named(segmentedChoiceSpace))
         .frame(height: small ? Metrics.controlHeightSmall : Metrics.controlHeight)
-        .background(Palette.bgStage)
+        .background(track)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusControl + 1))
         .fixedSize(horizontal: !fills, vertical: true)
         .onChange(of: selection) { place(animated: !reduceMotion) }

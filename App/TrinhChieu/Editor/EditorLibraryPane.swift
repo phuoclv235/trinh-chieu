@@ -94,7 +94,7 @@ struct EditorLibraryPane: View {
             header
             shelfTabs
             SearchField(
-                text: $query, prompt: shelf == .songs ? "Tìm không dấu: tên, số, câu đầu" : "Tìm tên, chữ trong trang",
+                text: $query, prompt: shelf == .songs ? "Tìm bài, lời" : "Tìm nội dung",
                 isFocused: $searchFocused, shortcut: false, tint: Palette.sourceLibrary
             )
             .padding(.horizontal, InspectorMetrics.margin)
@@ -110,9 +110,7 @@ struct EditorLibraryPane: View {
                     .padding(.bottom, 6)
             }
             list
-            footer
         }
-        .background(Palette.bgPanel)
         .overlay(alignment: .bottom) {
             if let notice = environment.slideAttachNotice, notice.undoesAttachedLook {
                 SlideAttachNoticeBar(notice: notice, stacked: true).padding(.horizontal, 8)
@@ -136,64 +134,37 @@ struct EditorLibraryPane: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Text("Thư viện")
-                .font(Typography.blockTitle)
-                .foregroundStyle(Palette.text)
-            Spacer(minLength: 8)
-            Text(verbatim: "\(counts.songs + counts.content)")
-                .font(Typography.numberSmall)
-                .foregroundStyle(Palette.text3)
+            Text("Thư viện").blockTitleStyle()
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, InspectorMetrics.margin)
-        .frame(height: InspectorMetrics.columnHeader)
-        .overlay(alignment: .bottom) { Hairline() }
+        .frame(height: 34)
     }
 
     private var shelfTabs: some View {
         HStack(spacing: 0) {
-            shelfTab(.songs, title: String(localized: "Bài hát"), symbol: "music.note", count: counts.songs)
-            Rectangle().fill(Palette.line).frame(width: 1)
-            shelfTab(.content, title: String(localized: "Nội dung"), symbol: "display", count: counts.content)
+            ShelfTab(title: String(localized: "Bài hát"), count: counts.songs, isSelected: shelf == .songs) {
+                shelfRaw = LibraryShelf.songs.rawValue
+            }
+            .tabIndicatorAnchor(LibraryShelf.songs)
+            ShelfTab(title: String(localized: "Nội dung"), count: counts.content, isSelected: shelf == .content) {
+                shelfRaw = LibraryShelf.content.rawValue
+            }
+            .tabIndicatorAnchor(LibraryShelf.content)
         }
-        .frame(height: 34)
-        .overlay(alignment: .bottom) { Hairline() }
+        .frame(height: 32)
+        .slidingTabIndicator(selected: shelf, color: Palette.sourceLibrary, inset: 10)
+        .padding(.horizontal, 6)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Kệ thư viện"))
     }
 
-    private func shelfTab(_ value: LibraryShelf, title: String, symbol: String, count: Int) -> some View {
-        let selected = value == shelf
-        return Button {
-            shelfRaw = value.rawValue
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: symbol)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(selected ? Palette.accent : Palette.text3)
-                    .accessibilityHidden(true)
-                Text(verbatim: title)
-                    .font(.system(size: 12.5, weight: selected ? .semibold : .regular))
-                    .foregroundStyle(selected ? Palette.text : Palette.text2)
-                Text(verbatim: "\(count)")
-                    .font(Typography.numberSmall)
-                    .foregroundStyle(Palette.text3)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .bottom) {
-                if selected { Rectangle().fill(Palette.accent).frame(height: 2) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
     private var categoryChips: some View {
         HStack(spacing: 4) {
-            chip(nil, title: String(localized: "Tất cả"), symbol: nil, count: nil)
+            chip(nil, title: String(localized: "Tất cả"), count: nil)
             ForEach([PresentationCategory.announcement, .sermon, .talk], id: \.self) { kind in
                 chip(
-                    kind, title: ContentKindStyle.name(kind), symbol: ContentKindStyle.symbol(kind),
+                    kind, title: ContentKindStyle.name(kind),
                     count: counts.byCategory[kind.rawValue] ?? 0)
             }
             Spacer(minLength: 0)
@@ -202,35 +173,10 @@ struct EditorLibraryPane: View {
         .accessibilityLabel(Text("Lọc theo loại nội dung"))
     }
 
-    private func chip(_ value: PresentationCategory?, title: String, symbol: String?, count: Int?) -> some View {
-        let selected = value == category
-        return Button {
+    private func chip(_ value: PresentationCategory?, title: String, count: Int?) -> some View {
+        CategoryChip(title: title, count: count, isSelected: value == category) {
             categoryRaw = value?.rawValue ?? ""
-        } label: {
-            HStack(spacing: 4) {
-                if let symbol {
-                    Image(systemName: symbol).font(.system(size: 9.5)).accessibilityHidden(true)
-                }
-                Text(verbatim: title)
-                if let count {
-                    Text(verbatim: "\(count)").font(.system(size: 10, design: .monospaced))
-                        .foregroundStyle(Palette.text3)
-                }
-            }
-            .font(.system(size: 11.5, weight: selected ? .semibold : .regular))
-            .foregroundStyle(selected ? Palette.text : Palette.text2)
-            .lineLimit(1)
-            .padding(.horizontal, 7)
-            .frame(height: 22)
-            .background(RoundedRectangle(cornerRadius: 4).fill(selected ? Palette.accentSoft : Color.clear))
-            .overlay(
-                RoundedRectangle(cornerRadius: 4).strokeBorder(
-                    selected ? Palette.accentLine : Palette.line, lineWidth: 1)
-            )
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     // MARK: - Danh sách
@@ -241,7 +187,8 @@ struct EditorLibraryPane: View {
         } else if isEmpty {
             EmptyStateView(
                 systemImage: query.isEmpty ? (shelf == .songs ? "music.note.list" : "display") : "magnifyingglass",
-                title: LocalizedStringKey(emptyTitle), message: LocalizedStringKey(emptyMessage)
+                title: LocalizedStringKey(emptyTitle),
+                message: query.isEmpty ? nil : "Bạn thử ít chữ hơn, hoặc tìm theo số thánh ca."
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
@@ -265,7 +212,7 @@ struct EditorLibraryPane: View {
                 .padding(.top, 2)
                 .padding(.bottom, 8)
             }
-            .scrollIndicators(.automatic)
+            .thinScrollers()
         }
     }
 
@@ -279,13 +226,6 @@ struct EditorLibraryPane: View {
     private var emptyTitle: String {
         if !query.isEmpty { return String(localized: "Không có kết quả") }
         return shelf == .songs ? String(localized: "Chưa có bài hát") : String(localized: "Chưa có nội dung")
-    }
-
-    private var emptyMessage: String {
-        if !query.isEmpty { return String(localized: "Bạn thử ít chữ hơn, hoặc tìm theo số thánh ca.") }
-        return shelf == .songs
-            ? String(localized: "Bấm Mới để tạo bài hát, hoặc Nhập tệp lời.")
-            : String(localized: "Bấm Mới để tạo thông báo, bài giảng hay bài trình bày cho Chúa Nhật này.")
     }
 
     private func groupHeader(_ group: ContentShelfGroup) -> some View {
@@ -325,7 +265,7 @@ struct EditorLibraryPane: View {
     private func rowView(_ row: LibraryRow, marks: Marks) -> some View {
         LibraryRowView(
             row: row, isSelected: row.presentationID == editingID, status: marks.status(of: row),
-            hasDraft: marks.hasDraft(row)
+            hasDraft: marks.hasDraft(row), showsKind: false
         )
         .onTapGesture { open(row) }
         .libraryDrag(row)
@@ -364,33 +304,6 @@ struct EditorLibraryPane: View {
             if case .presentation(let entry) = item { ids.insert(entry.presentationID) }
         }
         return ids
-    }
-
-    private var footer: some View {
-        HStack(spacing: 8) {
-            Text(verbatim: footerText)
-                .lineLimit(1)
-                .truncationMode(.tail)
-            Spacer(minLength: 0)
-        }
-        .font(.system(size: 11))
-        .foregroundStyle(Palette.text3)
-        .padding(.horizontal, InspectorMetrics.margin)
-        .frame(height: 30)
-        .overlay(alignment: .top) { Hairline() }
-    }
-
-    private var footerText: String {
-        switch shelf {
-        case .songs:
-            let today = todayIDs.count
-            return UIText.s("%@ bài", "\(counts.songs)")
-                + (today > 0 ? UIText.s(" · %@ trong chương trình hôm nay", "\(today)") : "")
-        case .content:
-            let older = contentGroups.first { $0.kind == .older }?.entries.count ?? 0
-            return UIText.s("%@ bộ", "\(counts.content)")
-                + (older > 0 ? UIText.s(" · %@ bộ cũ hơn 4 tuần", "\(older)") : "")
-        }
     }
 
     // MARK: - Nạp
@@ -494,5 +407,70 @@ struct EditorLibraryPane: View {
             title: presentation.title, subtitle: ContentKindStyle.name(kind),
             source: .presentation(id: presentation.id, arrangementID: nil),
             kindLabel: ContentKindStyle.dayMonth(presentation.modifiedAt))
+    }
+}
+
+/// Một kệ của khung Thư viện: tên và số bộ; vạch tím trượt ở hàng kệ báo kệ đang mở.
+private struct ShelfTab: View {
+    let title: String
+    let count: Int
+    let isSelected: Bool
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Text(verbatim: title)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(isSelected || isHovered ? Palette.text : Palette.text2)
+                Text(verbatim: "\(count)")
+                    .font(Typography.numberSmall)
+                    .foregroundStyle(Palette.text3)
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.radius).fill(isHovered ? Palette.hoverLift : .clear)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// Nút lọc loại nội dung, cùng kiểu với chip lọc bài hát (`LibraryFilterBar`).
+private struct CategoryChip: View {
+    let title: String
+    let count: Int?
+    let isSelected: Bool
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Text(verbatim: title)
+                if let count {
+                    Text(verbatim: "\(count)").font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(Palette.text3)
+                }
+            }
+            .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
+            .foregroundStyle(isSelected || isHovered ? Palette.text : Palette.text2)
+            .lineLimit(1)
+            .padding(.horizontal, 7)
+            .frame(height: 22)
+            .background(
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(isSelected ? Palette.sourceLibrarySoft : (isHovered ? Palette.bgHover : .clear))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

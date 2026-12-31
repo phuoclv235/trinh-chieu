@@ -1,98 +1,38 @@
 import CoreModel
 import SwiftUI
 
-/// Nhãn loại cạnh tên bài (T1.26): "Bài hát", hoặc Loại nội dung kèm biểu tượng; bộ Giữ lâu dài có ghim.
-struct PresentationKindChip: View {
-    let presentation: Presentation
-
-    var body: some View {
-        HStack(spacing: 5) {
-            if presentation.kind == .song {
-                Text("Song")
-            } else {
-                let category = ContentClassifier.classify(presentation).category
-                Image(systemName: ContentKindStyle.symbol(category)).accessibilityHidden(true)
-                Text(verbatim: ContentKindStyle.name(category))
-                if presentation.pinned {
-                    Image(systemName: "pin").accessibilityLabel(Text("Giữ lâu dài"))
-                }
-            }
-        }
-        .font(.system(size: 11, weight: .semibold))
-        .foregroundStyle(Palette.text2)
-        .lineLimit(1)
-        .padding(.horizontal, 8)
-        .frame(height: 20)
-        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
-    }
-}
-
-/// Dòng Thứ tự hát của chế độ Lời (T1.32 mục 3.3), cao 40 trên lưới trang: chọn thứ tự đang dùng, các chip đoạn kéo thả
-/// để đổi chỗ, thêm một đoạn (nhiều lần cũng được), tạo thứ tự hát mới, đổi tên, xoá.
+/// Dòng Thứ tự hát của chế độ Lời, cao 40 trên lưới trang (mẫu `design/editor-lean.html`): chọn thứ tự đang dùng, chip
+/// đoạn luôn một hàng như màn Trực tiếp (``SongOrderRow``), chip không vừa gom vào nút "+N" mở khung nổi, nút "+" thêm một
+/// đoạn (nhiều lần cũng được).
 struct ArrangementBar: View {
     let presentation: Presentation
     @Environment(AppEnvironment.self) private var environment
     @State private var naming: ArrangementNaming?
-    /// Dải chip đang cuộn còn chip khuất ở mép phải.
-    @State private var moreChipsRight = true
 
     var body: some View {
         let occurrences = presentation.orderedGroupOccurrences
         HStack(spacing: 6) {
-            Text("Arrangement").font(Typography.caption).foregroundStyle(Palette.text3)
-                .lineLimit(1)
-                .fixedSize()
             arrangementMenu
-            // Cửa sổ hẹp (1280): chip giữ nguyên chữ; không đủ chỗ thì dải chip cuộn ngang thay vì cắt chữ.
-            ViewThatFits(in: .horizontal) {
-                chips(occurrences)
-                ScrollView(.horizontal, showsIndicators: false) { chips(occurrences).wheelScrollsHorizontally() }
-                    .onScrollGeometryChange(for: Bool.self) { geometry in
-                        geometry.contentOffset.x + geometry.containerSize.width < geometry.contentSize.width - 1
-                    } action: { _, more in
-                        moreChipsRight = more
-                    }
-                    .mask(alignment: .trailing) {
-                        // Mép phải mờ dần khi còn chip phía sau; cuộn tới cuối thì hết mờ.
-                        HStack(spacing: 0) {
-                            Rectangle()
-                            LinearGradient(
-                                colors: [.black, moreChipsRight ? .clear : .black], startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                            .frame(width: 20)
-                        }
-                    }
-            }
-            Menu {
-                ForEach(presentation.groups) { group in
-                    Button(group.label.displayName) {
-                        environment.editPresentation(String(localized: "Add to arrangement")) {
-                            $0.appendToActiveArrangement(group.id)
-                        }
-                    }
-                }
-            } label: {
-                Image(systemName: "plus")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Palette.text2)
-                    .frame(width: 24, height: 22)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Metrics.radius)
-                            .strokeBorder(Palette.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
-            }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .help(Text("Add a section to the arrangement"))
-            .accessibilityLabel(Text("Add a section to the arrangement"))
-            Spacer(minLength: 0)
+            SongOrderRow(
+                occurrences: occurrences.map {
+                    SongOrderRow.Item(position: $0.position, label: $0.group.label.displayName)
+                },
+                liveChip: nil, editable: true,
+                chip: { position in
+                    ArrangementChip(
+                        group: occurrences[position].group, position: position, count: occurrences.count)
+                },
+                addMenu: {
+                    addMenu { Image(systemName: "plus") }
+                        .buttonStyle(EditorPlateStyle(small: true))
+                        .menuIndicator(.hidden)
+                },
+                overflow: { allChips(occurrences) }
+            )
+            .frame(minWidth: 72, maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, InspectorMetrics.margin)
         .frame(height: InspectorMetrics.columnHeader)
-        .background(Palette.bgPanel)
-        .overlay(alignment: .bottom) { Hairline() }
         .sheet(item: $naming) { naming in
             ArrangementNameSheet(naming: naming) { name in
                 switch naming.mode {
@@ -107,13 +47,49 @@ struct ArrangementBar: View {
         }
     }
 
-    private func chips(_ occurrences: [GroupOccurrence]) -> some View {
-        HStack(spacing: 6) {
-            ForEach(occurrences) { occurrence in
-                ArrangementChip(group: occurrence.group, position: occurrence.position, count: occurrences.count)
-                    .fixedSize()
+    /// Khung nổi của nút "+N" / "≡": đủ chuỗi đoạn, kéo dòng để đổi chỗ, ✕ để gỡ, chuột phải như chip.
+    private func allChips(_ occurrences: [GroupOccurrence]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            List {
+                ForEach(occurrences) { occurrence in
+                    ArrangementListRow(
+                        group: occurrence.group, position: occurrence.position, count: occurrences.count
+                    )
+                    .listRowInsets(EdgeInsets(top: 1, leading: 4, bottom: 1, trailing: 4))
+                }
+                .onMove { from, to in
+                    guard let first = from.first else { return }
+                    environment.editPresentation(String(localized: "Reorder arrangement")) {
+                        $0.moveInActiveArrangement(from: first, to: to)
+                    }
+                }
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .frame(height: min(CGFloat(occurrences.count) * 30 + 8, 360))
+            addMenu { Label("Thêm đoạn", systemImage: "plus") }
+                .buttonStyle(ControlButtonStyle(small: true))
         }
+        .padding(12)
+        .frame(width: 260, alignment: .leading)
+    }
+
+    private func addMenu<Title: View>(@ViewBuilder label: () -> Title) -> some View {
+        Menu {
+            ForEach(presentation.groups) { group in
+                Button(group.label.displayName) {
+                    environment.editPresentation(String(localized: "Add to arrangement")) {
+                        $0.appendToActiveArrangement(group.id)
+                    }
+                }
+            }
+        } label: {
+            label()
+        }
+        .menuStyle(.button)
+        .fixedSize()
+        .help(Text("Add a section to the arrangement"))
+        .accessibilityLabel(Text("Add a section to the arrangement"))
     }
 
     private var activeArrangement: Arrangement? {
@@ -152,80 +128,150 @@ struct ArrangementBar: View {
             }
         } label: {
             Text(verbatim: activeArrangement?.displayName ?? String(localized: "Original order"))
-                .font(Typography.caption)
         }
         .menuStyle(.button)
-        .controlSize(.small)
+        .buttonStyle(ControlButtonStyle(small: true))
         .fixedSize()
+        .help(Text("Choose arrangement"))
         .accessibilityLabel(Text("Choose arrangement"))
     }
 }
 
-/// Một lần xuất hiện của đoạn trong thứ tự hát: kéo để đổi chỗ, menu để gỡ.
+/// Một lần xuất hiện của đoạn trên hàng chip: chữ màu đoạn trên nền cùng màu nhạt, kéo để đổi chỗ, ✕ khi rê để gỡ. Bề
+/// rộng phải khớp phép đo của ``SongOrderRow``: chữ 12 đậm vừa, lề 9 và 4, ✕ rộng 14 cách chữ 4.
 private struct ArrangementChip: View {
     let group: SlideGroup
     let position: Int
     let count: Int
     @Environment(AppEnvironment.self) private var environment
     @State private var isTargeted = false
+    @State private var isHovered = false
 
     var body: some View {
         let color = GroupColors.color(group)
-        Text(verbatim: group.label.displayName)
-            .font(.system(size: 11.5, weight: .semibold))
-            .foregroundStyle(Palette.text)
-            .padding(.horizontal, 8)
-            .frame(height: 22)
-            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(color.opacity(0.16)))
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isTargeted ? Palette.accent : color.opacity(0.6), lineWidth: 1)
-            )
-            .overlay(alignment: .leading) {
-                Rectangle().fill(color).frame(width: 3).clipShape(RoundedRectangle(cornerRadius: 1.5))
+        HStack(spacing: 4) {
+            Text(verbatim: group.label.displayName)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(color)
+                .lineLimit(1)
+            Button {
+                environment.removeFromArrangement(at: position)
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(Palette.text2)
+                    .frame(width: 14, height: 14)
+                    .contentShape(Rectangle())
             }
-            .draggable("arrangement:\(position)")
-            .dropDestination(for: String.self) { items, location in
-                guard let item = items.first, item.hasPrefix("arrangement:"),
-                    let from = Int(item.dropFirst("arrangement:".count))
-                else { return false }
-                let target = location.x > 30 ? position + 1 : position
-                environment.editPresentation(String(localized: "Reorder arrangement")) {
-                    $0.moveInActiveArrangement(from: from, to: target)
-                }
-                return true
-            } isTargeted: {
-                isTargeted = $0
+            .buttonStyle(.plain)
+            .opacity(isHovered && count > 1 ? 1 : 0)
+            .disabled(count < 2)
+            .help(Text("Remove from arrangement"))
+            .accessibilityLabel(Text("Remove from arrangement"))
+        }
+        .padding(.leading, 9)
+        .padding(.trailing, 4)
+        .frame(height: 24)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.radius).fill(color.opacity(isHovered || isTargeted ? 0.3 : 0.16))
+        )
+        .contentShape(Rectangle())
+        .onHover { isHovered = $0 }
+        .draggable("arrangement:\(position)")
+        .dropDestination(for: String.self) { items, location in
+            guard let item = items.first, item.hasPrefix("arrangement:"),
+                let from = Int(item.dropFirst("arrangement:".count))
+            else { return false }
+            let target = location.x > 30 ? position + 1 : position
+            environment.editPresentation(String(localized: "Reorder arrangement")) {
+                $0.moveInActiveArrangement(from: from, to: target)
             }
-            .contextMenu {
-                // Cùng tên và cùng thứ tự với chip ở lưới Trực tiếp (`SongOrderChip`).
-                Button("Nhân đôi đoạn") {
-                    environment.editPresentation(String(localized: "Nhân đôi đoạn")) {
-                        $0.duplicateInArrangement(at: position)
-                    }
-                }
-                Button("Remove from arrangement") {
-                    environment.editPresentation(String(localized: "Remove from arrangement")) {
-                        $0.removeFromActiveArrangement(at: position)
-                    }
-                }
-                .disabled(count < 2)
-                Divider()
-                Button("Move left") {
-                    environment.editPresentation(String(localized: "Reorder arrangement")) {
-                        $0.moveInActiveArrangement(from: position, to: position - 1)
-                    }
-                }
-                .disabled(position == 0)
-                Button("Move right") {
-                    environment.editPresentation(String(localized: "Reorder arrangement")) {
-                        $0.moveInActiveArrangement(from: position, to: position + 2)
-                    }
-                }
-                .disabled(position == count - 1)
+            return true
+        } isTargeted: {
+            isTargeted = $0
+        }
+        .contextMenu { ArrangementItemMenu(position: position, count: count, isList: false) }
+        .help(Text("Drag to reorder"))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: group.label.displayName))
+    }
+}
+
+/// Một dòng của khung nổi thứ tự hát.
+private struct ArrangementListRow: View {
+    let group: SlideGroup
+    let position: Int
+    let count: Int
+    @Environment(AppEnvironment.self) private var environment
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Palette.text3)
+                .accessibilityHidden(true)
+            Text(verbatim: group.label.displayName)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(GroupColors.color(group))
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            Button {
+                environment.removeFromArrangement(at: position)
+            } label: {
+                Image(systemName: "xmark")
             }
-            .help(Text("Drag to reorder"))
-            .accessibilityLabel(Text(verbatim: group.label.displayName))
+            .buttonStyle(EditorPlateStyle(small: true, isQuiet: true))
+            .disabled(count < 2)
+            .help(Text("Remove from arrangement"))
+            .accessibilityLabel(Text("Remove from arrangement"))
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, 2)
+        .frame(height: 28)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.radius).fill(isHovered ? Palette.bgHover : Palette.bgRaised)
+        )
+        .onHover { isHovered = $0 }
+        .contextMenu { ArrangementItemMenu(position: position, count: count, isList: true) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: group.label.displayName))
+    }
+}
+
+/// Menu chuột phải của một đoạn trong thứ tự hát. Cùng tên và cùng thứ tự với chip ở lưới Trực tiếp (`SongOrderChip`).
+private struct ArrangementItemMenu: View {
+    let position: Int
+    let count: Int
+    /// Trong khung nổi (danh sách dọc) thì dời là Đưa lên, Đưa xuống.
+    let isList: Bool
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        Button("Nhân đôi đoạn") {
+            environment.editPresentation(String(localized: "Nhân đôi đoạn")) {
+                $0.duplicateInArrangement(at: position)
+            }
+        }
+        Button("Remove from arrangement") { environment.removeFromArrangement(at: position) }
+            .disabled(count < 2)
+        Divider()
+        Button(isList ? LocalizedStringKey("Đưa lên") : LocalizedStringKey("Move left")) { move(to: position - 1) }
+            .disabled(position == 0)
+        Button(isList ? LocalizedStringKey("Đưa xuống") : LocalizedStringKey("Move right")) { move(to: position + 2) }
+            .disabled(position == count - 1)
+    }
+
+    private func move(to target: Int) {
+        environment.editPresentation(String(localized: "Reorder arrangement")) {
+            $0.moveInActiveArrangement(from: position, to: target)
+        }
+    }
+}
+
+extension AppEnvironment {
+    fileprivate func removeFromArrangement(at position: Int) {
+        editPresentation(String(localized: "Remove from arrangement")) { $0.removeFromActiveArrangement(at: position) }
     }
 }
 

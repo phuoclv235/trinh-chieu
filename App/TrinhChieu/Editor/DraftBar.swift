@@ -1,7 +1,7 @@
 import CoreModel
 import SwiftUI
 
-/// Dải nháp cao 36 px dưới thanh công cụ của trình soạn (T1.14, mẫu `design/editor.html` Phuoc duyệt 2026-12-16).
+/// Dải nháp cao 36 px dưới thanh công cụ của trình soạn (T1.14; kiểu khay cam nhạt theo `design/editor-lean.html`).
 /// Chỉ hiện khi bài đang soạn đang lên màn hoặc còn bản giữ. Công tắc Live nằm ở đây: tắt (mặc định) là bản nháp,
 /// bật là mỗi thay đổi lên màn ngay.
 struct DraftBar: View {
@@ -18,16 +18,15 @@ struct DraftBar: View {
                 content(state, editing: editing)
             }
             .font(Typography.caption)
-            .padding(.horizontal, InspectorMetrics.margin)
+            .padding(.horizontal, 14)
             .frame(height: 36)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.bgPanel)
-            .overlay(alignment: .leading) {
-                if state == .live || state == .conflict {
-                    Rectangle().fill(state == .live ? Palette.accent : Palette.late).frame(width: 2)
-                }
-            }
-            .overlay(alignment: .bottom) { Hairline() }
+            .background(
+                RoundedRectangle(cornerRadius: LiveTray.radius, style: .continuous)
+                    .fill(state == .conflict ? Palette.late.opacity(0.14) : Palette.accentSoft)
+            )
+            .padding(.horizontal, LiveTray.gap)
+            .padding(.bottom, LiveTray.gap)
             .accessibilityElement(children: .contain)
             .confirmationDialog(
                 Text(verbatim: UIText.s("Bỏ %@ thay đổi chưa lên màn?", "\(environment.heldChangeCount)")),
@@ -56,10 +55,11 @@ struct DraftBar: View {
             EmptyView()
         case .conflict:
             Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.late)
-            (Text("Bài này vừa được sửa ở nơi khác. ").fontWeight(.semibold)
-                + Text("Bản nháp của bạn vẫn còn, chưa lên màn."))
-                .foregroundStyle(Palette.text2)
+            Text("Bài này vừa được sửa ở nơi khác")
+                .fontWeight(.semibold)
+                .foregroundStyle(Palette.text)
                 .lineLimit(1)
+                .help(Text("Bản nháp của bạn vẫn còn, chưa lên màn."))
             Spacer(minLength: 8)
             Button {
                 environment.takeExternalVersion()
@@ -75,11 +75,12 @@ struct DraftBar: View {
             .buttonStyle(ControlButtonStyle(kind: .primary, small: true))
         case .onAirClean, .live, .draft:
             onAirLabel
-            Rectangle().fill(Palette.lineStrong).frame(width: 1, height: 16)
-            message(state, editing: editing)
-                .foregroundStyle(Palette.text2)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            if state == .draft {
+                Text(verbatim: UIText.s("%@ thay đổi chưa lên màn", "\(environment.heldChangeCount)"))
+                    .foregroundStyle(Palette.text2)
+                    .lineLimit(1)
+                    .help(restoredHint(editing))
+            }
             Spacer(minLength: 8)
             LiveSwitch(isOn: !editing.holdsLive) { environment.setEditorHoldsLive(!$0) }
             if state == .draft {
@@ -112,20 +113,8 @@ struct DraftBar: View {
         .fixedSize()
     }
 
-    private func message(_ state: DraftBarModel.State, editing: PresentationEditing) -> Text {
-        switch state {
-        case .live:
-            return Text("Live bật: ").fontWeight(.semibold)
-                + Text("mỗi thay đổi lên màn ngay, hội chúng thấy chữ đang gõ.")
-        case .draft:
-            let base =
-                Text("Bản nháp: ").fontWeight(.semibold)
-                + Text(verbatim: UIText.s("%@ thay đổi chưa lên màn", "\(environment.heldChangeCount)"))
-            guard let restored = editing.restoredAt else { return base }
-            return base + Text(verbatim: UIText.s(" · khôi phục từ bản nháp lúc %@", "\(DraftBarModel.time(restored))"))
-        default:
-            return Text("Thay đổi của bạn nằm ở bản nháp cho tới khi bấm Áp dụng.")
-        }
+    private func restoredHint(_ editing: PresentationEditing) -> String {
+        editing.restoredAt.map { UIText.s("Khôi phục từ bản nháp lúc %@", "\(DraftBarModel.time($0))") } ?? ""
     }
 }
 
@@ -133,6 +122,7 @@ struct DraftBar: View {
 private struct LiveSwitch: View {
     let isOn: Bool
     let onChange: (Bool) -> Void
+    @State private var isHovered = false
 
     var body: some View {
         Button {
@@ -142,17 +132,21 @@ private struct LiveSwitch: View {
                 Text(verbatim: "Live")
                 SwitchKnob(isOn: isOn)
             }
+            .padding(.horizontal, 6)
             .frame(height: 24)
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.radius).fill(isHovered ? Palette.hoverLift : .clear)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(isOn ? Palette.text : Palette.text2)
+        .onHover { isHovered = $0 }
+        .foregroundStyle(isOn || isHovered ? Palette.text : Palette.text2)
         .accessibilityValue(Text(verbatim: isOn ? String(localized: "Bật") : String(localized: "Tắt")))
         .help(
-            Text(
-                verbatim: isOn
-                    ? String(localized: "Live bật: mỗi thay đổi lên màn ngay. Tắt để sửa vào bản nháp")
-                    : String(localized: "Live tắt (mặc định): sửa vào bản nháp. Bật để mỗi thay đổi lên màn ngay")))
+            isOn
+                ? Text("Live bật: gõ tới đâu lên màn tới đó")
+                : Text("Live tắt: sửa vào bản nháp"))
     }
 }
 

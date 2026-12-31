@@ -2,7 +2,8 @@ import CoreModel
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Cửa sổ Soạn thảo hai chế độ (mẫu `design/editor-modes.html`, T1.32, Phuoc chọn 2026-12-30). Lời: Thư viện, cột lời,
+/// Cửa sổ Soạn thảo hai chế độ (T1.32, Phuoc chọn 2026-12-30), mỗi khung một khay bo góc cách nhau khe đen như màn Trực
+/// tiếp (mẫu `design/editor-lean.html`, Phuoc duyệt 2026-12-31). Lời: Thư viện, cột lời,
 /// dòng Thứ tự hát trên lưới mọi trang. Thiết kế: cột Trang, khung vẽ, Thuộc tính. Kéo tệp vào cửa sổ để nhập.
 struct EditorWorkspace: View {
     @Environment(AppEnvironment.self) private var environment
@@ -37,8 +38,9 @@ struct EditorWorkspace: View {
                         }
                         EditorStart()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(Palette.bgStage)
+                            .liveTray()
                     }
+                    .padding([.horizontal, .bottom], LiveTray.gap)
                 }
             }
         }
@@ -103,21 +105,22 @@ struct EditorWorkspace: View {
                 }
             }
             if inspectorOpen {
-                Hairline(vertical: true)
                 PresentationInspector(presentation: presentation)
                     .frame(width: Metrics.railRight)
-                    .background(Palette.bgPanel)
+                    .liveTray()
+                    .padding(.leading, LiveTray.gap)
             }
         }
         .overlay(alignment: .leading) {
             if libraryOpen, isDrawer {
                 EditorLibraryPane(onPicked: { layout.closeDrawer() })
                     .frame(width: EditorLibraryPane.drawerWidth)
-                    .overlay(alignment: .trailing) { Hairline(vertical: true) }
-                    .shadow(color: .black.opacity(0.45), radius: 16, x: 6)
+                    .liveTray()
+                    .shadow(color: .black.opacity(0.6), radius: 18, x: 6)
                     .transition(.move(edge: .leading))
             }
         }
+        .padding([.horizontal, .bottom], LiveTray.gap)
     }
 
     /// Lời: cột lời cao hết cửa sổ, bên phải là dòng Thứ tự hát và lưới mọi trang.
@@ -125,8 +128,9 @@ struct EditorWorkspace: View {
         let stored = drag?.column == .lyrics ? Double(drag?.width ?? 0) : lyricsWidth
         let width = CGFloat(EditorLayout.lyricsColumnWidth(available: Double(available), stored: stored))
         return HStack(spacing: 0) {
-            LyricsPanel(presentation: presentation, width: width)
+            LyricsPanel(presentation: presentation)
                 .frame(width: width)
+                .liveTray()
             divider(
                 .lyrics, width: width, range: EditorLayout.lyricsColumnRange, stored: $lyricsWidth,
                 measure: UIText.s("Cột lời %@ điểm", "\(Int(width))"), label: "Bề rộng cột lời")
@@ -137,6 +141,7 @@ struct EditorWorkspace: View {
                 PageGrid(presentation: presentation)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .liveTray()
         }
     }
 
@@ -145,14 +150,18 @@ struct EditorWorkspace: View {
         let stored = drag?.column == .pages ? Double(drag?.width ?? 0) : pageColumnWidth
         let width = EditorLayout.pageColumnWidth(stored: stored)
         return HStack(spacing: 0) {
-            SectionList(presentation: presentation, showsText: EditorLayout.pageColumnShowsText(width: width))
-                .frame(width: CGFloat(width))
-                .background(Palette.bgPanel)
+            SectionList(
+                presentation: presentation,
+                width: Binding(get: { width }, set: { pageColumnWidth = $0.rounded() })
+            )
+            .frame(width: CGFloat(width))
+            .liveTray()
             divider(
                 .pages, width: CGFloat(width), range: EditorLayout.pageColumnRange, stored: $pageColumnWidth,
                 measure: UIText.s("Cột Trang %@ điểm", "\(Int(width))"), label: "Bề rộng cột Trang")
             EditorStage(presentation: presentation)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: LiveTray.radius, style: .continuous))
         }
     }
 
@@ -163,12 +172,13 @@ struct EditorWorkspace: View {
         let range = EditorLibraryPane.widthRange
         EditorLibraryPane()
             .frame(width: width)
+            .liveTray()
         divider(
             .library, width: width, range: Double(range.lowerBound)...Double(range.upperBound), stored: $libraryWidth,
             measure: UIText.s("Thư viện %@ điểm", "\(Int(width))"), label: "Bề rộng khung Thư viện")
     }
 
-    /// Vạch co giãn: kéo để đổi bề rộng (nhớ lại cho lần sau), bấm đúp về mặc định.
+    /// Khe co giãn giữa hai khay: kéo để đổi bề rộng (nhớ lại cho lần sau), bấm đúp về mặc định.
     private func divider(
         _ column: Column, width: CGFloat, range: ClosedRange<Double>, stored: Binding<Double>, measure: String,
         label: LocalizedStringKey
@@ -188,7 +198,7 @@ struct EditorWorkspace: View {
                 drag = nil
             },
             measure: measure,
-            accessibilityLabel: label)
+            accessibilityLabel: label, gutter: true)
     }
 }
 

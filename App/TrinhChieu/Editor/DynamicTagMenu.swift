@@ -97,6 +97,7 @@ struct InsertDynamicValueButton: View {
             }
         }
         .menuStyle(.button)
+        .buttonStyle(ControlButtonStyle(small: true))
         .fixedSize()
         .help(Text("Chèn giờ, đếm ngược, đồng hồ, video còn lại… vào ô chữ"))
     }

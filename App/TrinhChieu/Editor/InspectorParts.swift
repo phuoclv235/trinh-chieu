@@ -41,6 +41,7 @@ struct SwitchRow: View {
     @Binding var isOn: Bool
     /// Lựa chọn con: thụt vào, chữ phụ.
     var isSub = false
+    @State private var isHovered = false
 
     var body: some View {
         Button {
@@ -56,9 +57,16 @@ struct SwitchRow: View {
                 SwitchKnob(isOn: isOn)
             }
             .frame(height: 28)
+            // Nền rê lấn ra lề 6 điểm để chữ và công tắc vẫn thẳng cột với các dòng khác.
+            .background {
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .fill(isHovered ? Palette.hoverLift : .clear)
+                    .padding(.horizontal, -6)
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
         .accessibilityRepresentation { Toggle(title, isOn: $isOn) }
         .hangingOverrideDot(reset)
     }
@@ -100,6 +108,7 @@ struct InspectorSection<Content: View>: View {
     private let isFirst: Bool
     private let content: Content
     @AppStorage private var isCollapsed: Bool
+    @State private var isHovered = false
 
     init(
         _ title: LocalizedStringKey, key: String, note: String? = nil, isFirst: Bool = false,
@@ -134,11 +143,12 @@ struct InspectorSection<Content: View>: View {
                         Text(verbatim: note).font(Typography.numberSmall)
                     }
                 }
-                .foregroundStyle(Palette.text3)
+                .foregroundStyle(isHovered ? Palette.text : Palette.text3)
                 .frame(height: 20)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .onHover { isHovered = $0 }
             .accessibilityAddTraits(.isHeader)
             .accessibilityValue(isCollapsed ? Text("Đang gập") : Text("Expanded"))
             if !isCollapsed { content }
