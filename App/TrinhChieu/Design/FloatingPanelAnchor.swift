@@ -61,10 +61,71 @@ struct FloatingPanelAnchor<Content: View>: NSViewRepresentable {
     }
 }
 
+/// Luật thuần của bảng nổi (kiểm được bằng test, không cần cửa sổ thật).
+enum FloatingPanelPolicy {
+    /// Phím Esc trần (không kèm ⌘ ⌥ ⌃ ⇧).
+    static func isEscape(keyCode: UInt16, flags: NSEvent.ModifierFlags) -> Bool {
+        keyCode == 53 && flags.intersection([.command, .option, .control, .shift]).isEmpty
+    }
+
+    /// Esc đóng bảng khi bảng nhận phím và không đang gõ chữ (đang đổi tên khe thì Esc chỉ huỷ gõ).
+    static func escapeCloses(isEditingText: Bool) -> Bool { !isEditingText }
+
+    /// Một cửa sổ khác vừa nhận phím: bảng neo tự đóng khi đó là cửa sổ có thanh tiêu đề của Hệ thống (Cài đặt, Soạn
+    /// thảo, Hướng dẫn…, coordinator chọn 31/12 sau khi bảng Kiểm tra nổi đè cửa sổ Cài đặt mà nút sửa vừa mở). Hộp thoại
+    /// (`NSAlert` của "Tới giờ…"), bảng nổi con (bảng Kiểu) là NSPanel nên không đóng bảng; bảng đã tách thì giữ.
+    static func closesWhenOtherWindowKey(isSelf: Bool, isParent: Bool, isPanel: Bool, isTitled: Bool, isDetached: Bool)
+        -> Bool
+    {
+        !isDetached && !isSelf && !isParent && !isPanel && isTitled
+    }
+}
+
+/// Chỉ một bảng neo dưới nút mở một lúc (coordinator chọn 31/12: mở Kiểm tra khi Đồng hồ còn neo thì hai bảng chồng
+/// nhau). Mở bảng này thì đóng bảng neo kia; bảng đã tách thành cửa sổ riêng thì không tính.
+@MainActor enum FloatingPanelRegistry {
+    private static var docked: [ObjectIdentifier: () -> Void] = [:]
+
+    /// Ghi `id` là bảng neo đang mở, đóng mọi bảng neo khác.
+    static func dock(_ id: ObjectIdentifier, close: @escaping () -> Void) {
+        let others = docked.filter { $0.key != id }
+        docked = docked.filter { $0.key == id }
+        docked[id] = close
+        for (_, closeOther) in others { closeOther() }
+    }
+
+    /// Bảng `id` đã đóng hay đã tách.
+    static func undock(_ id: ObjectIdentifier) {
+        docked[id] = nil
+    }
+
+    static var dockedCount: Int { docked.count }
+}
+
 /// Cửa sổ của bảng: không viền, không lấy phím trừ khi gõ chữ, báo cho bộ điều phối khi người dùng bắt đầu kéo.
 final class FloatingPanelWindow: NSPanel {
     /// Người dùng vừa kéo đầu bảng quá ngưỡng.
     var onUserDrag: (() -> Void)?
+    /// Esc khi bảng nhận phím và không gõ chữ.
+    var onEscape: (() -> Void)?
+    /// Bấm bất kỳ đâu trong bảng (cả tiêu đề, chỗ trống) là bảng nhận phím, để Esc đóng được (bảng Kiểm tra).
+    var takesKeyOnClick = false
+
+    override func sendEvent(_ event: NSEvent) {
+        // Mac Studio 31/12: bấm tiêu đề bảng Kiểm tra rồi Esc không đóng (chỗ đó không có gì nhận tiêu điểm, và nút ẩn
+        // `.cancelAction` của SwiftUI không nhận Esc trong bảng không viền). Bắt ở đây cho chắc.
+        if event.type == .leftMouseDown, takesKeyOnClick, !isKeyWindow {
+            makeKey()
+        }
+        if event.type == .keyDown, let onEscape,
+            FloatingPanelPolicy.isEscape(keyCode: event.keyCode, flags: event.modifierFlags),
+            FloatingPanelPolicy.escapeCloses(isEditingText: (firstResponder as? NSTextView)?.isEditable == true)
+        {
+            onEscape()
+            return
+        }
+        super.sendEvent(event)
+    }
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
@@ -137,6 +198,8 @@ final class FloatingPanelWindow: NSPanel {
         panel.contentViewController = host
         panel.onUserDrag = detachable ? { [weak self] in self?.detach() } : nil
         panel.home = parent
+        panel.takesKeyOnClick = takesKeyOnClick
+        panel.onEscape = { [weak self] in self?.dismiss() }
         self.host = host
         self.panel = panel
         self.parent = parent
@@ -149,10 +212,35 @@ final class FloatingPanelWindow: NSPanel {
         place()
         panel.orderFront(nil)
         observe(parent: parent, panel: panel)
+        FloatingPanelRegistry.dock(ObjectIdentifier(self)) { [weak self] in self?.dismissLater() }
+    }
+
+    /// Đóng bảng và báo ra ngoài (nút mở tắt đèn).
+    private func dismiss() {
+        close()
+        onClose?()
+    }
+
+    /// Như `dismiss` nhưng báo ra ngoài ở vòng kế: lời gọi đến từ lúc SwiftUI đang cập nhật một nút khác (mở bảng kia).
+    private func dismissLater() {
+        close()
+        Task { @MainActor [weak self] in self?.onClose?() }
+    }
+
+    /// Một cửa sổ khác của Hệ thống vừa nhận phím.
+    private func otherWindowBecameKey() {
+        guard let panel, let key = NSApp.keyWindow else { return }
+        if FloatingPanelPolicy.closesWhenOtherWindowKey(
+            isSelf: key === panel, isParent: key === parent, isPanel: key is NSPanel,
+            isTitled: key.styleMask.contains(.titled), isDetached: isDetached)
+        {
+            dismiss()
+        }
     }
 
     func close() {
         guard let panel else { return }
+        FloatingPanelRegistry.undock(ObjectIdentifier(self))
         stopObserving()
         parent?.removeChildWindow(panel)
         panel.orderOut(nil)
@@ -183,6 +271,7 @@ final class FloatingPanelWindow: NSPanel {
     private func detach() {
         guard !isDetached, let panel else { return }
         isDetached = true
+        FloatingPanelRegistry.undock(ObjectIdentifier(self))
         parent?.removeChildWindow(panel)
         panel.level = .floating
         chrome.arrowX = nil
@@ -203,14 +292,17 @@ final class FloatingPanelWindow: NSPanel {
                 [weak self] _ in
                 MainActor.assumeIsolated { self?.place() }
             })
+        // Nút sửa mở Cài đặt, hay người dùng mở cửa sổ khác: bảng neo đóng, không nổi đè cửa sổ đó.
+        observers.append(
+            center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) {
+                [weak self] _ in
+                MainActor.assumeIsolated { self?.otherWindowBecameKey() }
+            })
         // Cửa sổ chính đóng (thoát app, đổi chế độ): đóng bảng theo.
         observers.append(
             center.addObserver(forName: NSWindow.willCloseNotification, object: parent, queue: .main) {
                 [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.close()
-                    self?.onClose?()
-                }
+                MainActor.assumeIsolated { self?.dismiss() }
             })
     }
 
