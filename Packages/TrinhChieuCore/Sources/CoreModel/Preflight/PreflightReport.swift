@@ -201,7 +201,9 @@ extension PreflightFinding.Kind {
     public var isContent: Bool {
         if self == .lightingOff { return true }
         let all = Self.allCases
-        guard let index = all.firstIndex(of: self), let last = all.firstIndex(of: .checkIncomplete) else { return false }
+        guard let index = all.firstIndex(of: self), let last = all.firstIndex(of: .checkIncomplete) else {
+            return false
+        }
         return index <= last
     }
 }
