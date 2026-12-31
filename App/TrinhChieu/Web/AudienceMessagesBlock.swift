@@ -115,11 +115,9 @@ struct AudienceMessagesBlock: View {
         if all.isEmpty {
             VStack(spacing: 4) {
                 Text("Chưa có lời nhắn").font(Typography.bodyStrong).foregroundStyle(Palette.text2)
-                Text("Người dự gửi từ trang theo dõi trên điện thoại. Không lời nhắn nào tự lên màn LED.")
-                    .font(Typography.caption)
-                    .foregroundStyle(Palette.text3)
-                    .multilineTextAlignment(.center)
             }
+            // Bớt chữ mô tả (Phuoc 2026-12-30): cách dùng chỉ còn ở chú giải khi rê.
+            .help(Text("Người dự gửi từ trang theo dõi trên điện thoại. Không lời nhắn nào tự lên màn LED."))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
         } else {
@@ -131,10 +129,6 @@ struct AudienceMessagesBlock: View {
                 }
             }
             HStack(spacing: 8) {
-                Text("Mới nhất ở trên · mất khi đóng app")
-                    .font(Typography.caption)
-                    .foregroundStyle(Palette.text3)
-                    .lineLimit(1)
                 Spacer(minLength: 4)
                 Button {
                     confirmClear = true
@@ -170,7 +164,7 @@ struct AudienceMessagesBlock: View {
                 .padding(.horizontal, 8)
                 .frame(height: 22)
                 .background(RoundedRectangle(cornerRadius: 11).fill(on ? Palette.bgPressed : Color.clear))
-                .overlay(RoundedRectangle(cornerRadius: 11).stroke(Palette.lineStrong, lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 11).fill(Palette.bgRaised))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

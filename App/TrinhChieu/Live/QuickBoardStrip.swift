@@ -10,7 +10,21 @@ struct QuickBoardStrip: View {
     @AppStorage("live.quickBoard.expanded") private var isExpanded = false
     @AppStorage(QuickBoardSize.storageKey) private var sizeRaw = QuickBoardSize.medium.rawValue
 
-    private var size: QuickBoardSize { QuickBoardSize(rawValue: sizeRaw) ?? .medium }
+    /// Bề rộng lưới chín ô, đo để biết khung Media có hẹp không.
+    @State private var gridWidth: CGFloat = 1080
+    /// Ô đang rê chuột, để dòng tên dưới hàng đổi theo khi khung hẹp.
+    @State private var hoveredIndex: Int?
+
+    /// Ô hẹp hơn mức này thì tên dưới hình bị cắt còn vài chữ: bảng tự về cỡ Nhỏ và in tên ở một dòng dưới hàng
+    /// (mẫu "cắt chữ cửa sổ hẹp" phương án 2A, Phuoc chọn 2026-12-30).
+    static let nameMinSlotWidth: CGFloat = 64
+
+    private var chosenSize: QuickBoardSize { QuickBoardSize(rawValue: sizeRaw) ?? .medium }
+    private var isNarrow: Bool {
+        (gridWidth - CGFloat(QuickBoardResolver.rowSize - 1) * 6) / CGFloat(QuickBoardResolver.rowSize)
+            < Self.nameMinSlotWidth
+    }
+    private var size: QuickBoardSize { isNarrow ? .small : chosenSize }
 
     var body: some View {
         let all = environment.quickBoardAllSlots
@@ -18,10 +32,11 @@ struct QuickBoardStrip: View {
         VStack(alignment: .leading, spacing: 6) {
             header(all: all)
             if slots.isEmpty {
-                Text("Media in today's service plan appears here. Right-click a media card to pin it.")
+                Text("Chưa có ô nào")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
-                    .lineLimit(2)
+                    .lineLimit(1)
+                    .help(Text("Media in today's service plan appears here. Right-click a media card to pin it."))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contextMenu { QuickBoardAddMenu(index: nil) }
                     .dropDestination(for: String.self) { values, _ in
@@ -30,6 +45,9 @@ struct QuickBoardStrip: View {
                     }
             } else {
                 grid(slots)
+                if isNarrow && chosenSize.showsName {
+                    nameLine(slots)
+                }
             }
         }
         .padding(.horizontal, 14)
@@ -82,12 +100,17 @@ struct QuickBoardStrip: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(Text(verbatim: value.help))
+                .disabled(isNarrow && value.showsName)
+                .help(
+                    Text(
+                        verbatim: isNarrow && value.showsName
+                            ? String(localized: "Khung hẹp: tên ô hiện ở dòng dưới hàng") : value.help)
+                )
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 4))
-        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Cỡ ô Bảng bấm nhanh"))
     }
@@ -109,6 +132,13 @@ struct QuickBoardStrip: View {
                         let index = row * QuickBoardResolver.rowSize + column
                         if let slot = slots.first(where: { $0.index == index }) {
                             QuickSlotCard(slot: slot, size: size)
+                                .onHover { inside in
+                                    if inside {
+                                        hoveredIndex = index
+                                    } else if hoveredIndex == index {
+                                        hoveredIndex = nil
+                                    }
+                                }
                         } else {
                             EmptyQuickSlot(index: index, size: size)
                         }
@@ -117,6 +147,40 @@ struct QuickBoardStrip: View {
             }
         }
         .frame(maxWidth: 1080, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            gridWidth = $0
+        }
+    }
+
+    /// Dòng tên khi khung hẹp: "⌃n · tên" của ô đang rê, không rê thì ô đang lên màn. Luôn giữ chỗ một dòng để hàng
+    /// bên dưới không nhảy khi rê qua lại.
+    private func nameLine(_ slots: [QuickBoardResolver.Slot]) -> some View {
+        let slot =
+            hoveredIndex.flatMap { index in slots.first { $0.index == index } }
+            ?? slots.first { $0.isActive }
+        return HStack(spacing: 6) {
+            if let slot {
+                if slot.index < QuickBoardResolver.rowSize {
+                    Text(verbatim: "⌃\(slot.index + 1)")
+                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .foregroundStyle(Palette.text3)
+                }
+                Text(verbatim: QuickBoardEdit.title(for: slot, environment: environment))
+                    .font(.system(size: 11, weight: slot.isActive ? .semibold : .regular))
+                    .foregroundStyle(slot.isActive ? Palette.accent : Palette.text2)
+                    .truncationMode(.tail)
+                if slot.isActive {
+                    Text("đang lên màn").font(.system(size: 11)).foregroundStyle(Palette.text3)
+                }
+            } else {
+                Text(verbatim: " ").font(.system(size: 11))
+            }
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityHidden(true)
     }
 }
 
@@ -222,6 +286,14 @@ struct QuickSlotCard: View {
     @State private var isTargeted = false
     @State private var isRenaming = false
     @State private var draftTitle = ""
+    /// Bề rộng hình của ô. Khung Media hẹp (cửa sổ 1180) chia chín ô còn ~45 điểm: nhãn phím, thời lượng, dấu ghim
+    /// chồng lên nhau (Phuoc 2026-12-28 "Giao diện bị cắt, bể, chồng lấn") nên ô hẹp chỉ giữ nhãn phím.
+    @State private var pictureWidth: CGFloat = 100
+
+    /// Ô dưới bề rộng này chỉ in nhãn phím; thời lượng và dấu ghim xem ở `help`.
+    static let tightWidth: CGFloat = 78
+
+    private var isTight: Bool { pictureWidth < Self.tightWidth }
 
     var body: some View {
         let title = QuickBoardEdit.title(for: slot, environment: environment)
@@ -283,6 +355,11 @@ struct QuickSlotCard: View {
             content(title: title)
         }
         .aspectRatio(16 / 9, contentMode: .fit)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            pictureWidth = $0
+        }
         .overlay(alignment: .bottom) {
             if slot.isActive, let playback = activePlayback {
                 QuickProgress(playback: playback)
@@ -306,7 +383,7 @@ struct QuickSlotCard: View {
                     .foregroundStyle(Palette.late)
                     .padding(4)
                     .accessibilityLabel(Text("Mất đích"))
-            } else if slot.isPinned {
+            } else if slot.isPinned && !isTight {
                 // Ô ghim phân biệt với ô tự lấp chỉ bằng biểu tượng ghim nhỏ (Phuoc duyệt 2026-12-02).
                 badge(Image(systemName: "pin.fill").font(.system(size: 7)))
                     .padding(4)
@@ -314,7 +391,9 @@ struct QuickSlotCard: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            if let duration {
+            if isTight {
+                EmptyView()
+            } else if let duration {
                 badge(Text(verbatim: duration).font(.system(size: 10, design: .monospaced))).padding(4)
             } else if !size.showsName, let kind = layerKind {
                 badge(LayerTag(kind: kind, size: 11)).padding(4)
@@ -369,6 +448,7 @@ struct QuickSlotCard: View {
         var parts = [title]
         if let kind = QuickBoardEdit.kindLabel(slot.item.target) { parts.append(kind) }
         if let key = environment.keyLabel(.quickSlot(slot.index)) { parts.append(key) }
+        if isTight, let duration { parts.append(duration) }
         if !slot.isAvailable { parts.append("đích đã xoá") }
         if slot.isPinned { parts.append("đã ghim") }
         return parts.joined(separator: " · ")

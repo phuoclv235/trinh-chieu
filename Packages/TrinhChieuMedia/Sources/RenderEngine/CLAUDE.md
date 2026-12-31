@@ -53,11 +53,13 @@ Thiết bị Metal, bộ trộn lớp, dựng chữ Core Text, ảnh, video AVFo
 | `RenderStatistics.swift` | `OutputStatistics`, `RenderStatistics`: Thống kê phát ra mỗi giây qua `RenderEngine.statistics`. |
 | `RenderSupport.swift` | `OutputID`, `OutputRole`, `VideoPlaybackState`, `NoMediaLocator`, `PixelRect` (mở rộng), `PixelSize` (mở rộng), `RGBA` (mở rộng): Mã của một đầu ra, do bên gắn đặt (ví dụ mã màn hình). |
 | `SceneMailbox.swift` | `MailboxEntry`, `SceneMailbox`: Hộp thư giữ cảnh mới nhất. |
+| `ScreenCaptureAccess.swift` | `ScreenCaptureAccess`: Quyền Ghi màn hình, đọc đúng cả khi bạn vừa bật công tắc trong Cài đặt hệ thống lúc app đang chạy. |
 | `ScreenCaptureSupervisor.swift` | `ScreenCaptureSupervisor`, `CaptureTarget`: Chạy các Nguồn bắt hình (TZ.4 PR 2) theo ``CaptureSupervisor``: chỉ chụp nguồn đang được cần, nhận lại cửa sổ theo ``WindowMatcher``, thử lại 1, 2, 5 giây khi hỏng, dừng sau 2 giây khi thôi cần, mọi l |
 | `Shaders/Compose.metal` | `QuadParams`, `QuadOut`, `quad_vertex`, `quad_fragment`, `dissolve_fragment`, `MaskParams`, ... |
 | `SourceHealth.swift` | `RenderIssue`, `RenderWarning`, `SourceHealth`: Ghi nhận nguồn lỗi. |
 | `StageRenderer.swift` | `StageRenderer`: Vẽ Sân khấu Zoom (TZ.8 + TZ.12 đợt 1b, phần lõi của TZ.11): một mẫu ``StageVisual`` của ``StageTransition`` thành một texture. |
 | `SurfaceLoop.swift` | `SurfaceLoop`: Vòng vẽ không gắn màn hình (TZ.2, camera ảo): vẽ cảnh mới nhất của một vai vào đệm `CVPixelBuffer` (IOSurface, BGRA) theo nhịp hẹn giờ, rồi giao đệm cho `onFrame`. |
+| `TextLineBalance.swift` | `TextLayout` (mở rộng): Cân dòng chữ trang chiếu trên LED và mọi bản xem trước (Phuoc 2026-12-30, chọn A): chia lại từng đoạn sau khi Core Text ngắt tham lam, theo luật `SlideTextBalance` của lõi; giữ số dòng và chỗ xuống dòng có sẵn, chỉ chạy ở lần bố cục cuối của `fittedLayout`. |
 | `TextRasterizer.swift` | `TextStyle`, `BGRABitmap`, `TextRasterizer`, `TextKey`, `TextTextureCache`: Vẽ chữ bằng Core Text vào bitmap rồi chép lên `MTLTexture`. |
 | `TextRenderer.swift` | `TextRenderResult`, `TextRenderer`, `TextMetrics`, `FontSource`, `TextLayout`, `TextDecoration`: Đo, co, căn và vẽ một `TextBlock` bằng Core Text, kèm hiệu ứng: viền (vẽ ngoài nét chữ), bóng (làm mờ của Core Graphics) và hộp nền bo góc. |
 | `TextureCache.swift` | `TextBlockKey`, `ImageKey`, `TextureKey`, `CachedTexture`, `TextureLookup`, `TextureCache`: Đệm texture cho chữ, ảnh và màu. |

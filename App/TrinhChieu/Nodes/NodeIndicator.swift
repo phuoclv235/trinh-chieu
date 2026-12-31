@@ -102,10 +102,10 @@ struct ProgramAudioToggle: View {
                 }
                 .padding(.horizontal, 10)
                 .frame(height: Metrics.controlHeight)
-                .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-                .overlay(
+                // Không viền: màu trạng thái nhuộm nền, rê sáng nền (Phuoc 2026-12-30).
+                .background(
                     RoundedRectangle(cornerRadius: Metrics.radius)
-                        .strokeBorder(tint ?? (isHovered ? Palette.text3 : Palette.lineStrong), lineWidth: 1)
+                        .fill(tint.map { $0.opacity(0.16) } ?? (isHovered ? Palette.bgHover : Palette.bgRaised))
                 )
                 .contentShape(Rectangle())
                 .onHover { isHovered = $0 }

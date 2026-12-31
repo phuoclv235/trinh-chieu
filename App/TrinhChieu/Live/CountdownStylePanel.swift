@@ -55,10 +55,6 @@ struct CountdownStylePanel: View {
             Text(verbatim: UIText.s("Kiểu đếm ngược · %@", "\(TimerNames.title(slot))"))
                 .font(Typography.blockTitle)
                 .foregroundStyle(Palette.text)
-            Text("Lưu theo máy và theo tệp cấu hình xuất ra. Mỗi khe Đồng hồ chọn một kiểu.")
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text2)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.bottom, 12)
     }
@@ -119,10 +115,6 @@ struct CountdownStylePanel: View {
             .foregroundStyle(isOn ? Palette.accent : Palette.text2)
             .background(
                 RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.accentSoft : Palette.bgRaised)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isOn ? Palette.accentLine : Palette.lineStrong, lineWidth: 1)
             )
             .contentShape(Rectangle())
         }
@@ -235,7 +227,7 @@ struct CountdownStylePanel: View {
                         blue: Double(color.blue) / 255)
                 )
                 .frame(width: 24, height: 24)
-                .overlay(Circle().strokeBorder(Palette.lineStrong, lineWidth: 1))
+                .background(Circle().fill(Palette.bgRaised))
                 .padding(3)
                 .overlay(Circle().strokeBorder(isOn ? Palette.accent : Color.clear, lineWidth: 2))
         }
@@ -271,9 +263,6 @@ struct CountdownStylePanel: View {
         } label: {
             RoundedRectangle(cornerRadius: 3)
                 .fill(isOn ? Palette.accent : Palette.bgRaised)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 3).strokeBorder(isOn ? Palette.accent : Palette.lineStrong)
-                )
                 .frame(width: 26, height: 18)
         }
         .buttonStyle(.plain)
@@ -407,7 +396,6 @@ struct CountdownStylePanel: View {
                 .padding(.horizontal, 10)
                 .frame(height: 24)
                 .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-                .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -537,6 +525,6 @@ struct SegmentRow<Value: Hashable>: View {
         }
         .background(Palette.bgRaised)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
     }
 }

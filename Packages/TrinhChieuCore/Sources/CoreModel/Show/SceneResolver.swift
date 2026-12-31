@@ -118,6 +118,11 @@ import Foundation
         // tua để không bị hai bước đó ghi đè; LED và màn hình nhắc vẫn chuyển động.
         broadcast.markGeneratedStill(provider: provider)
         broadcast.applyBroadcastOverrides(provider.broadcastOverrides, provider: provider)
+        // Morph lớp (Phuoc chọn A 2026-12-28): Màn LED và hình gửi Zoom; màn hình nhắc nhảy thẳng. Đặt ở đây để cảnh Xem
+        // thử và cảnh thật giống nhau.
+        let morph = state.settings.sceneMorph
+        program.morph = morph
+        broadcast.morph = morph
         return ScenePublication(program: program, broadcast: broadcast, stage: stage)
     }
 
@@ -230,7 +235,8 @@ import Foundation
             let frame = look.inputPlacement(for: input.id, area: area).frame
             let fit = look.region(for: .input(input.id))?.fit ?? .fill
             let contentID = Self.contentID(Self.inputContentID(input.id), in: look)
-            zoom = RenderLayer(kind: .zoom, contentID: contentID, items: [.input(input, frame: frame, fit: fit)])
+            let shaped = stageCropped(input, state: state, provider: provider)
+            zoom = RenderLayer(kind: .zoom, contentID: contentID, items: [.input(shaped, frame: frame, fit: fit)])
             // Nguồn đục phủ kín: không cần vẽ nền trang bên dưới. Luồng Zoom thì luôn giữ nền.
             inputCoversCanvas =
                 inputCoversCanvas
@@ -474,9 +480,6 @@ import Foundation
     /// đang ở lớp Zoom, khối phụ đề. Chưa chỉnh thì trả nguyên Cảnh.
     nonisolated static func applyingLivePlacements(to look: OutputLook, state: ShowState) -> OutputLook {
         let placements = state.settings.livePlacements.placements(look: look.id)
-        guard !placements.isEmpty else {
-            return look
-        }
         var zoomInput: InputSourceID?
         if case .input(let ref)? = state.layers[.zoom] {
             zoomInput = ref.id
@@ -671,7 +674,10 @@ import Foundation
         // Màn nhắc theo bố cục của nó (Phuoc 2026-12-17: "nút bấm Zoom lên màn Led cũng đang cho tự lên màn nhắc"):
         // nguồn ghim lên LED chỉ hiện khi bố cục màn nhắc có vùng hiện cho nguồn đó; muốn xem Zoom thì ⌃⌘Z.
         var gate = InputGate.pinnedOnly
-        if case .input(let ref)? = state.layers[.zoom], look.regions(for: .input(ref.id)).contains(where: \.visible) {
+        // Vùng "chỗ lớp Zoom" lưu từ Chỉnh vị trí là chỗ trên LED, không xin hiện Zoom ở màn nhắc.
+        if case .input(let ref)? = state.layers[.zoom],
+            look.regions(for: .input(ref.id)).contains(where: { $0.visible && !OutputLook.isZoomPlacementRegion($0) })
+        {
             gate = .all
         }
         var scene = outputScene(
@@ -690,7 +696,7 @@ import Foundation
             overlay.items =
                 stageBlockItems(
                     look.stageBlocks, canvas: scene.canvasSize, state: state, live: live, provider: provider, now: now)
-                + StageLayout.messageItems(state.stageMessage).map { $0.transformed(by: transform) }
+                + StageLayout.messageItems(state, now: now).map { $0.transformed(by: transform) }
         }
         if state.stageInput == .full {
             // Zoom toàn màn của ⌃⌘Z nằm ở lớp nền của bố cục mặc định: đưa lên đầu lớp đè, trên nền đen phủ kín khung.
@@ -804,7 +810,7 @@ import Foundation
         for (index, widget) in widgets.enumerated() {
             overlayItems += StageLayout.widgetItems(widget, frame: layout.widgetFrame(index))
         }
-        overlayItems += StageLayout.messageItems(state.stageMessage)
+        overlayItems += StageLayout.messageItems(state, now: now)
         let clock = RenderLayer(kind: .overlay, contentID: StageLayout.clockContentID, items: overlayItems)
         var layers = [background, content, clock]
         if let captionRegion {
@@ -1596,6 +1602,26 @@ public enum StageLayout {
     static let red = RGBA(red: 0xFF, green: 0x45, blue: 0x3A)
     static let yellow = RGBA(red: 0xFF, green: 0xD6, blue: 0x0A)
     static let messageBand = RGBA(red: 0xC0, green: 0x1C, blue: 0x28)
+    /// Lời nhắn nhấp nháy (Phuoc 2026-12-30): chớp bấy nhiêu giây rồi đứng yên.
+    public static let messageFlashDuration: Double = 10
+    /// Nửa chu kỳ chớp: 0,5 giây đảo màu, 0,5 giây thường, tức 1 lần mỗi giây (an toàn cho người nhạy ánh sáng,
+    /// dưới 3 lần mỗi giây).
+    public static let messageFlashHalfPeriod: Double = 0.5
+    /// Dung sai của nhịp: lần gọi đến sớm hay muộn chút so với mốc vẫn rơi đúng pha.
+    static let messageFlashSlack: Double = 0.1
+
+    /// Đã hết giờ chớp (hay đồng hồ lùi bất thường).
+    public static func messageFlashEnded(start: Date, now: Date) -> Bool {
+        let elapsed = now.timeIntervalSince(start)
+        return !elapsed.isFinite || elapsed < -1 || elapsed + messageFlashSlack >= messageFlashDuration
+    }
+
+    /// Pha đảo màu của dải lời nhắn lúc `now`: `true` nền trắng chữ đỏ. Pha đầu là đảo màu để thấy ngay khi bấm.
+    public static func messageFlashInverted(start: Date?, now: Date) -> Bool {
+        guard let start, !messageFlashEnded(start: start, now: now) else { return false }
+        let beat = Int((max(now.timeIntervalSince(start), 0) + messageFlashSlack) / messageFlashHalfPeriod)
+        return beat.isMultiple(of: 2)
+    }
 
     /// Màu chữ đếm ngược theo số giây còn lại (đã làm tròn lên như chữ hiện): trắng, vàng dưới 2 phút, đỏ khi hết.
     public static func countdownColor(_ value: Double) -> RGBA {
@@ -1689,7 +1715,7 @@ public enum StageLayout {
     }
 
     /// Dải đỏ và chữ trắng lớn của thông báo; không có thông báo thì rỗng.
-    static func messageItems(_ message: String?) -> [RenderItem] {
+    static func messageItems(_ message: String?, inverted: Bool = false) -> [RenderItem] {
         guard let message, !message.allSatisfy(\.isWhitespace) else {
             return []
         }
@@ -1697,9 +1723,15 @@ public enum StageLayout {
             x: messageFrame.x + 48, y: messageFrame.y + 16, width: messageFrame.width - 96,
             height: messageFrame.height - 32)
         let block = TextBlock(
-            string: message, style: style(size: 120, weight: 700, color: .white, alignment: .center),
+            string: message,
+            style: style(size: 120, weight: 700, color: inverted ? messageBand : .white, alignment: .center),
             autoFit: AutoFit(mode: .shrink, minScale: 0.4), maxLines: 2)
-        return [.color(messageBand, frame: messageFrame), .text(block, frame: inset)]
+        return [.color(inverted ? .white : messageBand, frame: messageFrame), .text(block, frame: inset)]
+    }
+
+    /// Dải lời nhắn theo trạng thái, kể cả pha nhấp nháy lúc `now`.
+    static func messageItems(_ state: ShowState, now: Date) -> [RenderItem] {
+        messageItems(state.stageMessage, inverted: messageFlashInverted(start: state.stageMessageFlashStart, now: now))
     }
 
     // MARK: Hình Zoom

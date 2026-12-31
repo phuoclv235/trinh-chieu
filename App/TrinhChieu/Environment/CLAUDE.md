@@ -39,5 +39,6 @@ Bản đồ của module này. Tra theo triệu chứng ở `docs/ban-do-ma.md`.
 | `InterfaceLanguage.swift` | `InterfaceLanguage`: Ngôn ngữ giao diện của máy này (TQ.1, `plans/giai-doan-8/TQ.1-giao-dien-anh-viet.md` mục 2, 3.1) |
 | `MeetingLoadProbe.swift` | `MeetingLoadProbe`: Hỏi "đang dưới tải họp" (TR.7, biện pháp B6) đúng lúc cần, không chạy đồng hồ nền (giữ CPU lúc đứng yên thấp, T1.16). |
 | `ModuleLogger.swift` | `Logger` (mở rộng): `Logger(.zoom, "Tên")` ghi subsystem `app.trinhchieu`, mục `<mã>.<tên>` (`docs/ban-do-ma.md` mục 3). |
+| `ZoomClipAudioDelay.swift` | `AppEnvironment` (mở rộng): clip có tiếng đang phát thì tiếng gửi Zoom bỏ Trễ tiếng của camera (`refreshClipAudioForZoom`, gọi sau mỗi lệnh, tự hẹn lúc clip hết). |
 
 <!-- /ban-do:tep -->

@@ -19,7 +19,7 @@ struct ScriptureSuggestionStrip: View {
             VStack(alignment: .leading, spacing: 4) {
                 header
                 if coordinator.cards.isEmpty {
-                    Text("Chưa nghe được câu nào. Gợi ý không tự lên màn.")
+                    Text("Chưa nghe được câu nào")
                         .font(Typography.caption)
                         .foregroundStyle(Palette.text3)
                         .padding(.top, 2)
@@ -155,12 +155,7 @@ struct SuggestionCardView: View {
         .padding(.vertical, 5)
         .background(
             RoundedRectangle(cornerRadius: Metrics.radiusLarge)
-                .fill(isPicked ? Palette.accentSoft : Palette.bgRaised)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Metrics.radiusLarge)
-                .strokeBorder(
-                    isPicked ? Palette.accent : (isHovered ? Palette.lineStrong : Palette.line), lineWidth: 1)
+                .fill(isPicked ? Palette.accentSoft : (isHovered ? Palette.bgHover : Palette.bgRaised))
         )
         .overlay(alignment: .leading) { leftEdge }
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusLarge))

@@ -36,7 +36,7 @@ import os
     /// Ảnh thu nhỏ từng nguồn: lúc thêm, và mỗi 0,2 giây khi đang chụp mà khung Media đang hiện bộ lọc Nguồn vào.
     private(set) var thumbnails: [InputSourceID: CGImage] = [:]
     /// Quyền Ghi màn hình (đọc lại mỗi lần cập nhật thẻ).
-    private(set) var hasPermission = CGPreflightScreenCaptureAccess()
+    private(set) var hasPermission = ScreenCaptureAccess.isGranted
     /// Nguồn đang mở hộp thiết lập (nguồn mới vừa chọn, hoặc nguồn có sẵn).
     var editing: InputSource?
     /// Nguồn mới chưa lưu vào danh sách (bấm Huỷ thì bỏ).
@@ -86,6 +86,11 @@ import os
         didSet { publishAudioDelay(force: true) }
     }
     @ObservationIgnored private var sentAudioDelay: Int?
+    /// Clip có tiếng đang phát (``ClipAudioActivity``): tiếng clip đi chung đường Wing lên Zoom mà hình clip không
+    /// trễ, nên lúc này bỏ Trễ tiếng của camera (Phuoc chọn 2026-12-30).
+    @ObservationIgnored var clipAudioPlaying = false {
+        didSet { if clipAudioPlaying != oldValue { publishAudioDelay() } }
+    }
 
     /// Camera đang cắm, hỏi ở nền có thời hạn, không xin quyền Camera và không đặt lời báo (Kiểm tra trước buổi nhóm dò
     /// camera thiếu, dò lỗi 25/12 R5). Hộp thêm camera dùng ``cameraCandidates()``.
@@ -106,7 +111,7 @@ import os
         let supervisor = ScreenCaptureSupervisor(hub: hub, device: device)
         supervisor.onStatusChange = { [weak self] id, status in
             self?.statuses[id] = status
-            self?.hasPermission = CGPreflightScreenCaptureAccess()
+            self?.hasPermission = ScreenCaptureAccess.isGranted
             self?.publishAudioDelay()
         }
         self.supervisor = supervisor
@@ -559,10 +564,10 @@ import os
         publishAudioDelay()
     }
 
-    /// Trễ tiếng gửi Zoom hiện tại (TV.3b): lớn nhất trong các camera đang chạy.
+    /// Trễ tiếng gửi Zoom hiện tại (TV.3b): lớn nhất trong các camera đang chạy; 0 khi clip có tiếng đang phát.
     var sendAudioDelay: Int {
         let running = Set(statuses.compactMap { $0.value == .running ? $0.key : nil })
-        return InputSource.sendAudioDelay(of: list.sources, running: running)
+        return InputSource.sendAudioDelay(of: list.sources, running: running, clipAudioPlaying: clipAudioPlaying)
     }
 
     /// Đang chạy mà sang chờ là rớt; về chạy là có lại; bỏ khỏi danh sách là thôi dùng (không tính rớt).
@@ -613,7 +618,7 @@ import os
             return
         case .failed(let message):
             logger.error("Bảng chọn lỗi: \(message, privacy: .public)")
-            hasPermission = CGPreflightScreenCaptureAccess()
+            hasPermission = ScreenCaptureAccess.isGranted
             notice = hasPermission ? String(localized: "Không mở được bảng chọn của macOS. Bạn thử lại.") : nil
         case .chosen(let choice):
             var source =
@@ -634,7 +639,7 @@ import os
     func setThumbnailsVisible(_ visible: Bool, hub: InputFrameHub) {
         thumbnailTask?.cancel()
         thumbnailTask = nil
-        hasPermission = CGPreflightScreenCaptureAccess()
+        hasPermission = ScreenCaptureAccess.isGranted
         guard visible else { return }
         thumbnailTask = Task { [weak self] in
             while !Task.isCancelled {

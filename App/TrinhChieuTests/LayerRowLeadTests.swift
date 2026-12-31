@@ -1,0 +1,106 @@
+import CoreGraphics
+import Foundation
+import Testing
+
+@testable import TrinhChieu
+
+/// Ô đầu dòng của ô Lớp (Phuoc 2026-12-30): rộng cố định theo chiều cao dòng để tên lớp mọi dòng thẳng hàng; khối
+/// sóng Âm thanh luôn trong giới hạn vẽ được.
+@MainActor
+@Suite("Ô Lớp: ô đầu dòng và khối sóng")
+struct LayerRowLeadTests {
+    @Test("Ô đầu dòng 16:9 theo chiều cao, tối đa 68, ô hẹp thì 30")
+    func leadWidth() {
+        #expect(LayerRow.leadWidth(height: 26, tight: false) == 46)
+        #expect(LayerRow.leadWidth(height: 38, tight: false) == 68)
+        #expect(LayerRow.leadWidth(height: 48, tight: false) == 68)
+        #expect(LayerRow.leadWidth(height: 48, tight: true) == 30)
+    }
+
+    @Test("Chấm ghim: hình nhỏ hẹp (ô chật, cửa sổ 1180) thì chấm 10 điểm, hình đủ rộng thì 14")
+    func pinBadgeShrinks() {
+        #expect(PinBadge.fitting(leadWidth: LayerRow.leadWidth(height: 38, tight: false)) == 14)
+        #expect(PinBadge.fitting(leadWidth: LayerRow.leadWidth(height: 28, tight: false)) == 14)
+        // Cửa sổ 1180: hình rộng 44 điểm.
+        #expect(PinBadge.fitting(leadWidth: 44) == 10)
+        #expect(PinBadge.fitting(leadWidth: LayerRow.leadWidth(height: 26, tight: false)) == 10)
+        #expect(PinBadge.fitting(leadWidth: LayerRow.leadWidth(height: 38, tight: true)) == 10)
+    }
+
+    @Test("Sáu dòng vừa khay: đủ chỗ khe 4, dòng 26 tới 48; ô thấp khe 2, dòng co tới 20 thay vì cuộn")
+    func rowFit() {
+        #expect(LayerBar.rowFit(available: 400).height == 48)
+        #expect(LayerBar.rowFit(available: 400).gap == 4)
+        #expect(LayerBar.rowFit(available: 6 * 30 + 20).height == 30)
+        #expect(LayerBar.rowFit(available: 6 * 30 + 20).gap == 4)
+        #expect(LayerBar.rowFit(available: 6 * 26 + 20).height == 26)
+        #expect(LayerBar.rowFit(available: 6 * 26 + 20).gap == 4)
+        for available in stride(from: CGFloat(130), through: 175, by: 1) {
+            let fit = LayerBar.rowFit(available: available)
+            #expect(fit.gap == 2)
+            #expect(fit.height * 6 + fit.gap * 5 <= available)
+            #expect(fit.height >= 20 && fit.height <= 26)
+        }
+        #expect(LayerBar.rowFit(available: 100).height == 20)
+        #expect(LayerBar.rowFit(available: 100).gap == 2)
+    }
+
+    @Test("Vạch sóng theo mức tiếng: im thì sát đáy, luôn trong 0,12...1, to hơn thì cao hơn")
+    func waveLevels() {
+        var quiet = 0.0
+        var loud = 0.0
+        for step in 0..<400 {
+            let time = Double(step) * 0.083
+            for index in 0..<8 {
+                #expect(AudioLevelTap.barLevel(index, peak: 0, time: time) == 0.12)
+                let low = AudioLevelTap.barLevel(index, peak: 0.1, time: time)
+                let high = AudioLevelTap.barLevel(index, peak: 0.9, time: time)
+                #expect(low >= 0.12 && low <= 1 && high >= 0.12 && high <= 1)
+                quiet += low
+                loud += high
+            }
+        }
+        #expect(loud > quiet * 2)
+        #expect(AudioLevelTap.barLevel(0, peak: .nan, time: 1) >= 0.12)
+        #expect(AudioLevelTap.barLevel(0, peak: 5, time: 1) <= 1)
+    }
+
+    @Test("Hình nhỏ chạy theo clip: khung đứng yên quá 1 s khi đang phát thì về ảnh đại diện, tạm dừng thì giữ khung")
+    func liveThumbStale() throws {
+        let context = try #require(
+            CGContext(
+                data: nil, width: 4, height: 4, bitsPerComponent: 8, bytesPerRow: 16,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue))
+        let image = try #require(context.makeImage())
+        let id = UUID()
+        let start = Date(timeIntervalSinceReferenceDate: 1_000)
+        let tracker = LiveVideoThumbTracker()
+        #expect(tracker.note((image, 1), playbackID: id, playing: true, at: start) != nil)
+        #expect(tracker.note((image, 2), playbackID: id, playing: true, at: start + 0.2) != nil)
+        // Bản xem trước ngừng vẽ: khung đứng ở số 2.
+        #expect(tracker.note((image, 2), playbackID: id, playing: true, at: start + 1.0) != nil)
+        #expect(tracker.note((image, 2), playbackID: id, playing: true, at: start + 1.4) == nil)
+        // Tạm dừng: giữ khung dù đứng yên lâu.
+        #expect(tracker.note((image, 2), playbackID: id, playing: false, at: start + 5) != nil)
+        // Chạy tiếp: không loé ảnh đại diện trong nhịp đầu.
+        #expect(tracker.note((image, 2), playbackID: id, playing: true, at: start + 5.2) != nil)
+        // Không còn khung (bản xem trước đã thôi vẽ video này): ảnh đại diện.
+        #expect(tracker.note(nil, playbackID: id, playing: true, at: start + 5.4) == nil)
+        // Lần phát khác: bắt đầu lại.
+        #expect(tracker.note((image, 2), playbackID: UUID(), playing: true, at: start + 5.6) != nil)
+    }
+
+    @Test("Hình nhỏ chạy theo clip: thu nhỏ ở nền giữ tỉ lệ, ảnh đã nhỏ hơn thì để nguyên")
+    func liveThumbDownscale() throws {
+        let context = try #require(
+            CGContext(
+                data: nil, width: 640, height: 360, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue))
+        let image = try #require(context.makeImage())
+        let small = try #require(LiveVideoThumb.downscaled(image, width: 136))
+        #expect(small.width == 136)
+        #expect(small.height == 77)
+        #expect(LiveVideoThumb.downscaled(image, width: 800) == nil)
+        #expect(LiveVideoThumb.downscaled(image, width: 0) == nil)
+    }
+}

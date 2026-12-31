@@ -3,65 +3,19 @@ import CoreModel
 import NodeSync
 import SwiftUI
 
-/// Đèn cạnh tên chương trình theo mức nặng nhất của lần kiểm (TD.8): xanh là sạch, vàng là Nên sửa, đỏ là Chặn,
-/// vòng rỗng là chưa kiểm.
-struct PreflightLamp: View {
-    let planID: UUID?
-    @Environment(AppEnvironment.self) private var environment
-
-    var body: some View {
-        let state = environment.preflight.lampState(for: planID)
-        Lamp(style: style(state))
-            .help(Text(verbatim: help(state)))
-    }
-
-    private func style(_ state: (checked: Bool, worst: PreflightFinding.Severity?)) -> Lamp.Style {
-        guard state.checked else { return .idle }
-        switch state.worst {
-        case nil, .info: return .steady(Palette.ok)
-        case .shouldFix: return .steady(Palette.late)
-        case .blocking: return .steady(Palette.danger)
-        }
-    }
-
-    private func help(_ state: (checked: Bool, worst: PreflightFinding.Severity?)) -> String {
-        guard state.checked else { return String(localized: "Chưa kiểm tra") }
-        switch state.worst {
-        case nil, .info: return String(localized: "Kiểm tra: sẵn sàng")
-        case .shouldFix: return String(localized: "Kiểm tra: có điểm nên sửa")
-        case .blocking: return String(localized: "Kiểm tra: có điểm sẽ hỏng trên màn")
-        }
-    }
-}
-
-/// Nút "Kiểm tra" ở đầu khung Chương trình; tấm kết quả mở ngay dưới nút.
-struct PreflightButton: View {
-    @Environment(AppEnvironment.self) private var environment
-
-    var body: some View {
-        @Bindable var preflight = environment.preflight
-        Button {
-            environment.preflight.runFull(environment)
-        } label: {
-            Label {
-                Text("Kiểm tra")
-            } icon: {
-                Image(systemName: "checkmark.circle")
-            }
-        }
-        .buttonStyle(ControlButtonStyle(small: true))
-        .fixedSize()
-        .disabled(environment.activePlan == nil)
-        .help(Text("Kiểm tra trước buổi nhóm (⌥⌘P)"))
-        .popover(isPresented: $preflight.isPanelShown, arrowEdge: .bottom) {
-            PreflightPanel()
-                .environment(environment)
-        }
-    }
-}
-
 /// Tấm kết quả: đang kiểm, sẵn sàng, hoặc các điểm cần xem gộp theo loại, nặng nhất lên đầu.
 struct PreflightPanel: View {
+    /// Loại điểm không hiện vì đã có cảnh báo trực tiếp nói cùng việc (`AppEnvironment.statusHiddenFindingKinds`).
+    var hiddenKinds: Set<PreflightFinding.Kind> = []
+    /// Tên ở đầu bảng: đủ "Kiểm tra trước buổi nhóm", hay gọn "Kiểm tra" cho bảng nổi hẹp dưới nút Kiểm tra.
+    enum Title { case full, short }
+    var title: Title = .full
+    /// Danh sách tự cuộn; tắt khi cả cửa sổ Kiểm tra cuộn chung một chỗ.
+    var scrolls = true
+    /// Phần chen giữa đầu bảng và kết quả: nhóm "Cần xử lý ngay" của cửa sổ Kiểm tra.
+    var prelude: AnyView?
+    /// Có thì đầu bảng thêm nút × đóng bảng (bảng nổi Kiểm tra).
+    var onClose: (() -> Void)?
     @Environment(AppEnvironment.self) private var environment
 
     /// Có phòng phụ để xem (TM.18): tấm rộng ra và có mục riêng.
@@ -72,12 +26,16 @@ struct PreflightPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             header(preflight)
             Hairline()
+            if let prelude {
+                prelude
+            }
             switch preflight.phase {
             case .running(let done, let total, let file):
                 running(done: done, total: total, file: file)
             case .idle, .finished:
                 if let report = preflight.report {
                     let general = generalPart(of: report)
+                    // Chỉ còn điểm trùng với sự cố đang xảy ra: không báo "Sẵn sàng", nhóm "Cần xử lý ngay" đã nói.
                     if report.findings.isEmpty {
                         ready(report)
                     } else if !general.findings.isEmpty {
@@ -111,17 +69,26 @@ struct PreflightPanel: View {
 
     /// Các điểm không phải của phòng phụ; phòng phụ có mục riêng bên dưới nên không nhắc hai lần.
     private func generalPart(of report: PreflightReport) -> PreflightReport {
-        guard hasFarRooms else { return report }
+        guard hasFarRooms || !hiddenKinds.isEmpty else { return report }
         return PreflightReport(
-            findings: report.findings.filter { $0.kind != .farRoom }, checkedAt: report.checkedAt,
-            itemCount: report.itemCount)
+            findings: report.findings.filter {
+                !(hasFarRooms && $0.kind == .farRoom) && !hiddenKinds.contains($0.kind)
+            },
+            checkedAt: report.checkedAt, itemCount: report.itemCount)
     }
 
     private func header(_ preflight: PreflightController) -> some View {
         HStack(spacing: 8) {
-            Text("Kiểm tra trước buổi nhóm")
-                .font(Typography.bodyStrong)
-                .foregroundStyle(Palette.text)
+            switch title {
+            case .full:
+                Text("Kiểm tra trước buổi nhóm")
+                    .font(Typography.bodyStrong)
+                    .foregroundStyle(Palette.text)
+            case .short:
+                Text("Kiểm tra")
+                    .font(Typography.bodyStrong)
+                    .foregroundStyle(Palette.text)
+            }
             Spacer(minLength: 8)
             Text(verbatim: meta(preflight))
                 .font(Typography.numberSmall)
@@ -130,6 +97,9 @@ struct PreflightPanel: View {
                 IconButton(systemImage: "arrow.clockwise", label: "Kiểm lại", small: true) {
                     preflight.runFull(environment)
                 }
+            }
+            if let onClose {
+                IconButton(systemImage: "xmark", label: "Đóng", small: true, action: onClose)
             }
         }
         .padding(.horizontal, 14)
@@ -199,27 +169,33 @@ struct PreflightPanel: View {
         .padding(14)
     }
 
-    private func findings(_ report: PreflightReport) -> some View {
+    @ViewBuilder private func findings(_ report: PreflightReport) -> some View {
+        if scrolls {
+            ScrollView { findingList(report) }
+                .frame(maxHeight: hasFarRooms ? 280 : 460)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
+            findingList(report)
+        }
+    }
+
+    private func findingList(_ report: PreflightReport) -> some View {
         let groups = report.grouped()
         let order: [PreflightFinding.Severity] = [.blocking, .shouldFix, .info]
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(order, id: \.self) { severity in
-                    let members = groups.filter { $0.severity == severity }
-                    if !members.isEmpty {
-                        VStack(alignment: .leading, spacing: 4) {
-                            severityLabel(severity)
-                            ForEach(members, id: \.kind) { group in
-                                PreflightGroupRow(group: group)
-                            }
+        return VStack(alignment: .leading, spacing: 12) {
+            ForEach(order, id: \.self) { severity in
+                let members = groups.filter { $0.severity == severity }
+                if !members.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        severityLabel(severity)
+                        ForEach(members, id: \.kind) { group in
+                            PreflightGroupRow(group: group)
                         }
                     }
                 }
             }
-            .padding(14)
         }
-        .frame(maxHeight: hasFarRooms ? 280 : 460)
-        .fixedSize(horizontal: false, vertical: true)
+        .padding(14)
     }
 
     private func severityLabel(_ severity: PreflightFinding.Severity) -> some View {

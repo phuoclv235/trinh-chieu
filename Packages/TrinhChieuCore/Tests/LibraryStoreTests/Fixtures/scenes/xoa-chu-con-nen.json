@@ -25,9 +25,13 @@
         "kind" : "background"
       }
     ],
+    "morph" : {
+      "duration" : 0.6,
+      "followsHand" : false
+    },
     "revision" : 0,
     "transition" : {
-      "duration" : 0.5,
+      "duration" : 0.8,
       "kind" : "dissolve"
     }
   },

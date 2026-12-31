@@ -32,7 +32,7 @@ put_secret() {  # put_secret <tên>   (giá trị đọc từ stdin)
 
 echo "=== 1. Mã nhóm ==="
 team="$(security find-identity -v -p codesigning | grep "Developer ID Application" \
-  | sed -n 's/.*(\([A-Z0-9]\{10\}\))".*/\1/p' | head -1)"
+  | sed -n 's/.*(\([A-Z0-9]\{10\}\))".*/\1/p' | sed -n 1p)"
 if [[ -z "$team" ]]; then
   echo "Không thấy chứng chỉ Developer ID Application trong Keychain của máy này." >&2
   exit 1
@@ -56,7 +56,7 @@ fi
 security delete-keychain "$check_keychain" >/dev/null 2>&1 || true
 
 echo "=== 3. Hồ sơ cấp phép Developer ID ==="
-bundle_id="$(sed -n 's/^TC_APP_BUNDLE_ID *= *//p' "$(dirname "$0")/../App/Signing.base.xcconfig" | head -1)"
+bundle_id="$(sed -n 's/^TC_APP_BUNDLE_ID *= *//p' "$(dirname "$0")/../App/Signing.base.xcconfig" | sed -n 1p)"
 pb() { /usr/libexec/PlistBuddy -c "Print :$2" "$1" 2>/dev/null || true; }
 find_profile() {  # find_profile <application-identifier>  → đường dẫn hồ sơ Developer ID, tự quản, còn hạn, mới nhất
   local want="$1" best="" best_date="" file plist

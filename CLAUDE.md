@@ -15,8 +15,10 @@
 - **Nhật ký lỗi CI (Phuoc dặn 2026-12-16: "lưu lại log các lỗi CI và cách xử lý qua các lần để lần sau không bị lỗi CI lặp lại"; "các lỗi CI khác trong tương lai cũng được cập nhật vào"):** trước khi đẩy, chạy `scripts/check.sh --quick` (container đám mây có Swift từ 16/12) và soát `docs/nhat-ky-loi-ci.md` mục 3 cho phần Linux không kiểm được. CI đỏ thì chạy `scripts/tra-loi-ci.sh <số PR>` và sửa theo mục CI-xx khớp. Lỗi chưa có trong nhật ký (trừ test hỏng đúng phần PR vừa sửa) thì thêm mục mới trong cùng PR sửa lỗi; mô tả PR ghi dòng "Lỗi CI đã gặp".
 - Chỉ code khi task đã được duyệt. Kế hoạch tổng và đặc tả task nằm ở `plans/`. Không tự suy luận lại kiến trúc: nếu đặc tả thiếu hoặc mâu thuẫn, dừng và hỏi coordinator.
 - Không thêm thư viện ngoài danh sách đã duyệt ở `docs/kien-truc.md` mục "Thư viện ngoài".
+- **Giao diện hai thứ tiếng (Phuoc hỏi 2026-12-28: "Các chức năng mới có tự động ra bản tiếng Anh ko"; Phuoc dặn cùng ngày: "Bổ sung quy tắc luôn làm thêm bản tiếng Anh cho các chức năng bổ sung về sau"):** mọi chữ mới người điều khiển thấy phải có bản Anh trong `App/Resources/Localizable.xcstrings` ngay trong PR đó, bài Hướng dẫn mới hay sửa có bản `<mã bài>.en.md` đi kèm (`docs/guide-rules.md`), trang web cho người điều khiển (remote) thêm vào bảng `EN` của nó; `check.sh` (và CI) chạy `scripts/ngon-ngu.py --check --strict` nên thiếu bản Anh là đỏ. Giữ tiếng Việt cho LED, màn nhắc, trang hội chúng (Phuoc chọn 2026-12-24): ghi vào `scripts/ngon-ngu-giu-tieng-viet.txt` hay `// giữ tiếng Việt: <lý do>`. Cách viết: `App/TrinhChieu/CLAUDE.md` mục TQ.1.
 - Thuật ngữ theo `docs/thuat-ngu.md`. Một khái niệm một tên, trong code (tên kiểu tiếng Anh theo cột "Tên trong code") và trên giao diện.
 - Giao diện chỉ được code sau khi mẫu HTML ở `design/` đã được Phuoc duyệt.
+- **Kiểm giao diện theo bảng (Phuoc dặn 2026-12-30: "không có bị bể, không có bị lỗi viền... xô lệch... quá rối mắt... thừa thông tin... chưa theo thói quen UX"):** mọi PR đụng giao diện chụp app thật trên Mac Studio ở 1180, 1280, 1512, 1920 với dữ liệu Thường, Khó, Trống và chấm theo `docs/tieu-chi-kiem-giao-dien.md`; còn dòng Chặn không đạt thì không merge.
 
 ## 2. Phân vai model
 
@@ -30,7 +32,7 @@ Tối đa 2 chuỗi code song song (xem `plans/giai-doan-0-1/README.md`).
 
 ## 3. Điều chỉnh quy chuẩn chung cho ứng dụng máy Mac (đã được Phuoc duyệt 2026-11-26)
 
-- **Cỡ kiểm giao diện ứng dụng Mac:** cửa sổ 1280, 1512, 1920 px, chỉ giao diện tối (Phuoc bỏ giao diện sáng 2026-11-28). Bộ 390 / 820 / 1280 px chỉ áp cho remote web và trang tương tác (giai đoạn 4, 5).
+- **Cỡ kiểm giao diện ứng dụng Mac:** cửa sổ 1180 (thêm 2026-12-28, cỡ hẹp nhất Phuoc dùng), 1280, 1512, 1920 px, chỉ giao diện tối (Phuoc bỏ giao diện sáng 2026-11-28). Bộ 390 / 820 / 1280 px chỉ áp cho remote web và trang tương tác (giai đoạn 4, 5).
 - **Deploy = phát hành bản build đã ký và notarize.** Vẫn chỉ chạy khi Phuoc gõ "Deploy". Không có container hay cơ sở dữ liệu production.
 - **Sao lưu:** mọi thay đổi định dạng tệp phải có bước chuyển đổi tự động (migration) và giữ bản sao tệp cũ (`.bak`) trước khi ghi đè.
 
@@ -38,6 +40,7 @@ Tối đa 2 chuỗi code song song (xem `plans/giai-doan-0-1/README.md`).
 
 - Container đám mây là Linux: **không build được ứng dụng macOS**. Gói `Packages/TrinhChieuCore` là Swift thuần, build và test được trên Linux; kịch bản khởi tạo môi trường cài sẵn Swift 6.1.3 (Phuoc chọn 2026-12-16), nên chạy `scripts/check.sh --quick` trước khi đẩy.
 - Build, chạy và kiểm hình thật trên Mac của Phuoc qua Remote Control (thư mục dự án trên máy Phuoc: `/Volumes/DATA/Projects/Claude/TrinhChieu`), hoặc CI macOS khi PR chuyển Ready.
+- Thử tay bằng điều khiển màn hình: trước khi kéo thả hay kết luận "không nhận", kiểm danh sách cửa sổ. Cửa sổ nổi của app Claude không hiện trong ảnh chụp nhưng vẫn che và nhận mất thao tác (2026-12-27, PR 569: báo lỗi nhầm hai lần kéo thả).
 - Mỗi PR đụng phần macOS phải kèm **danh sách thử tay** ngắn (5 đến 10 bước) để Phuoc kiểm trên máy thật.
 
 ## Phụ lục A. Thông tin riêng của dự án
@@ -55,6 +58,6 @@ Tối đa 2 chuỗi code song song (xem `plans/giai-doan-0-1/README.md`).
 | Thiết bị Phuoc dùng để thử | Kiểm local (`scripts/check.sh --full`) từ 24/12/2026: Mac Studio (`Mac-Studio.localdomain`, repo ở `~/Documents/Claude/trinh-chieu`; `xcode-select` còn trỏ Command Line Tools thì chạy với `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`). Trước đó: MacBook Pro M1 Pro 32 GB (tối đa 2 màn ngoài). Buổi nhóm thật: Mac mini M4 base, 3 màn (màn điều khiển, LED qua bộ xử lý nhận HDMI, màn hình nhắc); máy chiếu phụ lặp màn LED bằng bộ chia HDMI |
 | Bản đồ mã nguồn | `docs/ban-do-ma.md` (tra theo triệu chứng, mã nhật ký) và `CLAUDE.md` trong từng module; kiểm bằng `scripts/ban-do.py --check`. Phụ thuộc giữa target: `docs/kien-truc.md` mục 3. Graphify khi repo đã được lập chỉ mục |
 | Tệp nguy hiểm | `Packages/TrinhChieuCore/Sources/CoreModel/Show/ShowCommand.swift`, `ShowState.swift`, `Packages/TrinhChieuCore/Sources/CoreModel/Document/*` (định dạng tệp), `Packages/TrinhChieuCore/Sources/CoreModel/Render/RenderScene.swift` (hợp đồng giữa lõi và lõi dựng hình), `docs/thuat-ngu.md` |
-| Nơi lưu kế hoạch, mẫu, hàng đợi góp ý | `plans/CHECKLIST.md` (checklist tổng), `plans/`, `design/`, `plans/feedback-queue.md` |
+| Nơi lưu kế hoạch, mẫu, hàng đợi góp ý | `plans/CHECKLIST.md` (checklist tổng), `plans/`, `design/`, `plans/feedback-queue.md`; góp ý giao diện của Phuoc và việc còn mở: `docs/gop-y-giao-dien.md` |
 | Quy ước ghi chú thay đổi | Mỗi PR thêm một tệp `.changes/<chủ-đề>.md` có dòng đầu `minor` hoặc `patch` và mô tả tiếng Việt. Không sửa `CHANGELOG.md` hay số phiên bản trong PR |
 | Danh sách đề xuất chưa làm | `docs/de-xuat.md` |

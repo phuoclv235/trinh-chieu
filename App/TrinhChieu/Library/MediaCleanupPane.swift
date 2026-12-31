@@ -238,7 +238,8 @@ struct MediaCleanupPane: View {
     private var trashSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Media trong thùng rác").font(Typography.blockTitle).foregroundStyle(Palette.text)
-            Text("Tự dọn hẳn sau 30 ngày.").font(Typography.caption).foregroundStyle(Palette.text3)
+            Text("Tự dọn hẳn sau 30 ngày. Xem từng tệp, khôi phục lẻ ở nút thùng rác của khung Media.")
+                .font(Typography.caption).foregroundStyle(Palette.text3)
             ForEach(trashed, id: \.folder) { ticket in
                 HStack {
                     Text(verbatim: "\(Self.day(ticket.deletedAt)) · \(ticket.ids.count) media")
@@ -371,7 +372,7 @@ struct BannerStyle: ViewModifier {
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .background(RoundedRectangle(cornerRadius: Metrics.radiusLarge).fill(Palette.bgOverlay))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(Palette.lineStrong, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: Metrics.radiusLarge).fill(Palette.bgRaised))
             .padding(.bottom, 16)
     }
 }

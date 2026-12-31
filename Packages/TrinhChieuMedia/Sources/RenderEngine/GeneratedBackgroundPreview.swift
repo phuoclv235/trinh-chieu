@@ -64,6 +64,7 @@ import os
         inFlight.withLock { $0 += 1 }
         let counter = inFlight
         buffer.addCompletedHandler { _ in counter.withLock { $0 -= 1 } }
+        // giữ tiếng Việt: nhãn bộ đệm Metal
         buffer.label = "Xem sống Nền chuyển động"
         let time =
             background.isStill

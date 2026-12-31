@@ -14,15 +14,17 @@ struct PaneDivider: View {
     /// Số đo hiện cạnh vạch khi kéo.
     let measure: String
     let accessibilityLabel: LocalizedStringKey
+    /// Khe giữa hai khay (cột trái Trực tiếp, Phuoc chọn A 2026-12-30; mọi khung Trực tiếp từ mẫu `design/khong-vien/`):
+    /// dày ``gutterThickness``, nền trong suốt để lộ mặt bàn đen, giữa có tay nắm nhỏ thay cho vạch 1 điểm.
+    var gutter = false
     @State private var isDragging = false
+
+    /// Khe 8 như mẫu `design/khong-vien/` (trước đó 12 chỉ ở cột trái).
+    static let gutterThickness: CGFloat = 8
     @State private var isHovered = false
 
     var body: some View {
-        Rectangle()
-            .fill(isDragging ? Palette.accent : (isHovered ? Palette.lineStrong : Palette.line))
-            .frame(width: horizontal ? nil : (isDragging ? 2 : 1), height: horizontal ? (isDragging ? 2 : 1) : nil)
-            .frame(maxWidth: horizontal ? .infinity : nil, maxHeight: horizontal ? nil : .infinity)
-            .frame(width: horizontal ? nil : 9, height: horizontal ? 9 : nil)
+        bar
             .contentShape(Rectangle())
             .onHover { hovering in
                 isHovered = hovering
@@ -68,10 +70,27 @@ struct PaneDivider: View {
                         .allowsHitTesting(false)
                 }
             }
-            .padding(horizontal ? .vertical : .horizontal, -4)
+            .padding(horizontal ? .vertical : .horizontal, gutter ? 0 : -4)
             .zIndex(2)
             .accessibilityElement()
             .accessibilityLabel(Text(accessibilityLabel))
             .accessibilityHint(Text("Drag to resize. Double-click to reset."))
+    }
+
+    @ViewBuilder private var bar: some View {
+        if gutter {
+            let thickness = Self.gutterThickness
+            Capsule()
+                .fill(isDragging ? Palette.text2 : (isHovered ? Palette.text3 : Palette.lineStrong))
+                .frame(width: horizontal ? 30 : 3, height: horizontal ? 3 : 30)
+                .frame(maxWidth: horizontal ? .infinity : thickness, maxHeight: horizontal ? thickness : .infinity)
+                .frame(width: horizontal ? nil : thickness, height: horizontal ? thickness : nil)
+        } else {
+            Rectangle()
+                .fill(isDragging ? Palette.accent : (isHovered ? Palette.lineStrong : Palette.line))
+                .frame(width: horizontal ? nil : (isDragging ? 2 : 1), height: horizontal ? (isDragging ? 2 : 1) : nil)
+                .frame(maxWidth: horizontal ? .infinity : nil, maxHeight: horizontal ? nil : .infinity)
+                .frame(width: horizontal ? nil : 9, height: horizontal ? 9 : nil)
+        }
     }
 }

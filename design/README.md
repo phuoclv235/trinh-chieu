@@ -18,11 +18,15 @@ Mở trực tiếp bằng trình duyệt, không cần máy chủ, không tải 
 | `settings-pages.html` | Làm đẹp 14 trang Cài đặt (21/12): khuôn chung (dải trạng thái, khối có mô tả, cột điều khiển 200, 2 cột cân đối); A thêm mục Zoom riêng (đề xuất), B giữ chỗ cũ, so với bản hiện tại |
 | `settings-claude.html` | TY.1 Kết nối Claude (22/12): Cài đặt › Claude, thang quyền 4 bậc có vạch "Hội chúng thấy" (A, đề xuất), B hai công tắc, C từng công cụ; thẻ "Claude muốn kết nối"; **Phuoc duyệt A như mẫu 2026-12-23** (giữ bậc Lên Màn LED, tên mục "Claude") |
 | `live-leftovers.html` | T1.27, T1.28, T1.29, TB.7 (23/12): ô Xem thử khi `⌥` bấm (A ô nổi cạnh thẻ, đề xuất; B khay cố định), thả thẻ lên thẻ trang và ba trình đơn chuột phải, khối màn nhắc trong trình soạn Cảnh (A kéo thả, đề xuất; B ba bố cục dựng sẵn); trang đứng một mình, ba mục theo `#xem-thu`, `#gan-vao-trang`, `#khoi-man-nhac`; mục 1 và 3 chờ duyệt |
+| `look-attach.html` | T1.31 Cảnh đi kèm (27/12): kéo nút Cảnh lên thẻ clip, dòng bài ở Thư viện; kéo thẻ lên nút Cảnh; lúc chiếu tự đổi và trả Cảnh, bảng thứ tự thắng; dấu trên thẻ A sơ đồ Cảnh thu nhỏ kèm tên (đề xuất), B chỉ sơ đồ; trình đơn "Cảnh đi kèm". Trang đứng một mình, bốn mục theo `#keo-canh`, `#keo-the`, `#khi-chieu`, `#dau-va-go`; **Phuoc duyệt 2026-12-27, chọn dấu A** |
 | `web-source.html` | TH.1 Nguồn trang web (24/12): thẻ trang web ở ngăn Nguồn vào, hộp Trang web, cửa sổ điều khiển trang (A cửa sổ rời, đề xuất; B khung gắn ở ngăn kéo), nút Giữ hình, năm dòng báo trục trặc, menu chuột phải. Trang đứng một mình, chờ Phuoc duyệt |
 | `chroma-key.html` | TV.7 Khoá màu (24/12): nhóm Tách nền trong hộp Thiết lập nguồn (ba nấc Không tách, Tách người, Khoá màu), màu phông và Lấy màu, ba thanh, Xem mặt nạ, bốn bước nhìn thấy, hai dòng báo trục trặc. Trang đứng một mình, Phuoc duyệt 24/12 |
 | `ptz.html` | TV.4 Điều khiển camera PTZ (24/12): hàng vị trí nhớ dưới thẻ camera (a, đề xuất) so với chỉ trong bảng (b), bảng Điều khiển camera, Lưu vào vị trí, thêm Camera PTZ ở Cài đặt › Thiết bị, nhánh Camera của hành động Gửi lệnh ra thiết bị, camera không trả lời. Trang đứng một mình, Phuoc duyệt 24/12 (chọn a) |
 | `diagnostics.html` | TR.9 Bảng Tình trạng và gói chẩn đoán (25/12): A cửa sổ Tình trạng có dải nhịp 10 phút từng thiết bị, sức khoẻ máy, dòng thời gian của buổi (đề xuất); B ô gọn bật ra từ đèn khung; cảnh báo gộp khi thiết bị chập chờn; hộp Xuất gói chẩn đoán có xem trước và số chỗ đã che. Trang đứng một mình, Phuoc duyệt 25/12 (chọn A) |
+| `media-trash.html` | Thùng rác ở khung Media (29/12, Phuoc chọn A; **duyệt A1 29/12, nút chỉ biểu tượng**): nút thùng rác có số tệp ở đầu khung Media, ngăn Thùng rác nhóm theo lần xoá (thẻ ảnh mờ, tên, ngăn cũ, vạch còn bao nhiêu ngày), khôi phục từng tệp, chọn nhiều, xoá hẳn hỏi lại, thùng rác trống, thông báo sau khi xoá, chuột phải thẻ "Tệp đã mất"; A1 ngăn trong khung (đề xuất), A2 ô nổi để so. Trang đứng một mình |
+| `plan-library-split.html` | Tách khung Chương trình với Thư viện ở cột trái Trực tiếp (30/12): hiện trạng, A hai khay riêng (đề xuất), B chỉ đổi màu và thêm tên, C ngăn chìm. Trang đứng một mình, thu nhỏ nguyên khối, Phuoc chọn A 30/12 |
 | `stage.html` | Màn hình nhắc (hình ra đầu ra, luôn nền đen) |
+| `stage-message-flash.html` | Lời nhắn màn hình nhắc nhấp nháy (30/12): nút tia chớp cạnh ô lời nhắn, A dải đảo màu (đề xuất), B viền màn chớp, C cả hai; chớp thật 1 lần/giây trong 10 giây. **Phuoc chọn A 2026-12-30** |
 | `theme-edit.html` | Thêm, sửa, xoá Mẫu trình bày (Sửa mẫu trong trình soạn, quản lý ở Cài đặt › Thư viện) và ô Mẫu chữ khi chiếu ở màn Trực tiếp (Phuoc duyệt như mẫu 2026-12-20) |
 | `tokens.css`, `ui.css`, `ui.js`, `data.js` | Biến thiết kế, thành phần, biểu tượng và thanh duyệt, dữ liệu mẫu |
 | `translation.html` | Bảng Phiên dịch: mọi trạng thái cạnh nhau, đúng bề rộng cột phải (TP.1m) |
@@ -634,6 +638,8 @@ Năm trạng thái: A cửa sổ riêng (thanh bên 9 bài theo ba nhóm Làm qu
 
 Theo `plans/giai-doan-2/TE.1-TV.6-hieu-ung-chu-va-mo-phong.md`. Tệp `text-motion.html` tự chứa (artifact cho Phuoc xem); màu chép từ `tokens.css`.
 
+`text-motion-out.html`: chữ trang cũ đi ra thế nào (Phuoc 2026-12-28), so hiện trạng với ba phương án; Phuoc chọn A "Ra theo dòng, nối nhau".
+
 - Khung LED và khung xem trước chạy cùng một phép tính (`pose()` trong tệp khớp bảng nhịp ở đặc tả mục 3.1); đèn "Đang vẽ / Đứng yên" cho thấy chỉ vẽ trong lúc chuyển.
 - Cột phải: Mờ chéo, Nổi từng dòng, Nhoè rõ, Quét sáng, Hiện từng từ (chỉ phương án B), Nhịp, Trang kế, Bấm nhanh 3 lần, công tắc song ngữ.
 - Camera: Giữ nguyên, Làm mờ, Bỏ phông; ba mức mờ; giả lập máy bận (lùi về nguyên phông, thanh cảnh báo vàng).
@@ -673,3 +679,24 @@ Theo `plans/CHECKLIST.md` mục 4.10 gói G2. Tệp `bundle-open.html`; bản xe
 ## TP.7: ô Tên Hội Thánh (2026-12-23, Phuoc chọn A Cài đặt › Tương tác)
 
 Tệp `settings-church-name.html`; bản xem được: artifact https://claude.ai/artifact/Emyuv39WHDR8FToQ6BG6tz. Một tên cho đầu trang phụ đề điện thoại và trang hội chúng, lưu theo máy; để trống thì chỉ hiện tên buổi nhóm; quá 48 ký tự thì đếm vàng chanh và gợi ý rút gọn. Ba chỗ đặt: A Cài đặt › Tương tác (đề xuất), B Cài đặt › Phiên dịch, C mục Chung mới. Không có ô đổi cổng (máy chủ web chung cố định 8717).
+
+## T1.32: cửa sổ Soạn thảo hai chế độ Lời / Thiết kế (2026-12-30, Phuoc chọn C)
+
+Tệp `editor-modes.html` (một tệp tự đứng, không dùng `tokens.css` để mở được trên điện thoại; màu lấy đúng bộ Bàn trộn); bản xem được: artifact https://claude.ai/artifact/537dAgHJX646UXmacjMmoP (bản chép ở `/mnt/project-files/soan-thao-gon/`). Đặc tả: `plans/giai-doan-1c/T1.32-soan-thao-hai-che-do.md`.
+
+- Thanh trên cùng chọn "Hiện tại", A, B, C và bề rộng cửa sổ 1280 / 1512 / 1920; khối cửa sổ dựng ở bề rộng thật rồi thu nhỏ nguyên khối ("Vừa màn", "100%"). "Hiện tại" dựng lại từ mã ở `28bfcd4`, có nút "Chỉ chỗ lệch".
+- C là phương án code: nút "Lời | Thiết kế" giữa thanh công cụ, cụm gập Thư viện và Thuộc tính nhớ riêng từng chế độ, bấm đúp thẻ trang ở lưới để sang Thiết kế. A và B giữ lại để đối chiếu, không code.
+- Dòng đo dưới khối cửa sổ ghi cỡ khung vẽ và mức tăng so với hiện tại; số trong đặc tả lấy từ đó.
+- Bảng "Không bỏ chức năng nào: dời đi đâu" trong mẫu là danh sách đối chiếu khi code.
+- Cỡ thật khi code theo đặc tả mục 3 (đầu cột 40, lề 16, công tắc 26 × 15); mẫu chỉ minh hoạ bố cục, không phải nguồn số đo cho chữ và màu (theo `docs/ui-rules.md`).
+
+## Ô Lớp kiểu nút pad (2026-12-30, Phuoc duyệt "Đặc tới cuối nút, nút pad")
+
+Tệp `layer-pads.html`; bản xem được: artifact https://claude.ai/artifact/62Q1FsafnuFuGfTtK3MXkJ. Nút pad #2C2C30 không viền (trống #222225, chữ chìm), màu và sóng của dòng đang chạy ở Chương trình đặc tới cuối nút, tiến độ phát là phần màu lấp từ trái, kéo ngang để tua, F1 hết bề ngang, dòng Âm thanh có vạch sóng. Mẫu có so hai kiểu đuôi; bản code theo kiểu đặc. Phần Khoá trong mẫu (tắt nút xoá) không làm: Khoá chỉ chặn sửa chương trình.
+
+
+## Đồng hồ thành bảng nổi dưới nút (`timers-popover.html`, 2026-12-30, Phuoc chọn A)
+
+Phuoc 2026-12-30: "Bảng nổi cho đồng hồ đếm ngược luôn" (cùng kiểu bảng Kiểm tra, PR 670). Bản xem được: artifact https://claude.ai/artifact/SsHXi1asQajGeaMdfWgzmp. Ba phương án: A bảng nổi neo dưới nút, kéo đầu bảng ra thì tách thành cửa sổ nổi (đề xuất); B chỉ bảng nổi; C giữ cửa sổ nổi của `timers-dock.html`. Bảng rộng 380 nằm dưới nút Đồng hồ nên che ô Zoom ở dải màn hình (khổ 1180 che thêm nửa ô Màn nhắc), không che ô LED.
+
+Phuoc chọn **A** cùng ngày (00:22 giờ VN 31/12): bảng nổi dưới nút, kéo đầu bảng ra thành cửa sổ nổi trên cùng.

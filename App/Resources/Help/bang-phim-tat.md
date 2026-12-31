@@ -11,13 +11,11 @@ Tra nhanh các phím dùng khi trình chiếu và soạn bài.
 | F2 / ⇧F2 | Xoá Nền / bỏ ghim Nền |
 | F3 | Xoá Trang chiếu |
 | F4 | Bật, tắt Zoom |
-| F5 | Xoá Clip/Ảnh |
+| F5 | Xoá Clip |
 | F6 | Xoá Lớp phủ |
 | F7 | Xoá Âm thanh |
 | ⇧F3 đến ⇧F7 | Cắt lớp ngay, không mờ dần |
 | ⌥Space | Tạm dừng, phát tiếp Âm thanh |
-| J, K, L | Tua lùi 10 giây, tạm dừng, tua tới 10 giây |
-| ⇧J, ⇧L | Tua lùi, tua tới 30 giây |
 | ⌃1 đến ⌃9 | Ô bấm nhanh |
 | ⌃⌥1 đến ⌃⌥9 | Đổi Cảnh đầu ra |
 | ⌃⌘L | Về đang chiếu |
@@ -43,6 +41,8 @@ Tra nhanh các phím dùng khi trình chiếu và soạn bài.
 | ⌘E | Sửa bài đang xem |
 | ⌘N, ⌘I | Bài hát mới, nhập tệp (khi soạn) |
 | ⇧⌘↩ | Lên màn (khi soạn) |
+| ⌥⌘T | Đổi chế độ Lời, Thiết kế (khi soạn) |
+| ⌃⌘S, ⌃⌘I | Gập, mở Thư viện, Thuộc tính (khi soạn) |
 | ⌘Z, ⇧⌘Z | Hoàn tác, làm lại |
 | ⌥⌘M | Hiện, ẩn khung Media |
 | ⌥⌘B | Gập, mở khung Thư viện |

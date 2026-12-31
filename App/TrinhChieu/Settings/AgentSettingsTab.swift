@@ -164,8 +164,8 @@ struct AgentSettingsTab: View {
         }
         parts.append(service.standing(of: guest.name))
         return SettingsRow(
-            // Tên do khách tự khai: đưa vào như chữ điền (không phải khoá) để Markdown trong tên không thành liên kết (E23).
-            title: "\(AgentLinkText.clientTitle(guest.name))", detail: parts.joined(separator: " · "),
+            // Tên do khách tự khai: hiện nguyên văn, không tra bảng dịch, không đọc Markdown nên không thành liên kết (E23).
+            title: "", verbatimTitle: AgentLinkText.clientTitle(guest.name), detail: parts.joined(separator: " · "),
             showsDivider: !last
         ) {
             Button("Gỡ") { service.forget(guest.name) }
@@ -220,6 +220,7 @@ struct AgentSettingsTab: View {
                 .textSelection(.enabled)
                 .fixedSize()
                 .padding(.horizontal, 12).padding(.vertical, 8)
+                .wheelScrollsHorizontally()
         }
         .background(RoundedRectangle(cornerRadius: 6).fill(Palette.bgWindow))
         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Palette.line))

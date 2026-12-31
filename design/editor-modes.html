@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sắp xếp lại khung Soạn thảo: hiện tại và 3 phương án</title>
+<meta name="claude:search" content="Mẫu giao diện tối cho cửa sổ Soạn thảo của một phần mềm trình chiếu trên Mac. So sánh bố cục hiện tại với ba phương án sắp xếp lại: căn lại tại chỗ, gọn và rộng khung vẽ, hai chế độ Lời và Thiết kế. Bấm để đổi phương án, đổi bề rộng cửa sổ 1512 hoặc 1920, xem vừa màn hoặc 100%, và xem các công tắc bật tắt được canh thẳng hàng.">
+<style>
+:root{
+  --bg-desk:#060709;--bg-window:#0e0f13;--bg-panel:#121318;--bg-stage:#08090b;--bg-raised:#1a1c22;--bg-hover:#22252c;
+  --line:#23252c;--line-strong:#363944;--text:#ecebe9;--text-2:#a7a6aa;--text-3:#8f8e94;--text-dis:#5a5a61;
+  --accent:#f0814a;--on-accent:#1e0d03;--accent-soft:rgb(240 129 74/.13);--accent-line:rgb(240 129 74/.5);
+  --late:#e8cf55;--ok:#6fcf86;--mark:#ff5a52;
+  --g-verse:#7f9ed9;--g-chorus:#d88ea2;--g-bridge:#b9a3e0;--g-ending:#98ad6c;
+  --slide-bg:radial-gradient(130% 110% at 0% 100%,#3a2116 0%,#1a1414 45%,#0e1014 80%);
+  --font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  --font-num:ui-monospace,"SF Mono",Menlo,monospace;
+  --r:6px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg-desk);color:var(--text);font:14px/1.5 var(--font-ui);-webkit-font-smoothing:antialiased}
+.page{max-width:1960px;margin:0 auto;padding:24px 16px 72px}
+h1{font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--text-2);margin:0 0 18px;max-width:70ch}
+h2{font-size:18px;font-weight:600;margin:40px 0 10px}
+.doc{max-width:980px}
+.doc p,.doc li{color:var(--text-2)}
+.doc b{color:var(--text);font-weight:600}
+
+/* Thanh chọn (nằm ngoài khối thu nhỏ) */
+.bar{position:sticky;top:0;z-index:20;background:rgb(6 7 9/.94);backdrop-filter:blur(8px);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;background:var(--bg-window)}
+.seg button{font:500 13px var(--font-ui);color:var(--text-2);background:none;border:0;border-right:1px solid var(--line);min-height:40px;padding:0 13px;cursor:pointer;white-space:nowrap}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.seg button:focus-visible,.chk:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.seg .rec{font-size:10.5px;font-weight:700;color:var(--on-accent);background:var(--accent);border-radius:4px;padding:1px 5px;margin-left:6px}
+.chk{font:500 13px var(--font-ui);color:var(--text-2);background:var(--bg-window);border:1px solid var(--line-strong);border-radius:8px;min-height:40px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chk[aria-pressed=true]{color:var(--text);border-color:var(--mark)}
+.chk i{width:9px;height:9px;border-radius:50%;border:1.5px dashed var(--mark)}
+.chk[hidden]{display:none}
+.cap{margin:14px 0 10px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+.cap .name{font-size:16px;font-weight:600}
+.cap .what{color:var(--text-2);flex:1 1 320px;max-width:80ch}
+.meter{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.meter span{font:12.5px var(--font-ui);font-variant-numeric:tabular-nums;color:var(--text-2);border:1px solid var(--line);border-radius:6px;padding:4px 9px;background:var(--bg-window)}
+.meter b{color:var(--text);font-weight:600}
+.meter .up{color:var(--ok)}
+
+.viewport{overflow:auto;border:1px solid var(--line-strong);border-radius:10px;background:#000;-webkit-overflow-scrolling:touch}
+.scaler{transform-origin:0 0}
+
+/* ================= Cửa sổ mô phỏng (bề rộng thật) ================= */
+.win{position:relative;display:flex;flex-direction:column;background:var(--bg-window);color:var(--text);font:13px/1.45 var(--font-ui);overflow:hidden}
+.win *{min-width:0}
+.hl{border-bottom:1px solid var(--line)}
+.vr{border-right:1px solid var(--line)}
+svg.i{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.btn{font:500 13px var(--font-ui);color:var(--text);background:var(--bg-raised);border:1px solid var(--line-strong);border-radius:var(--r);height:30px;padding:0 11px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;flex:none}
+.btn.sm{height:24px;font-size:12px;padding:0 8px;gap:5px}
+.btn.icon{width:30px;padding:0;justify-content:center;color:var(--text-2)}
+.btn.icon.sm{width:24px}
+.btn.on{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.quiet{background:none;border-color:transparent;color:var(--text-2)}
+.kbd{font:11px var(--font-num);opacity:.75}
+.car{width:8px;height:8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translate(-1px,-1px) scale(.6);opacity:.7;flex:none}
+.sp{flex:1 1 0}
+.lamp{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.lamp.acc{background:var(--accent);box-shadow:0 0 0 3px rgb(240 129 74/.2)}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.t3{color:var(--text-3)}.t2{color:var(--text-2)}
+.nowrap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.tb{height:52px;display:flex;align-items:center;gap:8px;padding:0 12px 0 0;background:var(--bg-panel);flex:none}
+.traffic{display:flex;gap:8px;padding:0 14px 0 20px;flex:none}
+.traffic i{width:12px;height:12px;border-radius:50%;background:#ff5f57}
+.traffic i:nth-child(2){background:#febc2e}.traffic i:nth-child(3){background:#28c840}
+.grp{display:flex;gap:8px;align-items:center;flex:none}
+.grp.join{gap:0;border:1px solid var(--line-strong);border-radius:var(--r);overflow:hidden;background:var(--bg-raised)}
+.grp.join .btn{border:0;border-right:1px solid var(--line);border-radius:0;background:none}
+.grp.join .btn:last-child{border-right:0}
+.grp.join .btn.on{background:var(--accent-soft)}
+.sep{width:1px;height:18px;background:var(--line-strong);flex:none;margin:0 2px}
+.saved{display:inline-flex;align-items:center;gap:7px;font:12px var(--font-num);color:var(--text-2);height:30px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);flex:none}
+.saved.bare{border:0;padding:0;height:auto}
+.tb-title{display:flex;align-items:center;gap:9px;flex:0 1 auto}
+.tb-title b{font-size:14px;font-weight:600}
+.chip{font-size:11px;font-weight:600;color:var(--text-2);border:1px solid var(--line-strong);border-radius:4px;height:20px;padding:0 7px;display:inline-flex;align-items:center;flex:none}
+
+.draft{height:36px;display:flex;align-items:center;gap:12px;background:var(--bg-panel);font-size:12px;flex:none;position:relative}
+.draft::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent)}
+.draft b{font-weight:600}
+.liveSw{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 6px;border:1px solid var(--line-strong);border-radius:var(--r);color:var(--text-2);flex:none}
+.liveSw u{width:22px;height:12px;border-radius:6px;background:var(--line-strong);position:relative}
+.liveSw u::after{content:"";position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:var(--text-2)}
+
+.cols{flex:1 1 0;display:flex;min-height:0}
+.col{display:flex;flex-direction:column;background:var(--bg-panel);flex:none;min-height:0}
+.center{flex:1 1 0;display:flex;flex-direction:column;min-height:0;background:var(--bg-stage)}
+.hd{display:flex;align-items:center;gap:8px;flex:none}
+.hd .ttl{font-size:15px;font-weight:600}
+.scroll{flex:1 1 0;overflow:hidden;min-height:0}
+
+/* Thư viện */
+.shelf{display:flex;height:34px;flex:none}
+.shelf div{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px;color:var(--text-2)}
+.shelf div.on{color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.shelf div+div{border-left:1px solid var(--line)}
+.search{height:28px;margin:8px 10px 6px;border:1px solid var(--line-strong);border-radius:var(--r);display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--text-3);font-size:12px;flex:none}
+.fchips{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 6px;flex:none}
+.fchips span{font-size:11px;color:var(--text-2);border:1px solid var(--line-strong);border-radius:11px;height:22px;padding:0 8px;display:inline-flex;align-items:center}
+.fchips span.on{background:var(--bg-hover);color:var(--text)}
+.song{height:30px;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12.5px}
+.song .n{width:24px;text-align:right;font:11px var(--font-num);color:var(--text-3);flex:none}
+.song .k{font-size:11px;color:var(--text-3);flex:none}
+.song.sel{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
+.foot{height:28px;display:flex;align-items:center;padding:0 12px;font-size:11px;color:var(--text-3);border-top:1px solid var(--line);flex:none}
+
+/* Đoạn và trang */
+.gh{height:26px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;border-top:1px solid var(--line)}
+.gh:first-child{border-top:0}
+.gh i{width:8px;height:8px;border-radius:2px;flex:none}
+.sl{display:flex;align-items:center;gap:8px;height:60px;position:relative}
+.sl .no{width:16px;font:11px var(--font-num);color:var(--text-3);flex:none}
+.sl.sel{background:var(--accent-soft)}
+.sl.sel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent)}
+.th{background:var(--slide-bg);border:1px solid rgb(255 255 255/.08);border-radius:3px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:600;line-height:1.25;flex:none;overflow:hidden;white-space:pre-line}
+.sl .tx{font-size:11.5px;color:var(--text-2);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* Vùng giữa */
+.arr{display:flex;align-items:center;gap:6px;flex:none}
+.ach{font-size:11.5px;font-weight:600;height:22px;padding:0 8px;border-radius:var(--r);display:inline-flex;align-items:center;flex:none;white-space:nowrap}
+.aplus{width:24px;height:22px;border:1px dashed var(--line-strong);border-radius:var(--r);display:inline-flex;align-items:center;justify-content:center;color:var(--text-2);flex:none}
+.stage{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size}
+.canvas{width:min(100cqw,100cqh*16/9);aspect-ratio:16/9;background:var(--slide-bg);border:1px solid var(--line-strong);position:relative;container-type:inline-size;flex:none}
+.canvas .box{position:absolute;left:10%;right:10%;top:34%;height:32%;border:1px solid var(--accent);display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:600;font-size:3.75cqw;line-height:1.3;white-space:pre-line}
+.canvas .box i{position:absolute;width:7px;height:7px;background:#fff;border:1px solid var(--accent)}
+.canvas .tag{position:absolute;left:10%;top:calc(34% - 24px);display:flex;gap:6px}
+.canvas .tag span{font-size:11px;background:rgb(255 255 255/.12);border-radius:3px;padding:1px 6px;color:#ddd}
+.canvas .credit{position:absolute;left:0;right:0;bottom:6%;text-align:center;font-size:1.3cqw;color:#cfcac4}
+.ly{flex:none;display:flex;flex-direction:column;background:var(--bg-panel);border-top:1px solid var(--line)}
+.lyb{display:flex;min-height:0;flex:1 1 0}
+.lytext{flex:1 1 0;background:var(--bg-stage);padding:12px 16px;font-size:13px;line-height:1.75;overflow:hidden;white-space:pre-line}
+.lytext .lb{font-family:var(--font-num);font-size:12px}
+.lyhelp{width:220px;flex:none;padding:12px 16px;font-size:12px;color:var(--text-3);display:flex;flex-direction:column;gap:6px;border-left:1px solid var(--line)}
+.qm{width:24px;height:24px;border-radius:50%;border:1px solid var(--line-strong);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--text-2);flex:none}
+
+/* Thuộc tính */
+.tabs{display:flex;flex:none}
+.tabs.old{padding:0 6px}
+.tabs.old div{padding:0 9px;display:flex;align-items:center;font-size:13px;color:var(--text-2);white-space:nowrap;flex:none}
+.tabs.old div.on{color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.tabs.eq{padding:0 16px;gap:0;align-items:center}
+.tabs.eq .segs{display:flex;flex:1;height:26px;border:1px solid var(--line-strong);border-radius:var(--r);overflow:hidden;background:var(--bg-window)}
+.tabs.eq .segs div{flex:1;display:flex;align-items:center;justify-content:center;font-size:12.5px;color:var(--text-2);border-right:1px solid var(--line);cursor:pointer}
+.tabs.eq .segs div:last-child{border-right:0}
+.tabs.eq .segs div.on{background:var(--bg-hover);color:var(--text);font-weight:600}
+.ib{padding:14px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden;flex:1 1 0;min-height:0}
+.fl{font-size:12px;color:var(--text-2);display:flex;align-items:center;gap:5px;margin-bottom:5px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.inp{height:28px;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--bg-raised);display:flex;align-items:center;padding:0 9px;font-size:13px;gap:6px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ich{display:flex;height:28px;border:1px solid var(--line-strong);border-radius:var(--r);overflow:hidden;background:var(--bg-raised)}
+.ich div{flex:1;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);color:var(--text-2)}
+.ich div:last-child{border-right:0}.ich div.on{background:var(--bg-hover);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.sld{height:3px;border-radius:2px;background:var(--line-strong);position:relative;margin:8px 0 6px}
+.sld::before{content:"";position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--accent);width:var(--p)}
+.sld::after{content:"";position:absolute;left:var(--p);top:-5px;width:13px;height:13px;border-radius:50%;background:#e9e7e3;transform:translateX(-6px)}
+.rule{height:1px;background:var(--line);flex:none}
+.sw{width:26px;height:15px;border-radius:8px;background:var(--line-strong);position:relative;flex:none}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#d6d4d0}
+.sw.on{background:var(--accent)}.sw.on::after{left:13px;background:#fff}
+.cb{width:14px;height:14px;border-radius:3px;border:1px solid var(--line-strong);background:var(--bg-raised);flex:none}
+/* công tắc hiện tại: công tắc dính sát chữ, chấm đẩy chữ lệch */
+.swold{display:flex;align-items:center;gap:8px;font-size:13px;height:22px}
+/* công tắc đề xuất: một cột chữ, một cột công tắc */
+.swrow{display:grid;grid-template-columns:10px minmax(0,1fr) 26px;align-items:center;height:28px;font-size:13px;margin-left:-10px}
+.swrow.sub{padding-left:0}.swrow.sub span:nth-child(2){color:var(--text-2);font-size:12.5px}
+.sec{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3);height:20px}
+.sec .car{transform:rotate(45deg) scale(.6)}
+.fld{margin-left:-10px;padding-left:10px;position:relative}
+.fld .dot{position:absolute;left:0;top:6px}
+
+/* C: chế độ Lời */
+.pgrid{flex:1 1 0;min-height:0;overflow:hidden;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.pg-h{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600}
+.pg-h i{width:8px;height:8px;border-radius:2px}
+.pg-r{display:grid;gap:10px}
+.pc{position:relative}
+.pc .th{width:100%;aspect-ratio:16/9;border-radius:4px}
+.pc .no{position:absolute;left:5px;top:4px;font:10.5px var(--font-num);color:#ddd;background:rgb(0 0 0/.45);border-radius:3px;padding:0 4px}
+.pc.sel .th{outline:2px solid var(--accent);outline-offset:1px}
+.bigtext{flex:1 1 0;min-height:0;background:var(--bg-stage);padding:16px 20px;font-size:15px;line-height:1.8;overflow:hidden;white-space:pre-line}
+.bigtext .lb{font-family:var(--font-num);font-size:13px}
+.bigtext .cur{background:var(--accent-soft);box-shadow:-20px 0 0 var(--accent-soft),20px 0 0 var(--accent-soft)}
+
+/* Khung chỉ chỗ lệch */
+.marks [data-hl]{outline:1.5px dashed var(--mark);outline-offset:-1px;position:relative}
+.marks [data-hl]::after{content:attr(data-hl);position:absolute;right:6px;top:100%;margin-top:-8px;z-index:9;font:600 10.5px var(--font-ui);color:#fff;background:var(--mark);border-radius:3px;padding:1px 5px;white-space:nowrap;line-height:1.4}
+.marks [data-hl].lb::after{right:auto;left:2px}
+
+/* ======== Phần giải thích ======== */
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:760px}
+@media (max-width:640px){.cmp{grid-template-columns:1fr}}
+.cmp .card{background:var(--bg-panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px 16px;font-size:13px;position:relative}
+.cmp .card.good{border-color:var(--accent-line)}
+.cmp h3{font-size:13px;margin:0 0 10px;font-weight:600;color:var(--text-2)}
+.cmp .card.good::before{content:"";position:absolute;right:16px;top:44px;bottom:16px;width:26px;border-left:1px dashed rgb(111 207 134/.55);border-right:1px dashed rgb(111 207 134/.55);pointer-events:none}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:820px){.opts{grid-template-columns:1fr}}
+.opt{background:var(--bg-panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.opt.rec{border-color:var(--accent-line)}
+.opt h3{font-size:15px;margin:0 0 8px;font-weight:600}
+.opt dl{margin:0}.opt dt{font-size:12px;color:var(--text-3);margin-top:10px}.opt dd{margin:2px 0 0;color:var(--text-2);font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;text-align:left;vertical-align:top;color:var(--text-2)}
+th{color:var(--text);font-weight:600;white-space:nowrap}
+td b{color:var(--text)}
+.pick{color:var(--accent);font-weight:600}
+ol.find{padding-left:20px;margin:0}
+ol.find li{margin:0 0 8px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Sắp xếp lại khung Soạn thảo</h1>
+  <p class="lead">Bạn đã chọn phương án C (30/12): hai chế độ Lời và Thiết kế. Trong mẫu, bấm "Lời" / "Thiết kế" và hai nút gập khung ở góc phải thanh công cụ để thử. Vẫn so được với hiện tại và A, B. Khối bên dưới dựng đúng bề rộng cửa sổ trên máy rồi thu nhỏ nguyên khối, nên tỉ lệ các vùng giống thật.</p>
+
+  <div class="bar" role="toolbar" aria-label="Chọn phương án và cỡ xem">
+    <div class="seg" id="segV" role="group" aria-label="Phương án">
+      <button data-v="now" aria-pressed="false">Hiện tại</button>
+      <button data-v="a" aria-pressed="false">A</button>
+      <button data-v="b" aria-pressed="false">B</button>
+      <button data-v="c" aria-pressed="true">C<span class="rec">đã chọn</span></button>
+    </div>
+    <div class="seg" id="segW" role="group" aria-label="Bề rộng cửa sổ">
+      <button data-w="1280" aria-pressed="false">1280</button>
+      <button data-w="1512" aria-pressed="true">1512</button>
+      <button data-w="1920" aria-pressed="false">1920</button>
+    </div>
+    <div class="seg" id="segZ" role="group" aria-label="Cỡ xem">
+      <button data-z="fit" aria-pressed="true">Vừa màn</button>
+      <button data-z="full" aria-pressed="false">100%</button>
+    </div>
+    <button class="chk" id="marks" aria-pressed="false" hidden><i></i>Chỉ chỗ lệch</button>
+  </div>
+
+  <div class="cap"><span class="name" id="capName"></span><span class="what" id="capWhat"></span></div>
+  <div class="meter" id="meter"></div>
+  <div class="viewport" id="viewport"><div class="scaler" id="scaler"><div class="win" id="win"></div></div></div>
+
+  <div class="doc">
+    <h2>Chỗ đang rối (rà từ mã hiện tại)</h2>
+    <ol class="find">
+      <li><b>Bốn cột đứng cạnh nhau, khung vẽ bị ép nhỏ.</b> Ở cửa sổ 1512, Thư viện 236 + Đoạn và trang 248 + Thuộc tính 320 chiếm 804, khung vẽ chỉ còn khoảng 644 × 362. Bật "Phóng to ô soạn" thì khung vẽ còn chừng 250.</li>
+      <li><b>Đầu các cột cao khác nhau</b> (40, 44, 52, 40) và <b>lề trái mỗi dải một kiểu</b> (12, 14, 16, 20), nên đường kẻ và chữ không thẳng hàng. Bật "Chỉ chỗ lệch" ở phương án Hiện tại để thấy.</li>
+      <li><b>Công tắc có sáu kiểu</b>: công tắc dính sát chữ nên mỗi dòng nằm một chỗ, chấm "khác mẫu" đẩy chữ thụt vào, ô đánh dấu ("Giữ lâu dài", "Chờ video phát hết"), công tắc Live tự vẽ, nút hai lựa chọn Tắt / Gợi ý, và nút biểu tượng đổi màu (Thư viện, Phóng to ô soạn).</li>
+      <li><b>Nút trùng nhau</b>: "Mới" ở thanh công cụ và ở đầu Thư viện; "Nhập" ở thanh công cụ và trong menu Mới; "Mẫu chữ" ở đầu trang và ở thẻ Chữ.</li>
+      <li><b>Chức năng nằm sai chỗ</b>: Hành động và Tự sang trang nằm trong thẻ "Nền trang"; Nhịp trang và Dò theo lời hát nằm cuối thẻ "Bộ trình chiếu"; bốn thẻ không cùng cấp (hai thẻ của phần tử, một của trang, một của bài).</li>
+      <li><b>Thứ tự hát bị ép vào góc phải</b> của dòng tên bài, bài nhiều đoạn phải cuộn ngang.</li>
+      <li><b>Chữ hướng dẫn chiếm chỗ cố định</b>: cột 220 bên phải ô lời và dòng "Sửa ở đây hoặc trên khung vẽ" luôn hiện.</li>
+      <li><b>Dòng trang lặp chữ</b>: hình thu nhỏ đã có lời, bên cạnh lại ghi lời lần nữa và bị cắt.</li>
+    </ol>
+
+    <h2>Công tắc: trước và sau</h2>
+    <p>Cả ba phương án đều dùng chung một kiểu dòng công tắc: chữ một cột, công tắc một cột sát lề phải, chấm "khác mẫu" treo ngoài lề nên chữ không bị đẩy, lựa chọn con thụt vào một nấc.</p>
+    <div class="cmp">
+      <div class="card">
+        <h3>Hiện tại</h3>
+        <div class="swold">Chữ hoa <span class="sw"></span></div>
+        <div class="swold">Viền chữ <span class="sw"></span></div>
+        <div class="swold"><span class="dot"></span>Bóng chữ <span class="sw on"></span></div>
+        <div class="swold">Hộp nền sau chữ <span class="sw"></span></div>
+        <div class="swold"><span class="dot"></span>Co chữ cho vừa khung <span class="sw on"></span></div>
+        <div class="swold" style="margin-top:8px"><span class="cb"></span>Giữ lâu dài</div>
+        <div class="swold" style="justify-content:space-between">Tự sang trang <span class="sw on"></span></div>
+        <div class="swold" style="font-size:12px;color:var(--text-2)"><span class="cb"></span>Chờ video của trang phát hết</div>
+      </div>
+      <div class="card good">
+        <h3>Đề xuất</h3>
+        <div class="swrow"><span></span><span>Chữ hoa</span><span class="sw"></span></div>
+        <div class="swrow"><span></span><span>Viền chữ</span><span class="sw"></span></div>
+        <div class="swrow"><span class="dot"></span><span>Bóng chữ</span><span class="sw on"></span></div>
+        <div class="swrow"><span></span><span>Hộp nền sau chữ</span><span class="sw"></span></div>
+        <div class="swrow"><span class="dot"></span><span>Co chữ cho vừa khung</span><span class="sw on"></span></div>
+        <div class="swrow" style="margin-top:8px"><span></span><span>Giữ lâu dài</span><span class="sw"></span></div>
+        <div class="swrow"><span></span><span>Tự sang trang</span><span class="sw on"></span></div>
+        <div class="swrow sub"><span></span><span style="padding-left:14px">Chờ video phát hết</span><span class="sw"></span></div>
+      </div>
+    </div>
+
+    <h2>Ba phương án</h2>
+    <div class="opts">
+      <div class="opt"><h3>A · Căn lại tại chỗ</h3><dl>
+        <dt>Đổi gì</dt><dd>Giữ bốn cột. Đầu cột cùng cao 40, lề 16, công tắc một kiểu, bỏ nút trùng, hướng dẫn thành nút "?", thứ tự hát xuống dòng riêng.</dd>
+        <dt>Khung vẽ ở 1512</dt><dd>676 × 380, hơn hiện tại 10%</dd>
+        <dt>Ưu</dt><dd>Ít rủi ro, làm nhanh, không phải làm quen lại.</dd>
+        <dt>Khuyết</dt><dd>Vẫn chật ở 1512, vẫn bốn cột.</dd>
+        <dt>Công code</dt><dd>1 PR nhỏ</dd></dl></div>
+      <div class="opt"><h3>B · Gọn, rộng khung vẽ</h3><dl>
+        <dt>Đổi gì</dt><dd>Mọi thứ của A, thêm: cột Trang chỉ còn hình, tên bài lên thanh công cụ, ba nút bật tắt khung gom một cụm, Thuộc tính chia Phần tử / Trang / Bài và gập được.</dd>
+        <dt>Khung vẽ ở 1512</dt><dd>776 × 437, hơn 45%. Gập Thuộc tính: 937 × 527, hơn gấp đôi</dd>
+        <dt>Ưu</dt><dd>Hết lệch, rộng hẳn, vẫn giữ các lựa chọn bạn đã chốt: cột Thư viện riêng, dải nháp, Phóng to ô soạn.</dd>
+        <dt>Khuyết</dt><dd>Cột Trang hẹp không còn dòng chữ cạnh hình (kéo rộng ra thì hiện lại). Vài nút đổi chỗ, phải quen lại.</dd>
+        <dt>Công code</dt><dd>2 PR</dd></dl></div>
+      <div class="opt rec"><h3 class="pick">C · Hai chế độ Lời / Thiết kế (bạn chọn 30/12)</h3><dl>
+        <dt>Đổi gì</dt><dd>Mọi căn chỉnh của A, tách hai chế độ: Lời (chữ lớn bên trái, lưới mọi trang bên phải) và Thiết kế (trang, khung vẽ, thuộc tính).</dd>
+        <dt>Khung vẽ ở 1512</dt><dd>Thiết kế: 1012 × 569. Lời: thấy cả 7 trang cùng lúc</dd>
+        <dt>Ưu</dt><dd>Mỗi lúc chỉ ba vùng, sạch nhất. Soạn lời giống cách ProPresenter làm (Reflow).</dd>
+        <dt>Khuyết</dt><dd>Đổi nhiều nhất. Vừa sửa lời vừa chỉnh kiểu chữ thì phải chuyển chế độ. Thay cho nút Phóng to ô soạn bạn mới duyệt 19/12.</dd>
+        <dt>Công code</dt><dd>3 đến 4 PR</dd></dl></div>
+    </div>
+<p>Mình từng đề xuất B; bạn chọn C ngày 30/12, nên phần dưới viết cho C.</p>
+
+    <h2>Phương án C chạy thế nào</h2>
+    <ul>
+      <li><b>Lời</b> (mặc định cho bài hát): Thư viện, ô lời chữ lớn, lưới mọi trang kèm dòng thứ tự hát. Gõ lời bên trái, trang bên phải đổi theo; bấm một trang thì con trỏ nhảy tới đúng đoạn lời.</li>
+      <li><b>Thiết kế</b> (mặc định cho Thông báo, Bài giảng, Trình bày): cột trang chỉ có hình, khung vẽ lớn, Thuộc tính. Thư viện gập sẵn, bấm nút là mở.</li>
+      <li><b>⌥⌘T</b> đổi qua lại hai chế độ (thay cho Phóng to ô soạn, cùng phím nên không phải nhớ lại). Bấm đúp một trang ở lưới cũng sang Thiết kế.</li>
+      <li><b>Hai nút gập khung</b> ở góc phải: Thư viện ⌃⌘S, Thuộc tính ⌃⌘I. Mỗi chế độ nhớ riêng, kéo mép để đổi bề rộng.</li>
+      <li><b>Tên bài</b> nằm giữa thanh công cụ, bấm vào để đổi tên tại chỗ.</li>
+      <li>Cửa sổ dưới 1400: Thư viện thành ngăn trượt như hiện nay, chọn bài xong tự đóng; nút Chữ, Ảnh, Video, Hình chỉ còn biểu tượng.</li>
+    </ul>
+
+    <h2>Không bỏ chức năng nào: dời đi đâu</h2>
+    <div class="tw"><table>
+      <tr><th>Chức năng</th><th>Đang ở</th><th>Chỗ mới</th></tr>
+      <tr><td>Chữ, Ảnh, Video, Hình</td><td>Giữa thanh công cụ</td><td>Bên trái thanh công cụ, chỉ hiện ở Thiết kế</td></tr>
+      <tr><td>Nhập ⌘I</td><td>Thanh công cụ</td><td>Trong menu "Mới", phím ⌘I giữ nguyên</td></tr>
+      <tr><td>Nút "Mới" ở đầu Thư viện</td><td>Đầu khung Thư viện</td><td>Gộp vào nút "Mới" duy nhất ở thanh công cụ</td></tr>
+      <tr><td>Đóng mở Thư viện ⌃⌘S</td><td>Thanh công cụ, trái</td><td>Cụm nút gập khung bên phải, cạnh nút Thuộc tính ⌃⌘I (mới)</td></tr>
+      <tr><td>Tên bài, nhãn loại, "Đã lưu"</td><td>Dòng tên bài</td><td>Giữa thanh công cụ</td></tr>
+      <tr><td>Thứ tự hát</td><td>Góc phải dòng tên bài</td><td>Dòng riêng trên lưới trang ở Lời; kéo đổi chỗ, bấm phải để nhân đôi hay gỡ, giống thao tác trên lưới màn Trực tiếp</td></tr>
+      <tr><td>Ô lời (và Soạn nhanh)</td><td>Dưới khung vẽ, cao 196</td><td>Cột lớn ở Lời, cao hết cửa sổ, chữ 15</td></tr>
+      <tr><td>Dán lời, Trình bày bằng AI, Chia trang theo mẫu</td><td>Đầu ô lời</td><td>Đầu cột lời, giữ nguyên thứ tự</td></tr>
+      <tr><td>Ba dòng hướng dẫn</td><td>Cột 220 cạnh ô lời</td><td>Nút "?" ở đầu cột lời</td></tr>
+      <tr><td>Phóng to ô soạn ⌥⌘T</td><td>Đầu ô lời</td><td>Thành nút chế độ Lời / Thiết kế, cùng phím ⌥⌘T</td></tr>
+      <tr><td>Đoạn và trang: thêm, nhân đôi, tách, gộp, xoá, đổi tên đoạn, gán đoạn, kéo đổi chỗ, thả ảnh hay PowerPoint</td><td>Cột Đoạn và trang</td><td>Có ở cả lưới trang (Lời) và cột Trang (Thiết kế), cùng menu chuột phải và phím</td></tr>
+      <tr><td>Dòng chữ cạnh hình trang</td><td>Cột Đoạn và trang</td><td>Ẩn khi cột Trang hẹp; kéo rộng từ 220 thì hiện lại</td></tr>
+      <tr><td>Thuộc tính chữ, vị trí, lớp, xoá phần tử</td><td>Thẻ Chữ, thẻ Bố cục</td><td>Thẻ Phần tử, ba mục gập được</td></tr>
+      <tr><td>Nền, Hành động, Tự sang trang</td><td>Thẻ Nền trang</td><td>Thẻ Trang</td></tr>
+      <tr><td>Thông tin bài, Mẫu trình bày, Mẫu chữ cả bài, Nhịp trang, Dò theo lời hát</td><td>Thẻ Bộ trình chiếu, dòng tên bài</td><td>Thẻ Bài</td></tr>
+      <tr><td>Đang lên màn, Live, Bỏ nháp, Áp dụng</td><td>Dải nháp</td><td>Giữ nguyên, căn lề 16, dùng chung kiểu công tắc</td></tr>
+    </table></div>
+
+    <h2>Đề xuất thêm (tách riêng, chưa nằm trong việc code)</h2>
+    <ul>
+      <li>Bấm vào phần tử trên khung vẽ thì Thuộc tính tự sang thẻ Phần tử, bấm ra nền thì sang thẻ Trang (Keynote, Figma làm vậy).</li>
+      <li>⌘O mở nhanh bài khác bằng gõ tên khi Thư viện đang gập.</li>
+    </ul>
+    <p class="t3" style="font-size:12.5px">Mẫu "Hiện tại" dựng theo mã trên nhánh chính ngày 30/12, không phải ảnh chụp từ máy. Số đo khung vẽ lấy trực tiếp từ khối mô phỏng.</p>
+  </div>
+</div>
+
+<script>
+const IC={
+ left:'<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/>',
+ right:'<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M10 3v10"/>',
+ bottom:'<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 9.5h12"/>',
+ undo:'<path d="M5 4 2.5 6.5 5 9"/><path d="M3 6.5h6.5a3 3 0 0 1 0 6H7"/>',
+ redo:'<path d="M11 4l2.5 2.5L11 9"/><path d="M13 6.5H6.5a3 3 0 0 0 0 6H9"/>',
+ plus:'<path d="M8 3.5v9M3.5 8h9"/>',
+ text:'<path d="M3.5 4.5v-1h9v1M8 3.5v9M6.5 12.5h3"/>',
+ img:'<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="5.6" cy="6.4" r="1"/><path d="m3 12 3.5-3.5 2.5 2 2-1.5 2 2"/>',
+ film:'<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="m7 6.3 2.8 1.7L7 9.7z"/>',
+ rect:'<rect x="3" y="4" width="10" height="8" rx="1"/>',
+ imp:'<path d="M8 2.5v7M5.5 7 8 9.5 10.5 7M3 11.5v1.5h10v-1.5"/>',
+ back:'<path d="M9.5 3.5 5 8l4.5 4.5"/>',
+ note:'<path d="M6 11.5V4l6-1.2v7.2"/><circle cx="4.6" cy="11.6" r="1.5"/><circle cx="10.6" cy="10.2" r="1.5"/>',
+ scr:'<rect x="2" y="3" width="12" height="8" rx="1"/><path d="M6 13.5h4"/>',
+ find:'<circle cx="7" cy="7" r="3.8"/><path d="m10 10 3 3"/>',
+ clip:'<rect x="4" y="3.5" width="8" height="10" rx="1"/><path d="M6.5 3.5v-1h3v1"/>',
+ split:'<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 8h11"/>',
+ wide:'<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M8 3v10"/>',
+ down:'<path d="m4 6 4 4 4-4"/>',
+ al:'<path d="M3 4h10M3 7h6M3 10h10M3 13h6"/>',ac:'<path d="M3 4h10M5 7h6M3 10h10M5 13h6"/>',ar:'<path d="M3 4h10M7 7h6M3 10h10M7 13h6"/>',
+ vt:'<path d="M3 3h10M8 6v7M6 8l2-2 2 2"/>',vm:'<path d="M3 8h10M8 2.5v3M8 10.5v3"/>',vb:'<path d="M3 13h10M8 3v7M6 8l2 2 2-2"/>',
+ star:'<path d="M3 4h7M3 7h5M3 10h4"/><path d="m11.5 8 .8 1.7 1.7.3-1.3 1.2.3 1.8-1.5-.9-1.5.9.3-1.8L9 10l1.7-.3z"/>'
+};
+const ic=n=>`<svg class="i" viewBox="0 0 16 16" aria-hidden="true">${IC[n]}</svg>`;
+const G={v:'var(--g-verse)',c:'var(--g-chorus)',e:'var(--g-ending)'};
+const SONG=[
+ {name:'Câu 1',g:'v',s:['Ngài là Đấng chăn giữ tôi\nTôi chẳng thiếu thốn gì','Đồng cỏ xanh, dòng nước êm\nLinh hồn tôi được yên']},
+ {name:'Điệp khúc',g:'c',s:['Dù qua trũng bóng tối tăm\nTôi chẳng sợ điều chi','Vì Chúa luôn ở cùng tôi\nCây gậy Ngài an ủi']},
+ {name:'Câu 2',g:'v',s:['Ngài dọn bàn trước mặt tôi\nXức dầu cho đầu tôi','Chén tôi đầy tràn phước ân\nƠn thương xót theo tôi']},
+ {name:'Kết',g:'e',s:['Trọn đời tôi sẽ ở trong\nNhà Chúa đến đời đời']}
+];
+const ARR=[0,1,2,1,3];
+const LIB=[['1','Thánh! Thánh! Thánh!','Thánh ca'],['15','Lớn Bấy Duy Ngài','Thánh ca'],['·','Đấng Chăn Giữ Tôi','Tôn vinh',1],['302','Ân Điển Lạ Lùng','Thánh ca'],['47','Bình An Như Dòng Sông','Thánh ca'],['205','Vầng Đá Muôn Đời','Thánh ca'],['361','Đứng Trên Lời Hứa','Thánh ca'],['120','Cây Thập Tự Xưa','Thánh ca'],['244','Ngày Vui Vẻ','Thánh ca'],['411','Chúa Giê-xu Yêu Tôi','Thánh ca'],['86','Đêm Thánh Vô Cùng','Thánh ca'],['·','Tôn Vinh Chúa Giê-xu','Tôn vinh'],['·','Hội Thánh Hiệp Một','Tôn vinh'],['173','Lời Chúa Là Đèn','Thánh ca'],['25','Phước Cho Nhân Loại','Thánh ca'],['59','Giê-xu Là Bạn Thật','Thánh ca'],['332','Tôi Nguyện Theo Chúa','Thánh ca'],['·','Chúa Là Nguồn Vui','Tôn vinh'],['140','Kìa Chúa Đến','Thánh ca'],['277','Gần Bên Chúa','Thánh ca'],['·','Tạ Ơn Cha','Tôn vinh'],['98','Ngợi Khen Danh Ngài','Thánh ca']];
+
+let V='c',W=1512,Z='fit',MODE='loi',TAB=0,INSP=true,MARK=false;
+const LIBS={loi:true,tk:false},INSPS={loi:false,tk:true};
+const narrow=()=>W<1400;
+const H=()=>W>=1900?1040:(W<1400?800:920);
+const libW=()=>W>=1680?272:236;
+
+function library(v){
+  const old=v==='now',pad=old?14:16;
+  return `<div class="col vr" style="width:${libW()}px">
+   <div class="hd hl" style="height:40px;padding:0 ${old?10:16}px 0 ${pad}px" ${old?'data-hl="cao 40 · lề 14"':''}>
+     <span class="ttl">Thư viện</span><span class="sp"></span>
+     ${old?`<span class="btn sm">${ic('plus')}Mới<i class="car"></i></span>`:`<span class="num t3" style="font-size:11px">424</span>`}
+   </div>
+   <div class="shelf hl"><div class="on">${ic('note')}Bài hát <span class="num t3" style="font-size:11px;font-weight:400">412</span></div><div>${ic('scr')}Nội dung <span class="num t3" style="font-size:11px">12</span></div></div>
+   <div class="search" style="margin-left:${old?10:16}px;margin-right:${old?10:16}px">${ic('find')}<span class="nowrap">Tìm không dấu: tên, số, lời</span><span class="sp"></span><span class="kbd">/</span></div>
+   <div class="fchips" style="padding-left:${old?10:16}px"><span class="on">Tất cả</span><span>Hôm nay 4</span><span>Gần đây</span><span>Thánh ca</span><span>Tôn vinh</span></div>
+   <div class="scroll">${LIB.map(r=>`<div class="song ${r[3]?'sel':''}" style="padding-left:${old?10:16}px"><span class="n" style="${old?'':'width:22px;text-align:left'}">${r[0]}</span><span class="nowrap" style="flex:1">${r[1]}</span><span class="k">${r[2]}</span></div>`).join('')}</div>
+   <div class="foot" style="padding-left:${pad}px">412 bài · 4 trong chương trình hôm nay</div>
+  </div>`;
+}
+function slides(v){
+  const slim=v==='b'||v==='c',old=v==='now';
+  const w=slim?148:248,tw=slim?104:92,th=slim?58.5:52,pad=slim?12:16;
+  let n=0;
+  const body=SONG.map((g,gi)=>`<div class="gh" style="padding:0 ${pad}px"><i style="background:${G[g.g]}"></i><span class="nowrap" style="flex:1">${g.name}</span>${slim?'':`<span class="num t3" style="font-size:11px;font-weight:400">${g.s.length} trang</span>`}</div>`+
+    g.s.map(t=>{n++;return `<div class="sl ${n===3?'sel':''}" style="padding:0 ${pad}px;height:${slim?68:60}px"><span class="no" style="${slim?'width:12px':''}">${n}</span><span class="th" style="width:${tw}px;height:${th}px;font-size:${slim?6.6:5.8}px">${t}</span>${slim?'':`<span class="tx">${t.replace('\n',' / ')}</span>`}</div>`}).join('')).join('');
+  return `<div class="col vr" style="width:${w}px">
+   <div class="hd hl" style="height:${old?44:40}px;padding:0 ${pad}px" ${old?'data-hl="cao 44 · lề 16"':''}>
+     <span class="ttl">${slim?'Trang':'Đoạn và trang'}</span><span class="sp"></span><span class="num t3" style="font-size:11px">${slim?'7':'7 trang'}</span><span class="btn icon sm">${ic('plus')}</span>
+   </div>
+   <div class="scroll">${body}</div>
+  </div>`;
+}
+function arrangement(){
+  return `<span class="t3 nowrap" style="font-size:12px;flex:none">Thứ tự hát</span><span class="btn sm">Mặc định<i class="car"></i></span>`+
+   ARR.map(i=>`<span class="ach" style="background:color-mix(in srgb,${G[SONG[i].g]} 16%,transparent);border:1px solid color-mix(in srgb,${G[SONG[i].g]} 60%,transparent)">${SONG[i].name}</span>`).join('')+`<span class="aplus">${ic('plus')}</span>`;
+}
+function canvas(pad){
+  return `<div class="stage" id="stageBox" style="margin:${pad}"><div class="canvas" id="cv">
+    <div class="tag"><span>Ô mẫu: Thân</span><span>Khoá theo mẫu</span></div>
+    <div class="box">${SONG[1].s[0]}<i style="left:-4px;top:-4px"></i><i style="right:-4px;top:-4px"></i><i style="left:-4px;bottom:-4px"></i><i style="right:-4px;bottom:-4px"></i></div>
+    <div class="credit">Đấng Chăn Giữ Tôi · Điệp khúc</div></div></div>`;
+}
+const LY=`<span class="lb" style="color:${G.v}">[Câu 1]</span>\nNgài là Đấng chăn giữ tôi\nTôi chẳng thiếu thốn gì\n\nĐồng cỏ xanh, dòng nước êm\nLinh hồn tôi được yên\n\n<span class="lb" style="color:${G.c}">[Điệp khúc]</span>\n<span class="cur">Dù qua trũng bóng tối tăm\nTôi chẳng sợ điều chi</span>\n\nVì Chúa luôn ở cùng tôi\nCây gậy Ngài an ủi\n\n<span class="lb" style="color:${G.v}">[Câu 2]</span>\nNgài dọn bàn trước mặt tôi\nXức dầu cho đầu tôi\n\nChén tôi đầy tràn phước ân\nƠn thương xót theo tôi\n\n<span class="lb" style="color:${G.e}">[Kết]</span>\nTrọn đời tôi sẽ ở trong\nNhà Chúa đến đời đời`;
+function lyrics(v){
+  const old=v==='now';
+  return `<div class="ly" style="height:${old?237:233}px">
+   <div class="hd" style="height:${old?40:36}px;padding:0 12px 0 ${old?20:16}px;border-bottom:1px solid var(--line)" ${old?'data-hl="lề 20"':''} >
+     <span class="t2">${ic('note')}</span><b style="font-size:13px;white-space:nowrap;flex:none">Lời bài hát</b>
+     ${old?'<span class="t3 nowrap" style="font-size:12px">Sửa ở đây hoặc trên khung vẽ, hai bên tự khớp</span>':''}
+     <span class="sp"></span>
+     <span class="btn sm">${ic('clip')}Dán lời…</span>
+     ${old?`<span class="btn icon sm">${ic('wide')}</span><span class="btn sm">${ic('split')}Chia trang theo mẫu</span>`:`<span class="btn sm">${ic('split')}Chia trang theo mẫu</span><span class="qm">?</span><span class="sep"></span><span class="btn icon sm">${ic('wide')}</span>`}
+     <span class="btn icon sm">${ic('down')}</span>
+   </div>
+   <div class="lyb"><div class="lytext">${LY}</div>
+   ${old?`<div class="lyhelp" data-hl="220 chỉ để hướng dẫn"><span>[Câu 1], [Điệp khúc], [Cầu nối], [Kết] mở một đoạn mới.</span><span>Một dòng trống tách hai trang.</span><span>Dừng gõ 0,4 giây là trang cập nhật; ⌘Z hoàn tác cả lần khớp.</span></div>`:''}</div>
+  </div>`;
+}
+/* ---- Thuộc tính ---- */
+function inspOld(){
+  const sw=(t,on,dot)=>`<div class="swold">${dot?'<span class="dot"></span>':''}${t} <span class="sw ${on?'on':''}"></span></div>`;
+  return `<div class="col" style="width:320px;border-left:1px solid var(--line)">
+   <div class="tabs old hl" style="height:40px" data-hl="4 thẻ không cùng cấp"><div class="on">Chữ</div><div>Bố cục</div><div>Nền trang</div><div>Bộ trình chiếu</div></div>
+   <div class="ib">
+    <div><div class="fl t3">Mẫu chữ</div><div style="display:flex;gap:6px"><span class="btn sm">Lời lớn</span><span class="btn sm">Phụ đề</span><span class="btn sm">Lưu thành mẫu…</span></div></div>
+    <span class="btn sm" style="align-self:flex-start">Chèn giá trị<i class="car"></i></span>
+    <div><div class="fl">Phông chữ</div><div class="inp">Hệ thống (theo mẫu)<span class="sp"></span><i class="car"></i></div></div>
+    <div class="row2"><div><div class="fl">Độ đậm</div><div class="inp">Đậm vừa<span class="sp"></span><i class="car"></i></div></div><div><div class="fl" data-hl="chấm đẩy chữ"><span class="dot"></span>Cỡ chữ</div><div class="inp"><span class="sp"></span><span class="num">72</span><span class="t3">pt</span></div></div></div>
+    <div class="row2"><div><div class="fl">Căn ngang</div><div class="ich"><div>${ic('al')}</div><div class="on">${ic('ac')}</div><div>${ic('ar')}</div></div></div><div><div class="fl">Căn dọc</div><div class="ich"><div>${ic('vt')}</div><div class="on">${ic('vm')}</div><div>${ic('vb')}</div></div></div></div>
+    <div><div class="fl">Màu chữ</div><div class="inp"><span style="width:16px;height:16px;border-radius:3px;background:#fff"></span><span class="num">#FFFFFF</span></div></div>
+    <div><div class="fl">Khoảng dòng<span class="sp"></span><span class="num t3">1,30</span></div><div class="sld" style="--p:40%"></div></div>
+    <div><div class="fl">Khoảng chữ<span class="sp"></span><span class="num t3">0</span></div><div class="sld" style="--p:50%"></div></div>
+    <div class="rule"></div>
+    <div style="display:flex;flex-direction:column;gap:10px" data-hl="công tắc mỗi dòng một chỗ">
+     ${sw('Chữ hoa')}${sw('Viền chữ')}${sw('Bóng chữ',1,1)}${sw('Hộp nền sau chữ')}${sw('Co chữ cho vừa khung',1,1)}
+    </div>
+    <div class="rule"></div>
+    <div class="t3" style="font-size:12px">Khung theo ô của mẫu. Tách ra để dời hay đổi cỡ tự do.</div>
+    <span class="btn" style="justify-content:center">Tách khỏi mẫu</span>
+    <div class="t2" style="font-size:12px">2 thuộc tính đang khác mẫu "Đêm sâu"</div>
+    <span class="btn" style="justify-content:center">${ic('undo')}Về theo mẫu</span>
+   </div></div>`;
+}
+function inspNew(v){
+  const names=v==='a'?['Chữ','Bố cục','Trang','Bài']:['Phần tử','Trang','Bài'];
+  const sw=(t,on,dot,sub)=>`<div class="swrow ${sub?'sub':''}"><span class="${dot?'dot':''}"></span><span ${sub?'style="padding-left:14px"':''}>${t}</span><span class="sw ${on?'on':''}"></span></div>`;
+  const sec=t=>`<div class="sec"><i class="car"></i>${t}</div>`;
+  const fl=(t,dot,extra='')=>`<div class="fl fld">${dot?'<span class="dot"></span>':''}${t}${extra}</div>`;
+  const textBody=`
+    ${v==='a'?'':sec('Chữ')}
+    <div style="display:flex;gap:6px;align-items:center"><span class="btn sm">Mẫu chữ<i class="car"></i></span><span class="btn sm">Chèn giá trị<i class="car"></i></span></div>
+    <div>${fl('Phông chữ')}<div class="inp">Hệ thống (theo mẫu)<span class="sp"></span><i class="car"></i></div></div>
+    <div class="row2"><div>${fl('Độ đậm')}<div class="inp">Đậm vừa<span class="sp"></span><i class="car"></i></div></div><div>${fl('Cỡ chữ',1)}<div class="inp"><span class="sp"></span><span class="num">72</span><span class="t3">pt</span></div></div></div>
+    <div class="row2"><div>${fl('Căn ngang')}<div class="ich"><div>${ic('al')}</div><div class="on">${ic('ac')}</div><div>${ic('ar')}</div></div></div><div>${fl('Căn dọc')}<div class="ich"><div>${ic('vt')}</div><div class="on">${ic('vm')}</div><div>${ic('vb')}</div></div></div></div>
+    <div class="row2"><div>${fl('Màu chữ')}<div class="inp"><span style="width:16px;height:16px;border-radius:3px;background:#fff;flex:none"></span><span class="num">#FFFFFF</span></div></div><div></div></div>
+    <div class="row2"><div>${fl('Khoảng dòng','', '<span class="sp"></span><span class="num t3">1,30</span>')}<div class="sld" style="--p:40%"></div></div><div>${fl('Khoảng chữ','', '<span class="sp"></span><span class="num t3">0</span>')}<div class="sld" style="--p:50%"></div></div></div>
+    <div class="rule"></div>
+    ${v==='a'?'':sec('Hiệu ứng chữ')}
+    <div>${sw('Chữ hoa')}${sw('Viền chữ')}${sw('Bóng chữ',1,1)}${sw('Hộp nền sau chữ')}${sw('Co chữ cho vừa khung',1,1)}</div>
+    <div class="rule"></div>
+    ${v==='a'?`<div style="display:flex;align-items:center;gap:8px"><span class="t3 nowrap" style="font-size:12px;flex:1">Theo mẫu · 2 chỗ khác</span><span class="btn sm">Tách</span><span class="btn sm">${ic('undo')}Về mẫu</span></div>`:
+    `${sec('Vị trí và lớp')}
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${['X 192','Y 340','R 1536','C 400'].map(t=>`<div class="inp num" style="padding:0 6px;font-size:12px"><span class="t3">${t[0]}</span><span class="sp"></span>${t.slice(2)}</div>`).join('')}</div>
+    <div style="display:flex;align-items:center;gap:6px"><span class="t3 nowrap" style="font-size:12px;flex:1">Theo mẫu · 2 chỗ khác</span><span class="btn sm">Tách</span><span class="btn sm">${ic('undo')}Về mẫu</span></div>
+    <div style="display:flex;gap:6px"><span class="btn sm" style="flex:1;justify-content:center">Lên trên <span class="kbd">⌘]</span></span><span class="btn sm" style="flex:1;justify-content:center">Xuống dưới <span class="kbd">⌘[</span></span><span class="btn sm" style="color:#f47272">Xoá <span class="kbd">⌫</span></span></div>`}`;
+  const pageBody=`
+    ${sec('Nền trang')}
+    <div class="ich"><div class="on" style="font-size:12.5px">Theo mẫu</div><div style="font-size:12.5px">Màu</div><div style="font-size:12.5px">Media</div></div>
+    <div class="rule"></div>
+    ${sec('Hành động khi trang lên màn')}
+    <div class="inp" style="height:30px"><span class="t2">${ic('film')}</span><span class="nowrap" style="flex:1">Phát clip "Dạo đầu"</span><span class="t3">⌃ ⌄ ✕</span></div>
+    <span class="btn sm" style="align-self:flex-start">${ic('plus')}Thêm hành động<i class="car"></i></span>
+    <div class="rule"></div>
+    <div>${sw('Tự sang trang',1)}
+    <div style="display:flex;align-items:center;gap:6px;padding-left:14px;height:32px;font-size:12.5px" class="t2">Sau <span class="inp num" style="width:52px;height:24px;justify-content:flex-end">8</span> giây, rồi <span class="btn sm">sang trang kế<i class="car"></i></span></div>
+    ${sw('Chờ video phát hết',0,0,1)}</div>`;
+  const songBody=`
+    ${sec('Thông tin')}
+    <div>${fl('Tên bài')}<div class="inp">Đấng Chăn Giữ Tôi</div></div>
+    <div class="row2"><div>${fl('Số')}<div class="inp t3">Chưa có</div></div><div>${fl('Tông')}<div class="inp">D</div></div></div>
+    <div>${fl('Tác giả')}<div class="inp t3">Cách nhau bằng dấu phẩy</div></div>
+    <div class="rule"></div>
+    ${sec('Mẫu trình bày')}
+    <div class="inp">Đêm sâu<span class="sp"></span><i class="car"></i></div>
+    <div style="display:flex;gap:6px"><span class="btn sm" style="flex:1;justify-content:center">Sửa mẫu…</span><span class="btn sm" style="flex:1;justify-content:center">Mẫu mới…</span><span class="btn sm">Mẫu chữ<i class="car"></i></span></div>
+    <div class="rule"></div>
+    ${sec('Nhịp trang')}
+    <div class="inp t3">Chọn bản nhạc…<span class="sp"></span><i class="car"></i></div>
+    <div class="rule"></div>
+    <div>${sw('Dò theo lời hát (gợi ý trang)',0)}</div>`;
+  const idx=v==='a'?0:TAB;
+  const body=v==='a'?textBody:[textBody,pageBody,songBody][idx];
+  return `<div class="col" style="width:320px;border-left:1px solid var(--line)">
+   <div class="tabs eq hl" style="height:40px"><div class="segs" id="itabs">${names.map((n,i)=>`<div class="${i===idx?'on':''}" data-tab="${i}">${n}</div>`).join('')}</div></div>
+   <div class="ib" style="padding-left:26px">${body}</div></div>`;
+}
+/* ---- Thanh công cụ ---- */
+const insertGrp=()=>`<span class="btn">${ic('text')}Chữ</span><span class="btn">${ic('img')}Ảnh<i class="car"></i></span><span class="btn">${ic('film')}Video<i class="car"></i></span><span class="btn">${ic('rect')}Hình</span>`;
+const insertIcons=()=>`<div class="grp join"><span class="btn icon">${ic('text')}</span><span class="btn icon">${ic('img')}</span><span class="btn icon">${ic('film')}</span><span class="btn icon">${ic('rect')}</span></div>`;
+function toolbar(v){
+  if(v==='now')return `<div class="tb hl" data-hl="cao 52 · lề 12" ><div class="traffic"><i></i><i></i><i></i></div>
+    <div class="grp"><span class="btn">${ic('back')}Điều khiển</span><span class="btn icon on">${ic('left')}</span><span class="btn icon">${ic('undo')}</span><span class="btn icon">${ic('redo')}</span></div>
+    <span class="sp"></span><div class="grp">${insertGrp()}</div><span class="sp"></span>
+    <div class="grp"><span class="saved"><i class="lamp"></i>Đã lưu 9:41</span><span class="btn">${ic('plus')}Mới<i class="car"></i></span><span class="btn">${ic('imp')}Nhập</span><span class="btn pri">Lên màn <span class="kbd">⇧⌘↩</span></span></div></div>`;
+  if(v==='a')return `<div class="tb hl"><div class="traffic"><i></i><i></i><i></i></div>
+    <div class="grp" style="padding-left:0"><span class="btn">${ic('back')}Điều khiển</span><span class="btn icon on">${ic('left')}</span><span class="sep"></span><span class="btn icon">${ic('undo')}</span><span class="btn icon">${ic('redo')}</span></div>
+    <span class="sp"></span><div class="grp">${insertGrp()}</div><span class="sp"></span>
+    <div class="grp"><span class="saved bare"><i class="lamp"></i>Đã lưu 9:41</span><span class="btn">${ic('plus')}Mới<i class="car"></i></span><span class="btn pri">Lên màn <span class="kbd">⇧⌘↩</span></span></div></div>`;
+  const mode=v==='c'?`<div class="grp join" id="modeSw"><span class="btn ${MODE==='loi'?'on':''}" data-mode="loi">Lời</span><span class="btn ${MODE==='tk'?'on':''}" data-mode="tk">Thiết kế</span></div>`:'';
+  const showInsert=v==='b'||MODE==='tk';
+  const libOn=v==='b'||LIBS[MODE], lyOn=v==='b', inOn=v==='b'?INSP:INSPS[MODE];
+  const small=narrow();
+  return `<div class="tb hl"><div class="traffic"><i></i><i></i><i></i></div>
+    <div class="grp"><span class="btn">${ic('back')}Điều khiển</span><span class="sep"></span><span class="btn icon">${ic('undo')}</span><span class="btn icon">${ic('redo')}</span>${showInsert?`<span class="sep"></span>${small?insertIcons():insertGrp()}`:''}</div>
+    <span class="sp"></span>
+    <div class="tb-title"><b class="nowrap">Đấng Chăn Giữ Tôi</b><span class="chip">Bài hát</span><span class="saved bare"><i class="lamp"></i>${small?'':'Đã lưu 9:41'}</span>${mode?'<span class="sep"></span>'+mode:''}</div>
+    <span class="sp"></span>
+    <div class="grp"><span class="btn">${ic('plus')}Mới<i class="car"></i></span>
+      <div class="grp join" id="panes"><span class="btn icon ${libOn?'on':''}" ${v==='c'?'data-pane="lib" style="cursor:pointer"':''}>${ic('left')}</span>${v==='b'?`<span class="btn icon ${lyOn?'on':''}">${ic('bottom')}</span>`:''}<span class="btn icon ${inOn?'on':''}" data-pane="insp" style="cursor:pointer">${ic('right')}</span></div>
+      <span class="btn pri">Lên màn <span class="kbd">⇧⌘↩</span></span></div></div>`;
+}
+function draft(v){
+  const old=v==='now';
+  return `<div class="draft hl" style="padding:0 12px 0 ${old?20:16}px" ${old?'data-hl="lề 20"':''}><i class="lamp acc"></i><b>Đang lên màn</b><span class="sep"></span><span class="t2 nowrap" style="flex:1">Thay đổi của bạn nằm ở bản nháp cho tới khi bấm Áp dụng.</span>
+   ${old?'<span class="liveSw"><u></u>Live</span>':'<span style="display:inline-flex;align-items:center;gap:8px" class="t2">Live <span class="sw"></span></span>'}</div>`;
+}
+/* ---- Dựng từng phương án ---- */
+function build(){
+  const v=V;let cols='';
+  if(v==='now'){
+    cols=(narrow()?'':library(v))+slides(v)+`<div class="center">
+      <div class="hd hl" style="height:52px;padding:0 20px;gap:12px;background:var(--bg-panel)" data-hl="cao 52 · lề 20"><b style="font-size:20px;font-weight:700;flex:none;white-space:nowrap">Đấng Chăn Giữ Tôi</b><span class="chip">Bài hát</span><span class="sp"></span><span class="btn sm">Mẫu chữ<i class="car"></i></span>
+        <div class="arr" style="overflow:hidden;flex:0 1 auto;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 24px),transparent)">${arrangement()}</div></div>
+      ${canvas('24px 32px 20px')}${lyrics(v)}</div>`+inspOld();
+  }else if(v==='a'){
+    cols=(narrow()?'':library(v))+slides(v)+`<div class="center">
+      <div class="hd hl" style="height:40px;padding:0 16px;gap:10px;background:var(--bg-panel)"><b class="nowrap" style="font-size:15px;font-weight:600">Đấng Chăn Giữ Tôi</b><span class="chip">Bài hát</span><span class="sp"></span><span class="btn sm">Mẫu chữ<i class="car"></i></span></div>
+      <div class="arr hl" style="height:36px;padding:0 16px;background:var(--bg-panel)">${arrangement()}</div>
+      ${canvas('16px')}${lyrics(v)}</div>`+inspNew(v);
+  }else if(v==='b'){
+    cols=(narrow()?'':library(v))+slides(v)+`<div class="center">
+      <div class="arr hl" style="height:40px;padding:0 16px;background:var(--bg-panel)">${arrangement()}</div>
+      ${canvas('16px')}${lyrics(v)}</div>`+(INSP?inspNew(v):'');
+  }else{
+    const libOpen=LIBS[MODE],insOpen=INSPS[MODE];
+    const libCol=libOpen&&!narrow()?library(v):'';
+    const drawer=libOpen&&narrow()?`<div style="position:absolute;left:0;top:0;bottom:0;z-index:5;display:flex;box-shadow:6px 0 24px rgb(0 0 0/.55)">${library(v)}</div>`:'';
+    if(MODE==='loi'){
+      const rest=W-(libCol?libW():0)-(insOpen?320:0);
+      const tw=Math.round(Math.min(640,Math.max(380,rest*.38)));let k=0;
+      cols=drawer+libCol+`<div class="col vr" style="flex:0 0 ${tw}px;background:var(--bg-panel)">
+        <div class="hd hl" style="height:40px;padding:0 12px 0 16px">${ic('note')}<span class="ttl" style="white-space:nowrap;flex:none">Lời bài hát</span><span class="sp"></span><span class="btn sm">${ic('clip')}Dán lời…</span>${tw<440?`<span class="btn icon sm">${ic('split')}</span>`:`<span class="btn sm">${ic('split')}Chia trang theo mẫu</span>`}<span class="qm">?</span></div>
+        <div class="bigtext">${LY}</div></div>
+       <div class="center"><div class="arr hl" style="height:40px;padding:0 16px;background:var(--bg-panel);overflow:hidden">${arrangement()}</div>
+        <div class="pgrid" id="pgrid">${SONG.map(g=>`<div class="pg-h"><i style="background:${G[g.g]}"></i>${g.name}</div><div class="pg-r" style="grid-template-columns:repeat(auto-fill,minmax(176px,1fr))">${g.s.map(t=>{k++;return `<div class="pc ${k===3?'sel':''}"><span class="th" style="font-size:9.5px">${t}</span><span class="no">${k}</span></div>`}).join('')}</div>`).join('')}</div>
+        <div class="foot" style="background:var(--bg-panel)"><span class="nowrap">7 trang · bấm một trang để tới đúng đoạn lời · bấm đúp để sang Thiết kế</span></div></div>`+(insOpen?inspNew(v):'');
+    }else{
+      cols=drawer+libCol+slides(v)+`<div class="center">${canvas('16px')}</div>`+(insOpen?inspNew(v):'');
+    }
+  }
+  const win=document.getElementById('win');
+  win.style.width=W+'px';win.style.height=H()+'px';
+  win.className='win'+(MARK&&v==='now'?' marks':'');
+  win.innerHTML=toolbar(v)+draft(v)+`<div class="cols" style="position:relative">${cols}</div>`;
+  caption();fit();
+}
+const CAP={
+ now:['Hiện tại','Bốn cột cạnh nhau, ba dải ngang chồng trên khung vẽ, đầu cột cao thấp khác nhau.'],
+ a:['A · Căn lại tại chỗ','Giữ nguyên bốn cột. Chỉ căn hàng, gộp nút trùng, thứ tự hát có dòng riêng, hướng dẫn thành nút "?".'],
+ b:['B · Gọn, rộng khung vẽ','Cột Trang chỉ còn hình, tên bài lên thanh công cụ, ba nút bật tắt khung gom một cụm, Thuộc tính chia Phần tử / Trang / Bài. Bấm thử các thẻ và nút gập Thuộc tính.'],
+ c:['C · Hai chế độ Lời / Thiết kế (đã chọn)','Bấm "Lời" hoặc "Thiết kế" trên thanh công cụ của mẫu; hai nút ở góc phải gập mở Thư viện và Thuộc tính, mỗi chế độ nhớ riêng. Bấm đúp một trang ở lưới để sang Thiết kế.']
+};
+let base=null;
+function caption(){
+  document.getElementById('capName').textContent=CAP[V][0];
+  document.getElementById('capWhat').textContent=CAP[V][1];
+  const cv=document.getElementById('cv'),m=document.getElementById('meter');
+  const panels=V==='now'||V==='a'?4:(V==='b'?(INSP?4:3):document.querySelectorAll('#win .cols > .col, #win .cols > .center').length);
+  let h='';
+  if(cv){
+    const w=Math.round(cv.offsetWidth),hh=Math.round(cv.offsetHeight),area=w*hh;
+    if(V==='now')base=base||{};
+    if(V==='now'){base[W]=area}
+    const b=base&&base[W];
+    h+=`<span>Khung vẽ <b>${w} × ${hh}</b></span>`;
+    if(b&&V!=='now'){const p=Math.round((area/b-1)*100);h+=`<span class="${p>3?'up':''}">${p>3?'+'+p+'% diện tích so với hiện tại':'gần như hiện tại'}</span>`}
+  }else{
+    const g=document.querySelector('.pc .th');
+    const gb=document.getElementById('pgrid').getBoundingClientRect().bottom;const vis=[...document.querySelectorAll('.pc')].filter(c=>c.getBoundingClientRect().bottom<=gb+1).length;
+    h+=`<span>Thấy <b>${vis} / 7 trang</b> cùng lúc</span><span>Hình trang <b>${Math.round(g.offsetWidth)} × ${Math.round(g.offsetHeight)}</b></span>`;
+  }
+  h+=`<span>Cửa sổ <b>${W} × ${H()}</b></span><span>Số vùng cùng lúc <b>${panels}</b></span>`;
+  m.innerHTML=h;
+}
+function fit(){
+  const vp=document.getElementById('viewport'),sc=document.getElementById('scaler');
+  const s=Z==='fit'?Math.min(1,(vp.clientWidth)/W):1;
+  sc.style.transform=`scale(${s})`;sc.style.width=W+'px';
+  vp.style.height=Z==='fit'?Math.ceil(H()*s)+'px':Math.min(H(),Math.round(innerHeight*.78))+'px';
+  vp.style.overflow=Z==='fit'?'hidden':'auto';
+}
+function press(id,attr,val){document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===String(val)))}
+document.getElementById('segV').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;V=b.dataset.v;press('segV','v',V);document.getElementById('marks').hidden=V!=='now';build()});
+document.getElementById('segW').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;W=+b.dataset.w;press('segW','w',W);primeBase();build()});
+document.getElementById('segZ').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Z=b.dataset.z;press('segZ','z',Z);fit()});
+document.getElementById('marks').addEventListener('click',e=>{MARK=!MARK;e.currentTarget.setAttribute('aria-pressed',MARK);build()});
+document.getElementById('win').addEventListener('click',e=>{
+  const t=e.target.closest('[data-tab]');if(t&&V!=='a'){TAB=+t.dataset.tab;build();return}
+  if(V==='c'&&MODE==='loi'&&e.target.closest('.pc')&&e.detail===2){MODE='tk';build();return}
+  const m=e.target.closest('[data-mode]');if(m){MODE=m.dataset.mode;build();return}
+  const p=e.target.closest('[data-pane]');if(p){if(V==='c'){const o=p.dataset.pane==='lib'?LIBS:INSPS;o[MODE]=!o[MODE]}else INSP=!INSP;build()}
+});
+function primeBase(){const keep=V;V='now';build();V=keep}
+addEventListener('resize',fit);
+primeBase();build();
+</script>
+</body>
+</html>

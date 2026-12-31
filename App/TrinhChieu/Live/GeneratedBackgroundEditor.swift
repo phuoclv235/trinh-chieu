@@ -143,10 +143,10 @@ struct GeneratedBackgroundEditor: View {
             }
             .aspectRatio(16 / 9, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong))
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
             HStack(spacing: 8) {
                 Image(systemName: "eye").font(.system(size: 11)).foregroundStyle(Palette.text3)
-                Text("Chữ mẫu trắng như trên trang chiếu").font(Typography.caption).foregroundStyle(
+                Text("Chữ mẫu").font(Typography.caption).foregroundStyle(
                     Palette.text3)
                 Spacer(minLength: 8)
                 Picker(selection: $showsText) {
@@ -312,9 +312,6 @@ struct GeneratedBackgroundEditor: View {
 
     private var foot: some View {
         HStack(spacing: 8) {
-            Text("Lặp mỗi 2 phút, không thấy mối nối · chạy trên GPU")
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text3)
             Spacer(minLength: 8)
             Button {
                 cancel()
@@ -467,10 +464,9 @@ struct NewGeneratedBackgroundTile: View {
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 ZStack {
+                    // Nút không viền (Phuoc 2026-12-30): ô thêm là khối xám, rê sáng nền.
                     RoundedRectangle(cornerRadius: Metrics.radius)
-                        .strokeBorder(
-                            isHovered ? Palette.text3 : Palette.lineStrong,
-                            style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                        .fill(isHovered ? Palette.bgHover : Palette.bgRaised)
                     VStack(spacing: 4) {
                         Image(systemName: "plus")
                             .font(.system(size: 16, weight: .light))

@@ -30,8 +30,12 @@ import RenderEngine
     private(set) var machineDeferred = false
     /// Kết quả tự kiểm phần Nội dung theo chương trình (đèn cạnh tên).
     private(set) var autoReports: [UUID: PreflightReport] = [:]
-    /// Tấm kết quả đang mở.
+    /// Bảng nổi Kiểm tra đang mở (`FloatingPanelAnchor` dưới nút Kiểm tra; đổi giá trị là mở hay đóng bảng).
     var isPanelShown = false
+    /// Dải "Live đang tắt" cũ (T1.25), nay là một dòng của cửa sổ Kiểm tra: chỉ nhắc khi mở app mà Live đang tắt.
+    var wasLiveOffAtLaunch: Bool?
+    /// Đã bấm Ẩn dòng "Live đang tắt".
+    var liveOffDismissed = false
 
     @ObservationIgnored private var task: Task<Void, Never>?
     /// Chương trình của lần kiểm đang chạy.
@@ -42,12 +46,25 @@ import RenderEngine
     /// Mức nặng nhất của lần tự kiểm (hoặc lần bấm, nếu mới hơn) cho chương trình `planID`; `nil` là sạch hoặc chưa
     /// kiểm. Trả về cả trạng thái đã kiểm chưa để đèn phân biệt "sạch" với "chưa kiểm".
     func lampState(for planID: UUID?) -> (checked: Bool, worst: PreflightFinding.Severity?) {
-        guard let planID else { return (false, nil) }
-        if reportPlanID == planID, let report, let auto = autoReports[planID], report.checkedAt >= auto.checkedAt {
-            return (true, report.worst)
+        guard let report = latestReport(for: planID) else { return (false, nil) }
+        return (true, report.worst)
+    }
+
+    /// Kết quả mới nhất của chương trình `planID`: lần bấm (hay lần tự kiểm đầy đủ lúc mở app) nếu mới hơn lần tự kiểm
+    /// phần Nội dung; `nil` là chưa kiểm. Nút Kiểm tra trên thanh công cụ đếm số điểm cần xem từ đây.
+    func latestReport(for planID: UUID?) -> PreflightReport? {
+        guard let planID else { return nil }
+        let auto = autoReports[planID]
+        if reportPlanID == planID, let report, report.checkedAt >= (auto?.checkedAt ?? .distantPast) {
+            return report
         }
-        guard let auto = autoReports[planID] else { return (false, nil) }
-        return (true, auto.worst)
+        return auto
+    }
+
+    /// Đang kiểm đầy đủ (bấm Kiểm tra hay tự kiểm lúc mở app).
+    var isRunning: Bool {
+        if case .running = phase { return true }
+        return false
     }
 
     // MARK: - Tự kiểm phần Nội dung
@@ -63,12 +80,15 @@ import RenderEngine
 
     // MARK: - Bấm "Kiểm tra"
 
-    /// Kiểm đầy đủ chương trình đang mở. Bấm lại khi đang kiểm thì bắt đầu lại.
-    func runFull(_ environment: AppEnvironment) {
+    /// Kiểm đầy đủ chương trình đang mở. Bấm lại khi đang kiểm thì bắt đầu lại. `showsPanel` sai khi tự kiểm lúc mở app
+    /// (Phuoc 2026-12-30): chỉ đổi biểu tượng của nút Kiểm tra, không bật bảng lên che màn.
+    func runFull(_ environment: AppEnvironment, showsPanel: Bool = true) {
         guard let plan = environment.activePlan, let provider = environment.content else { return }
         task?.cancel()
         runningPlanID = plan.id
-        isPanelShown = true
+        if showsPanel {
+            isPanelShown = true
+        }
         let started = Date()
         let content = Self.capture(plan: plan, provider: provider, environment: environment)
         let fonts = PreflightContent.fonts(plan: plan, provider: provider)
@@ -212,7 +232,7 @@ enum MachineFactsReader {
         facts.needsScreenCapture =
             environment.settings.value.zoomSource.windowTitle != nil
             || !environment.captureSources.list.sources.isEmpty
-        facts.hasScreenCapturePermission = CGPreflightScreenCaptureAccess()
+        facts.hasScreenCapturePermission = ScreenCaptureAccess.isGranted
         facts.isHot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
         facts.isOnBattery = isOnBattery()
         let shared = environment.sharedOutputs.statuses.values
@@ -257,6 +277,10 @@ enum MachineFactsReader {
         }
         if facts.interpretationInUse {
             facts.isOnline = await isOnline()
+        }
+        // Quyền vừa bật lúc app đang chạy: preflight của macOS còn trả "chưa có" tới khi mở lại app (Phuoc 30/12).
+        if facts.needsScreenCapture && !facts.hasScreenCapturePermission {
+            facts.hasScreenCapturePermission = await ScreenCaptureAccess.confirm(userInitiated: true)
         }
         if let libraryRoot {
             // Hỏi ổ ở hàng đợi nền có hạn: ổ NAS treo không giữ phép kiểm mãi (dò lỗi 25/12, R4).

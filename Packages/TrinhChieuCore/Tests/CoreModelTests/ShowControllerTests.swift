@@ -528,19 +528,21 @@ struct ShowControllerTests {
 
 @MainActor @Suite("Đồng hồ hệ thống")
 struct SystemShowClockTests {
-    @Test("Đếm nhịp mỗi giây và dừng được")
+    // CI-52: chờ đúng nhịp đầu, không đặt hạn giờ. Hạn giờ chạy đua với nhịp: khi MainActor bị chặn lâu hơn hạn
+    // (cả bộ test chạy song song), vòng chờ và nhịp đầu cùng xếp hàng, vòng chờ chạy trước, thấy hết hạn và dừng
+    // đồng hồ, nên nhịp đang chờ bị huỷ và đếm 0. `timeLimit` chỉ để test không treo nếu đồng hồ hỏng thật.
+    @Test("Đếm nhịp mỗi giây và dừng được", .timeLimit(.minutes(5)))
     func ticksAndStops() async throws {
         let clock = SystemShowClock()
         #expect(abs(clock.now.timeIntervalSinceNow) < 1)
         let counter = TickCounter()
-        clock.startTicking {
-            counter.count += 1
-        }
-        // CI-52: chờ tới khi có nhịp đầu thay vì ngủ cố định 1,5 giây. Hạn rộng 90 giây: test này kiểm nhịp có tới và
-        // dừng được, không đo độ trễ; khi bể async bị test khác chặn (CI-51) nhịp đầu có thể trễ cả phút.
-        let deadline = Date().addingTimeInterval(90)
-        while counter.count < 1, Date() < deadline {
-            try await Task.sleep(for: .milliseconds(50))
+        await withCheckedContinuation { (first: CheckedContinuation<Void, Never>) in
+            clock.startTicking {
+                counter.count += 1
+                if counter.count == 1 {
+                    first.resume()
+                }
+            }
         }
         clock.stopTicking()
         #expect(counter.count >= 1)

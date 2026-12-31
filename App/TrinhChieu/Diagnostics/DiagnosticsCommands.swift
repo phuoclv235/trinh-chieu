@@ -73,6 +73,7 @@ struct DiagnosticsCommands: Commands {
                             }
                         }
                     } label: {
+                        // giữ tiếng Việt: menu thử chỉ có ở bản Debug
                         Text(verbatim: "Thử: giả rớt thiết bị")
                     }
                 }

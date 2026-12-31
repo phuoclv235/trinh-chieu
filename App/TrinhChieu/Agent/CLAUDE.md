@@ -32,5 +32,6 @@ Lõi: `Packages/TrinhChieuCore/Tests/AgentLinkTests/AgentSocketServerTests.swift
 | `AgentLinkService.swift` | `AgentLinkService`, `AppAgentToolHost`: Kết nối Claude (TY.1): mở ổ cắm Unix `agent/agent.sock` cho cầu `trinhchieu-mcp`, chạy công cụ trên thư viện và trình chiếu. |
 | `AgentShowTools.swift` | `AgentShowTools`: Công cụ trình chiếu của Kết nối Claude (TY.1 PR 2): tình trạng, đưa lên Xem trước, lên Màn LED, sang trang. |
 | `AgentUndo.swift` | `AgentUndo`, `AppEnvironment` (mở rộng): Thay đổi gần nhất Claude làm ngoài chương trình đang mở (K7): chương trình mới, bài mới, sửa một chương trình không mở; `⌘Z` ở Trực tiếp gỡ qua `UndoSlot.agent`, không gỡ thứ đang lên Màn LED, không đè bước sửa của bạn sau đó. |
+| `WindowOverflowReader.swift` | `WindowOverflowReader`: đo phần màn Trực tiếp tràn quá mép phải cửa sổ, để thẻ xin kết nối lùi vào cho nút Cho phép không bị cắt ở bề rộng 1180. |
 
 <!-- /ban-do:tep -->

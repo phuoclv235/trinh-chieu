@@ -17,7 +17,7 @@ import Foundation
     static func line(_ action: SlideAction, environment: AppEnvironment) -> Line {
         switch action {
         case .setLook(let target, let lookID):
-            let name = environment.availableLooks(for: target).first { $0.id == lookID }?.name
+            let name = environment.availableLooks(for: target, includingRemoved: true).first { $0.id == lookID }?.name
             guard let name else {
                 return Line(
                     text: UIText.s("Đổi Cảnh đầu ra của %@: cảnh không còn, sẽ bỏ qua", "\(outputName(target))"),
@@ -35,7 +35,7 @@ import Foundation
             let verb =
                 switch layer {
                 case .background: String(localized: "Đổi nền thành")
-                case .clip: String(localized: "Đổi lớp Clip/Ảnh thành")
+                case .clip: String(localized: "Đổi lớp Clip thành")
                 default: String(localized: "Đổi lớp phủ thành")
                 }
             guard let name = environment.library?.media[media]?.originalName else {
@@ -203,7 +203,7 @@ import Foundation
         case .background: return String(localized: "lớp Nền")
         case .slide: return String(localized: "chữ")
         case .zoom: return String(localized: "lớp Zoom")
-        case .clip: return String(localized: "lớp Clip/Ảnh")
+        case .clip: return String(localized: "lớp Clip")
         case .overlay: return String(localized: "lớp phủ")
         case .message: return String(localized: "thông báo")
         case .mask: return String(localized: "mặt nạ")

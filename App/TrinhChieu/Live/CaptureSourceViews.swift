@@ -9,7 +9,7 @@ import SwiftUI
 ///
 /// Ngăn riêng (Phuoc 2026-12-20 "Không gian này đang chiếm chỗ vì không phải lúc nào cũng dùng, và giao diện cũng xô
 /// lệch"; chọn "Phương án B ngăn riêng nguồn vào", mẫu `design/input-sources-compact.html`): ngăn "Nguồn vào" cạnh Nền,
-/// Clip/Ảnh, Lớp phủ, Âm thanh; ngăn Nền chỉ còn media. Một lưới chung Zoom, camera, bắt hình, hai ô Thêm cùng cỡ, thẳng
+/// Clip, Lớp phủ, Âm thanh; ngăn Nền chỉ còn media. Một lưới chung Zoom, camera, bắt hình, hai ô Thêm cùng cỡ, thẳng
 /// trái. Chỉ vẽ hình thu nhỏ của nguồn khi ngăn đang mở.
 struct InputSourcesSection: View {
     /// Khoá nhớ ngăn "Nguồn vào" đang mở ở khung Media.
@@ -208,18 +208,14 @@ struct CaptureSourceCard: View {
             }
             .aspectRatio(16 / 9, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            // Phuoc 2026-12-30: bỏ nhãn "Trên nền / Trên lớp phủ" trên hình, nguồn đang lên màn thở như Slides.
+            .liveBreathing(isLive)
             .overlay(
                 RoundedRectangle(cornerRadius: Metrics.radius)
                     .strokeBorder(
                         isLive ? Palette.accent : (isHovered ? Palette.text3 : Palette.lineStrong),
                         lineWidth: isLive ? 2 : 1)
             )
-            .overlay(alignment: .topTrailing) {
-                if let liveLayer {
-                    Pill(text: Self.onLayerText(liveLayer), foreground: Palette.onAccent, background: Palette.accent)
-                        .padding(6)
-                }
-            }
             .overlay(alignment: .bottomLeading) {
                 Badge(text: Self.rateBadge(source, running: sources.cameraFormats[source.id]), color: .white)
                     .padding(6)
@@ -593,7 +589,9 @@ private struct AddTileBox: View {
     let isHovered: Bool
 
     var body: some View {
-        Color.clear
+        // Nút không viền (Phuoc 2026-12-30): ô thêm là khối xám, rê sáng nền.
+        RoundedRectangle(cornerRadius: Metrics.radius)
+            .fill(isHovered ? Palette.bgHover : Palette.bgRaised)
             .aspectRatio(16 / 9, contentMode: .fit)
             .frame(maxWidth: .infinity)
             .overlay {
@@ -603,12 +601,6 @@ private struct AddTileBox: View {
                 }
                 .foregroundStyle(isHovered ? Palette.text : Palette.text2)
             }
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(
-                        isHovered ? Palette.accentLine : Palette.lineStrong,
-                        style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-            )
             .contentShape(Rectangle())
     }
 }
@@ -722,8 +714,6 @@ struct CaptureSourceSheet: View {
                         SegmentedChoice(
                             options: [15, 30, 60].map { .init(value: $0, title: "\($0)") }, selection: $frameRate,
                             accessibilityTitle: Text("Tần số"))
-                        Text("Trang chiếu: 15 là đủ. Video trong trình duyệt: 30.")
-                            .font(.system(size: 11)).foregroundStyle(Palette.text3)
                     }
                     Toggle(isOn: $showsCursor) {
                         Text("Hiện con trỏ chuột").font(Typography.control)

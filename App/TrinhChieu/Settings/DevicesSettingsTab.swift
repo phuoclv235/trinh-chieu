@@ -552,7 +552,7 @@ private struct ControllerTokenSheet: View {
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgWindow))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong))
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
             HStack(spacing: 8) {
                 Spacer()
                 Button("Xong", action: onClose).buttonStyle(ControlButtonStyle())

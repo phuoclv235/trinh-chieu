@@ -20,6 +20,12 @@ struct StageCommands: Commands {
             Divider()
             Button("Gửi thông báo lên màn hình nhắc…") { environment.askStageMessage() }
                 .keyboardShortcut("m", modifiers: [.command, .control])
+            Button(
+                environment.show?.state.stageMessageFlashStart == nil
+                    ? String(localized: "Nhấp nháy thông báo") : String(localized: "Dừng nhấp nháy thông báo")
+            ) { environment.toggleStageMessageFlash() }
+            .keyboardShortcut("m", modifiers: [.command, .control, .shift])
+            .disabled(environment.show?.state.stageMessage == nil)
             Button("Xoá thông báo") { environment.send(.setStageMessage(nil)) }
                 .disabled(environment.show?.state.stageMessage == nil)
             if let message = environment.show?.state.stageMessage {
@@ -203,6 +209,18 @@ extension AppEnvironment {
             return
         }
         send(timer.isRunning ? .pauseTimer(slot) : .startTimer(slot))
+    }
+
+    /// Nhấp nháy lời nhắn đang hiện (10 giây rồi đứng yên); đang chớp thì dừng. Chỉ màn hình nhắc chớp.
+    func toggleStageMessageFlash() {
+        guard let state = show?.state, state.stageMessage != nil else { return }
+        send(.flashStageMessage(state.stageMessageFlashStart == nil))
+    }
+
+    /// Gửi lời nhắn rồi nhấp nháy ngay (⌥↩ ở ô lời nhắn).
+    func sendStageMessageFlashing(_ text: String) {
+        guard send(.setStageMessage(text)) == .applied, show?.state.stageMessage != nil else { return }
+        send(.flashStageMessage(true))
     }
 
     /// Ô gõ một dòng, nút Gửi và Xoá.

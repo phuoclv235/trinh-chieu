@@ -172,7 +172,7 @@ struct SlideNumberBadge: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
                 .background(Palette.bgOverlay, in: RoundedRectangle(cornerRadius: 8))
-                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.lineStrong, lineWidth: 1) }
+                .background(RoundedRectangle(cornerRadius: 8).fill(Palette.bgRaised))
                 .shadow(color: .black.opacity(0.5), radius: 20, y: 10)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(Text(verbatim: UIText.s("Tới trang %@, bấm Return để lên màn", "\(number)")))
@@ -183,7 +183,7 @@ struct SlideNumberBadge: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 9)
                     .background(Palette.bgOverlay, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.lineStrong, lineWidth: 1) }
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Palette.bgRaised))
                     .transition(.opacity)
             }
         }

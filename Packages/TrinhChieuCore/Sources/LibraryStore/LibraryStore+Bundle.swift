@@ -101,11 +101,15 @@ extension LibraryStore {
                 selection.media.append(info)
             }
         }
+        // Cảnh đi kèm (T1.31) của bài và media đi cùng gói, để máy nhận dựng đúng Cảnh.
+        let attached = selection.presentations.compactMap(\.lookID) + selection.media.compactMap(\.lookID)
+        selection.looks = Set(attached).compactMap { looks[$0] }.sorted { $0.id.uuidString < $1.id.uuidString }
         // Media trong hành động của trang, nhạc của nhịp trang, ảnh trong mẫu ngoài nền... mà `mediaReferences(in:)`
         // không liệt kê (dò lỗi 25/12, T2).
         var extra: Set<MediaID> = []
         for presentation in selection.presentations { extra.formUnion(MediaReferences.ids(in: presentation)) }
         for theme in selection.themes { extra.formUnion(MediaReferences.ids(in: theme)) }
+        for look in selection.looks { extra.formUnion(MediaReferences.ids(in: look)) }
         for track in selection.pageTimings { extra.formUnion(MediaReferences.ids(in: track)) }
         appendMedia(extra, to: &selection)
         return selection
@@ -288,7 +292,7 @@ extension LibraryStore {
             inspection.conflicts.filter { resolutions[$0.id] == .skip }.map(\.id))
 
         let copiedMedia = try await importBundleMedia(
-            contents, existing: inspection.existingMediaIDs, bundleURL: url, progress: progress)
+            contents, existing: inspection.existingMediaIDs, looks: remap, bundleURL: url, progress: progress)
         // Nhịp trang của bản bị thay: giữ lại cho bản mới khi gói không mang nhịp cho bài đó (dò lỗi 25/12, T19).
         let bundleTimed = Set(contents.pageTimings.map(\.presentationID))
         let keptTimings = replaced.filter { !bundleTimed.contains($0) }.flatMap { pageTimings(for: $0) }
@@ -325,6 +329,7 @@ extension LibraryStore {
             if let themeID = presentation.themeID, let newID = remap[themeID] {
                 presentation.themeID = newID
             }
+            presentation.lookID = presentation.lookID.map { remap[$0] ?? $0 }
             Self.remapLooks(in: &presentation, using: remap)
             let key = DocumentKey(.presentation, presentation.id)
             try await importDocument(key, data: DocumentCoding.encode(presentation))
@@ -400,7 +405,7 @@ extension LibraryStore {
     /// sau mỗi tệp; tệp đang giải nén chạy cho xong); đủ cả mới đổi tên vào `media/` và ghi thông tin. Huỷ hay lỗi ở
     /// bước một thì xoá tệp tạm và ném lỗi, thư viện không đổi.
     private func importBundleMedia(
-        _ contents: PortableBundleArchive.Contents, existing: Set<MediaID>, bundleURL: URL,
+        _ contents: PortableBundleArchive.Contents, existing: Set<MediaID>, looks remap: [UUID: UUID], bundleURL: URL,
         progress: ((BundleImportProgress) -> Void)?
     ) async throws -> Int {
         let copies = contents.media.filter {
@@ -445,7 +450,8 @@ extension LibraryStore {
                 LibraryLayout.mediaFilePath(item.info.id, fileExtension: item.info.fileExtension))
             try AtomicFile.rename(item.temporary, to: destination)
         }
-        for info in contents.media where !existing.contains(info.id) {
+        for var info in contents.media where !existing.contains(info.id) {
+            info.lookID = info.lookID.map { remap[$0] ?? $0 }
             try await addMediaInfo(info)
             // Nền chuyển động trong gói: nạp thông số ngay, không đợi lần mở app sau (T12).
             await reloadGeneratedBackground(info.id)

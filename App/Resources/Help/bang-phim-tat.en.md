@@ -11,13 +11,11 @@ Quick reference for the keys used when presenting and editing.
 | F2 / ⇧F2 | Clear Background / unpin Background |
 | F3 | Clear Slide |
 | F4 | Zoom on, off |
-| F5 | Clear Clip/Image |
+| F5 | Clear Clip |
 | F6 | Clear Overlay |
 | F7 | Clear Audio |
 | ⇧F3 to ⇧F7 | Cut the layer instantly, no fade |
 | ⌥Space | Pause, resume Audio |
-| J, K, L | Back 10 seconds, pause, forward 10 seconds |
-| ⇧J, ⇧L | Back, forward 30 seconds |
 | ⌃1 to ⌃9 | Quick board slots |
 | ⌃⌥1 to ⌃⌥9 | Change Output look |
 | ⌃⌘L | Back to live |
@@ -43,6 +41,8 @@ Quick reference for the keys used when presenting and editing.
 | ⌘E | Edit the song you are viewing |
 | ⌘N, ⌘I | New song, import file (while editing) |
 | ⇧⌘↩ | Go live (while editing) |
+| ⌥⌘T | Switch between Lyrics and Design (while editing) |
+| ⌃⌘S, ⌃⌘I | Show or hide Library, Properties (while editing) |
 | ⌘Z, ⇧⌘Z | Undo, redo |
 | ⌥⌘M | Show, hide the Media panel |
 | ⌥⌘B | Collapse, open the Library panel |

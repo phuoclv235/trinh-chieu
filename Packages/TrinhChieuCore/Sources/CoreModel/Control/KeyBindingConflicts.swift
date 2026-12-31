@@ -65,9 +65,11 @@ public enum ReservedChords {
             // Dò lỗi 25/12, R13: các phím menu và nút của cửa sổ chính mà bảng từng thiếu (test
             // `KeyBindingMenuTableTests` so bảng này với mã của app). `⌘B` không lệnh nào dùng nên không giữ.
             KeyChord(letter("B"), [.command, .control]): UIText.t("Song ngữ cho bài đang chiếu"),
+            KeyChord(letter("O"), [.command, .control]): UIText.t("Chiếu theo thứ tự"),
             KeyChord(letter("K"), [.command, .control]): UIText.t("Chỉnh vị trí khối Zoom, phụ đề"),
             KeyChord(letter("T"), [.command, .control]): UIText.t("Bắt đầu đếm ngược"),
             KeyChord(letter("M"), [.command, .control]): UIText.t("Gửi thông báo lên màn hình nhắc…"),
+            KeyChord(letter("M"), [.command, .control, .shift]): UIText.t("Nhấp nháy thông báo"),
             KeyChord(letter("="), [.command, .control]): UIText.t("Chữ màn hình nhắc to hơn"),
             KeyChord(letter("-"), [.command, .control]): UIText.t("Chữ màn hình nhắc nhỏ hơn"),
             KeyChord(K.zero, [.command, .control]): UIText.t("Cỡ chữ màn hình nhắc mặc định"),

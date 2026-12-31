@@ -194,9 +194,10 @@ extension Presentation {
 
     // MARK: - Thứ tự hát
 
-    /// Tạo thứ tự hát mới, chép từ thứ tự đang dùng (hoặc thứ tự gốc), rồi chọn nó. Trả mã mới.
-    @discardableResult public mutating func addArrangement(name: String) -> UUID {
-        let arrangement = Arrangement(name: name, groupIDs: orderedGroups().map(\.id))
+    /// Tạo thứ tự hát mới, chép từ thứ tự `copying` (`nil`: thứ tự đang dùng, hoặc thứ tự gốc), rồi chọn nó. Trả mã
+    /// mới.
+    @discardableResult public mutating func addArrangement(name: String, copying source: UUID? = nil) -> UUID {
+        let arrangement = Arrangement(name: name, groupIDs: orderedGroups(arrangementID: source).map(\.id))
         arrangements.append(arrangement)
         activeArrangementID = arrangement.id
         return arrangement.id
@@ -223,8 +224,12 @@ extension Presentation {
         activeArrangementID = arrangementID
     }
 
-    /// Chỉ số thứ tự hát để sửa: thứ tự đang chọn; chưa có thứ tự nào thì tạo "Mặc định" theo thứ tự gốc.
-    private mutating func editableArrangementIndex() -> Int {
+    /// Chỉ số thứ tự hát để sửa: thứ tự `arrangementID` nếu còn, không thì thứ tự đang chọn; chưa có thứ tự nào thì
+    /// tạo "Mặc định" theo thứ tự gốc. Chỉ đổi thứ tự đang chọn khi phải tạo mới hoặc thứ tự đang chọn đã mất.
+    private mutating func editableArrangementIndex(_ arrangementID: UUID? = nil) -> Int {
+        if let arrangementID, let index = arrangements.firstIndex(where: { $0.id == arrangementID }) {
+            return index
+        }
         if let index = arrangements.firstIndex(where: { $0.id == activeArrangementID }) {
             return index
         }
@@ -238,24 +243,36 @@ extension Presentation {
         return 0
     }
 
-    /// Thêm đoạn vào cuối thứ tự hát đang dùng (một đoạn được thêm nhiều lần).
-    public mutating func appendToActiveArrangement(_ groupID: UUID) {
+    /// Thêm đoạn vào thứ tự hát `arrangementID` (`nil`: thứ tự đang dùng) ở vị trí `position` (`nil`: cuối). Một đoạn
+    /// được thêm nhiều lần.
+    public mutating func appendToActiveArrangement(
+        _ groupID: UUID, in arrangementID: UUID? = nil, at position: Int? = nil
+    ) {
         guard groups.contains(where: { $0.id == groupID }) else { return }
-        let index = editableArrangementIndex()
-        arrangements[index].groupIDs.append(groupID)
+        let index = editableArrangementIndex(arrangementID)
+        let count = arrangements[index].groupIDs.count
+        arrangements[index].groupIDs.insert(groupID, at: min(max(0, position ?? count), count))
     }
 
-    /// Gỡ lần xuất hiện thứ `position` khỏi thứ tự hát đang dùng.
-    public mutating func removeFromActiveArrangement(at position: Int) {
-        let index = editableArrangementIndex()
+    /// Nhân đôi lần xuất hiện thứ `position`: bản sao đứng ngay sau nó.
+    public mutating func duplicateInArrangement(at position: Int, in arrangementID: UUID? = nil) {
+        let index = editableArrangementIndex(arrangementID)
         guard arrangements[index].groupIDs.indices.contains(position) else { return }
+        arrangements[index].groupIDs.insert(arrangements[index].groupIDs[position], at: position + 1)
+    }
+
+    /// Gỡ lần xuất hiện thứ `position` khỏi thứ tự hát. Không gỡ lần cuối cùng (thứ tự rỗng thì bài không còn trang).
+    public mutating func removeFromActiveArrangement(at position: Int, in arrangementID: UUID? = nil) {
+        let index = editableArrangementIndex(arrangementID)
+        guard arrangements[index].groupIDs.indices.contains(position), arrangements[index].groupIDs.count > 1 else {
+            return
+        }
         arrangements[index].groupIDs.remove(at: position)
     }
 
-    /// Chuyển lần xuất hiện thứ `from` tới vị trí `to` (tính trên danh sách trước khi chuyển) trong thứ tự hát đang
-    /// dùng.
-    public mutating func moveInActiveArrangement(from: Int, to: Int) {
-        let index = editableArrangementIndex()
+    /// Chuyển lần xuất hiện thứ `from` tới vị trí `to` (tính trên danh sách trước khi chuyển) trong thứ tự hát.
+    public mutating func moveInActiveArrangement(from: Int, to: Int, in arrangementID: UUID? = nil) {
+        let index = editableArrangementIndex(arrangementID)
         var ids = arrangements[index].groupIDs
         guard ids.indices.contains(from) else { return }
         var destination = max(0, min(to, ids.count))
@@ -264,6 +281,12 @@ extension Presentation {
         let id = ids.remove(at: from)
         ids.insert(id, at: destination)
         arrangements[index].groupIDs = ids
+    }
+
+    /// Đưa thứ tự hát về thứ tự gốc (mỗi đoạn một lần, theo thứ tự soạn).
+    public mutating func resetArrangementToOriginal(_ arrangementID: UUID? = nil) {
+        let index = editableArrangementIndex(arrangementID)
+        arrangements[index].groupIDs = groups.map(\.id)
     }
 }
 

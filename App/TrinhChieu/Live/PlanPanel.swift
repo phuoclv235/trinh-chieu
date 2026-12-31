@@ -151,20 +151,28 @@ private struct PlanOverviewBar: View {
             let overview = PlanOverview(
                 plan: plan, schedule: schedule, liveItemID: live, liveStartedAt: liveStart,
                 firstStartedAt: firstStart, now: context.date)
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top, spacing: 0) {
-                    stat(
-                        "\(overview.position.map(String.init) ?? "–")/\(overview.count)",
-                        label: String(localized: "Mục"))
-                    stat(PlanOverview.minutesText(overview.elapsed), label: String(localized: "Đã chạy"))
-                    stat(PlanOverview.minutesText(overview.remaining), label: String(localized: "Còn lại"))
-                    stat(
-                        overview.driftText ?? "–", label: String(localized: "So kế hoạch"),
-                        color: overview.isLate ? Palette.late : Palette.text)
-                    stat(
-                        overview.finish.map { LiveClock.shortTime($0) } ?? "–", label: String(localized: "Xong dự kiến")
-                    )
+            VStack(alignment: .leading, spacing: 4) {
+                // Số giờ đặt hai đầu vạch thời gian, chữ nhỏ không bị cắt (Phuoc chọn gọn tối đa 2026-12-30). Đủ năm số
+                // (cả "Còn lại") ở lời nhắc khi rê chuột.
+                HStack(spacing: 8) {
+                    HStack(spacing: 4) {
+                        statText("\(overview.position.map(String.init) ?? "–")/\(overview.count)")
+                        sep
+                        statText(PlanOverview.minutesText(overview.elapsed))
+                        label(String(localized: "đã chạy"))
+                    }
+                    Spacer(minLength: 4)
+                    HStack(spacing: 4) {
+                        if let drift = overview.driftText {
+                            statText(drift, color: overview.isLate ? Palette.late : Palette.text)
+                            sep
+                        }
+                        label(String(localized: "xong"))
+                        statText(overview.finish.map { LiveClock.shortTime($0) } ?? "–")
+                    }
                 }
+                .lineLimit(1)
+                .help(Text(verbatim: overviewHelp(overview)))
                 PlanTimelineStrip(
                     plan: plan, starts: schedule.projected(plan: plan, liveItemID: live, liveStartedAt: liveStart),
                     liveItemID: live, liveStartedAt: liveStart, now: context.date)
@@ -176,8 +184,33 @@ private struct PlanOverviewBar: View {
             }
             .padding(.leading, 16)
             .padding(.trailing, 12)
-            .padding(.bottom, 10)
+            .padding(.bottom, 9)
         }
+    }
+
+    private var sep: some View {
+        Text(verbatim: "·").font(Typography.numberSmall).foregroundStyle(Palette.text3)
+    }
+
+    private func statText(_ value: String, color: Color = Palette.text) -> some View {
+        Text(verbatim: value)
+            .font(Typography.numberSmall.weight(.semibold))
+            .foregroundStyle(color)
+    }
+
+    private func label(_ text: String) -> some View {
+        Text(verbatim: text).font(Typography.numberSmall).foregroundStyle(Palette.text3)
+    }
+
+    /// Đủ năm số khi rê chuột: Mục, Đã chạy, Còn lại, So kế hoạch, Xong dự kiến.
+    private func overviewHelp(_ overview: PlanOverview) -> String {
+        [
+            "\(String(localized: "Mục")): \(overview.position.map(String.init) ?? "–")/\(overview.count)",
+            "\(String(localized: "Đã chạy")): \(PlanOverview.minutesText(overview.elapsed))",
+            "\(String(localized: "Còn lại")): \(PlanOverview.minutesText(overview.remaining))",
+            "\(String(localized: "So kế hoạch")): \(overview.driftText ?? "–")",
+            "\(String(localized: "Xong dự kiến")): \(overview.finish.map { LiveClock.shortTime($0) } ?? "–")",
+        ].joined(separator: "\n")
     }
 
     /// Giờ mục đầu tiên lên màn trong lần mở chương trình này.
@@ -185,21 +218,6 @@ private struct PlanOverviewBar: View {
         plan.items.compactMap { environment.actualStart(of: $0.id) }.min()
     }
 
-    private func stat(_ value: String, label: String, color: Color = Palette.text) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(verbatim: value)
-                .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                .foregroundStyle(color)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Text(verbatim: label)
-                .font(.system(size: 10.5))
-                .foregroundStyle(Palette.text3)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
 }
 
 /// Dải dòng thời gian một hàng: đoạn đã xong mờ, đoạn đang chiếu cam đất có kim vị trí, đoạn chưa đặt thời lượng nét
@@ -292,47 +310,35 @@ private struct PlanHeader: View {
 
     var body: some View {
         let plan = environment.activePlan
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .center, spacing: 8) {
             Menu {
                 planMenu(current: plan)
             } label: {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 4) {
-                        if plan != nil {
-                            PreflightLamp(planID: plan?.id)
-                                .padding(.trailing, 3)
-                        }
-                        Text(verbatim: plan?.title ?? String(localized: "Service plan"))
-                            .font(.system(size: 19, weight: .bold))
-                            .tracking(-0.2)
-                            .foregroundStyle(Palette.text)
-                            .lineLimit(1)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(Palette.text3)
-                    }
-                    if let plan {
-                        Text(verbatim: subtitle(plan))
-                            .font(Typography.numberSmall)
-                            .foregroundStyle(Palette.text3)
-                            .lineLimit(1)
-                    }
+                // Đầu khung gọn tối đa (Phuoc chọn 2026-12-30, mẫu `design/status-check-button.html`): một dòng tên,
+                // ngày và giờ bắt đầu nằm ở lời nhắc khi rê chuột; đèn Kiểm tra đã lên nút trên thanh công cụ.
+                HStack(spacing: 5) {
+                    Text(verbatim: plan?.title ?? String(localized: "Service plan"))
+                        .font(.system(size: 15, weight: .bold))
+                        .tracking(-0.15)
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(Palette.text3)
                 }
+                .frame(height: Metrics.controlHeightSmall)
                 .contentShape(Rectangle())
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize(horizontal: false, vertical: true)
-            .help(Text("Choose a service plan"))
+            .help(Text(verbatim: plan.map(helpText) ?? String(localized: "Choose a service plan")))
             if environment.isActivePlanLocked {
                 LockTag()
-                    .padding(.top, 5)
             }
             Spacer(minLength: 0)
             PlannedStartCountdown()
-                .padding(.top, 6)
-            PreflightButton()
             Menu {
                 Button("Add section heading…") {
                     onPrompt(TextPrompt(kind: .addHeader, title: "Add section heading", confirm: "Add"))
@@ -368,7 +374,8 @@ private struct PlanHeader: View {
         }
         .padding(.leading, 16)
         .padding(.trailing, 12)
-        .padding(.vertical, 12)
+        .padding(.top, 9)
+        .padding(.bottom, 6)
         // Tự kiểm phần Nội dung khi nạp hoặc sửa chương trình (TD.8), chờ 1 giây cho thôi gõ rồi mới kiểm.
         .task(id: plan) {
             guard plan != nil else { return }
@@ -513,6 +520,13 @@ private struct PlanHeader: View {
     }
 
     /// "Chúa Nhật 29/11/2026 · bắt đầu 8:50".
+    /// Lời nhắc khi rê chuột lên tên: "Chọn chương trình", rồi ngày và giờ bắt đầu.
+    private func helpText(_ plan: ServicePlan) -> String {
+        let detail = subtitle(plan)
+        let choose = String(localized: "Choose a service plan")
+        return detail.isEmpty ? choose : "\(choose)\n\(detail)"
+    }
+
     private func subtitle(_ plan: ServicePlan) -> String {
         var parts: [String] = []
         if let day = PlanSchedule.day(plan.date) {
@@ -797,10 +811,6 @@ private struct UpcomingBox: View {
                     .font(Typography.small)
                     .foregroundStyle(line.isMissing ? Palette.late : Palette.text3)
                 }
-                Text("Bấm giữ ⌥ để chiếu trần, không chạy hành động.")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(Palette.text3)
-                    .padding(.top, 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10)
@@ -950,7 +960,7 @@ private struct PlanRow: View {
                                     .frame(height: 16)
                                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.accentLine))
                             }
-                            subtitleText(info)
+                            fittingSubtitle(info)
                         }
                     }
                     Spacer(minLength: 4)
@@ -994,25 +1004,10 @@ private struct PlanRow: View {
             if isLive {
                 LiveRowSweep()
             } else {
-                rowBackground(isSelected: isSelected)
-            }
-        }
-        .overlay {
-            // Phẳng, không vạch trái, không đổ bóng (T1.25 mục 0 điểm 3): đang chọn viền 1 px; đang chiếu là dải nền liền.
-            if isLive {
-                // Dải liền, không viền (Phuoc 2026-12-20).
-                EmptyView()
-            } else if isSelected || isBrowsed {
-                Rectangle().strokeBorder(Palette.accentLine, lineWidth: 1)
-            }
-        }
-        .overlay(alignment: .leading) {
-            if isBrowsed {
-                UnevenRoundedRectangle(bottomTrailingRadius: 2, topTrailingRadius: 2)
-                    .fill(Palette.accent)
-                    .frame(width: 3)
-                    .padding(.vertical, 4)
-                    .allowsHitTesting(false)
+                // Viền liền bốn góc, thụt trong khay, không vạch trái (Phuoc 2026-12-30 "bị mất ở góc").
+                RowHighlight(
+                    fill: rowBackground(isSelected: isSelected),
+                    stroke: isSelected || isBrowsed ? Palette.accentLine : nil)
             }
         }
         .padding(.vertical, isLive ? 4 : 0)
@@ -1035,8 +1030,21 @@ private struct PlanRow: View {
     }
 
     /// Dấu hành động theo mục (TD.9): mỗi loại một biểu tượng, bấm mở bảng, di chuột thấy câu đầy đủ.
-    private func subtitleText(_ info: PlanItemInfo) -> some View {
-        Text(verbatim: info.subtitle)
+    /// Dòng thường: nhãn phụ rút dần theo chỗ trống, không để còn một chữ cái (Phuoc duyệt mẫu
+    /// `nhan-loai-muc` 30/12): đủ thì "Bài hát · 8 trang", hẹp thì "8 trang", hẹp nữa thì ẩn. Biểu tượng bên trái và
+    /// chú giải khi rê vẫn cho biết đủ.
+    private func fittingSubtitle(_ info: PlanItemInfo) -> some View {
+        ViewThatFits(in: .horizontal) {
+            subtitleText(info).fixedSize()
+            if !info.shortSubtitle.isEmpty {
+                subtitleText(info, text: info.shortSubtitle).fixedSize()
+            }
+            Color.clear.frame(width: 0, height: 0)
+        }
+    }
+
+    private func subtitleText(_ info: PlanItemInfo, text: String? = nil) -> some View {
+        Text(verbatim: text ?? info.subtitle)
             .font(Typography.small)
             .foregroundStyle(info.isMissing ? Palette.late : Palette.text3)
             .lineLimit(1)
@@ -1099,12 +1107,23 @@ private struct PlanRow: View {
             }
             .disabled(locked)
         case .presentation(let presentation):
+            let document = environment.library?.presentations[presentation.presentationID]
+            let isContent = document?.kind == .generic
             Button {
                 environment.requestEdit(presentation.presentationID)
             } label: {
-                Text("Sửa bài hát…")
+                Text(verbatim: isContent ? String(localized: "Sửa…") : String(localized: "Sửa bài hát…"))
             }
-            .disabled(environment.library?.presentations[presentation.presentationID] == nil)
+            .disabled(document == nil)
+            if isContent {
+                // Phuoc 2026-12-30: đổi bộ Nội dung trong Chương trình thành Bài hát ngay từ dòng mục, như menu kệ
+                // Nội dung (T1.26). Sửa thông tin bộ, không sửa chương trình, nên vẫn dùng được khi đang khoá.
+                Button {
+                    environment.convertContentToSong(presentation.presentationID)
+                } label: {
+                    Text("Chuyển thành Bài hát")
+                }
+            }
             // TD.6: việc làm khi tới giờ bắt đầu của chương trình mà mục này đang chiếu.
             Picker(
                 selection: Binding(
@@ -1136,7 +1155,7 @@ private struct PlanRow: View {
                     get: { media.layer },
                     set: { environment.setPlanItemLayer($0, for: item.id) })
             ) {
-                Text("Lớp Clip/Ảnh (trên chữ)").tag(LayerKind?.some(.clip))
+                Text("Lớp Clip (trên chữ)").tag(LayerKind?.some(.clip))
                 Text("Lớp Nền").tag(LayerKind?.some(.background))
                 Text("Lớp phủ").tag(LayerKind?.some(.overlay))
                 Divider()
@@ -1272,6 +1291,13 @@ private struct LiveItemProgress: View {
     /// Tên tệp của mục media (rê chuột lên tên đã đổi thì hiện).
     var fileName: String?
 
+    /// Nhãn phụ bỏ phần loại đầu ("Bài hát · 8 trang" thành "8 trang") cho dòng hẹp; mục thiếu giữ nguyên.
+    var shortSubtitle: String {
+        if isMissing { return subtitle }
+        let parts = subtitle.components(separatedBy: " · ")
+        return parts.count > 1 ? parts.dropFirst().joined(separator: " · ") : ""
+    }
+
     /// Chú thích khi rê chuột lên tên: tên tệp nếu mục media đã đổi tên.
     var fileHelp: String {
         guard let fileName, fileName != title else { return "" }
@@ -1359,7 +1385,7 @@ private struct LiveItemProgress: View {
             isMissing = true
             subtitle = notFound
         } else if let lookID = item.lookID {
-            let name = environment.availableLooks(for: .program).first { $0.id == lookID }?.name
+            let name = environment.availableLooks(for: .program, includingRemoved: true).first { $0.id == lookID }?.name
             subtitle += String(localized: " · Cảnh: ") + (name ?? String(localized: "đã xoá"))
         }
     }
@@ -1368,13 +1394,37 @@ private struct LiveItemProgress: View {
 /// Kéo một dòng thư viện: chuỗi "trinhchieu:<loại>:<mã>" (bộ trình chiếu, media, Kinh Thánh).
 enum LibraryDrag {
     static let prefix = "trinhchieu:"
+    static let presentationPrefix = prefix + "presentation:"
+    private static let mediaPrefix = prefix + "media:"
+    private static let slidePrefix = prefix + "slide:"
+
+    /// Mã media trong các mã kéo: thẻ media (mã trần) hay dòng media ở Thư viện. Thẻ Cảnh, bài, trang, Nguồn vào… (mã
+    /// có loại đứng trước dấu hai chấm) bị bỏ, để chỗ nhận media không coi chúng là một media lạ.
+    static func mediaIDs(in payloads: [String]) -> [MediaID] {
+        payloads.compactMap { payload in
+            let value = payload.hasPrefix(mediaPrefix) ? String(payload.dropFirst(mediaPrefix.count)) : payload
+            return value.isEmpty || value.contains(":") ? nil : MediaID(value)
+        }
+    }
+
+    /// Mã kéo của một thẻ trang: "trinhchieu:slide:<mã bài>|<mã trang>" (T1.31, thả lên nút Cảnh).
+    static func slidePayload(presentationID: UUID, slideID: UUID) -> String {
+        slidePrefix + presentationID.uuidString + "|" + slideID.uuidString
+    }
+
+    static func slide(from payload: String) -> (presentationID: UUID, slideID: UUID)? {
+        guard payload.hasPrefix(slidePrefix) else { return nil }
+        let parts = payload.dropFirst(slidePrefix.count).split(separator: "|").map { UUID(uuidString: String($0)) }
+        guard parts.count == 2, let presentationID = parts[0], let slideID = parts[1] else { return nil }
+        return (presentationID, slideID)
+    }
 
     static func payload(for row: LibraryRow) -> String? {
         switch row.source {
         case .presentation(let id, _):
-            return prefix + "presentation:" + id.uuidString
+            return presentationPrefix + id.uuidString
         case .media(let id):
-            return prefix + "media:" + id.rawValue
+            return mediaPrefix + id.rawValue
         case .scripture(let translation, let reference):
             return prefix + "scripture:" + translation + "|" + reference
         case .planItem, nil:
@@ -1416,31 +1466,52 @@ enum LibraryDrag {
 /// bộ ghép hình của macOS dời lớp, tiến trình Hệ thống không phải tính lại khung nhìn mỗi khung hình như hoạt ảnh lặp
 /// của SwiftUI (T1.16: dòng đang chiếu hiện suốt buổi nhóm, nên đây là chi phí lúc đứng yên). Giảm chuyển động thì
 /// sóng đứng yên.
-private struct LiveRowSweep: View {
+struct LiveRowSweep: View {
+    /// `false`: không mờ về mép phải, cam giữ 18% tới hết dòng (nút lớp ở ô Lớp, Phuoc 2026-12-30 "Đặc tới cuối nút").
+    var fades = true
+    /// `false`: sóng đứng yên (lớp tạm dừng).
+    var moves = true
+    /// Cam rực hơn cho dòng đang lên ở ô Lớp (Phuoc 2026-12-30 21:34 "Màu dải active rõ rực hơn").
+    var vivid = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Đỏ cam ở đầu dải, đi cùng màu cam chủ đạo (không dùng hồng của Tập dượt).
     static let redOrange = Color(red: 0xE8 / 255, green: 0x48 / 255, blue: 0x34 / 255)
 
+    /// Dải đứng yên, không sóng: dòng tạm dừng hay đã hết ở ô Lớp đang lên màn.
+    static var still: some View {
+        LinearGradient(
+            stops: [
+                .init(color: redOrange.opacity(0.22), location: 0),
+                .init(color: Palette.accent.opacity(0.12), location: 0.45),
+                .init(color: Palette.accent.opacity(0.04), location: 1),
+            ], startPoint: .leading, endPoint: .trailing
+        )
+        .mask { LiveRowWaveView.fadeGradient }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
     var body: some View {
         ZStack(alignment: .leading) {
             LinearGradient(
                 stops: [
-                    .init(color: Self.redOrange.opacity(0.30), location: 0),
-                    .init(color: Palette.accent.opacity(0.18), location: 0.45),
-                    .init(color: Palette.accent.opacity(0.06), location: 1),
+                    .init(color: Self.redOrange.opacity(vivid ? 0.52 : 0.30), location: 0),
+                    .init(color: Palette.accent.opacity(vivid ? 0.38 : 0.18), location: 0.45),
+                    .init(color: Palette.accent.opacity(vivid ? 0.30 : fades ? 0.06 : 0.18), location: 1),
                 ], startPoint: .leading, endPoint: .trailing
             )
-            .mask { LiveRowWaveView.fadeGradient }
-            LiveRowWaveRepresentable(animates: !reduceMotion)
+            .mask { fades ? LiveRowWaveView.fadeGradient : LiveRowWaveView.solidGradient }
+            LiveRowWaveRepresentable(animates: moves && !reduceMotion, fades: fades)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
 
-private struct LiveRowWaveRepresentable: NSViewRepresentable {
+struct LiveRowWaveRepresentable: NSViewRepresentable {
     var animates: Bool
+    var fades = true
 
     func makeNSView(context: Context) -> LiveRowWaveView {
         LiveRowWaveView()
@@ -1448,6 +1519,7 @@ private struct LiveRowWaveRepresentable: NSViewRepresentable {
 
     func updateNSView(_ view: LiveRowWaveView, context: Context) {
         view.animates = animates
+        view.fades = fades
     }
 }
 
@@ -1466,10 +1538,23 @@ final class LiveRowWaveView: NSView {
             ], startPoint: .leading, endPoint: .trailing)
     }
 
+    /// Mặt nạ không mờ (nút lớp ở ô Lớp).
+    static var solidGradient: LinearGradient {
+        LinearGradient(colors: [.black, .black], startPoint: .leading, endPoint: .trailing)
+    }
+
     var animates = true {
         didSet {
             guard animates != oldValue else { return }
             restartAnimation()
+        }
+    }
+
+    /// `false`: sóng không mờ về mép phải.
+    var fades = true {
+        didSet {
+            guard fades != oldValue else { return }
+            layer?.mask = fades ? fade : nil
         }
     }
 

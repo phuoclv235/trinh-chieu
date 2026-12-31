@@ -121,14 +121,80 @@ struct TextMotionPoseTests {
         #expect(second.opacity < first.opacity)
     }
 
-    @Test("Trang cũ mờ ra trong 0,2 giây, từ độ đục đang có")
+    @Test("Lượt ra: đầu hiện đủ, cuối ẩn, dòng trên đi trước dòng dưới, tổng thời gian đúng mẫu")
     func outgoing() {
-        #expect(TextMotionPose.outgoingOpacity(elapsed: 0) == 1)
-        #expect(TextMotionPose.outgoingOpacity(elapsed: 0.2) == 0)
-        #expect(TextMotionPose.outgoingOpacity(elapsed: 9) == 0)
-        #expect(TextMotionPose.outgoingOpacity(elapsed: .nan) == 0)
-        let half = TextMotionPose.outgoingOpacity(elapsed: 0.1, from: 0.6)
-        #expect(half > 0 && half < 0.6)
+        for kind in TextMotion.Kind.allCases {
+            let motion = TextMotion(kind: kind)
+            let total = TextMotionPose.outDuration(motion, lines: 4)
+            #expect(abs(total - (TextMotionPose.outTiming(kind) + 0.15)) < 1e-9)
+            for line in 0..<4 {
+                #expect(TextMotionPose.outPose(motion, line: line, lines: 4, elapsed: 0).isSettled)
+                #expect(TextMotionPose.outPose(motion, line: line, lines: 4, elapsed: total + 1e-6) == .hidden)
+            }
+            let first = TextMotionPose.outPose(motion, line: 0, lines: 4, elapsed: 0.2).blockOpacity
+            let last = TextMotionPose.outPose(motion, line: 3, lines: 4, elapsed: 0.2).blockOpacity
+            #expect(first < last && first > 0 && last < 1)
+            #expect(TextMotionPose.outPose(motion, line: 0, lines: 4, elapsed: .nan) == .hidden)
+        }
+        // Trang nhiều dòng không kéo dài lượt ra; nhịp nhân mọi thời lượng.
+        let rise = TextMotion(kind: .rise)
+        #expect(abs(TextMotionPose.outDuration(rise, lines: 12) - 0.47) < 1e-9)
+        #expect(abs(TextMotionPose.outDuration(rise, lines: 1) - 0.32) < 1e-9)
+        #expect(abs(TextMotionPose.outDuration(TextMotion(kind: .rise, pace: .quick), lines: 1) - 0.24) < 1e-9)
+    }
+
+    @Test("Lượt ra giữa chừng đúng công thức mẫu: đi lên, nhoè ra, cuốn từ trái")
+    func outgoingShapes() {
+        let e = LayerMotionPose.ease(0.5)
+        let rise = TextMotionPose.outPose(TextMotion(kind: .rise), line: 0, lines: 1, elapsed: 0.16)
+        #expect(abs(rise.offsetY + 0.55 * e) < 1e-9 && abs(rise.opacity - 0.5) < 1e-9)
+        let focus = TextMotionPose.outPose(TextMotion(kind: .focus), line: 0, lines: 1, elapsed: 0.18)
+        #expect(abs(focus.blur - 0.55 * e) < 1e-9 && abs(focus.opacity - 0.5) < 1e-9)
+        let sweep = TextMotionPose.outPose(TextMotion(kind: .sweep), line: 0, lines: 1, elapsed: 0.2)
+        #expect(abs((sweep.wipeEdge ?? .nan) - 0.375) < 1e-9)
+        #expect(sweep.opacity == 1 && abs(sweep.blockOpacity - 0.5) < 1e-9)
+    }
+
+    @Test("Xoá chữ: lượt ra vừa khít thời lượng xoá, kể cả rất ngắn hay rất nhiều dòng", arguments: [0.1, 0.8, 3])
+    func clearFits(clear: Double) {
+        for kind in TextMotion.Kind.allCases {
+            for lines in [1, 2, 12] {
+                let motion = TextMotion(kind: kind, pace: .slow)
+                #expect(abs(TextMotionPose.outDuration(motion, lines: lines, clear: clear) - clear) < 1e-9)
+                let late = TextMotionPose.outPose(
+                    motion, line: lines - 1, lines: lines, elapsed: clear * 0.9, clear: clear)
+                #expect(late.blockOpacity > 0)
+                let done = TextMotionPose.outPose(
+                    motion, line: lines - 1, lines: lines, elapsed: clear + 1e-6, clear: clear)
+                #expect(done == .hidden)
+            }
+        }
+    }
+
+    @Test("Một lần đổi trang: trang mới chờ trang cũ gần đi hết; không có trang cũ thì vào ngay")
+    func run() {
+        let rise = TextMotion(kind: .rise)
+        let change = TextMotionRun(motion: rise, hasOutgoing: true)
+        #expect(abs(change.inDelay - 0.256) < 1e-9)
+        #expect(change.incoming(line: 0, elapsed: 0.25) == .hidden)
+        #expect(change.incoming(line: 0, elapsed: 0.3).opacity > 0)
+        #expect(abs(change.duration(oldLines: 4, newLines: 4) - (0.256 + 0.74)) < 1e-9)
+        let first = TextMotionRun(motion: rise, hasOutgoing: false)
+        #expect(first.inDelay == 0 && first.incoming(line: 0, elapsed: 0.05).opacity > 0)
+        #expect(TextMotionRun(motion: rise, hasOutgoing: true, clear: 0.8).duration(oldLines: 9, newLines: 1) == 0.8)
+    }
+
+    @Test("Ngắt giữa lượt vào: dòng chưa vào không bật sáng, dòng đã vào ra như thường")
+    func interrupted() {
+        let rise = TextMotion(kind: .rise)
+        let run = TextMotionRun(
+            motion: rise, hasOutgoing: true, interrupted: TextMotionRun.Entry(motion: rise, elapsed: 0.1))
+        #expect(run.outgoing(line: 3, lines: 4, elapsed: 0).opacity == 0)
+        let lead = run.outgoing(line: 0, lines: 4, elapsed: 0).opacity
+        #expect(abs(lead - TextMotionPose.pose(rise, line: 0, elapsed: 0.1).opacity) < 1e-9)
+        let settled = TextMotionRun(
+            motion: rise, hasOutgoing: true, interrupted: TextMotionRun.Entry(motion: rise, elapsed: 9))
+        #expect(settled.outgoing(line: 3, lines: 4, elapsed: 0).isSettled)
     }
 
     @Test("Bấm nhanh dưới 0,25 giây thì nhảy cuối")

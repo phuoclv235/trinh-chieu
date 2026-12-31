@@ -1,0 +1,2 @@
+minor
+Cửa sổ Soạn thảo có hai chế độ, đổi bằng nút giữa thanh công cụ hoặc `⌥⌘T`. Lời: cột lời cao hết cửa sổ, bên phải là dòng Thứ tự hát và lưới mọi trang; bấm trang thì nhảy tới đúng đoạn lời, đưa con trỏ sang đoạn khác thì trang đổi theo. Thiết kế: cột trang hẹp, khung vẽ rộng hơn hẳn, bảng Thuộc tính gập được (`⌃⌘I`). Tên bài sửa ngay trên thanh công cụ. Nút Phóng to ô soạn được chế độ Lời thay thế.

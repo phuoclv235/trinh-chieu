@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lệch tiếng và hình của clip: mẫu</title>
+<meta name="claude:search" content="Mẫu giao diện tối cho tính năng chỉnh lệch tiếng so với hình của từng clip trong phần mềm trình chiếu. Bảng chỉnh có thanh kéo từ −500 đến +500 ms, nút bước và chip trên dải tua khi đang chiếu. So sánh ba cách làm bên trong kèm ưu khuyết.">
+<style>
+:root{
+  --bg-desk:#060709;--bg-window:#0e0f13;--bg-panel:#121318;--bg-raised:#1a1c22;--bg-hover:#22252c;
+  --line:#23252c;--line-strong:#363944;--text:#ecebe9;--text-2:#a7a6aa;--text-3:#8f8e94;--text-dis:#5a5a61;
+  --accent:#f0814a;--accent-soft:rgb(240 129 74/.13);--accent-line:rgb(240 129 74/.5);
+  --late:#e8cf55;--ok:#6fcf86;--ly-clip:#6fc1c9;--ly-audio:#98ad6c;
+  --font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  --font-num:ui-monospace,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg-desk);color:var(--text);font:14px/1.5 var(--font-ui);-webkit-font-smoothing:antialiased}
+.page{max-width:1100px;margin:0 auto;padding:28px 18px 40px}
+h1{font-size:24px;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:16px;margin:28px 0 10px}
+p.lead{color:var(--text-2);margin:0 0 18px;max-width:820px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;vertical-align:top}
+th{color:var(--text-3);font-weight:600;font-size:12px}
+tr.rec td:first-child{color:var(--accent);font-weight:600}
+.tag{display:inline-block;font-size:11px;font-weight:600;color:#1e0d03;background:var(--accent);border-radius:4px;padding:0 6px;margin-left:6px}
+ul.notes{color:var(--text-2);font-size:13px;padding-left:18px}
+ul.notes li{margin:4px 0}
+/* thanh chọn, nằm ngoài khối thu nhỏ */
+.bar{position:sticky;top:0;z-index:5;background:rgb(6 7 9/.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 18px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar button{font:500 13px var(--font-ui);color:var(--text-2);background:var(--bg-raised);border:1px solid var(--line-strong);border-radius:6px;height:30px;padding:0 12px;cursor:pointer}
+.bar button.on{color:#1e0d03;background:var(--accent);border-color:var(--accent)}
+.bar .sp{flex:1}
+/* vùng mô phỏng app ở bề rộng cố định */
+.viewport{overflow:hidden;margin:0 auto;border-top:1px solid var(--line)}
+.stage{width:1512px;height:860px;transform-origin:0 0;background:var(--bg-window);position:relative}
+.app{position:absolute;inset:0;display:grid;grid-template-rows:300px 1fr;gap:10px;padding:10px}
+.band{display:grid;grid-template-columns:340px 1fr 300px;gap:10px}
+.box{background:var(--bg-panel);border:1px solid var(--line);border-radius:8px;position:relative;overflow:hidden}
+.box .hd{height:30px;display:flex;align-items:center;padding:0 10px;font-size:12px;font-weight:600;color:var(--text-2);border-bottom:1px solid var(--line);gap:8px}
+.led{position:absolute;left:10px;right:10px;top:40px;bottom:10px;border-radius:6px;background:linear-gradient(135deg,#1d3a44,#0d1a22 60%,#2b2216);border:1px solid var(--line-strong)}
+.led .cap{position:absolute;left:18px;bottom:62px;font-size:22px;font-weight:600;color:#fff;opacity:.85}
+.strip{position:absolute;left:8px;right:8px;bottom:8px;height:44px;border-radius:7px;background:rgb(10 11 14/.82);backdrop-filter:blur(6px);border:1px solid var(--line-strong);display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12px}
+.chip{height:24px;border-radius:5px;border:1px solid var(--line-strong);background:var(--bg-raised);display:inline-flex;align-items:center;gap:6px;padding:0 8px;color:var(--text-2);font:500 11.5px var(--font-ui);white-space:nowrap}
+.chip.clip{border-color:rgb(111 193 201/.6);color:var(--ly-clip)}
+.chip.av{border-color:var(--accent-line);color:var(--accent);background:var(--accent-soft);cursor:pointer}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.track{flex:1;height:6px;border-radius:3px;background:#2a2d35;position:relative}
+.track i{position:absolute;left:0;top:0;bottom:0;width:38%;background:var(--ly-clip);border-radius:3px}
+.track b{position:absolute;left:38%;top:-4px;width:2px;height:14px;background:#fff;border-radius:1px}
+.media{display:grid;grid-template-columns:1fr 480px;gap:10px}
+.cards{padding:12px;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.card{border-radius:6px;background:var(--bg-window);border:1px solid var(--line-strong);overflow:hidden;position:relative}
+.card .th{height:92px;background:linear-gradient(135deg,#243b47,#10161c)}
+.card:nth-child(2) .th{background:linear-gradient(135deg,#3a2c1d,#141010)}
+.card:nth-child(3) .th{background:linear-gradient(135deg,#1f2a3f,#0d1017)}
+.card:nth-child(4) .th{background:linear-gradient(135deg,#2d2238,#100d14)}
+.card .nm{font-size:12px;padding:6px 8px 2px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .mt{font-size:11px;color:var(--text-3);padding:0 8px 7px;display:flex;gap:6px;align-items:center}
+.card.sel{border-color:var(--accent)}
+.badge{position:absolute;top:6px;right:6px;font:600 10.5px var(--font-num);color:var(--accent);background:rgb(10 11 14/.85);border:1px solid var(--accent-line);border-radius:4px;padding:1px 5px}
+.menu{position:absolute;width:250px;background:#1d1f26;border:1px solid var(--line-strong);border-radius:8px;box-shadow:0 16px 40px rgb(0 0 0/.55);padding:5px;font-size:13px}
+.menu div{height:26px;display:flex;align-items:center;padding:0 10px;border-radius:5px;color:var(--text)}
+.menu div.sep{height:1px;background:var(--line-strong);margin:4px 6px;padding:0}
+.menu div.hi{background:var(--accent);color:#1e0d03}
+.menu div .k{margin-left:auto;color:var(--text-3);font-size:11.5px}
+.menu div.hi .k{color:#1e0d03}
+/* bảng Lệch tiếng */
+.pop{position:absolute;width:480px;background:#17191f;border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 20px 50px rgb(0 0 0/.6);padding:16px 16px 14px}
+.pop h3{margin:0;font-size:14px}
+.pop .sub{color:var(--text-3);font-size:12px;margin:2px 0 14px}
+.scale{position:relative;height:46px;margin:4px 4px 2px}
+.scale .rail{position:absolute;left:0;right:0;top:18px;height:4px;border-radius:2px;background:#2a2d35}
+.scale .zero{position:absolute;left:50%;top:10px;width:1px;height:20px;background:var(--text-3)}
+.scale .fill{position:absolute;left:50%;top:18px;height:4px;width:8%;background:var(--accent);border-radius:0 2px 2px 0}
+.scale .knob{position:absolute;left:58%;top:11px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgb(0 0 0/.5)}
+.scale .lbl{position:absolute;top:32px;font:11px var(--font-num);color:var(--text-3)}
+.row2{display:flex;align-items:center;gap:6px;margin-top:10px}
+.btn{white-space:nowrap;font:500 12px var(--font-ui);color:var(--text);background:var(--bg-raised);border:1px solid var(--line-strong);border-radius:5px;height:26px;padding:0 9px;display:inline-flex;align-items:center}
+.btn.ghost{color:var(--text-2)}
+.field{height:28px;width:96px;border-radius:5px;border:1px solid var(--accent-line);background:var(--bg-window);display:flex;align-items:center;justify-content:flex-end;padding:0 9px;font:600 13px var(--font-num)}
+.say{margin-top:12px;font-size:12px;color:var(--text-2);background:var(--bg-window);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.say b{color:var(--text)}
+.foot{white-space:nowrap;display:flex;align-items:center;gap:8px;margin-top:12px;font-size:11.5px;color:var(--text-3)}
+.foot .live{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.note{position:absolute;font-size:12px;color:var(--late);max-width:260px;line-height:1.4}
+.note::before{content:"◆ ";}
+[data-s]{display:none}
+.s1 [data-s~="1"],.s2 [data-s~="2"],.s3 [data-s~="3"]{display:block}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Lệch tiếng và hình của clip</h1>
+  <p class="lead">Mỗi clip có một mức lệch tiếng riêng (bạn chọn chỉnh riêng từng clip), tính bằng mili giây. Hệ thống nhớ mức này theo clip: lần sau phát ở bất kỳ lớp nào, trong chương trình, Bảng bấm nhanh hay danh sách phát đều đúng, không phải chỉnh lại. Đây là mẫu để bạn duyệt trước khi code.</p>
+
+  <h2>Cách làm bên trong: 3 phương án</h2>
+  <table>
+    <tr><th style="width:24%">Phương án</th><th>Ưu</th><th>Khuyết</th></tr>
+    <tr class="rec"><td>A. Dời rãnh tiếng khi mở clip <span class="tag">Nên chọn</span></td><td>Lệch được cả hai chiều (tiếng sớm hoặc trễ). Hình, tua, lặp, mốc, máy con vẫn theo giờ của hình nên không lệch thêm chỗ nào. Không tốn thêm luồng giải mã. Tệp gốc không bị sửa.</td><td>Đổi mức khi clip đang lên màn thì mở lại clip tại đúng chỗ đang chạy: tiếng mờ đi rồi về trong khoảng 0,2 giây, hình giữ khung. Ở điểm nối vòng lặp mất đúng phần lệch (vài chục ms tiếng).</td></tr>
+    <tr><td>B. Giữ hình chậm lại trong vòng dựng hình</td><td>Đổi mức tức thì, không mở lại clip.</td><td>Chỉ làm hình trễ được, không làm tiếng trễ được. Tốn bộ nhớ giữ khung 4K. Bản xem trước, máy con, bản ghi phải bù theo, dễ lệch nhau (trái quy tắc "Xem trước = LED").</td></tr>
+    <tr><td>C. Tách tiếng ra bộ phát riêng</td><td>Đổi mức tức thì.</td><td>Hai bộ phát phải giữ khớp nhau suốt clip, dễ trôi dần; mở tệp hai lần; tua, tạm dừng, lặp đều phải đồng bộ tay. Rủi ro độ bền cao nhất.</td></tr>
+  </table>
+
+  <h2>Giao diện: chỗ chỉnh</h2>
+  <ul class="notes">
+    <li><b>Bảng "Lệch tiếng"</b>: chuột phải thẻ clip ở khung Media, chọn "Lệch tiếng…" (nằm cạnh "Mốc của clip…"). Kéo thanh từ −500 đến +500 ms, nút ±10 ms và ±1 khung, gõ số, "Về 0".</li>
+    <li><b>Đang chiếu</b>: dải tua của clip có chip "Tiếng +80 ms" (chỉ hiện khi clip có lệch). Bấm chip mở cùng bảng để chỉnh tai nghe ngay khi đang phát. Phím <span class="num">⌥[</span> / <span class="num">⌥]</span> chỉnh 10 ms cho lớp đang tua.</li>
+    <li><b>Nhận biết</b>: thẻ clip có huy hiệu nhỏ "♪ +80" để biết clip nào đã chỉnh. Mức này đi theo clip khi xuất gói mang đi và khi chép sang máy con.</li>
+  </ul>
+</div>
+
+<div class="bar">
+  <button data-go="1" class="on">1. Menu thẻ clip</button>
+  <button data-go="2">2. Bảng Lệch tiếng</button>
+  <button data-go="3">3. Chỉnh khi đang chiếu</button>
+  <span class="sp"></span>
+  <button id="fit" class="on">Vừa màn</button>
+  <button id="full">100%</button>
+</div>
+
+<div class="viewport" id="vp">
+<div class="stage s1" id="stage">
+  <div class="app">
+    <div class="band">
+      <div class="box"><div class="hd">Lớp đang lên màn</div>
+        <div style="padding:10px;display:flex;flex-direction:column;gap:5px;font-size:12px">
+          <div class="chip clip" style="height:28px;justify-content:space-between"><span>Clip · Lời chứng chị Mai</span><span class="num">01:12</span></div>
+          <div class="chip" style="height:28px;opacity:.5">Trang chiếu · trống</div>
+          <div class="chip" style="height:28px;opacity:.5">Nền · trống</div>
+          <div class="chip" style="height:28px;justify-content:space-between;color:var(--ly-audio)"><span>Âm thanh · trống</span></div>
+        </div>
+      </div>
+      <div class="box"><div class="hd">Màn LED <span style="margin-left:auto;color:var(--accent)">● LIVE</span></div>
+        <div class="led"><div class="cap">Lời chứng</div>
+          <div class="strip">
+            <span class="chip clip">Clip</span>
+            <span class="num" style="color:var(--text)">01:12</span>
+            <div class="track"><i></i><b></b></div>
+            <span class="num" style="color:var(--text-3)">03:08</span>
+            <span class="chip av" id="avchip">♪ Tiếng <span class="num">+80 ms</span></span>
+            <span class="chip">Khi phát hết: Dừng</span>
+          </div>
+        </div>
+      </div>
+      <div class="box"><div class="hd">Màn nhắc</div><div class="led" style="background:#0b0c0f"></div></div>
+    </div>
+    <div class="media">
+      <div class="box"><div class="hd">Media · <span style="color:var(--ly-clip)">Clip</span></div>
+        <div class="cards">
+          <div class="card sel"><div class="th"></div><span class="badge">♪ +80</span><div class="nm">Lời chứng chị Mai.mp4</div><div class="mt"><span class="num">03:08</span> · có tiếng</div></div>
+          <div class="card"><div class="th"></div><div class="nm">Giới thiệu Giáng Sinh.mov</div><div class="mt"><span class="num">01:45</span></div></div>
+          <div class="card"><div class="th"></div><span class="badge">♪ −40</span><div class="nm">Thánh ca dàn hợp xướng.mp4</div><div class="mt"><span class="num">04:20</span></div></div>
+          <div class="card"><div class="th"></div><div class="nm">Thông báo tuần này.mp4</div><div class="mt"><span class="num">00:58</span></div></div>
+          <div class="card"><div class="th"></div><div class="nm">Đếm ngược 5 phút.mov</div><div class="mt"><span class="num">05:00</span></div></div>
+        </div>
+      </div>
+      <div class="box"><div class="hd">Trang chiếu</div></div>
+    </div>
+  </div>
+
+  <!-- 1. menu -->
+  <div class="menu" data-s="1" style="left:170px;top:470px">
+    <div>Lên màn ngay</div><div>Xem trước</div><div class="sep"></div>
+    <div>Khi phát hết <span class="k">›</span></div>
+    <div>Mốc của clip…</div>
+    <div class="hi">Lệch tiếng… <span class="k">+80 ms</span></div>
+    <div>Ảnh thu nhỏ <span class="k">›</span></div>
+    <div class="sep"></div><div>Đổi tên</div><div>Chuyển vào thùng rác</div>
+  </div>
+  <div class="note" data-s="1" style="left:440px;top:560px">Mục mới nằm cạnh "Mốc của clip…", ghi sẵn mức hiện tại. Clip chưa chỉnh ghi "Lệch tiếng…" không số.</div>
+
+  <!-- 2 & 3. bảng -->
+  <div class="pop" data-s="2" id="pop2" style="left:170px;top:440px"></div>
+  <div class="pop" data-s="3" id="pop3" style="left:700px;top:296px"></div>
+  <div class="note" data-s="3" style="left:1200px;top:330px">Đang chiếu: bấm chip "♪ Tiếng" trên dải tua. Kéo thả tay là nghe kết quả sau ~0,2 giây; chấm xanh báo đã áp lên màn.</div>
+</div>
+</div>
+
+<template id="popT">
+  <h3>Lệch tiếng · Lời chứng chị Mai</h3>
+  <div class="sub">Chỉ clip này. Hệ thống nhớ cho mọi lần phát sau.</div>
+  <div class="scale"><div class="rail"></div><div class="zero"></div><div class="fill"></div><div class="knob"></div>
+    <span class="lbl" style="left:0">−500</span><span class="lbl" style="left:calc(50% - 4px)">0</span><span class="lbl" style="right:0">+500 ms</span></div>
+  <div class="row2">
+    <span class="btn ghost">−1 khung</span><span class="btn ghost">−10</span>
+    <span class="field">+80 ms</span>
+    <span class="btn ghost">+10</span><span class="btn ghost">+1 khung</span>
+    <span class="btn" style="margin-left:auto">Về 0</span>
+  </div>
+  <div class="say"><b>Tiếng trễ hơn hình 80 ms.</b> Nghe tiếng tới trước môi thì kéo sang phải (+). Nghe tiếng tới sau môi thì kéo sang trái (−).</div>
+  <div class="foot"><span class="live"></span><span>Đang chiếu: đã áp lên màn LED và tiếng ra Wing</span><span style="margin-left:auto">⌥[ ⌥] chỉnh 10 ms</span></div>
+</template>
+
+<div class="page">
+  <h2>Đề xuất thêm (làm cùng, không tốn nhiều)</h2>
+  <ul class="notes">
+    <li>Kiểm tra trước buổi nhóm báo clip có lệch lớn bất thường (quá ±300 ms) để khỏi lỡ tay kéo nhầm.</li>
+    <li>Huy hiệu "♪ +80" trên thẻ clip và trên dòng Chương trình có mục clip đó.</li>
+    <li>Hoàn tác (⌘Z) được khi đổi mức lệch, như đổi "Khi phát hết".</li>
+  </ul>
+  <h2>Cần xác nhận</h2>
+  <ul class="notes">
+    <li>Khi camera đang chạy, tiếng gửi Zoom đã bị lùi theo "Trễ tiếng" của camera (PR 436). Tiếng clip đi qua Wing nên trên Zoom cũng bị lùi theo, trong khi hình clip gửi Zoom không lùi. Mức lệch của clip chỉ chỉnh tiếng ra hội trường; mình đề xuất để việc trên Zoom thành mục riêng nếu bạn thấy clip lệch trên Zoom.</li>
+    <li>Khoảng ±500 ms là đủ cho clip quay sẵn bị lệch thường gặp. Bạn cần rộng hơn thì báo.</li>
+  </ul>
+</div>
+
+<script>
+const stage=document.getElementById('stage'),vp=document.getElementById('vp');
+const t=document.getElementById('popT');
+['pop2','pop3'].forEach(id=>document.getElementById(id).appendChild(t.content.cloneNode(true)));
+let mode='fit';
+function layout(){const s=mode==='fit'?Math.min(1,vp.clientWidth/1512):1;stage.style.transform='scale('+s+')';vp.style.height=(860*s)+'px';vp.style.overflowX=mode==='fit'?'hidden':'auto';}
+vp.style.width='100%';
+window.addEventListener('resize',layout);
+document.getElementById('fit').addEventListener('click',e=>{mode='fit';e.target.classList.add('on');document.getElementById('full').classList.remove('on');layout();});
+document.getElementById('full').addEventListener('click',e=>{mode='full';e.target.classList.add('on');document.getElementById('fit').classList.remove('on');layout();});
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-go]').forEach(x=>x.classList.toggle('on',x===b));
+  stage.className='stage s'+b.dataset.go;
+
+}));
+layout();
+</script>
+</body>
+</html>

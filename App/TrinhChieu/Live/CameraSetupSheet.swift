@@ -32,8 +32,6 @@ struct CameraSetupSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: isNew ? String(localized: "Thêm camera") : String(localized: "Thiết lập camera"))
                     .font(Typography.blockTitle).foregroundStyle(Palette.text)
-                Text("Chọn thiết bị bên trái. Hình xem trước chỉ chạy khi hộp này đang mở.")
-                    .font(Typography.caption).foregroundStyle(Palette.text2)
             }
             HStack(alignment: .top, spacing: 16) {
                 deviceList(sources).frame(width: 210)
@@ -119,8 +117,6 @@ struct CameraSetupSheet: View {
                 .disabled((added && isNew) || editingNode)
                 .accessibilityAddTraits(selected == device.uniqueID ? .isSelected : [])
             }
-            Text("Camera ảo của Hệ thống không có trong danh sách để tránh hình lặp vòng.")
-                .font(.system(size: 11)).foregroundStyle(Palette.text3).padding(.top, 4)
             if hasNodeGroup {
                 nodeGroup(sources)
             }
@@ -168,7 +164,7 @@ struct CameraSetupSheet: View {
                         }
                         .padding(.horizontal, 5)
                         .frame(height: 17)
-                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Palette.lineStrong, lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 3).fill(Palette.bgRaised))
                     }
                     Spacer(minLength: 0)
                 }
@@ -176,10 +172,6 @@ struct CameraSetupSheet: View {
                 .padding(.vertical, 6)
                 .background(
                     RoundedRectangle(cornerRadius: Metrics.radius).fill(isSelected ? Palette.bgRaised : .clear)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: Metrics.radius)
-                        .strokeBorder(isSelected ? Palette.accentLine : .clear, lineWidth: 1)
                 )
                 .contentShape(Rectangle())
             }
@@ -330,8 +322,6 @@ struct CameraSetupSheet: View {
                 }
                 .labelsHidden()
                 .accessibilityLabel(Text("Định dạng"))
-                Text("Chỉ hiện định dạng từ 24 khung trở lên.").font(.system(size: 11))
-                    .foregroundStyle(Palette.text3)
             }
             toggle(String(localized: "Lật gương"), $mirrored, hint: nil)
             toggle(

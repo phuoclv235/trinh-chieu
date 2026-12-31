@@ -135,6 +135,15 @@ struct ThemeEditorWindow: View {
                 .disabled(!(editor?.canRedo ?? false))
                 .help(Text("Làm lại ⇧⌘Z"))
             }
+            // Menu Sửa (đề xuất 57): cùng ngăn với hai nút này.
+            .focusedSceneValue(
+                \.undoMenu,
+                UndoMenuTarget(
+                    undoName: editor?.undoActionName, redoName: editor?.redoActionName,
+                    canUndo: editor?.canUndo ?? false, canRedo: editor?.canRedo ?? false
+                ) { redo in
+                    if redo { editor?.redo() } else { editor?.undo() }
+                })
             Spacer()
             if let errorText {
                 Text(verbatim: errorText).font(Typography.caption).foregroundStyle(Palette.danger).lineLimit(1)
@@ -225,12 +234,6 @@ struct ThemeEditorWindow: View {
                     }
                 }
             }
-            Text("Trang thử chỉ để xem mẫu. Không bài nào bị sửa ở đây.")
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text3)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(16)
-                .overlay(alignment: .top) { Hairline() }
         }
         .background(Palette.bgPanel)
     }
@@ -277,12 +280,6 @@ struct ThemeEditorWindow: View {
             }
         }
         .padding(EdgeInsets(top: 24, leading: 32, bottom: 20, trailing: 32))
-        .overlay(alignment: .bottom) {
-            Text("Kéo ô để dời, kéo góc để đổi cỡ · giữ ⇧ để giữ tỉ lệ")
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text3)
-                .padding(.bottom, 2)
-        }
     }
 
     /// Mẫu để dựng thử: bản soạn, thay khung ô đang kéo nếu có.

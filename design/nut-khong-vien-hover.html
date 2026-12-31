@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nút không viền khi rê và khi bật</title>
+<style>
+:root{--desk:#000;--tray:#17181d;--raised:#2a2c33;--hover:#33363e;--pressed:#3a3d46;--stage:#0a0b0d;--t1:#ecebe9;--t2:#a7a6aa;--t3:#9a999f;--acc:#f0814a;--accS:rgb(240 129 74/.13);--warn:#e6699d;--warnS:rgb(230 105 157/.14);--frz:#8fd4f4;--frzS:rgb(143 212 244/.13)}
+*{box-sizing:border-box}body{margin:0;background:var(--desk);color:var(--t1);font:13px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif}
+header{padding:20px 24px 6px;max-width:1100px}h1{font-size:18px;margin:0 0 6px}p{color:var(--t3);margin:0 0 8px;max-width:780px}
+section{padding:14px 24px;max-width:1100px}h2{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--t2);margin:0 0 10px}
+table{border-collapse:separate;border-spacing:10px 8px;background:var(--tray);border-radius:10px;padding:6px 8px}
+th{font-size:11px;color:var(--t3);font-weight:600;text-align:left;padding:0 4px}td{padding:0 4px;vertical-align:middle}
+.b{display:inline-flex;align-items:center;gap:8px;height:26px;padding:0 10px;border-radius:3px;background:var(--raised);color:var(--t1);font-weight:600;font-size:12px;white-space:nowrap;cursor:pointer;transition:background .12s}
+.b .k{color:var(--t3);font-weight:500;font-size:11px}.lamp{width:7px;height:7px;border-radius:50%;background:#4a4b52}
+.b.old.h{box-shadow:inset 0 0 0 1px var(--t3)}.b.old.on-r{box-shadow:inset 0 0 0 1px var(--warn)}.b.old.on-f{box-shadow:inset 0 0 0 1px var(--frz)}.b.old.on-l{box-shadow:inset 0 0 0 1px var(--t3),inset 0 -2px 0 var(--t2)}
+.b.h{background:var(--hover)}
+.on-r{background:var(--warnS);color:var(--warn)}.on-r .lamp{background:var(--warn);box-shadow:0 0 6px var(--warn)}
+.on-f{background:var(--frzS);color:var(--frz)}.on-f .lamp{background:var(--frz)}
+.on-r.h{background:rgb(230 105 157/.22)}.on-f.h{background:rgb(143 212 244/.2)}
+.on-l{background:var(--pressed);position:relative;overflow:hidden}.on-l.h{background:#42454f}
+.search{width:240px;justify-content:flex-start;color:var(--t3);font-weight:400}
+.live .b:hover{background:var(--hover)}.live .on-r:hover{background:rgb(230 105 157/.22)}.live .on-f:hover{background:rgb(143 212 244/.2)}.live .on-l:hover{background:#42454f}
+.tile{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:84px;height:54px;border-radius:3px;background:var(--raised);color:var(--t2);font-size:11px}.tile.h{background:var(--hover)}.tile.on{background:var(--accS);color:var(--acc)}
+.tile.old.on{box-shadow:inset 0 0 0 1px rgb(240 129 74/.5)}.tile.old.h{box-shadow:inset 0 0 0 1px var(--t3)}
+.focus{box-shadow:0 0 0 2px var(--tray),0 0 0 4px rgb(240 129 74/.8)}
+.lbl{font-size:11px;color:var(--t2);white-space:nowrap}
+</style></head><body>
+<header><h1>Nút không viền khi rê và khi bật</h1>
+<p>Theo lời bạn lúc 23:53: "không muốn viền, chỉ đổi màu nút khi hover và khi active". Áp cho mọi nút trong app: thanh công cụ (Tập dượt, Đóng băng, Khoá, ô tìm ⌘K, Gửi tiếng), ô chọn trong bảng nổi (kiểu đồng hồ, chọn camera, chọn bản khi trùng, khung Zoom), nút LED ở Đồng hồ.</p>
+<p><b style="color:var(--t2)">Rê:</b> nền sáng lên một bậc (#2A2C33 → #33363E). <b style="color:var(--t2)">Bật:</b> nền nhuộm màu trạng thái, chữ và đèn cùng màu, không viền. <b style="color:var(--t2)">Giữ lại:</b> vòng cam khi đi bằng phím Tab (chỉ hiện khi dùng bàn phím, không hiện khi rê chuột), và viền cam chọn của thẻ trang chiếu, thẻ media vì đó là thẻ, không phải nút. Nút Khoá lúc bật cũng bỏ vạch xám dưới đáy, chỉ còn nền đậm hơn và chữ "Đang khoá".</p></header>
+
+<section><h2>Bấm thử (rê chuột vào các nút dưới đây)</h2>
+<table class="live"><tr><td><span class="b search">⌕ Tìm bài hát, câu Kinh Thánh, lệnh… <span class="k" style="margin-left:auto">⌘K</span></span></td>
+<td><span class="b" onclick="this.classList.toggle('on-r')"><span class="lamp"></span>Tập dượt <span class="k">⌘R</span></span></td>
+<td><span class="b" onclick="this.classList.toggle('on-f')"><span class="lamp"></span>Đóng băng <span class="k">⌘⇧F</span></span></td>
+<td><span class="b" onclick="this.classList.toggle('on-l');this.firstChild.textContent=this.classList.contains('on-l')?'🔒 Đang khoá ':'🔓 Khoá '">🔓 Khoá <span class="k">⌘L</span></span></td></tr></table>
+<p style="margin-top:8px">Bấm để bật hay tắt.</p></section>
+
+<section><h2>Từng trạng thái, trước và sau</h2>
+<table id="t"></table></section>
+
+<section><h2>Đi bằng phím Tab (giữ nguyên)</h2>
+<table><tr><td><span class="b focus"><span class="lamp"></span>Tập dượt <span class="k">⌘R</span></span></td><td class="lbl">Vòng cam ngoài nút, chỉ khi dùng bàn phím. Nếu bạn muốn bỏ luôn thì báo mình.</td></tr></table></section>
+<script>
+const rows=[["Tập dượt","r"],["Đóng băng","f"],["Khoá","l"]];
+let h='<tr><th></th><th>Thường</th><th>Rê · trước</th><th>Rê · sau</th><th>Bật · trước</th><th>Bật · sau</th><th>Bật + rê · sau</th></tr>';
+const btn=(t,c)=>`<span class="b ${c}"><span class="lamp"></span>${t}</span>`;
+for(const [t,k] of rows){const on=k=='l'?'Đang khoá':t=='Tập dượt'?'Đang tập dượt':t;
+h+=`<tr><td class="lbl">${t}</td><td>${btn(t,'')}</td><td>${btn(t,'old h')}</td><td>${btn(t,'h')}</td><td>${btn(on,'old on-'+k)}</td><td>${btn(on,'on-'+k)}</td><td>${btn(on,'on-'+k+' h')}</td></tr>`}
+const tl=(c)=>`<span class="tile ${c}">▣<br>Góc trên</span>`;
+h+=`<tr><td class="lbl">Ô chọn trong bảng nổi</td><td>${tl('')}</td><td>${tl('old h')}</td><td>${tl('h')}</td><td>${tl('old on')}</td><td>${tl('on')}</td><td>${tl('on')}</td></tr>`;
+document.getElementById('t').innerHTML=h;
+</script></body></html>

@@ -83,6 +83,14 @@ struct FuzzRandom: RandomNumberGenerator {
                 id: id, kind: .video, originalName: id.rawValue, fileExtension: "mp4", duration: 30,
                 importedAt: imported, endAction: action, hasAudio: true)
         }
+        // T1.31: bài hát, một clip và một ảnh có Cảnh đi kèm; một clip có Cảnh đã xoá.
+        let attachedIDs = OutputLook.BuiltIn.allCases.map(\.id)
+        library.provider.presentations[library.song.id]?.lookID = attachedIDs[1]
+        library.provider.mediaInfos[library.media]?.lookID = attachedIDs[2]
+        library.provider.mediaInfos[clip]?.lookID = UUID(hashing: "fuzz:look:missing")
+        library.provider.mediaInfos[image] = MediaAssetInfo(
+            id: image, kind: .image, originalName: "anh", fileExtension: "png", importedAt: imported,
+            lookID: attachedIDs[3])
         let crop = UnitRect(x: 0, y: 0.1, width: 1, height: 0.8)
         library.provider.inputs[.zoomWindow] = InputRef(id: .zoomWindow, crop: crop)
         let look = OutputLook.BuiltIn.allCases.map(\.id).first ?? UUID()
@@ -194,7 +202,7 @@ struct FuzzRandom: RandomNumberGenerator {
 /// Bộ sinh lệnh: mọi case của `ShowCommand`, tham số trộn hợp lệ, không tồn tại và biên.
 @MainActor enum FuzzCommands {
     /// Số loại lệnh. Thêm case vào `ShowCommand` mà quên ở đây thì `kind(of:)` không biên dịch.
-    static let kindCount = 47
+    static let kindCount = 48
 
     /// Chỉ số loại của lệnh. `switch` vét cạn: trình biên dịch báo khi có case mới.
     static func kind(of command: ShowCommand) -> Int {
@@ -246,6 +254,7 @@ struct FuzzRandom: RandomNumberGenerator {
         case .setLedCountdown: return 44
         case .setZoomRibbon: return 45
         case .setLayerInput: return 46
+        case .flashStageMessage: return 47
         }
     }
 
@@ -381,6 +390,9 @@ struct FuzzRandom: RandomNumberGenerator {
             // T1.27: nguồn vào lên Zoom, Nền, Lớp phủ, cả lớp không nhận nguồn; nguồn có, lạ, gỡ.
             let inputs: [InputSourceID?] = [nil, .zoomWindow, InputSourceID("fuzz-missing")]
             return .setLayerInput(rng.pick(LayerKind.allCases), rng.pick(inputs))
+        case 47:
+            // Lời nhắn nhấp nháy (30/12): bật, tắt, có khi chưa có lời nhắn.
+            return .flashStageMessage(rng.pick([true, false]))
         case 38:
             return .setStageInput(rng.pick(StageInputMode.allCases))
         case 37:
@@ -658,6 +670,24 @@ struct FuzzFailure: CustomStringConvertible {
         if let run = state.pageTiming, state.audio?.playbackID != run.playbackID {
             // TA.6: nhịp trang chỉ sống cùng lần phát của nó.
             return "nhịp trang theo lần phát \(run.playbackID) mà lớp Âm thanh là \(String(describing: state.audio))"
+        }
+        // T1.31: mỗi thứ mang Cảnh đi kèm một bản ghi; lớp có bản ghi thì còn media ghim; tối đa một nguồn chiếu.
+        let owners = state.attachedLooks.map(\.owner)
+        if Set(owners).count != owners.count {
+            return "Cảnh đi kèm ghi hai lần cho một thứ: \(state.attachedLooks)"
+        }
+        var sources = 0
+        for owner in owners {
+            switch owner {
+            case .source: sources += 1
+            case .layer(let layer):
+                if state.pinnedMedia(layer) == nil {
+                    return "lớp \(layer) không còn media mà chưa trả Cảnh: \(state.attachedLooks)"
+                }
+            }
+        }
+        if sources > 1 {
+            return "hai nguồn chiếu cùng giữ Cảnh đi kèm: \(state.attachedLooks)"
         }
         if let restore = state.itemRestore {
             // TD.9: bản trả lại chỉ có khi mục thật sự đổi gì đó, mỗi khoá một lần, giá trị trước khác giá trị mục đặt.

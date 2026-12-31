@@ -49,7 +49,7 @@ private struct PTZPresetRow: View {
                 .help(Text("Điều khiển camera: quay tay, lưu vị trí nhớ"))
             }
             if presets.isEmpty {
-                Text("Chưa có vị trí nhớ. Mở Điều khiển camera, quay tới góc ưng ý rồi bấm Lưu vào vị trí.")
+                Text("Chưa có vị trí nhớ")
                     .font(.system(size: 11)).foregroundStyle(Palette.text3)
             } else {
                 HStack(spacing: 8) {
@@ -173,14 +173,13 @@ struct PTZControlSheet: View {
             }
             presets
             if isLive {
-                Text("Đang lên màn LED: người xem thấy camera quay. Muốn đổi góc kín, chuyển sang nguồn khác trước.")
+                Text("Đang lên LED: người xem thấy camera quay")
                     .font(.system(size: 11)).foregroundStyle(Palette.late)
             }
             if let notice {
                 Text(verbatim: notice).font(.system(size: 11)).foregroundStyle(Palette.text3)
             }
             HStack {
-                Text("Rời cửa sổ hay nhả nút là camera dừng.").font(.system(size: 11)).foregroundStyle(Palette.text3)
                 Spacer()
                 Button("Xong") { close() }
                     .buttonStyle(ControlButtonStyle(kind: .primary))
@@ -256,7 +255,7 @@ struct PTZControlSheet: View {
         }
         .aspectRatio(16 / 9, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusLarge))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radiusLarge).fill(Palette.bgRaised))
         .overlay(alignment: .topLeading) {
             if isLive {
                 HStack(spacing: 5) {
@@ -333,7 +332,6 @@ struct PTZControlSheet: View {
         Image(systemName: symbol).font(.system(size: 15, weight: .semibold))
             .frame(width: 44, height: 44)
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -355,7 +353,6 @@ struct PTZControlSheet: View {
         Text(verbatim: title).font(Typography.control)
             .padding(.horizontal, 10).frame(height: Metrics.controlHeightSmall)
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -438,6 +435,7 @@ struct PTZControlSheet: View {
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
             }
+            .wheelScrollsHorizontally()
         }
         .scrollIndicators(.automatic)
         .confirmingDelete(

@@ -37,6 +37,7 @@ Nhận dạng lời nói (Gemini Live qua WebSocket, `Audio/`), gom câu, dịch
 | `CaptionLineSplitter.swift` | `CaptionLineSplitter`: Tách một câu dài thành các dòng không vượt ngân sách ký tự. |
 | `CaptionModels.swift` | `CaptionLanguage`, `TranscriptSegment`, `CaptionOrigin`, `CaptionLine`, `CaptionFrame`, `SpeechTranscribing`, ...: Ngôn ngữ của lời gốc và phụ đề. |
 | `CaptionOutputPacer.swift` | `CaptionOutputPacer`: Nhịp đưa khung phụ đề ra đầu ra (TP.5): gộp các khung tới dồn dập để mỗi đầu ra đổi cảnh tối đa ``maxUpdatesPerSecond`` lần mỗi giây. |
+| `CaptionRevisionTracker.swift` | `CaptionRevisionTracker`: Các dòng phụ đề gần nhất cho bảng Phiên dịch, kèm dấu "Đã sửa" (TP.4m mục 3, Phuoc duyệt 2026-12-02 "đồng ý 3"). |
 | `CaptionRouting.swift` | `CaptionFrame` (mở rộng), `SameLanguagePolicy`, `CaptionPlan`, `ScriptureCandidate`, `CaptionRouting`: Khi lời gốc đã đúng ngôn ngữ đích: hiện lời gốc hay để trống. |
 | `CaptionSession.swift` | `ScriptureTextProviding`, `CaptionClock`, `SystemCaptionClock`, `InterpretationMode`, `CaptionSessionConfiguration`, `CaptionSessionStats`, ...: Một lần chạy phiên dịch, từ lúc Bật tới lúc Tắt: nhận lời gốc, cho ra ``CaptionFrame`` cho mọi ngôn ngữ đích. |
 | `ClaudeTranslator.swift` | `ClaudeTranslatorConfiguration`, `ClaudeTranslatorError`, `TranslatorHealth`, `TranslatorUsage`, `ClaudeTranslator`: Bộ dịch gọi API Messages của Anthropic (đặc tả TP.3b mục 4). |
@@ -46,11 +47,13 @@ Nhận dạng lời nói (Gemini Live qua WebSocket, `Audio/`), gom câu, dịch
 | `Follow/LyricFollower.swift` | `LyricFollower`, `LyricStopWords`: Bộ dò theo lời hát (TA.7): biết trước lời của bài, nghe vài từ khớp theo thứ tự để biết ban hát đã hát xong trang đang chiếu hay đã sang trang kế. |
 | `Glossary.swift` | `GlossaryEntry`, `Glossary`, `GlossaryMatcher`: Bảng thuật ngữ dịch (`glossary.json` trong thư viện, `schemaVersion` 1 |
 | `HTTPTransport.swift` | `SecretProviding`, `StaticSecrets`, `HTTPResponse`, `HTTPTransport`, `URLSessionTransport`: Đường gửi HTTP. |
+| `InterpretationCostEstimate.swift` | `InterpretationCostEstimate`: Ước chi phí mỗi giờ phiên dịch (Cài đặt › Phiên dịch › Dịch vụ): giá nhận dạng Gemini theo bảng giá công khai (nguồn, ngày tra trong mã), tiền dịch đo từ buổi gần nhất dài từ 10 phút. |
 | `InterpretationEngine.swift` | `InterpretationEngine`: Một lần Bật phiên dịch, từ tiếng vào tới khung phụ đề (TP.2, TP.4): bộ nhận dạng cho lời gốc, ``CaptionSession`` (lớp chốt sớm, Kinh Thánh, dịch máy) cho khung phụ đề |
 | `InterpretationSettings.swift` | `InterpretationSettings`: Thiết lập phiên dịch của máy (TP.4), lưu ở thiết lập ứng dụng, **không** nằm trong thư viện. |
 | `InterpretationStatus.swift` | `InterpretationPanelState`, `SetupItem`, `SetupCheck`, `InputHealth`, `ServiceHealth`, `InterpretationService`, ...: Trạng thái của bảng Phiên dịch ở màn điều khiển (TP.4). |
 | `LanguageGuesser.swift` | `LanguageGuesser`, `LanguageTracker`: Đoán một cụm lời gốc là tiếng Việt hay tiếng Anh (TP.3b), cho bộ nhận dạng không gắn nhãn ngôn ngữ. |
 | `SentenceAssembler.swift` | `SourceUnit`, `SentenceAssembler`: Gom các đoạn `isFinal` của bộ nhận dạng (ngắt theo nhịp hơi) thành câu để dịch. |
+| `ServiceConnectionCheck.swift` | `ServiceCheckResult`, `ServiceConnectionCheck`, `CheckRace`: nút "Kiểm tra kết nối": đọc danh sách model (`GET …/models`, không tốn tiền), hạn 5 giây, khoá chỉ ở tiêu đề; kết quả Đã kết nối + độ trễ, Khoá bị từ chối, Không có mạng, Không trả lời. |
 | `SlideContext.swift` | `SlideContext`, `SlideContextExtractor`, `ContextRelevance`: Bối cảnh trang chiếu cho bộ dịch (TP.8): chữ của trang đang chiếu, trang kế, tên mục và ghi chú người giảng. |
 | `SlidePhraseBook.swift` | `SlidePhraseBook`: Dịch sẵn các dòng của trang chiếu (TP.8 lớp 2): dịch trước từng dòng của trang đang chiếu và trang kế |
 | `Speaker/SpeakerAudioRouter.swift` | `SpeakerAudioRouter`: Chọn mẫu tiếng của kênh đang giữ lượt để đưa vào bộ nhận dạng (TA.4 mục 4.3): chỉ một luồng tới bộ nhận dạng. |

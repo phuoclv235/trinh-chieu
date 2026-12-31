@@ -74,6 +74,9 @@ extension AppEnvironment {
                 keywords: ["stage zoom", "zoom man nhac"],
                 shortcut: "⌃⌘Z"),
             PaletteCommand(
+                id: .flashStageMessage, title: String(localized: "Nhấp nháy thông báo màn hình nhắc"),
+                keywords: ["flash stage message", "nhap nhay", "chop"], shortcut: "⌃⇧⌘M"),
+            PaletteCommand(
                 id: .clearStageMessage, title: String(localized: "Xoá thông báo màn hình nhắc"),
                 keywords: ["clear stage message"],
                 shortcut: nil),
@@ -81,7 +84,7 @@ extension AppEnvironment {
                 id: .toggleBackgroundVideoPause, title: String(localized: "Tạm dừng hoặc phát tiếp video lớp Nền"),
                 keywords: ["pause resume background video", "tam dung nen"], shortcut: nil),
             PaletteCommand(
-                id: .toggleClipVideoPause, title: String(localized: "Tạm dừng hoặc phát tiếp video lớp Clip/Ảnh"),
+                id: .toggleClipVideoPause, title: String(localized: "Tạm dừng hoặc phát tiếp video lớp Clip"),
                 keywords: ["pause resume clip video", "tam dung clip"], shortcut: nil),
             PaletteCommand(
                 id: .toggleOverlayVideoPause, title: String(localized: "Tạm dừng hoặc phát tiếp video lớp phủ"),
@@ -165,6 +168,12 @@ extension AppEnvironment {
                     id: .clearZoomRibbon, title: String(localized: "Gỡ Dải Zoom khỏi LED"),
                     keywords: ["remove zoom ribbon", "go dai zoom", "tat dai zoom"], shortcut: nil),
                 PaletteCommand(
+                    id: .clearRoomSpotlight, title: String(localized: "Gỡ tiêu điểm phòng Zoom"),
+                    keywords: [
+                        "remove spotlight", "unspotlight", "spotlight for everyone", "go tieu diem phong",
+                        "tieu diem zoom",
+                    ], shortcut: nil),
+                PaletteCommand(
                     id: .editTheme, title: String(localized: "Sửa mẫu trình bày…"),
                     keywords: ["edit theme", "sua mau", "mau trinh bay"], shortcut: nil),
                 PaletteCommand(
@@ -200,6 +209,9 @@ extension AppEnvironment {
                     id: .adjustInputSource, title: String(localized: "Chỉnh hình nguồn vào: sáng, màu, xoay…"),
                     keywords: ["adjust input", "camera color", "chinh hinh", "can trang", "lay trang", "xoay camera"],
                     shortcut: nil),
+                PaletteCommand(
+                    id: .detachLiveSlideBackground, title: String(localized: "Gỡ nền riêng của trang đang chiếu"),
+                    keywords: ["remove slide background", "go nen rieng", "nen mau", "bo nen"], shortcut: nil),
             ]
     }
 
@@ -373,10 +385,27 @@ extension AppEnvironment {
             let duration = info.duration.map { ($0 / 60).rounded(.up) * 60 }
             appendToPlan(.media(PlanMediaItem(mediaID: id, plannedDuration: duration)))
         } else {
-            // Chuỗi trang của media là một trang nền: lên màn là thay nền đang chiếu.
-            send(.goLive(.media(id), slideIndex: 0))
+            switch Self.paletteMediaRoute(info.kind) {
+            case .playAudio:
+                // Tệp âm thanh không có hình: phát ở lớp Âm thanh như bấm thẻ ở ngăn Âm thanh, không lên làm nền.
+                guard content?.mediaURL(id) != nil else { return .unavailable }
+                return playAudio(id, inPlaylist: nil, enqueue: false) ? .close : .unavailable
+            case .background:
+                // Chuỗi trang của media là một trang nền: lên màn là thay nền đang chiếu.
+                send(.goLive(.media(id), slideIndex: 0))
+            }
         }
         return .close
+    }
+
+    /// ↵ trên hàng media của Bảng lệnh: tệp âm thanh phát ở lớp Âm thanh, ảnh và video lên làm nền.
+    enum PaletteMediaRoute: Equatable {
+        case playAudio
+        case background
+    }
+
+    nonisolated static func paletteMediaRoute(_ kind: MediaKind) -> PaletteMediaRoute {
+        kind == .audio ? .playAudio : .background
     }
 
     private func performPlanItem(_ id: UUID, secondary: Bool) -> PaletteOutcome {
@@ -442,6 +471,7 @@ extension AppEnvironment {
         case .toggleSongTranslation: toggleLiveSongTranslation()
         case .showZoomRibbon: setZoomRibbon(true)
         case .clearZoomRibbon: setZoomRibbon(false)
+        case .clearRoomSpotlight: zoomMeeting.clearRoomSpotlight()
         case .toggleProgramAudio: nodes.toggleProgramAudio(self)
         case .textMotionTheme: setLiveTextMotion(.theme)
         case .textMotionOff: setLiveTextMotion(.off)
@@ -453,6 +483,7 @@ extension AppEnvironment {
         case .handOverToStandby: nodes.standby.requestHandover(self)
         // Hộp Chỉnh hình mở sau khi Bảng lệnh đã đóng.
         case .adjustInputSource: Task { @MainActor [weak self] in self?.openAdjustForLiveInput() }
+        case .detachLiveSlideBackground: detachLiveSlideBackground()
         case .editTheme:
             if let id = editingPresentation?.themeID ?? library?.info.defaultThemeID { host.openThemeEditor(id) }
         case .addBuiltInGeneratedBackgrounds:
@@ -463,6 +494,7 @@ extension AppEnvironment {
         case .resetCountdown: send(.resetTimer(StageLayout.countdownSlot))
         case .sendStageMessage: Task { @MainActor [weak self] in self?.askStageMessage() }
         case .clearStageMessage: send(.setStageMessage(nil))
+        case .flashStageMessage: toggleStageMessageFlash()
         case .stageTextLarger: adjustStageText(by: 0.1)
         case .stageTextSmaller: adjustStageText(by: -0.1)
         case .cycleStageZoom: Task { await cycleStageZoom() }

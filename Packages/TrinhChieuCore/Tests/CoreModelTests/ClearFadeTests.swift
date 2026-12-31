@@ -3,11 +3,11 @@ import Testing
 
 @testable import CoreModel
 
-/// TD.3 PR 1: xoá lớp mờ dần bằng chuyển cảnh mờ chéo của lần xuất ngay sau lệnh; F1 luôn cắt.
-/// Mẫu của `ResolverLibrary` có chuyển cảnh riêng (khác 0,5 giây).
+/// TD.3 PR 1: xoá lớp mờ dần bằng chuyển cảnh mờ chéo của lần xuất ngay sau lệnh. Từ 2026-12-28 mặc định 0,8 giây và
+/// F1 cũng mờ (bấm F1 lần nữa khi đang mờ là cắt). Mẫu của `ResolverLibrary` có chuyển cảnh riêng (khác 0,8 giây).
 @MainActor @Suite("TD.3: mờ dần khi xoá lớp")
 struct ClearFadeTests {
-    static let half = TransitionSpec(kind: .dissolve, duration: 0.5)
+    static let half = TransitionSpec(kind: .dissolve, duration: ShowSettings.defaultClearFade)
 
     /// Đang chiếu trang đầu bài hát (có nền và chữ).
     static func live() -> ResolverHarness {
@@ -29,10 +29,10 @@ struct ClearFadeTests {
         #expect(try JSONDecoder().decode(ShowCommand.self, from: data) == command)
     }
 
-    @Test("Thiết lập lưu trước TD.3 thiếu clearFadeDuration: mặc định 0,5 giây")
+    @Test("Thiết lập lưu trước TD.3 thiếu clearFadeDuration: mặc định 0,8 giây")
     func settingsDefault() throws {
         let settings = try JSONDecoder().decode(ShowSettings.self, from: Data(#"{"advanceToNextItem":false}"#.utf8))
-        #expect(settings.clearFadeDuration == 0.5)
+        #expect(settings.clearFadeDuration == 0.8)
         #expect(!settings.advanceToNextItem)
         let data = try JSONEncoder().encode(ShowSettings(clearFadeDuration: 1.2))
         #expect(try JSONDecoder().decode(ShowSettings.self, from: data).clearFadeDuration == 1.2)
@@ -52,7 +52,7 @@ struct ClearFadeTests {
 
     // MARK: - Chuyển cảnh
 
-    @Test("Xoá chữ: cảnh ngay sau lệnh mờ chéo 0,5 giây; lớp trống ngay trong trạng thái; cảnh kế trở lại bình thường")
+    @Test("Xoá chữ: cảnh ngay sau lệnh mờ chéo 0,8 giây; lớp trống ngay trong trạng thái; cảnh kế trở lại bình thường")
     func clearSlideFades() throws {
         let harness = Self.live()
         let normal = harness.program.transition
@@ -85,10 +85,82 @@ struct ClearFadeTests {
         #expect(harness.program.transition == .cut)
     }
 
-    @Test("F1 (clearAll) luôn cắt, kể cả khi thiết lập mờ")
-    func clearAllCuts() {
+    @Test("F1 (clearAll) mờ theo thiết lập (Phuoc 2026-12-28); mọi lớp tính là đang mờ")
+    func clearAllFades() {
         let harness = Self.live()
-        harness.controller.updateSettings(ShowSettings(clearFadeDuration: 2))
+        #expect(harness.controller.send(.clearAll) == .applied)
+        #expect(harness.program.transition == Self.half)
+        #expect(harness.controller.state.layers.isEmpty && harness.controller.state.live == nil)
+        let clear = harness.controller.state.lastClear
+        #expect(clear?.isAll == true && clear?.duration == 0.8)
+        for layer in [LayerKind.slide, .background, .overlay, .clip, .zoom] {
+            #expect(harness.controller.state.isFadingOut(layer, at: harness.clock.now))
+        }
+        #expect(!harness.controller.state.isFadingOut(.slide, at: harness.clock.now.addingTimeInterval(0.9)))
+    }
+
+    @Test("F1 lần hai khi đang mờ: cắt ngay (phím cứu nguy)")
+    func clearAllTwiceCuts() {
+        let harness = Self.live()
+        harness.controller.send(.clearAll)
+        let count = harness.sink.outputs.count
+        harness.clock.now = harness.clock.now.addingTimeInterval(0.3)
+        #expect(harness.controller.send(.clearAll) == .ignored(.nothingLive))
+        #expect(harness.sink.outputs.count == count + 1)
+        #expect(harness.program.transition == .cut)
+        #expect(harness.controller.state.lastClear == nil)
+    }
+
+    @Test("Cắt nốt ngay: chỉ F1 hay phím xoá lần hai mới đổi cutSerial; Đồng hồ, lời nhắn giữa lượt mờ thì không")
+    func cutSerialOnlyOnSecondPress() {
+        let harness = Self.live()
+        #expect(harness.program.cutSerial == nil)
+        harness.controller.send(.clearAll)
+        #expect(harness.program.cutSerial == nil)
+        // Các lần xuất kèm `cut` không liên quan: lượt mờ phải chạy tiếp.
+        harness.controller.send(.setStageMessage("Mời đứng"))
+        #expect(harness.program.transition == .cut)
+        #expect(harness.program.cutSerial == nil)
+        harness.controller.send(.setTimer(1, .countdown(duration: 60)))
+        harness.controller.send(.startTimer(1))
+        #expect(harness.program.cutSerial == nil)
+        harness.controller.send(.clearAll)
+        #expect(harness.program.cutSerial == 1)
+        #expect(harness.sink.outputs.last?.broadcast.cutSerial == 1)
+        #expect(harness.sink.outputs.last?.stage.cutSerial == 1)
+        // Cảnh sau mang tiếp số cũ: không cắt lại, và lần cắt không mất khi cảnh này đè lên trước lúc vẽ.
+        harness.controller.send(.setStageMessage(nil))
+        #expect(harness.program.cutSerial == 1)
+        harness.controller.send(.goLive(harness.library.songSource, slideIndex: 0))
+        harness.controller.send(.clearLayer(.slide))
+        #expect(harness.program.cutSerial == 1)
+        harness.controller.send(.clearLayer(.slide))
+        #expect(harness.program.cutSerial == 2)
+    }
+
+    @Test("cutSerial không ghi ra JSON khi chưa cắt lần nào; cảnh cũ giải mã được")
+    func cutSerialCoding() throws {
+        let scene = RenderScene.empty(canvas: .fullHD)
+        let data = try JSONEncoder().encode(scene)
+        #expect(!String(decoding: data, as: UTF8.self).contains("cutSerial"))
+        #expect(try JSONDecoder().decode(RenderScene.self, from: data) == scene)
+        var cut = scene
+        cut.cutSerial = 3
+        #expect(try JSONDecoder().decode(RenderScene.self, from: JSONEncoder().encode(cut)).cutSerial == 3)
+    }
+
+    @Test("Đang mờ sau F1, bấm xoá một lớp: cắt ngay lớp đó")
+    func layerKeyDuringClearAllCuts() {
+        let harness = Self.live()
+        harness.controller.send(.clearAll)
+        #expect(harness.controller.send(.clearLayer(.background)) == .ignored(.nothingLive))
+        #expect(harness.program.transition == .cut)
+    }
+
+    @Test("F1 khi thiết lập 0: cắt như trước")
+    func clearAllZeroCuts() {
+        let harness = Self.live()
+        harness.controller.updateSettings(ShowSettings(clearFadeDuration: 0))
         #expect(harness.controller.send(.clearAll) == .applied)
         #expect(harness.program.transition == .cut)
         #expect(harness.controller.state.lastClear == nil)
@@ -125,7 +197,7 @@ struct ClearFadeTests {
         let harness = Self.live()
         harness.controller.send(.clearLayer(.slide))
         let count = harness.sink.outputs.count
-        harness.clock.now = harness.clock.now.addingTimeInterval(0.6)
+        harness.clock.now = harness.clock.now.addingTimeInterval(0.9)
         #expect(!harness.controller.state.isFadingOut(.slide, at: harness.clock.now))
         #expect(harness.controller.send(.clearLayer(.slide)) == .ignored(.nothingLive))
         #expect(harness.sink.outputs.count == count)

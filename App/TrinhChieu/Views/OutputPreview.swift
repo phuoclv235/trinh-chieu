@@ -143,8 +143,12 @@ struct OutputPreviewCard: View {
     var showsHeader = true
     /// Chỗ đặt hình khi khung rộng hơn hình 16:9: phóng khung LED thì đặt giữa, không dồn trái.
     var frameAlignment: Alignment = .topLeading
+    /// Thanh tua nổi trên đáy khung (khung Đầu ra chính ở dải màn hình, Phuoc 2026-12-29).
+    var showsTransport = false
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(BlindZoneGuide.storageKey) private var showsBlindZoneGuide = true
+    @State private var isHovered = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -199,12 +203,21 @@ struct OutputPreviewCard: View {
                             }
                         }
                     }
+                    .overlay(alignment: .bottom) {
+                        // Chỉ vẽ trên màn điều khiển; ẩn khi đang Chỉnh vị trí để không vướng hộp kéo.
+                        if transportVisible {
+                            LEDTransportOverlay(isHovered: isHovered)
+                        }
+                    }
                     .overlay(alignment: .bottomLeading) {
                         if let badge {
                             Pill(text: badge.text, foreground: badge.tint, background: badge.soft)
                                 .padding(6)
+                                .padding(.bottom, transportShown ? ClipTransportStrip.height + 6 : 0)
+                                .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: transportShown)
                         }
                     }
+                    .onHover { isHovered = $0 }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: frameAlignment)
                     .accessibilityElement()
                     .accessibilityLabel(Text(verbatim: role.localizedName))
@@ -217,23 +230,35 @@ struct OutputPreviewCard: View {
         .padding(inset)
     }
 
+    /// Thanh tua đang thật sự hiện (rê chuột lên khung hay đang gộp phím tua): lúc ẩn huy hiệu nằm sát đáy.
+    private var transportShown: Bool {
+        transportVisible && LEDTransportOverlay.isShown(hovered: isHovered, environment: environment)
+    }
+
+    private var transportVisible: Bool {
+        showsTransport && role == .program && !environment.livePlacementEditor.isEditing
+            && environment.activeTransport != nil
+    }
+
+    /// Đầu khung. Khung LED hẹp (cửa sổ dưới 1700: khung ~400 điểm) không đủ chỗ cho hai ô "Mẫu chữ: …",
+    /// "Hiệu ứng: …" đầy đủ nên đầu khung tràn hai bên, đè sang ô Lớp và mất nút ⚙ (Phuoc 2026-12-28 "Giao diện bị
+    /// cắt, bể, chồng lấn"). Thiếu chỗ thì hai ô về nhãn gọn trước, rồi chữ màn hình đang gắn rút gọn, rồi chỉ còn
+    /// biểu tượng.
+    ///
+    /// Nút Chỉnh vị trí và ⚙ nằm ngoài phần co giãn, luôn giữ chỗ ở mép phải: ô Menu của macOS báo bề rộng lý tưởng
+    /// thiếu phần mũi tên nên `ViewThatFits` từng chọn hàng "vừa" mà vẽ ra rộng hơn, đẩy ⚙ ra khỏi khay ở cả bốn cỡ
+    /// cửa sổ (chụp app thật 2026-12-30). Phần co giãn lỡ rộng hơn chỗ còn lại thì bị cắt ở mép phải của chính nó.
     private var header: some View {
-        HStack(spacing: 8) {
-            Lamp(style: isReceiving ? .breathing(Palette.accent) : .idle)
-            Text(verbatim: role.localizedName)
-                .font(Typography.bodyStrong)
-                .foregroundStyle(Palette.text)
-            Spacer(minLength: 8)
-            if role == .program {
-                LiveTextStyleMenu()
-                LiveTextMotionMenu()
+        HStack(spacing: 6) {
+            ViewThatFits(in: .horizontal) {
+                headerRow(menus: .full, status: .full)
+                headerRow(menus: .compact, status: .full)
+                headerRow(menus: .compact, status: .short)
+                headerRow(menus: .compact, status: .icon)
+                headerRow(menus: .icon, status: .icon)
             }
-            Text(verbatim: screenDescription)
-                .font(Typography.caption)
-                .foregroundStyle(Palette.text3)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .help(Text(verbatim: screenDescription))
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .clipped()
             if role == .program {
                 LivePlacementButton()
                 // Bảng "Màn LED" (Phuoc 2026-12-20 "Thêm nút setting màn LED").
@@ -241,6 +266,52 @@ struct OutputPreviewCard: View {
             }
         }
         .frame(height: 24)
+    }
+
+    /// Dòng trạng thái màn ở đầu khung: đủ chữ, chữ gọn, rồi chỉ biểu tượng. Không cắt "…" giữa chữ nữa (Phuoc
+    /// 2026-12-30 "Tối ưu phần hiển thị text trên màn preview", ảnh "Màn đ…ị rút ra"); câu đủ luôn ở tooltip.
+    private enum StatusFit { case full, short, icon }
+
+    private func headerRow(menus: LiveHeaderMenuFit, status: StatusFit) -> some View {
+        HStack(spacing: menus == .full ? 8 : 6) {
+            Lamp(style: isReceiving ? .breathing(Palette.accent) : .idle)
+            Text(verbatim: role.localizedName)
+                .font(Typography.bodyStrong)
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+                .fixedSize()
+            Spacer(minLength: 8)
+            if role == .program {
+                LiveTextStyleMenu(fit: menus)
+                LiveTextMotionMenu(fit: menus)
+            }
+            screenStatus(status)
+                .help(Text(verbatim: screenDescription))
+        }
+    }
+
+    @ViewBuilder
+    private func screenStatus(_ fit: StatusFit) -> some View {
+        let tint = screenProblem ? Palette.warn : Palette.text3
+        switch fit {
+        case .full, .short:
+            HStack(spacing: 4) {
+                if screenProblem {
+                    Image(systemName: screenSymbol).font(.system(size: 11, weight: .medium))
+                }
+                Text(verbatim: fit == .full ? screenDescription : screenShort)
+                    .font(Typography.caption)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(tint)
+            .fixedSize()
+        case .icon:
+            Image(systemName: screenSymbol)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(tint)
+                .frame(width: 18, height: 18)
+                .accessibilityLabel(Text(verbatim: screenDescription))
+        }
     }
 
     private struct Badge {
@@ -300,6 +371,37 @@ struct OutputPreviewCard: View {
             return String(localized: "Waiting for main window to move")
         }
         return String(localized: "No screen assigned")
+    }
+
+    /// Bản gọn của ``screenDescription`` khi đầu khung chật.
+    private var screenShort: String {
+        if isHeld {
+            return environment.outputs.heldDisplay == nil
+                ? String(localized: "Live tắt") : String(localized: "Chưa gắn LED")
+        }
+        if let display = environment.outputs.attached[role] {
+            return "\(display.pixelWidth)×\(display.pixelHeight)"
+        }
+        if environment.outputs.missing.contains(where: { $0.role == role }) {
+            return String(localized: "Mất màn")
+        }
+        if environment.outputs.blocked.contains(where: { $0.role == role }) {
+            return String(localized: "Chờ cửa sổ")
+        }
+        return String(localized: "No screen assigned")
+    }
+
+    /// Màn đã gán mà không chiếu được (rút ra, chờ cửa sổ chính): tô vàng cảnh báo cho dễ thấy.
+    private var screenProblem: Bool {
+        guard !isHeld, environment.outputs.attached[role] == nil else { return false }
+        return environment.outputs.missing.contains(where: { $0.role == role })
+            || environment.outputs.blocked.contains(where: { $0.role == role })
+    }
+
+    private var screenSymbol: String {
+        if screenProblem { return "exclamationmark.triangle" }
+        if isHeld { return "pause.rectangle" }
+        return environment.outputs.attached[role] != nil ? "display" : "display.trianglebadge.exclamationmark"
     }
 }
 

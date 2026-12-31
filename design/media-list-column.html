@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cột danh sách khung Media</title>
+<meta name="claude:search" content="Mẫu giao diện tối cho cột danh sách ở khung Media của một ứng dụng trình chiếu: tiêu đề Danh sách ở trên, dòng Tất cả, các danh sách tự tạo thụt vào một cấp, nút dấu cộng ở dưới cùng. Có so sánh trước và sau, khung hẹp, chưa có danh sách, tên dài và cột thu gọn, cùng hai cách đặt nút cộng.">
+<style>
+:root{color-scheme:dark;--desk:#000;--panel:#17181d;--well:#0a0b0d;--raised:#2a2c33;--hover:#33363e;--pressed:#3a3d46;--text:#ecebe9;--t2:#a7a6aa;--t3:#9a999f;--dis:#5a5a61;--acc:#F0814A;--accs:rgb(240 129 74/.13);--accl:rgb(240 129 74/.5);--line:#1b1d23}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#0b0c0f;color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;overflow-x:clip}
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 16px;background:#111216;border-bottom:1px solid #22242b}
+.bar h1{font-size:15px;margin:0 8px 0 0;font-weight:650}
+.seg{display:inline-flex;background:var(--well);border-radius:4px;padding:2px}
+.seg button{font:inherit;font-size:13px;color:var(--t2);background:none;border:0;border-radius:3px;padding:7px 11px;min-height:34px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--pressed);color:var(--text)}
+.note{flex-basis:100%;font-size:13px;color:var(--t3);margin:0}
+#vp{overflow:hidden;padding:16px}
+#stage{width:1512px;transform-origin:0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:20px 16px;padding:16px;background:var(--desk);border-radius:12px}
+.cell h2{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--t2)}
+.cell h2 b{color:var(--text);font-weight:650}
+.wide{grid-column:span 3;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+/* khay Media */
+.tray{background:var(--panel);border-radius:10px;height:380px;display:flex;flex-direction:column;overflow:hidden;font-size:12px}
+.head{display:flex;align-items:center;gap:12px;padding:10px 12px 8px}
+.head .t{font-size:16px;font-weight:700}
+.tabs{display:flex;background:var(--well);border-radius:3px;padding:2px}
+.tabs span{padding:3px 9px;border-radius:3px;color:var(--t2);font-size:12px}
+.tabs .on{background:var(--pressed);color:var(--text)}
+.body{flex:1;display:flex;min-height:0}
+.col{flex:none;display:flex;flex-direction:column;padding:6px 0;background:var(--panel);border-right:1px solid var(--line);overflow:visible;z-index:2}
+.ttl{display:flex;align-items:center;height:24px;padding:0 6px 0 12px;margin-bottom:2px}
+.ttl b{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--t2);text-transform:uppercase;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{width:20px;height:20px;display:grid;place-items:center;border-radius:3px;color:var(--t3);font-size:13px;line-height:1;cursor:default}
+.ic:hover{background:var(--hover);color:var(--text)}
+.row{position:relative;display:flex;align-items:center;gap:6px;height:23px;margin:0 4px;padding:0 8px;border-radius:8px;color:var(--t2);white-space:nowrap}
+.row:hover{background:var(--hover);color:var(--text)}
+.row .n{flex:1;overflow:hidden;text-overflow:ellipsis}
+.row i{font-style:normal;font:10.5px ui-monospace,"SF Mono",monospace;color:var(--dis)}
+.row.all{color:var(--text);font-weight:500}
+.row.sub{padding-left:20px}
+.row.dim .n{opacity:.5}
+.row.sel{background:var(--accs);box-shadow:inset 0 0 0 1px var(--accl);color:var(--text);font-weight:600}
+.add{margin:3px 4px 0;height:23px;display:flex;align-items:center;gap:5px;padding-left:20px;border-radius:8px;border:1px dashed rgb(240 129 74/.45);color:rgb(240 129 74/.85);font-size:12px;line-height:1}
+.add b{font-weight:500;font-size:14px}
+.add:hover{background:var(--accs);color:var(--acc)}
+.add.drop{border-style:solid;border-color:var(--acc);background:var(--accs);color:var(--acc)}
+.col.pin .add{margin-top:auto;padding-top:0}
+.gap{height:8px}
+.grid{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;padding:8px 10px;align-content:start;overflow:hidden}
+.card{aspect-ratio:16/9;border-radius:6px;position:relative}
+.card::after{content:attr(data-n);position:absolute;left:5px;bottom:3px;font-size:10px;color:#fff;text-shadow:0 1px 2px #000}
+.foot{height:30px;background:var(--panel);border-top:1px solid var(--line);display:flex;align-items:center;padding:0 12px;color:var(--dis);font-size:11px}
+/* trước */
+.old .lbl{font-size:11px;color:var(--t3);padding:12px 14px 4px}
+.old .fold{align-self:flex-end;padding:4px 12px;color:var(--t3);font-size:11px}
+.old .row{border-radius:4px}
+.old .newr{color:var(--t3)}
+.tip{position:absolute;left:30px;top:26px;z-index:3;background:#2f3139;color:var(--text);font-size:11.5px;padding:4px 8px;border-radius:5px;white-space:nowrap;box-shadow:0 4px 14px rgb(0 0 0/.5)}
+.drop{box-shadow:inset 0 0 0 1.5px var(--acc)!important;background:var(--accs)!important}
+@media(prefers-reduced-motion:no-preference){#stage{transition:transform .18s cubic-bezier(.2,.8,.2,1)}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Cột danh sách khung Media</h1>
+  <div class="seg" role="group" aria-label="Thu phóng">
+    <button id="zFit" aria-pressed="true">Vừa màn</button>
+    <button id="z100" aria-pressed="false">100%</button>
+  </div>
+  <div class="seg" role="group" aria-label="Ngôn ngữ">
+    <button id="lVi" aria-pressed="true">Tiếng Việt</button>
+    <button id="lEn" aria-pressed="false">English</button>
+  </div>
+  <p class="note">Mô phỏng ở bề rộng máy thật 1512 px, thu nhỏ nguyên khối. Tên danh sách và media là ví dụ.</p>
+</div>
+<div id="vp"><div id="stage"></div></div>
+<script>
+{
+const L={vi:{title:'Danh sách',add:'Thêm',all:'Tất cả',media:'Media',tabs:['Nền','Clip','Lớp phủ','Âm thanh'],tipAdd:'Danh sách mới (thả media để thêm)',tipFold:'Thu gọn cột danh sách phát',tipOpen:'Mở cột danh sách phát',
+ before:'Trước',after:'Sau',normal:'khung thường, cột 150',narrow:'khung hẹp, cột 124',empty:'chưa có danh sách nào',long:'tên dài',fold:'thu gọn, cột 30',drop:'kéo media thả lên dấu cộng',
+ oldFold:'‹ Thu gọn',oldLbl:'Danh sách phát',oldNew:'+ Danh sách mới',foot:'Dải đáy giữ nguyên'},
+ en:{title:'Playlists',add:'Add',all:'All',media:'Media',tabs:['Background','Clip','Overlay','Audio'],tipAdd:'New playlist (drop media to add)',tipFold:'Collapse the playlist column',tipOpen:'Open the playlist column',
+ before:'Before',after:'After',normal:'normal panel, 150 column',narrow:'narrow panel, 124 column',empty:'no lists yet',long:'long names',fold:'collapsed, 30 column',drop:'drag media onto the plus',
+ oldFold:'‹ Collapse',oldLbl:'Playlists',oldNew:'+ New list',foot:'Bottom strip unchanged'}};
+const lists=[['2912',14],['Cầu nguyện',6],['Christmas',9],['Phục Sinh',0]];
+const longs=[['Thờ phượng Chúa Nhật sáng tuần thứ nhất',12],['Christmas 2026 nền tuyết rơi chậm',8],['Cầu nguyện',6]];
+const hues=['#1f3a5f','#2d4a3e','#4a2d3e','#3e3a2a','#22303f','#3a2a2a','#26343a','#33293f','#2f3a2a','#3a3328'];
+let opt='A',lang='vi',fit=true;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const cards=n=>Array.from({length:n},(_,i)=>`<div class="card" style="background:linear-gradient(135deg,${hues[i%10]},${hues[(i+3)%10]})" data-n="IMG_${2400+i*7}"></div>`).join('');
+function col({w,items,sel=0,folded,tip,drop}){
+ const t=L[lang];
+ if(folded) return `<div class="col" style="width:${w}px;align-items:center"><span class="ic" title="${t.tipOpen}">›</span></div>`;
+ const rows=items.map(([n,c],i)=>`<div class="row sub${sel===i+1?' sel':''}${c===0?' dim':''}" title="${esc(n)}"><span class="n">${esc(n)}</span><i>${c}</i></div>`).join('');
+ const total=items.reduce((a,[,c])=>a+c,0)+23;
+ return `<div class="col${opt==='B'?' pin':''}" style="width:${w}px;position:relative">
+  <div class="ttl"><b>${t.title}</b><span class="ic" title="${t.tipFold}">‹</span></div>
+  <div class="row all${sel===0?' sel':''}"><span class="n">${t.all}</span><i>${total}</i></div>
+  ${items.length?'<div class="gap" style="height:2px"></div>':''}${rows}
+  <div class="add${drop?' drop':''}" title="${t.tipAdd}"><b>+</b>${t.add}</div>
+  ${tip?`<div class="tip" style="${opt==='B'?'top:auto;bottom:34px':`top:${56+items.length*23+30}px`}">${t.tipAdd}</div>`:''}
+ </div>`;}
+function tray(c,n=12,tab=0){const t=L[lang];
+ return `<div class="tray"><div class="head"><span class="t">${t.media}</span><div class="tabs">${t.tabs.map((x,i)=>`<span class="${i===tab?'on':''}">${x}</span>`).join('')}</div></div>
+ <div class="body">${c}<div class="grid">${cards(n)}</div></div><div class="foot">${t.foot}</div></div>`;}
+function oldCol(){const t=L[lang];
+ return `<div class="col old" style="width:150px"><div class="fold">${t.oldFold}</div>
+ <div class="row all"><span class="n">${t.all}</span><i>52</i></div><div class="lbl">${t.oldLbl}</div>
+ ${lists.map(([n,c],i)=>`<div class="row${i===0?' sel':''}${c===0?' dim':''}"><span class="n">${esc(n)}</span><i>${c}</i></div>`).join('')}
+ <div class="row newr" style="margin-top:6px"><span class="n">${t.oldNew}</span></div></div>`;}
+function draw(){const t=L[lang];
+ $('stage').innerHTML=`
+ <div class="wide">
+  <div class="cell"><h2><b>${t.before}</b> · ${t.normal}</h2>${tray(oldCol())}</div>
+  <div class="cell"><h2><b>${t.after}</b> · ${t.normal}</h2>${tray(col({w:150,items:lists,sel:1,tip:true}))}</div>
+ </div>
+ <div class="cell"><h2><b>${t.after}</b> · ${t.narrow}</h2>${tray(col({w:124,items:lists,sel:0}),6)}</div>
+ <div class="cell"><h2><b>${t.after}</b> · ${t.empty}</h2>${tray(col({w:150,items:[],sel:0}),8,2)}</div>
+ <div class="cell"><h2><b>${t.after}</b> · ${t.long}</h2>${tray(col({w:150,items:longs,sel:1}),9,1)}</div>
+ <div class="cell"><h2><b>${t.after}</b> · ${t.fold}</h2>${tray(col({w:30,folded:true}),15)}</div>
+ <div class="cell"><h2><b>${t.after}</b> · ${t.drop}</h2>${tray(col({w:150,items:lists.slice(0,2),sel:0,drop:true}),10,3)}</div>
+ <div class="cell"></div>`;
+ scale();}
+function scale(){const s=$('stage'),vp=$('vp');const k=fit?Math.min(1,(vp.clientWidth-32)/1512):1;
+ s.style.transform=`scale(${k})`;vp.style.height=(s.offsetHeight*k+32)+'px';vp.style.overflow=fit?'hidden':'auto';}
+const press=(on,off)=>{on.setAttribute('aria-pressed','true');off.setAttribute('aria-pressed','false')};
+$('zFit').onclick=()=>{fit=true;press($('zFit'),$('z100'));scale()};
+$('z100').onclick=()=>{fit=false;press($('z100'),$('zFit'));scale()};
+$('lVi').onclick=()=>{lang='vi';press($('lVi'),$('lEn'));draw()};
+$('lEn').onclick=()=>{lang='en';press($('lEn'),$('lVi'));draw()};
+const ro=new ResizeObserver(scale);ro.observe($('vp'));
+draw();
+}
+</script>
+</body>
+</html>

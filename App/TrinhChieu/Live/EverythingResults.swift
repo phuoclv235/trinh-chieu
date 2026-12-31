@@ -41,6 +41,7 @@ struct EverythingResults: View {
                     .padding(.horizontal, 14)
                     .padding(.top, 4)
                     .padding(.bottom, 14)
+                    .thinScrollers()
                 }
                 .scrollIndicators(.visible)
                 .onChange(of: selectedID) { _, id in
@@ -166,7 +167,7 @@ extension EverythingGroup {
     var title: String {
         switch self {
         case .overlay: String(localized: "Lớp phủ")
-        case .clip: String(localized: "Clip/Ảnh")
+        case .clip: String(localized: "Clip")
         case .background: String(localized: "Nền")
         case .audio: String(localized: "Âm thanh")
         case .songs: String(localized: "Bài hát")
@@ -354,7 +355,7 @@ private struct EverythingContentRow: View {
                     .foregroundStyle(Palette.text3)
                     .padding(.horizontal, 5)
                     .padding(.vertical, 1)
-                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(Palette.lineStrong, lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 3).fill(Palette.bgRaised))
                     .fixedSize()
             }
             Spacer(minLength: 6)

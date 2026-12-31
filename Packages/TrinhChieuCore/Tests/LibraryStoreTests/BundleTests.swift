@@ -200,6 +200,7 @@ struct BundleTests {
         store.save(look)
         var song = makeSong(1, title: "Bài có đổi Cảnh")
         _ = song.groups[0].slides[0].setActions([.setLook(.program, lookID: look.id)])
+        song.lookID = look.id
         store.save(song)
         let plan = ServicePlan(
             title: "Chúa Nhật", date: "2026-12-27",
@@ -229,8 +230,38 @@ struct BundleTests {
         #expect(importedPlan.items.first?.entryActions == [.setLook(.program, lookID: copy.id)])
         let importedSong = try #require(target.presentations[song.id])
         #expect(importedSong.groups[0].slides[0].actions == [.setLook(.program, lookID: copy.id)])
+        #expect(importedSong.lookID == copy.id)
         await target.close()
         await store.close()
+    }
+
+    @Test("Gói bộ trình chiếu mang theo Cảnh đi kèm của bài và của media trong bài (T1.31)")
+    func presentationBundleCarriesAttachedLooks() async throws {
+        let dir = try TemporaryDirectory()
+        let clock = FakeClock()
+        let source = try await makeSource(dir, clock: clock)
+        let songLook = OutputLook(name: "Cảnh bài", canvasSize: .fullHD, regions: [LookRegion(component: .slide)])
+        let mediaLook = OutputLook(name: "Cảnh clip", canvasSize: .fullHD, regions: [LookRegion(component: .clip)])
+        let other = OutputLook(name: "Không dùng", canvasSize: .fullHD, regions: [])
+        for look in [songLook, mediaLook, other] { source.store.save(look) }
+        var song = try #require(source.store.presentations[source.songs[0].id])
+        song.lookID = songLook.id
+        source.store.save(song)
+        let collected = source.store.collect(presentationIDs: [song.id], themeIDs: [], mediaIDs: [])
+        let used = try #require(collected.media.first)
+        var info = used
+        info.lookID = mediaLook.id
+        try await source.store.updateMediaInfo(info)
+        let bundle = dir.url.appendingPathComponent("bai-canh.tcbundle")
+        try await source.store.exportBundle(presentationIDs: [song.id], to: bundle)
+        let target = try await LibraryStore.open(
+            at: try dir.child("dich"), fileWatcher: NoFileWatching(), configuration: testConfiguration(clock: clock))
+        try await target.importBundle(at: bundle, resolutions: [:])
+        #expect(Set(target.looks.keys) == [songLook.id, mediaLook.id])
+        #expect(target.presentations[song.id]?.lookID == songLook.id)
+        #expect(target.media[used.id]?.lookID == mediaLook.id)
+        await target.close()
+        await source.store.close()
     }
 
     @Test("Xuất gói bộ trình chiếu kèm mẫu và media; gói hỏng hoặc media sai mã băm bị từ chối")

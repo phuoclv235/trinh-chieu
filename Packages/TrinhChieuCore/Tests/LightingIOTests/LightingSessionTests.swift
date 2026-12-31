@@ -136,6 +136,12 @@ private func until(_ timeout: Double, _ condition: () -> Bool) async -> Bool {
     return condition()
 }
 
+/// Hạn chờ cho bước không phải tiêu chí thời gian (dây được nhận, bắt đầu gửi, cắm lại gửi tiếp). Vòng chờ trả về ngay
+/// khi điều kiện đúng nên hạn rộng không làm test chậm; dưới Thread Sanitizer cả bộ test chạy cùng lúc, nhịp dò dây và
+/// vòng gửi tới muộn nhiều giây (docs/nhat-ky-loi-ci.md CI-70). Bước nào là tiêu chí ("báo rớt trong 2 giây") thì giữ
+/// hạn của tiêu chí.
+private let stepDeadline: Double = 60
+
 @MainActor
 private func waitFor(_ timeout: Double, tick session: LightingSession, _ condition: () -> Bool) async -> Bool {
     let deadline = monotonicSeconds() + timeout
@@ -217,10 +223,10 @@ struct LightingSessionTests {
         let session = makeSession(store: store, monitor: monitor)
         await session.start(recovery: .automatic)
         let name = DMXCableCandidate.name(forPath: cable.path)
-        #expect(await waitFor(2, tick: session) { session.link == .ready(name) })
+        #expect(await waitFor(stepDeadline, tick: session) { session.link == .ready(name) })
         let scenes = session.controller.state.scenes.map(\.id)
         session.controller.send(.runScene(scenes[0], fade: 0))
-        #expect(await waitFor(2, tick: session) { session.link == .sending(name) })
+        #expect(await waitFor(stepDeadline, tick: session) { session.link == .sending(name) })
         await pause(0.1)
         let firstBytes = cable.drain()
         #expect(firstBytes.count >= 2 * (EnttecProPacket.minimumSlots + 6))
@@ -242,7 +248,7 @@ struct LightingSessionTests {
         }
         ports.set([replug.path])
         let newName = DMXCableCandidate.name(forPath: replug.path)
-        #expect(await waitFor(2, tick: session) { session.link == .sending(newName) })
+        #expect(await waitFor(stepDeadline, tick: session) { session.link == .sending(newName) })
         await pause(0.1)
         // Bộ đệm cổng giả có thể cắt giữa gói: đọc gói trọn vẹn cuối cùng.
         let before = enttecFrames(firstBytes).last

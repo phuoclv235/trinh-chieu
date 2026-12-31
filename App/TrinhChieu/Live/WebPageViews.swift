@@ -23,7 +23,9 @@ private struct AddWebPageTile: View {
     let isHovered: Bool
 
     var body: some View {
-        Color.clear
+        // Nút không viền (Phuoc 2026-12-30): ô thêm là khối xám, rê sáng nền.
+        RoundedRectangle(cornerRadius: Metrics.radius)
+            .fill(isHovered ? Palette.bgHover : Palette.bgRaised)
             .aspectRatio(16 / 9, contentMode: .fit)
             .frame(maxWidth: .infinity)
             .overlay {
@@ -33,12 +35,6 @@ private struct AddWebPageTile: View {
                 }
                 .foregroundStyle(isHovered ? Palette.text : Palette.text2)
             }
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(
-                        isHovered ? Palette.accentLine : Palette.lineStrong,
-                        style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-            )
             .contentShape(Rectangle())
     }
 }
@@ -78,7 +74,7 @@ struct WebPageSheet: View {
                         TextField("1920", text: $customWidth).frame(width: 64)
                         Text(verbatim: "×").foregroundStyle(Palette.text3)
                         TextField("1080", text: $customHeight).frame(width: 64)
-                        Text("điểm ảnh, mỗi cạnh 320 đến 3840").font(.system(size: 11)).foregroundStyle(Palette.text3)
+                        Text("điểm ảnh").font(.system(size: 11)).foregroundStyle(Palette.text3)
                     }
                     .textFieldStyle(.roundedBorder)
                     .onChange(of: customWidth) { _, _ in applyCustomSize() }
@@ -114,11 +110,11 @@ struct WebPageSheet: View {
                 "Đi cùng đường với tiếng clip: hội trường và người dự Zoom đều nghe.")
             DisclosureGroup(isExpanded: $showsMore) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("CSS riêng để ẩn bớt phần của trang (tối đa 4.096 ký tự)").font(Typography.caption)
+                    Text("CSS riêng").font(Typography.caption)
                         .foregroundStyle(Palette.text2)
                     TextEditor(text: $draft.customCSS).font(.system(size: 11, design: .monospaced))
                         .frame(height: 90)
-                        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong))
+                        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
                         .accessibilityLabel(Text("CSS riêng"))
                     Text("Nền trong suốt chưa dùng được: trang có phông xanh thì bật Khoá màu ở Chỉnh hình nguồn.")
                         .font(.system(size: 11)).foregroundStyle(Palette.text3)

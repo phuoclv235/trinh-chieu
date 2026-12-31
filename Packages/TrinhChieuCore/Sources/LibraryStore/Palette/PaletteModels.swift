@@ -42,6 +42,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case stageTextLarger
     case stageTextSmaller
     case cycleStageZoom
+    /// Nhấp nháy lời nhắn đang hiện trên màn hình nhắc (30/12), bấm lại khi đang chớp thì dừng.
+    case flashStageMessage
     case clearStageMessage
     /// Tạm dừng hoặc phát tiếp video ghim ở lớp Nền, Clip, Lớp phủ (T1.22).
     case toggleBackgroundVideoPause
@@ -106,6 +108,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     /// Dải Zoom dưới LED (TB.6 PR 2, `⌃⌘U`): đưa lên, gỡ xuống.
     case showZoomRibbon
     case clearZoomRibbon
+    /// Gỡ hết tiêu điểm của cả phòng Zoom (TZ.20, Phuoc 2026-12-28).
+    case clearRoomSpotlight
     /// Mở cửa sổ Sửa mẫu với mẫu của bài đang soạn, không thì mẫu mặc định (Phuoc 2026-12-20).
     case editTheme
     /// Bật hoặc tắt gửi tiếng chương trình tới máy con (TM.15).
@@ -125,6 +129,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     /// "Chỉnh hình nguồn vào…" (N3a, G7): mở hộp Chỉnh hình của nguồn đang lên (ghim làm Nền), không thì camera chính,
     /// không thì nguồn đầu tiên.
     case adjustInputSource
+    /// "Gỡ nền riêng của trang đang chiếu" (Phuoc 2026-12-29): trang đang chiếu về nền mẫu, đổi màn ngay.
+    case detachLiveSlideBackground
 
     /// Bốn lệnh hay dùng khi chưa có số đếm: xoá màn là việc gấp nhất giữa buổi nhóm.
     public static let defaultFrequent: [PaletteCommandID] = [.clearAll, .clearText, .clearBackground, .toggleRehearsal]

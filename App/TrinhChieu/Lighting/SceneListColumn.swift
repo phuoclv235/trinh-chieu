@@ -75,10 +75,6 @@ struct SceneListColumn: View {
         .background(
             RoundedRectangle(cornerRadius: Metrics.radius).fill(isSelected ? Palette.accentSoft : Color.clear)
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: Metrics.radius)
-                .strokeBorder(isSelected ? Palette.accentLine : Color.clear, lineWidth: 1)
-        )
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

@@ -22,6 +22,7 @@
 | Mặt phẳng điểm ảnh để dàn nội dung | Khung vẽ | `Canvas` | Canvas |
 | Bộ thiết lập thành phần nào hiện ở đâu, lớn bao nhiêu, trên dưới thế nào trên một đầu ra | Cảnh đầu ra | `OutputLook` | Look, scene, layout |
 | Một ô trong Cảnh đầu ra dành cho một thành phần | Vùng | `LookRegion` | Source, khung |
+| Cảnh Màn LED gắn sẵn vào bài hát, bộ trình chiếu, clip hay ảnh; thứ đó lên màn thì đổi sang Cảnh này, rời màn thì trả Cảnh trước (T1.31) | Cảnh đi kèm | `Presentation.lookID`, `MediaAssetInfo.lookID`, `AttachedLookRestore` | Cảnh của bài, Cảnh mặc định, attached look |
 | Phần trên của đầu ra mà người xem thấy rõ; Cảnh đầu ra dàn vùng trong phần này (TB.4) | Vùng xem chính | `ViewingArea` | Safe area, vùng an toàn (vùng an toàn là lề 3% trong trình soạn) |
 | Dải dưới cùng của đầu ra dễ bị đầu người, bục che; chỉ có nền kéo xuống (TB.4) | Phần khuất | `ViewingArea.bottomInset`, `LookRegion.bleed` (Tràn xuống phần khuất), `OutputLook.usesBlindZone` (Dùng cả phần khuất) | Blind zone, vùng chết |
 | Thứ được đặt vào một vùng (Trang chiếu, Nền, Phụ đề, Nguồn vào, Lớp phủ, ảnh, Mảng màu) | Thành phần | `LookComponent` | Nguồn (dễ lẫn Nguồn vào) |
@@ -38,10 +39,10 @@
 | Nguồn vào loại chụp cửa sổ Zoom | Nguồn Zoom | `InputSource` (`kind == .windowCapture`), mã `zoom-window` | Zoom feed |
 | Tầng hình trong bộ trộn | Lớp | `Layer` | Layer |
 | Hình đè lên trên (logo, đồng hồ, tên diễn giả) | Lớp phủ | `Overlay`, `LayerKind.overlay`, `overlayMedia` | Overlay, prop |
-| Lớp video hoặc ảnh chiếu trên chữ, dưới Lớp phủ; tên trên giao diện đổi từ "Clip" thành "Clip/Ảnh" (Phuoc 2026-12-20) vì lớp nhận cả ảnh | Lớp Clip/Ảnh | `LayerKind.clip`, `clipMedia` | Lớp Clip (tên cũ), clip layer |
-| Lớp mang nguồn vào đang ghim (Zoom, cửa sổ, màn hình), trên chữ, dưới Clip/Ảnh (T1.25) | Lớp Zoom | `LayerKind.zoom`, `pinnedInput` | Lớp nguồn, lớp input |
+| Lớp video hoặc ảnh chiếu trên chữ, dưới Lớp phủ. Tên trên giao diện từng đổi thành "Clip/Ảnh" (2026-12-20), Phuoc đổi lại thành "Clip" (2026-12-29: "chỗ mà clip gạch ảnh thì đổi lại thành còn là clip thôi"); lớp vẫn nhận cả ảnh | Lớp Clip | `LayerKind.clip`, `clipMedia` | Clip/Ảnh (tên 20/12 đến 29/12), clip layer |
+| Lớp mang nguồn vào đang ghim (Zoom, cửa sổ, màn hình), trên chữ, dưới Clip (T1.25) | Lớp Zoom | `LayerKind.zoom`, `pinnedInput` | Lớp nguồn, lớp input |
 | Công tắc gắn hoặc gỡ màn LED khỏi Đầu ra chính; tắt thì lớp vẫn chạy, chỉ hiện ở xem trước (T1.25, không có phím tắt) | Nút LIVE; Live bật, Live tắt; Gắn màn LED, Gỡ màn LED | `AppSettings.mainOutputAttached`, `MainOutputHold` | Live On/Off, ngắt đầu ra |
-| Biểu tượng riêng mang màu của từng lớp (Âm thanh, Lớp phủ, Clip/Ảnh, Zoom, Trang chiếu, Nền) | Nhãn lớp | `LayerTag`, `LayerTagKind` | Huy hiệu lớp |
+| Biểu tượng riêng mang màu của từng lớp (Âm thanh, Lớp phủ, Clip, Zoom, Trang chiếu, Nền) | Nhãn lớp | `LayerTag`, `LayerTagKind` | Huy hiệu lớp |
 | Chuỗi lệnh gộp một nút | Thao tác nhanh | `Macro` | Macro |
 | Việc một trang chiếu làm khi lên màn: đổi Cảnh đầu ra, phát nhạc, chạy đồng hồ | Hành động theo trang | `SlideAction`, `Slide.actions` | Slide action, cue |
 | Việc một mục chương trình làm khi lên màn (đổi bố cục, nền, nhạc, Zoom, đồng hồ), trả lại như trước khi rời mục | Hành động theo mục ("Khi vào mục", "Khi rời mục: Trả lại như trước") | `ServicePlanItem.entryActions`, `restoreOnLeave`, `ItemRestore` | Item cue, cue của tiết mục |
@@ -50,7 +51,7 @@
 | Bộ trình chiếu ảnh, video thông báo tự lặp trước giờ nhóm, có nhạc và đếm ngược | Vòng trước giờ nhóm | `PreServiceLoop`, `PlanPresentationItem.atPlannedStart` | Pre-service loop, walk-in loop |
 | Đưa nội dung ra đầu ra | Lên màn | `goLive` | Go live, phát |
 | Bỏ nội dung khỏi một lớp | Xoá lớp | `clearLayer` | Clear |
-| Lớp bị xoá tan dần thay vì mất cụt; F1 vẫn cắt ngay | Mờ dần khi xoá | `clearLayer(_:fade:)`, `clearFadeDuration` | Fade out, clear fade |
+| Lớp bị xoá tan dần thay vì mất cụt, kể cả F1 xoá tất cả; bấm lại khi đang mờ là cắt ngay | Mờ dần khi xoá | `clearLayer(_:fade:)`, `clearFadeDuration` | Fade out, clear fade |
 | Giữ nguyên hình đang chiếu, không nhận thay đổi | Đóng băng | `freeze` | Freeze |
 | Chạy thật nhưng không đưa ra đầu ra chính | Tập dượt | `rehearsal` | Rehearsal |
 | Tắt tiếng media đang phát, hình vẫn chạy | Tắt tiếng | `setMediaMuted` | Mute |
@@ -82,6 +83,8 @@
 | Một trang web chạy ngay trong Hệ thống, đưa lên màn như một Nguồn vào (Kahoot, Slido, bảng điểm) | Nguồn trang web | `InputSource` với `kind` `.webPage(WebPageRef)`, luật địa chỉ `WebPagePolicy` | Nguồn web, trình duyệt nhúng, browser source |
 | Bỏ phông một màu (xanh lá, xanh dương) của một Nguồn vào để người, đồ hoạ đứng trên nền của Hệ thống; cách thứ hai của Tách nền | Khoá màu | `ChromaKey`, `InputSource.chromaKey`, `MatteMode.chroma` | Chroma key, phông xanh (trên nhãn chính) |
 | Cửa sổ rời để thao tác trực tiếp trên trang của một Nguồn trang web (đăng nhập, bấm Bắt đầu) | Cửa sổ điều khiển trang | (Mac, TH.1 PR 2) | Cửa sổ trình duyệt |
+| Chế độ của Nguồn trang web có địa chỉ là video YouTube: mở trình phát nhúng chính thức đầy khung, điều khiển phát bằng nút của Hệ thống (TH.2) | Chỉ video | `WebPageRef.videoOnly` (`VideoOnlyOptions`), `YouTubeLink`, `YouTubePlayback` | Chế độ YouTube, phát YouTube, video only |
+| Số giây Hệ thống dừng trước khi video YouTube hết, để thẻ cuối video không lên màn | Dừng sớm | `VideoOnlyOptions.stopEarly` | Cắt đuôi, bỏ đoạn cuối |
 | Nguồn lỗi hay mất hình thì đầu ra giữ khung cuối thay vì hiện đen | Giữ hình | `BlackFrameWatch` (canh khung đen) | Đóng băng |
 | Lớp không hình phát một bản nhạc, độc lập với các lớp hình | Lớp Âm thanh | `AudioLayerState`, `playAudio`, `stopAudio` | Audio layer, Audio bin |
 | Bản nhạc gắn với một mục chương trình (nhạc đệm, bài thu sẵn), có thể tự phát khi lên màn | Nhạc của mục | `PlanItemAudio` | Slide audio, Item soundtrack |
@@ -90,8 +93,8 @@
 | Hàng ô bấm nhanh ở đầu khung Media (media, trang chiếu, bài, Thao tác nhanh), phím `⌃1` đến `⌃9` | Bảng bấm nhanh (giao diện còn ghi "Hay dùng" tới TD.7 PR 2) | `QuickBoard`, `QuickItem`, `QuickBoardResolver` (`QuickMedia` là vỏ cũ, gỡ sau TD.7 PR 2) | Quick board, favorites, Quick bar |
 | Ảnh, video, âm thanh trong thư viện | Media | `MediaAsset` | Tài nguyên, asset |
 | Các mốc chuyển trang của một bộ trình chiếu ghi theo một bản nhạc thu sẵn; phát bản nhạc thì trang tự chuyển đúng nhịp (TA.6, ĐC17) | Nhịp trang | `PageTimingTrack`, `PageTimingRecorder`, `PageTimingPlayer` | Timeline, cue track, auto-sync |
-| Danh sách media có tên và thứ tự trong khung Media (thay "Nhóm" cũ), có lớp mặc định và Khi phát hết theo danh sách | Danh sách phát | `MediaPlaylist`, `PlaylistLayer`, `PlaylistEndBehavior` | Playlist, Nhóm, bin |
-| Lớp mà một ảnh hoặc video thuộc về trong khung Media (mỗi media một ngăn: Nền, Clip/Ảnh, Lớp phủ); bấm thẻ là lên lớp đó | Ngăn | `MediaRole`, `MediaAssetInfo.role` | Loại, nhóm, category, đích (công tắc "Bấm để lên" cũ) |
+| Danh sách media có tên và thứ tự trong khung Media (thay "Nhóm" cũ), có Khi phát hết theo danh sách. Mỗi danh sách thuộc một ngăn (Nền, Clip, Lớp phủ, Âm thanh; `defaultLayer`) và chỉ hiện ở ngăn đó (Phuoc 2026-12-29) | Danh sách phát | `MediaPlaylist`, `PlaylistLayer`, `PlaylistEndBehavior` | Playlist, Nhóm, bin |
+| Lớp mà một ảnh hoặc video thuộc về trong khung Media (mỗi media một ngăn: Nền, Clip, Lớp phủ); bấm thẻ là lên lớp đó | Ngăn | `MediaRole`, `MediaAssetInfo.role` | Loại, nhóm, category, đích (công tắc "Bấm để lên" cũ) |
 | Nền do Hệ thống tự vẽ bằng shader, không cần tệp video (N7, ĐC9); một media loại video có tệp `.tcbg` | Nền chuyển động | `GeneratedBackground` | Shader, nền động, motion background, nền sinh |
 | Nền chỉ của một trang chiếu, thay nền của mẫu trình bày; trang sau về nền mẫu (T1.29) | Nền riêng của trang | `Slide.background`, `SlideAttachment.ownBackground` | Nền trang riêng, nền tuỳ chỉnh |
 | Khung tĩnh dựng ngoài màn cho thấy đầu ra sẽ ra sao nếu bấm một thẻ media hay thẻ Cảnh (`⌥` bấm, T1.28); LED không đổi | Xem thử | `PreviewChange`, `PreviewScene`, `SceneResolver.previewScene` | Preview thử, xem nháp |
@@ -99,6 +102,7 @@
 | Sáng, tương phản, bão hoà, cân trắng, xoay 180 độ của một Nguồn vào, chỉnh một lần, mọi đầu ra cùng thấy (N3a, ĐC11) | Chỉnh hình nguồn | `SourceAdjust`, `InputSource.adjust` | Bộ lọc nguồn (dễ lẫn Bộ lọc của vùng), color grading |
 | Bấm vào chỗ trắng trong hình để Hệ thống tự cân trắng | Lấy trắng | `SourceAdjust.whiteBalance(sample:keeping:)` | Cân bằng trắng tự động, eyedropper |
 | Làm tiếng chậm lại cho khớp môi với hình camera đến trễ | Trễ tiếng | `AudioDelayLine` | Audio delay, độ trễ âm |
+| Dời tiếng của một clip sớm hay trễ so với hình, lưu theo clip | Lệch tiếng | `MediaAssetInfo.audioOffsetMilliseconds`, `AudioOffsetPlan` | Offset, A/V sync, độ lệch âm |
 | Thời điểm đặt trong một clip để Hệ thống tự gửi lời nhắn lên màn hình nhắc, chạy Thao tác nhanh, sang trang hay sang mục kế (N3b, ĐC10) | Mốc | `MediaCue`, `MediaAssetInfo.cues` | Cue, marker, điểm đánh dấu (dễ lẫn mốc chương của bản ghi) |
 | Toàn bộ dữ liệu người dùng trên đĩa | Thư viện | `Library` | Kho, database |
 | Một bản Kinh Thánh | Bản dịch | `BibleTranslation` | Phiên bản (dễ nhầm) |
@@ -132,12 +136,15 @@
 | Ô chứa hình một người dự (hay một màn chia sẻ) trên Sân khấu, giữ danh tính qua mọi lần đổi bố cục | Khung người | `StageTileID`, `StageTarget`, `StageVisual` | Tile, ô |
 | Bố cục chia đều mọi người, tối đa 25 ô một trang | Lưới | `StageLayoutKind.grid` | Gallery |
 | Người được phóng lớn trên Sân khấu | Tiêu điểm | `spotlight`, `StageState.spotlit` | Spotlight, pin |
+| Người Zoom đặt lên khung lớn cho mọi người trong phòng Zoom (lệnh của chủ phòng, không đổi LED) | Tiêu điểm phòng Zoom | `roomSpotlight`, `ZoomRoomSpotlight` | Spotlight for everyone, Tiêu điểm Zoom |
 | Một người lớn, người còn lại thành một hàng nhỏ | Tiêu điểm kèm dải | `StageLayoutKind.spotlightStrip`, cạnh `StageStripEdge` | Filmstrip |
 | Giữ nguyên các khung đang lên LED khi người vào, ra phòng | Khoá sân khấu | `StageState.lock()` | Freeze, ghim |
 | Nhịp chuyển của Sân khấu: Cắt ngay, Nhanh, Mượt, Chậm | Nhịp chuyển | `StagePace` | Speed, tốc độ hiệu ứng |
 | Cách xếp đã lưu có tên | Bố cục sân khấu | `StagePreset` | Preset, layout |
 | Cửa sổ dán văn bản để Hệ thống chia trang lời bài hát (và sắp song ngữ bằng AI), dựng chương trình | Trợ lý soạn | `ComposeAssistant` | Trình soạn AI, wizard |
 | Kết quả của Trợ lý soạn, chưa ghi vào thư viện cho tới khi bấm Áp dụng | Bản nháp của Trợ lý soạn | `LyricsDraft`, `PlanDraft` | Bản tạm, preview |
+| Chế độ của cửa sổ Soạn thảo để gõ, dán, chia trang, xếp thứ tự hát (T1.32) | Chế độ Lời (bộ Nội dung: Soạn nhanh) | `EditorMode.lyrics` | Phóng to ô soạn, chế độ chữ |
+| Chế độ của cửa sổ Soạn thảo để chỉnh kiểu chữ, vị trí, nền, hành động của trang (T1.32) | Chế độ Thiết kế | `EditorMode.design` | Chế độ trình bày, layout |
 | Cho Claude (hay khách MCP khác) trên chính máy này tìm bài, soạn chương trình, đưa lên Xem trước qua máy chủ MCP không mạng (TY.1) | Kết nối Claude | `AgentLink`, `AgentSession`, cầu `trinhchieu-mcp` | Plugin AI, API cho AI |
 | Một trong bốn phạm vi Claude được làm: Đọc, Soạn, Xem trước, Lên Màn LED | Quyền của Claude | `AgentToolGroup` | Scope |
 | Công tắc của một bài hát: bật thì trang có dòng `//` chiếu lời chính và lời dịch, tắt thì chỉ chiếu lời chính | Song ngữ (công tắc) | `Presentation.translationHidden` (ngược nghĩa: `true` là tắt) | Đơn ngữ/song ngữ mode, bilingual flag |
@@ -251,6 +258,7 @@ Giao diện tiếng Anh (Phuoc chọn 2026-12-24, `plans/giai-doan-8/TQ.1-giao-d
 | Đầu ra | Output |
 | Khung vẽ | Canvas |
 | Cảnh đầu ra | Output look |
+| Cảnh đi kèm | Attached look |
 | Vùng | Region |
 | Vùng xem chính, Phần khuất | Main viewing area, Hidden zone |
 | Thành phần | Component |
@@ -291,5 +299,8 @@ Giao diện tiếng Anh (Phuoc chọn 2026-12-24, `plans/giai-doan-8/TQ.1-giao-d
 | Mẫu chữ khi chiếu | Live text style |
 | Hiệu ứng chữ | Text transition |
 | Soạn thảo | Editor |
+| Lời (chế độ Soạn thảo) | Lyrics |
+| Soạn nhanh | Quick text |
+| Thiết kế (chế độ Soạn thảo) | Design |
 | Thư viện | Library |
 

@@ -383,6 +383,14 @@ final class KeyMonitorView: NSView {
             cancel()
             return true
         }
+        // Chọn nhiều thẻ ở khung Media (2026-12-30): Esc thoát, ⌫ ⌦ xoá thẻ đã chọn, ⌘A chọn hết; chỉ khi đang chọn,
+        // cửa sổ chính nhận phím và không gõ chữ. Ngoài chế độ chọn `handler` là `nil`: ⌫ vẫn bỏ mục chương trình.
+        if let selectionKeys = MediaSelectionKeys.handler, let window, window.isKeyWindow,
+            window.windowNumber == windowNumber, window.attachedSheet == nil, !Self.isTyping(in: window),
+            selectionKeys(keyCode, flags)
+        {
+            return true
+        }
         // Chỉnh vị trí khối trên LED (TB.8): mũi tên dời khối, Esc thoát, ⌘Z hoàn tác; không sang trang, không xoá lớp.
         // Bộ nghe tự đưa phím cho chế độ này (G12): khung xem trước bị gập hay mất tiêu điểm thì phím vẫn chạy, không
         // rơi vào khoảng không (mũi tên không sang trang mà cũng không dời khối).

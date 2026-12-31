@@ -1,3 +1,4 @@
+import AppKit
 import CoreModel
 import SwiftUI
 
@@ -30,6 +31,12 @@ struct ZoomSourceSheet: View {
         .task {
             if case .choosing = zoom.phase { return }
             if zoom.phase == .zoomNotRunning { await zoom.refreshWindows(autoSelect: false) }
+            await zoom.refreshPermission(userInitiated: true)
+        }
+        // Bật quyền trong Cài đặt hệ thống rồi quay lại app: tự sang bước chọn cửa sổ, không đứng ở bước "chưa có
+        // quyền" (Phuoc 30/12).
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await zoom.refreshPermission(userInitiated: true) }
         }
     }
 
@@ -161,10 +168,8 @@ private struct WindowCard: View {
                 .font(Typography.small).foregroundStyle(Palette.text3)
         }
         .padding(8)
-        .background(RoundedRectangle(cornerRadius: Metrics.radiusLarge).fill(Palette.bgRaised))
-        .overlay(
-            RoundedRectangle(cornerRadius: Metrics.radiusLarge)
-                .strokeBorder(isHovered ? Palette.text3 : Palette.lineStrong, lineWidth: 1)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.radiusLarge).fill(isHovered ? Palette.bgHover : Palette.bgRaised)
         )
         .onHover { isHovered = $0 }
         .accessibilityElement(children: .combine)
@@ -182,7 +187,7 @@ struct ZoomCropEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Zoom source crop").font(Typography.blockTitle).foregroundStyle(Palette.text)
-            Text("Drag the four edges to remove Zoom's buttons. Set it once; the app remembers for later services.")
+            Text("Kéo bốn cạnh để cắt")
                 .font(Typography.caption).foregroundStyle(Palette.text2)
             CropCanvas(image: image, crop: $crop, lockRatio: lockRatio, label: label)
             HStack(spacing: 8) {
@@ -284,7 +289,7 @@ struct CropCanvas: View {
         }
         .aspectRatio(aspect, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusLarge))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radiusLarge).fill(Palette.bgRaised))
     }
 
     /// Theo tỉ lệ ảnh nguồn (16:10 khi chưa có ảnh), để vùng cắt khớp đúng điểm ảnh.

@@ -499,12 +499,11 @@ struct LiveSettingsTab: View {
                     .labelsHidden()
                     .frame(width: SettingsMetrics.controlWidth)
                 }
-                // TD.3: mờ dần khi xoá từng lớp (F2, F3, F5, F6 và nút xoá ở ô Lớp).
+                // TD.3: mờ dần khi xoá từng lớp (F2, F3, F5, F6, nút xoá ở ô Lớp) và F1 xoá tất cả (Phuoc 2026-12-28).
                 SettingsRow(
                     title: "Mờ dần khi xoá lớp",
                     detail: String(
-                        localized: "0 là cắt ngay. Giữ ⇧ cùng phím xoá để cắt ngay một lần. F1 luôn cắt ngay."),
-                    showsDivider: false
+                        localized: "Áp cả cho F1. 0 là cắt ngay. Giữ ⇧ hoặc bấm lại khi đang mờ là cắt ngay.")
                 ) {
                     HStack(spacing: 8) {
                         Slider(value: clearFade, in: ShowSettings.clearFadeRange, step: 0.1)
@@ -515,6 +514,33 @@ struct LiveSettingsTab: View {
                             .foregroundStyle(Palette.text2)
                             .frame(width: 56, alignment: .trailing)
                     }
+                }
+                // Morph lớp trên LED (Phuoc chọn A 2026-12-28): lớp đổi chỗ, đổi cỡ thì trượt mượt sang chỗ mới.
+                SettingsRow(
+                    title: "Lớp đổi chỗ trên LED",
+                    detail: String(
+                        localized:
+                            "Khi đổi Cảnh hay chỉnh vị trí, lớp trượt và co giãn sang chỗ mới. Kéo chuột thì lớp bám tay."
+                    ),
+                    showsDivider: false
+                ) {
+                    Picker(
+                        selection: Binding(
+                            get: { layerMorphValue },
+                            set: { value in
+                                layerMorphValue = value
+                                environment.setLayerMorph(value)
+                            })
+                    ) {
+                        Text("Nhanh (0,35 giây)").tag(LayerMorphPace.fast)
+                        Text("Vừa (0,6 giây)").tag(LayerMorphPace.medium)
+                        Text("Chậm (1 giây)").tag(LayerMorphPace.slow)
+                        Text("Tắt (nhảy ngay)").tag(LayerMorphPace.off)
+                    } label: {
+                        Text("Lớp đổi chỗ trên LED")
+                    }
+                    .labelsHidden()
+                    .frame(width: SettingsMetrics.controlWidth)
                 }
             }
             // TE.1 (mẫu `design/text-motion.html` khối "Cài đặt › Trực tiếp", Phuoc duyệt 2026-12-22).
@@ -590,6 +616,7 @@ struct LiveSettingsTab: View {
 
     @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.outputs.rawValue
     @State private var clearFadeValue = AppEnvironment.storedClearFade
+    @State private var layerMorphValue = AppEnvironment.storedLayerMorph
 
     private var clearFade: Binding<Double> {
         Binding(

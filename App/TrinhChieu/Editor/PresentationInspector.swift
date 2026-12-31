@@ -2,8 +2,8 @@ import CoreModel
 import LibraryStore
 import SwiftUI
 
-/// Cột phải của trình soạn: bốn thẻ thuộc tính (mẫu `design/editor.html`, `.insp`): Chữ, Bố cục, Nền trang, Bộ trình
-/// chiếu. Thẻ Chữ và Bố cục làm việc với phần tử đang chọn trên khung vẽ, thẻ Nền trang với trang đang chọn.
+/// Cột phải của trình soạn: ba thẻ thuộc tính theo phạm vi (mẫu `design/editor-modes.html`, T1.32): Phần tử đang chọn
+/// trên khung vẽ, Trang đang chọn, cả Bài (bộ Nội dung ghi "Bộ").
 struct PresentationInspector: View {
     let presentation: Presentation
     @Environment(AppEnvironment.self) private var environment
@@ -11,30 +11,33 @@ struct PresentationInspector: View {
     var body: some View {
         @Bindable var editing = environment.presentationEditing
         VStack(spacing: 0) {
-            InspectorTabs(selection: $editing.inspectorTab)
+            InspectorTabs(selection: $editing.inspectorTab, isSong: presentation.kind == .song)
             ScrollView {
                 Group {
                     switch editing.inspectorTab {
-                    case .text: TextInspector()
-                    case .layout: LayoutInspector()
-                    case .background: BackgroundInspector()
+                    case .element: ElementInspector()
+                    case .slide: SlideInspector()
                     case .presentation: PresentationFields(presentation: presentation).id(presentation.id)
                     }
                 }
-                .padding(16)
+                .padding(InspectorMetrics.bodyInsets)
             }
         }
     }
 }
 
-/// Hàng thẻ (`.tabs`): thẻ đang mở chữ đậm, vạch cam đất 2 px ở đáy.
+/// Hàng thẻ: một nút ba đoạn bằng nhau cao 26 trong đầu cột cao 40.
 private struct InspectorTabs: View {
     @Binding var selection: InspectorTab
+    let isSong: Bool
 
     var body: some View {
         HStack(spacing: 0) {
             ForEach(InspectorTab.allCases, id: \.self) { tab in
                 let selected = tab == selection
+                if tab != .element {
+                    Rectangle().fill(Palette.lineStrong).frame(width: 1)
+                }
                 Button {
                     selection = tab
                 } label: {
@@ -42,20 +45,20 @@ private struct InspectorTabs: View {
                         .font(selected ? Typography.controlStrong : Typography.control)
                         .foregroundStyle(selected ? Palette.text : Palette.text2)
                         .lineLimit(1)
-                        .padding(.horizontal, 9)
-                        .frame(maxHeight: .infinity)
-                        .overlay(alignment: .bottom) {
-                            if selected { Rectangle().fill(Palette.accent).frame(height: 2) }
-                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(selected ? Palette.bgPressed : Color.clear)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 6)
-        .frame(height: 40)
+        .frame(height: 26)
+        .background(Palette.bgRaised)
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+        .padding(.horizontal, InspectorMetrics.margin)
+        .frame(height: InspectorMetrics.columnHeader)
         .overlay(alignment: .bottom) { Hairline() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Property groups"))
@@ -63,79 +66,78 @@ private struct InspectorTabs: View {
 
     private func title(_ tab: InspectorTab) -> LocalizedStringKey {
         switch tab {
-        case .text: return "Text"
-        case .layout: return "Layout"
-        case .background: return "Slide background"
-        case .presentation: return "Presentation"
+        case .element: return "Phần tử"
+        case .slide: return "Trang"
+        case .presentation: return isSong ? "Bài" : "Bộ"
         }
     }
 }
 
-/// Các trường của tab "Bộ trình chiếu": tiêu đề, loại, số, sách thánh ca, tác giả, bản quyền, tông, thẻ, mẫu.
+/// Thẻ Bài: mục Thông tin (tiêu đề, loại, số, sách thánh ca, tác giả, bản quyền, tông, thẻ), Mẫu trình bày, Nhịp
+/// trang, Dò theo lời hát.
 private struct PresentationFields: View {
     let presentation: Presentation
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            field("Title") {
-                TextField("Title", text: binding(\.title, key: "title"))
-            }
-            field("Type") {
-                Picker("Type", selection: kindBinding) {
-                    Text("Song").tag(PresentationKind.song)
-                    Text("Presentation").tag(PresentationKind.generic)
+        VStack(alignment: .leading, spacing: 12) {
+            InspectorSection("Thông tin", key: "info", isFirst: true) {
+                field("Title") {
+                    TextField("Title", text: binding(\.title, key: "title"))
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-            }
-            if presentation.kind == .generic {
-                // Kệ Nội dung (T1.26): loại quyết định biểu tượng và chỗ trong Thư viện; Giữ lâu dài không bị Dọn.
-                field("Loại nội dung") {
-                    Picker("Loại nội dung", selection: categoryBinding) {
-                        ForEach([PresentationCategory.announcement, .sermon, .talk], id: \.self) { kind in
-                            Text(verbatim: ContentKindStyle.name(kind)).tag(PresentationCategory?.some(kind))
-                        }
-                        Text("Khác").tag(PresentationCategory?.none)
+                field("Type") {
+                    Picker("Type", selection: kindBinding) {
+                        Text("Song").tag(PresentationKind.song)
+                        Text("Presentation").tag(PresentationKind.generic)
                     }
+                    .pickerStyle(.segmented)
                     .labelsHidden()
                 }
-                Toggle(isOn: pinnedBinding) {
-                    Text("Giữ lâu dài")
-                }
-                .toggleStyle(.checkbox)
-                .help(Text("Không bị Dọn, luôn ở nhóm Giữ lâu dài"))
-            }
-            if presentation.kind == .song {
-                HStack(spacing: 8) {
-                    field("Number") {
-                        TextField("Number", text: songBinding(\.number, key: "number"))
+                if presentation.kind == .generic {
+                    // Kệ Nội dung (T1.26): loại quyết định biểu tượng và chỗ trong Thư viện; Giữ lâu dài không bị Dọn.
+                    field("Loại nội dung") {
+                        Picker("Loại nội dung", selection: categoryBinding) {
+                            ForEach([PresentationCategory.announcement, .sermon, .talk], id: \.self) { kind in
+                                Text(verbatim: ContentKindStyle.name(kind)).tag(PresentationCategory?.some(kind))
+                            }
+                            Text("Khác").tag(PresentationCategory?.none)
+                        }
+                        .labelsHidden()
                     }
-                    field("Key") {
-                        TextField("Key", text: songBinding(\.key, key: "key"))
-                    }
+                    SwitchRow(title: "Giữ lâu dài", isOn: pinnedBinding)
+                        .help(Text("Không bị Dọn, luôn ở nhóm Giữ lâu dài"))
                 }
-                field("Hymnal") {
-                    TextField("Hymnal", text: songBinding(\.hymnal, key: "hymnal"))
-                }
-                field("Authors") {
-                    ListField(value: presentation.song?.authors ?? []) { authors in
-                        edit("authors") { presentation in
-                            var song = presentation.song ?? SongInfo()
-                            song.authors = authors
-                            presentation.song = song
+                if presentation.kind == .song {
+                    HStack(spacing: 12) {
+                        field("Number") {
+                            TextField("Number", text: songBinding(\.number, key: "number"))
+                        }
+                        field("Key") {
+                            TextField("Key", text: songBinding(\.key, key: "key"))
                         }
                     }
+                    field("Hymnal") {
+                        TextField("Hymnal", text: songBinding(\.hymnal, key: "hymnal"))
+                    }
+                    field("Authors") {
+                        ListField(value: presentation.song?.authors ?? []) { authors in
+                            edit("authors") { presentation in
+                                var song = presentation.song ?? SongInfo()
+                                song.authors = authors
+                                presentation.song = song
+                            }
+                        }
+                    }
+                    field("Copyright") {
+                        TextField("Copyright", text: songBinding(\.copyright, key: "copyright"))
+                    }
                 }
-                field("Copyright") {
-                    TextField("Copyright", text: songBinding(\.copyright, key: "copyright"))
+                field("Tags") {
+                    ListField(value: presentation.tags) { tags in edit("tags") { $0.tags = tags } }
                 }
             }
-            field("Tags") {
-                ListField(value: presentation.tags) { tags in edit("tags") { $0.tags = tags } }
-            }
-            field("Theme") {
+            InspectorSection("Theme", key: "theme") {
                 Picker("Theme", selection: themeBinding) {
                     Text("Library default").tag(UUID?.none)
                     ForEach(themes) { theme in
@@ -144,11 +146,15 @@ private struct PresentationFields: View {
                 }
                 .labelsHidden()
                 themeActions
+                TextTemplateMenu(presentationID: presentation.id)
+                    .menuStyle(.button)
+                    .controlSize(.small)
+                    .fixedSize()
             }
             // Nhịp trang (TA.6 PR 3): chỉ cho bộ đã lưu vào thư viện (nhịp gắn với mã bộ trình chiếu).
             if environment.library?.presentations[presentation.id] != nil {
-                Hairline()
                 PageTimingSection(presentation: presentation)
+                LyricFollowRow(presentationID: presentation.id)
             }
         }
         .textFieldStyle(.roundedBorder)
@@ -246,7 +252,7 @@ private struct PresentationFields: View {
         Binding(
             get: { presentation.kind },
             set: { kind in
-                edit("kind") { presentation in
+                environment.editPresentationNow(String(localized: "Edit presentation info")) { presentation in
                     if kind == .song {
                         // Bỏ Loại nội dung và Giữ lâu dài, như "Chuyển thành Bài hát…" (T1.26).
                         presentation.convertToSong()
@@ -260,13 +266,19 @@ private struct PresentationFields: View {
     private var categoryBinding: Binding<PresentationCategory?> {
         Binding(
             get: { ContentClassifier.classify(presentation).category },
-            set: { category in edit("category") { $0.setCategory(category) } })
+            set: { category in
+                environment.editPresentationNow(String(localized: "Edit presentation info")) {
+                    $0.setCategory(category)
+                }
+            })
     }
 
     private var pinnedBinding: Binding<Bool> {
         Binding(
             get: { presentation.pinned },
-            set: { pinned in edit("pinned") { $0.pinned = pinned } })
+            set: { pinned in
+                environment.editPresentationNow(String(localized: "Edit presentation info")) { $0.pinned = pinned }
+            })
     }
 
     private var themeBinding: Binding<UUID?> {

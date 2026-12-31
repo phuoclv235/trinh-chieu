@@ -1,108 +1,48 @@
 import SwiftUI
 
-/// Thanh cảnh báo dưới thanh công cụ: cảnh báo khẩn nhất, cách khắc phục, và danh sách đầy đủ khi có nhiều cảnh báo.
-struct WarningBanner: View {
-    @Environment(AppEnvironment.self) private var environment
-    @Environment(\.openSettings) private var openSettings
-    @Environment(\.openWindow) private var openWindow
-    @AppStorage(SettingsTab.storageKey) private var settingsTab = SettingsTab.outputs.rawValue
-    @State private var showsAll = false
-
-    var body: some View {
-        let zoomLost = environment.isZoomPictureLost
-        let warnings = environment.warnings.warnings(
-            library: environment.library, outputs: environment.outputs, zoomLostWhileLive: zoomLost)
-        if let first = warnings.first {
-            HStack(spacing: 12) {
-                Image(systemName: "exclamationmark.triangle")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Palette.warn)
-                    .accessibilityHidden(true)
-                Text(verbatim: first.message)
-                    .font(Typography.control)
-                    .foregroundStyle(Palette.text)
-                    .lineLimit(2)
-                    .help(Text(verbatim: first.message))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if warnings.count > 1 {
-                    Button {
-                        showsAll.toggle()
-                    } label: {
-                        Text(String(format: String(localized: "%lld more"), warnings.count - 1))
-                    }
-                    .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
-                    .popover(isPresented: $showsAll, arrowEdge: .bottom) {
-                        WarningList(warnings: warnings, perform: perform, dismiss: dismiss)
-                    }
-                }
-                if let remedy = first.remedy {
-                    Button {
-                        perform(remedy)
-                    } label: {
-                        Text(remedyTitle(remedy))
-                    }
-                    .buttonStyle(ControlButtonStyle(small: true))
-                }
-                IconButton(systemImage: "xmark", label: "Hide warning", small: true) {
-                    dismiss(first)
-                }
-            }
-            .padding(.leading, 16)
-            .padding(.trailing, 12)
-            .padding(.vertical, 4)
-            .frame(minHeight: 38)
-            .background(Palette.warnSoft)
-            .overlay(alignment: .bottom) { Hairline() }
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text("Warnings"))
-        }
+/// Chạy cách sửa của một cảnh báo (nút "Chọn thiết bị âm thanh", "Chọn lại màn hình"…), dùng chung cho bảng Tình trạng
+/// và thẻ báo sự cố của nút Kiểm tra trên thanh công cụ (Phuoc chọn A 2026-12-30: bỏ dải cảnh báo dưới thanh công cụ).
+@MainActor func performRemedy(
+    _ remedy: AppWarning.Remedy, environment: AppEnvironment, openSettings: OpenSettingsAction,
+    openWindow: OpenWindowAction
+) {
+    func open(_ tab: SettingsTab) {
+        UserDefaults.standard.set(tab.rawValue, forKey: SettingsTab.storageKey)
+        openSettings()
     }
-
-    private func perform(_ remedy: AppWarning.Remedy) {
-        switch remedy {
-        case .chooseScreens:
-            settingsTab = SettingsTab.outputs.rawValue
-            openSettings()
-        case .revealInFinder(let url):
-            // Tệp đã mất thì mở thư mục chứa nó; hỏi đĩa ở nền để ổ chậm không làm đứng màn điều khiển.
-            Task {
-                let exists = await Task.detached(priority: .userInitiated) {
-                    FileManager.default.fileExists(atPath: url.path)
-                }.value
-                FilePicker.revealInFinder(exists ? url : url.deletingLastPathComponent())
-            }
-        case .openDiagnostics:
-            environment.diagnostics.openFolder()
-        case .unhideApp:
-            NSApp.unhide(nil)
-        case .chooseZoomWindow:
-            Task {
-                await environment.zoomSource.refreshWindows(autoSelect: false)
-                environment.zoomSource.isPresentingSetup = true
-            }
-        case .chooseAudioDevice:
-            settingsTab = SettingsTab.audio.rawValue
-            openSettings()
-        case .openRemoteSettings:
-            settingsTab = SettingsTab.remote.rawValue
-            openSettings()
-        case .openLightingSettings:
-            settingsTab = SettingsTab.lighting.rawValue
-            openSettings()
-        case .openNodeSettings:
-            settingsTab = SettingsTab.nodes.rawValue
-            openSettings()
-        case .openDeviceSettings:
-            settingsTab = SettingsTab.devices.rawValue
-            openSettings()
-        case .openConflicts:
-            UserDefaults.standard.set(LibraryWindow.Section.conflicts.rawValue, forKey: LibraryWindow.sectionKey)
-            openWindow(id: LibraryWindow.windowID)
+    switch remedy {
+    case .chooseScreens:
+        open(.outputs)
+    case .revealInFinder(let url):
+        // Tệp đã mất thì mở thư mục chứa nó; hỏi đĩa ở nền để ổ chậm không làm đứng màn điều khiển.
+        Task {
+            let exists = await Task.detached(priority: .userInitiated) {
+                FileManager.default.fileExists(atPath: url.path)
+            }.value
+            FilePicker.revealInFinder(exists ? url : url.deletingLastPathComponent())
         }
-    }
-
-    private func dismiss(_ warning: AppWarning) {
-        environment.warnings.dismiss(warning, library: environment.library)
+    case .openDiagnostics:
+        environment.diagnostics.openFolder()
+    case .unhideApp:
+        NSApp.unhide(nil)
+    case .chooseZoomWindow:
+        Task {
+            await environment.zoomSource.refreshWindows(autoSelect: false)
+            environment.zoomSource.isPresentingSetup = true
+        }
+    case .chooseAudioDevice:
+        open(.audio)
+    case .openRemoteSettings:
+        open(.remote)
+    case .openLightingSettings:
+        open(.lighting)
+    case .openNodeSettings:
+        open(.nodes)
+    case .openDeviceSettings:
+        open(.devices)
+    case .openConflicts:
+        UserDefaults.standard.set(LibraryWindow.Section.conflicts.rawValue, forKey: LibraryWindow.sectionKey)
+        openWindow(id: LibraryWindow.windowID)
     }
 }
 
@@ -122,40 +62,75 @@ func remedyTitle(_ remedy: AppWarning.Remedy) -> LocalizedStringKey {
     }
 }
 
-private struct WarningList: View {
+/// Các dòng cảnh báo đang xảy ra trong bảng Tình trạng: mức nặng, lời báo, cách sửa, nút ẩn.
+struct WarningRows: View {
     let warnings: [AppWarning]
     let perform: (AppWarning.Remedy) -> Void
     let dismiss: (AppWarning) -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(warnings) { warning in
-                    HStack(alignment: .top, spacing: 10) {
-                        Text(verbatim: warning.message)
-                            .font(Typography.control)
-                            .foregroundStyle(Palette.text)
+        ForEach(warnings) { warning in
+            HStack(alignment: .top, spacing: 10) {
+                StatusSymbol(level: warning.isCritical ? .critical : .warn, onFill: false)
+                    .padding(.top, 1)
+                if let title = warning.shortTitle {
+                    // Hàng đầu: tên ngắn đậm + nút sửa; bên dưới, trải hết bề ngang: tên thiết bị một dòng (cắt
+                    // giữa) và lời gọn tối đa hai dòng. Lời đủ ở lời nhắc. Cửa sổ Kiểm tra thấy đủ không cuộn dù tên dài
+                    // (mẫu `design/status-window-merge.html`).
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(alignment: .center, spacing: 8) {
+                            Text(verbatim: title)
+                                .font(Typography.controlStrong)
+                                .foregroundStyle(Palette.text)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            actions(for: warning)
+                        }
+                        if let subject = warning.subject {
+                            Text(verbatim: subject)
+                                .font(Typography.small)
+                                .foregroundStyle(Palette.text2)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                        Text(verbatim: warning.brief ?? warning.message)
+                            .font(Typography.small)
+                            .foregroundStyle(Palette.text3)
+                            .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        if let remedy = warning.remedy {
-                            Button {
-                                perform(remedy)
-                            } label: {
-                                Text(remedyTitle(remedy))
-                            }
-                            .buttonStyle(ControlButtonStyle(small: true))
-                        }
-                        IconButton(systemImage: "xmark", label: "Hide warning", small: true) {
-                            dismiss(warning)
-                        }
                     }
-                    .padding(.vertical, 10)
-                    .overlay(alignment: .bottom) { Hairline() }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .help(Text(verbatim: warning.message))
+                } else {
+                    Text(verbatim: warning.message)
+                        .font(Typography.control)
+                        .foregroundStyle(Palette.text)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .help(Text(verbatim: warning.message))
+                    actions(for: warning)
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(warning.isCritical ? Palette.danger.opacity(0.12) : .clear)
+            .overlay(alignment: .bottom) { Hairline() }
         }
-        .frame(width: 460)
-        .frame(maxHeight: 360)
+    }
+
+    /// Nút sửa (nếu có) và nút ẩn của một cảnh báo.
+    @ViewBuilder private func actions(for warning: AppWarning) -> some View {
+        if let remedy = warning.remedy {
+            Button {
+                perform(remedy)
+            } label: {
+                Text(remedyTitle(remedy))
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+        }
+        IconButton(systemImage: "xmark", label: "Hide warning", small: true) {
+            dismiss(warning)
+        }
     }
 }

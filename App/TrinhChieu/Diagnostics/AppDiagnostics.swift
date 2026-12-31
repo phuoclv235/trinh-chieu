@@ -499,11 +499,12 @@ final class DiagnosticsContext: Sendable {
     /// Lời báo nhẹ cho người trực về sức khoẻ máy: câu của bảng mã kèm việc nên làm.
     private func noticeHealth(_ event: DiagnosticEvent) {
         guard let definition = EventCatalog.definition(for: event.code) else { return }
-        var text = definition.vietnamese
+        let english = UIText.isEnglish
+        var text = definition.text(english: english)
         if event.code == .diagMemoryGrowth, let rate = event.value {
             text = UIText.s("Bộ nhớ đang tăng đều %@ MB mỗi phút", DiagnosticSummary.number(rate))
         }
-        onNotice?(text + ". " + definition.actionVietnamese)
+        onNotice?(text + ". " + definition.action(english: english))
     }
 
     private static func dayStamp() -> String {

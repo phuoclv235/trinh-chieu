@@ -221,12 +221,16 @@ struct MediaTests {
         // Lần sửa thứ hai bắt đầu khi lần đầu còn đang ghi: dựa trên bản trong bộ nhớ, không mất thẻ.
         var tagged = info
         tagged.tags = ["Giáng Sinh"]
-        async let first: Void = store.updateMediaInfo(tagged)
-        await Task.yield()
+        // Chờ tới khi lần đầu đã đổi bộ nhớ (đang chờ ghi đĩa). Một `Task.yield()` không đủ: `async let` chạy ở bể
+        // chung rồi mới nhảy lên main, máy bận thì chưa tới (CI-80).
+        let first = Task { @MainActor in try await store.updateMediaInfo(tagged) }
+        for _ in 0..<10_000 where store.media[info.id]?.tags != ["Giáng Sinh"] { await Task.yield() }
+        try #require(store.media[info.id]?.tags == ["Giáng Sinh"])
         var roled = try #require(store.media[info.id])
         roled.role = .overlay
         async let second: Void = store.updateMediaInfo(roled)
-        _ = try await (first, second)
+        try await first.value
+        try await second
         #expect(store.media[info.id]?.tags == ["Giáng Sinh"])
         #expect(store.media[info.id]?.role == .overlay)
 

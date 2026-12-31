@@ -22,11 +22,15 @@ struct LookStrip: View {
         let all = environment.availableLooks(for: .program)
         let shown = environment.stripLooks()
         let current = environment.currentLookID(for: .program)
-        let extra = shown.contains { $0.id == current } ? [] : all.filter { $0.id == current }
+        let awaiting = environment.lookAwaitingReturn
+        // Cảnh đang lên LED luôn hiện, kể cả Cảnh dựng sẵn đã xoá mà một trang hay mục đã gắn vẫn đưa lên.
+        let extra =
+            shown.contains { $0.id == current }
+            ? [] : environment.availableLooks(for: .program, includingRemoved: true).filter { $0.id == current }
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 BandFoldButton()
-                Text("Cảnh").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
+                Text("Cảnh").blockTitleStyle()
                 Spacer(minLength: 8)
                 visibilityMenu(all)
                 Button {
@@ -42,7 +46,7 @@ struct LookStrip: View {
                     ForEach(Array((shown + extra).enumerated()), id: \.element.id) { index, look in
                         LookTile(
                             look: look, number: index < min(9, shown.count) ? index + 1 : nil,
-                            isOnAir: look.id == current, compact: compact,
+                            isOnAir: look.id == current, returnsHere: look.id == awaiting, compact: compact,
                             select: {
                                 // T1.28: giữ ⌥ bấm là Xem thử Cảnh trên LED, LED chưa đổi.
                                 if NSEvent.modifierFlags.contains(.option) {
@@ -90,6 +94,7 @@ struct LookStrip: View {
                     Text("Hiện tất cả")
                 }
             }
+            RestoreBuiltInLooksMenu()
         } label: {
             // Biểu tượng tick cho dễ thấy: cột phải hẹp, chữ trơn dễ bị bỏ qua (Phuoc 2026-12-03).
             Label {
@@ -121,10 +126,18 @@ struct LookStrip: View {
     }
 
     private func delete(_ look: OutputLook) {
+        if look.builtIn {
+            LookDeletion.confirmRemoveBuiltIn(look, environment: environment)
+            return
+        }
         let alert = NSAlert()
         alert.messageText = UIText.s("Xoá cảnh \u{201C}%@\u{201D}?", "\(look.name)")
-        alert.informativeText = String(
-            localized: "Cảnh vào thùng rác của thư viện. Nếu cảnh đang lên LED, màn chuyển về Toàn màn.")
+        let users = environment.library?.attachedLookUsers(of: look.id)
+        let notes: [String?] = [
+            String(localized: "Cảnh vào thùng rác của thư viện. Nếu cảnh đang lên LED, màn chuyển về Toàn màn."),
+            users.flatMap(AttachedLookText.deleteNote),
+        ]
+        alert.informativeText = notes.compactMap { $0 }.joined(separator: "\n\n")
         alert.addButton(withTitle: String(localized: "Xoá cảnh"))
         alert.addButton(withTitle: String(localized: "Huỷ"))
         alert.buttons.first?.hasDestructiveAction = true
@@ -144,6 +157,8 @@ private struct LookTile: View {
     let look: OutputLook
     let number: Int?
     let isOnAir: Bool
+    /// Bài hay clip đang mượn Màn LED rời màn thì về Cảnh này (T1.31): viền đứt.
+    let returnsHere: Bool
     let compact: Bool
     let select: () -> Void
     let edit: () -> Void
@@ -160,50 +175,62 @@ private struct LookTile: View {
         number.flatMap { environment.keyLabel(.look($0 - 1)) }
     }
 
+    private var helpText: String {
+        let name = keyLabel.map { "\(look.name) (\($0))" } ?? look.name
+        return returnsHere ? name + "\n" + String(localized: "Màn LED sẽ trả về Cảnh này") : name
+    }
+
     var body: some View {
-        Button(action: select) {
-            HStack(spacing: 6) {
-                LookThumbnailView(shapes: LookThumbnail.shapes(for: look), isOnAir: isOnAir)
-                    .frame(width: compact ? 43 : 50, height: compact ? 24 : 28)
-                Text(verbatim: look.name)
-                    .font(.system(size: 11, weight: isOnAir ? .semibold : .regular))
-                    .foregroundStyle(isOnAir ? Palette.text : Palette.text2)
-                    .lineLimit(2)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.leading, 6)
-            .padding(.trailing, 12)
-            .frame(maxWidth: .infinity, minHeight: compact ? 38 : 40, maxHeight: compact ? 38 : 40)
-            .background(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .fill(isOnAir ? Palette.accentSoft : (isHovered ? Palette.bgRaised : Palette.bgStage))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isOnAir ? Palette.accent : Palette.lineStrong, lineWidth: isOnAir ? 2 : 1)
-            )
-            .overlay(alignment: .topTrailing) {
-                if let number {
-                    Text(verbatim: "\(number)")
-                        .font(.system(size: 9, weight: .medium).monospacedDigit())
-                        .foregroundStyle(Palette.text3)
-                        .padding(.trailing, 4)
-                        .padding(.top, 2)
-                }
-            }
-            .contentShape(Rectangle())
+        // Không dùng `Button`: trên macOS nút nuốt thao tác kéo nên `draggable` không bắt đầu được (T1.31).
+        HStack(spacing: 6) {
+            LookThumbnailView(shapes: LookThumbnail.shapes(for: look), isOnAir: isOnAir)
+                .frame(width: compact ? 43 : 50, height: compact ? 24 : 28)
+            Text(verbatim: look.name)
+                .font(.system(size: 11, weight: isOnAir ? .semibold : .regular))
+                .foregroundStyle(isOnAir ? Palette.text : Palette.text2)
+                .lineLimit(2)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(.plain)
+        .padding(.leading, 6)
+        .padding(.trailing, 12)
+        .frame(maxWidth: .infinity, minHeight: compact ? 38 : 40, maxHeight: compact ? 38 : 40)
+        .background(
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .fill(isOnAir ? Palette.accentSoft : (isHovered ? Palette.bgRaised : Palette.bgStage))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .strokeBorder(
+                    isOnAir ? Palette.accent : (returnsHere ? Palette.text3 : Palette.lineStrong),
+                    style: StrokeStyle(lineWidth: isOnAir ? 2 : 1, dash: returnsHere && !isOnAir ? [4, 3] : []))
+        )
+        .overlay(alignment: .topTrailing) {
+            if let number {
+                Text(verbatim: "\(number)")
+                    .font(.system(size: 9, weight: .medium).monospacedDigit())
+                    .foregroundStyle(Palette.text3)
+                    .padding(.trailing, 4)
+                    .padding(.top, 2)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: select)
         .onHover { isHovered = $0 }
         .popover(isPresented: environment.previewTrialBinding(.look(look.id)), arrowEdge: .bottom) {
             PreviewTrialPopover().environment(environment)
         }
-        .help(Text(verbatim: keyLabel.map { "\(look.name) (\($0))" } ?? look.name))
+        .help(Text(verbatim: helpText))
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: UIText.s("Cảnh %@", "\(look.name)")))
-        .accessibilityAddTraits(isOnAir ? .isSelected : [])
+        .accessibilityAddTraits(isOnAir ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { select() }
         // TD.9 PR 2b: kéo thẻ Cảnh thả lên dòng mục là Cảnh Màn LED khi vào mục.
-        .draggable(AppEnvironment.lookDragPrefix + look.id.uuidString)
+        // T1.31: thả lên thẻ media, dòng bài là Cảnh đi kèm; ngược lại, nút này nhận thẻ media, dòng bài, thẻ trang.
+        .draggable(AppEnvironment.lookDragPrefix + look.id.uuidString) {
+            LookDragPreview(look: look)
+        }
+        .lookTileDrop(look, environment: environment)
         .contextMenu {
             AttachToItemMenuItem(attachment: .look(look.id))
             AttachToSlideMenuItems(attachment: .look(look.id))
@@ -216,6 +243,8 @@ private struct LookTile: View {
             }
             if !look.builtIn {
                 Button(action: rename) { Text("Đổi tên…") }
+            }
+            if !look.builtIn || AppEnvironment.canRemoveBuiltIn(look) {
                 Divider()
                 Button(role: .destructive, action: delete) { Text("Xoá cảnh…") }
             }
@@ -305,5 +334,56 @@ private struct ZoomLookMenuItem: View {
             Text("Dùng khi bật Zoom")
         }
         Divider()
+    }
+}
+
+/// Xoá và khôi phục Cảnh dựng sẵn (Phuoc 2026-12-29 "Cho phép xóa các cảnh dựng sẵn"), dùng chung cho ô Cảnh và trình
+/// soạn cảnh.
+@MainActor enum LookDeletion {
+    /// Hỏi rồi xoá một cảnh dựng sẵn khỏi các danh sách chọn Cảnh. Trả `true` khi đã xoá.
+    @discardableResult static func confirmRemoveBuiltIn(_ look: OutputLook, environment: AppEnvironment) -> Bool {
+        guard AppEnvironment.canRemoveBuiltIn(look) else { return false }
+        let alert = NSAlert()
+        alert.messageText = UIText.s("Xoá cảnh dựng sẵn \u{201C}%@\u{201D}?", "\(look.name)")
+        alert.informativeText = String(
+            localized:
+                "Cảnh không còn hiện ở các danh sách chọn Cảnh trên máy này. Nếu cảnh đang lên màn, màn chuyển về Toàn màn. Trang, mục đã gắn cảnh này vẫn đổi được sang nó khi chiếu. Khôi phục ở menu Chọn cảnh của ô Cảnh."
+        )
+        alert.addButton(withTitle: String(localized: "Xoá cảnh"))
+        alert.addButton(withTitle: String(localized: "Huỷ"))
+        alert.buttons.first?.hasDestructiveAction = true
+        guard alert.runModal() == .alertFirstButtonReturn else { return false }
+        return environment.removeBuiltInLook(look)
+    }
+}
+
+/// Mục "Khôi phục cảnh dựng sẵn" trong menu: chỉ hiện khi đã xoá ít nhất một cảnh dựng sẵn.
+struct RestoreBuiltInLooksMenu: View {
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        let removed = environment.removedBuiltInLooks()
+        if !removed.isEmpty {
+            Divider()
+            Menu {
+                ForEach(removed) { look in
+                    Button {
+                        environment.restoreBuiltInLook(look.id)
+                    } label: {
+                        Text(verbatim: look.name)
+                    }
+                }
+                if removed.count > 1 {
+                    Divider()
+                    Button {
+                        environment.restoreBuiltInLook(nil)
+                    } label: {
+                        Text("Khôi phục tất cả")
+                    }
+                }
+            } label: {
+                Text("Khôi phục cảnh dựng sẵn")
+            }
+        }
     }
 }

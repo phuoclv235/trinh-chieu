@@ -3,24 +3,25 @@ import CoreGraphics
 import CoreModel
 import SwiftUI
 
-/// Dải tua clip (T1.24 phương án B, Phuoc chọn 2026-12-15; mẫu `design/clip-seek.html`), ở đáy ô Lớp của dải màn
-/// hình từ 2026-12-20 (trước nằm dưới khung Đầu ra chính).
+/// Thanh tua (T1.24; mẫu `design/layer-bar-tidy.html`, Phuoc chọn A 2026-12-29): nổi trên đáy khung Đầu ra chính
+/// của dải màn hình, trong phần khuất 1/6 dưới của LED; bình thường rất mờ, rê chuột vào khung LED thì rõ
+/// (``LEDTransportOverlay``). Chỉ vẽ trên màn điều khiển, không ra LED. Trước đó (20/12 → 29/12) nằm ở đáy ô Lớp.
 ///
-/// Một hàng gọn (Phuoc chọn B trên mẫu `design/ui-fix-0926.html`, 2026-12-20: ô Lớp chỉ rộng 306 điểm nên bản cũ ép
-/// thanh tua còn 0): cụm nút liền ⏮ Phát lại từ đầu, −10 (J), Tạm dừng (K), +10 (L); thanh tua; giờ đang chạy; nút "+"
-/// thêm mốc. Chọn lớp khác ở chuột phải dải; dòng lớp đang tua được tô ở ô Lớp. Kéo thanh
-/// thì LED chưa đổi (kim mờ chỉ điểm sẽ tới, ô nhỏ hiện hình của điểm đó), thả mới tua; `Esc` khi đang kéo thì huỷ;
-/// bấm một điểm là tua ngay. Không có gì tua được thì dải giữ chỗ và ghi "Không có clip đang chạy", để giao diện không
-/// nhảy.
+/// Một hàng: nút biểu tượng chọn lớp tua (mỗi lớp đang chạy một nút, Âm thanh và Clip cùng phát thì tua riêng
+/// từng lớp; bấm dòng ở ô Lớp cũng chọn), cụm nút ⏮ Phát lại từ đầu, −10, Tạm dừng, +10, thanh tua, giờ
+/// đang chạy / độ dài, chip Lệch tiếng (clip có lệch, 2026-12-30), "Khi phát hết" của video ghim, nút "+" thêm mốc.
+/// Kéo thanh thì LED chưa đổi (kim mờ chỉ điểm sẽ tới, ô nhỏ hiện hình của điểm đó), thả mới tua; `Esc` khi đang
+/// kéo thì huỷ; bấm một điểm là tua ngay. Không có gì tua được thì không vẽ.
 struct ClipTransportStrip: View {
     nonisolated static let height: CGFloat = 34
     @Environment(AppEnvironment.self) private var environment
+    @State private var picksCue = false
 
     var body: some View {
         let infos = environment.transportInfos
-        let active = environment.activeTransport
-        HStack(spacing: 8) {
-            if let active {
+        if let active = environment.activeTransport {
+            HStack(spacing: 8) {
+                layerChips(infos.sorted { $0.layer.menuOrder < $1.layer.menuOrder }, active: active)
                 buttons(active)
                 // Phần chạy theo đồng hồ chỉ vẽ trong Canvas trên chỗ cố định (`ScrubBar`, `TickingText`): nhịp 0,25 giây
                 // không dàn lại cửa sổ (phát nhạc tốn 43–46% CPU trên Mac Studio trước 26/12). Lời nhắc khi rê chuột
@@ -32,51 +33,98 @@ struct ClipTransportStrip: View {
                 )
                 .frame(minWidth: 60)
                 .layoutPriority(1)
-                TickingText(
-                    interval: 0.25, font: TickingText.mono(11), color: Palette.text2,
-                    widthSample: TickingText.digitSample(Self.clock(min(max(active.playback.duration, 600), 359_999)))
-                ) { date in
-                    Self.clock(pending ?? active.position(at: date))
+                HStack(spacing: 0) {
+                    TickingText(
+                        interval: 0.25, font: TickingText.mono(11), color: Palette.text,
+                        widthSample: TickingText.digitSample(
+                            Self.clock(min(max(active.playback.duration, 600), 359_999)))
+                    ) { date in
+                        Self.clock(pending ?? active.position(at: date))
+                    }
+                    Text(verbatim: " / " + Self.clock(active.playback.duration))
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(Palette.text2)
+                        .fixedSize()
                 }
-                .help(Text(verbatim: UIText.s("Dài %@", "\(Self.clock(active.playback.duration))")))
+                if active.isVideo {
+                    AudioOffsetChip(media: active.mediaID)
+                }
+                endControls(active)
                 if active.isVideo {
                     AddCueButton()
                 }
-            } else {
-                Label {
-                    Text("Không có clip đang chạy")
-                } icon: {
-                    Image(systemName: "film")
+            }
+            .padding(.leading, 5)
+            .padding(.trailing, 6)
+            .frame(height: Self.height)
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Color.black.opacity(0.8)))
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+            )
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Dải tua clip"))
+        }
+    }
+
+    /// Mỗi lớp đang chạy một nút biểu tượng; lớp đang tua sáng cam (Phuoc 2026-12-29 "seek khác nhau cho từng lớp").
+    private func layerChips(_ infos: [TransportInfo], active: TransportInfo) -> some View {
+        HStack(spacing: 2) {
+            ForEach(infos, id: \.layer) { info in
+                let isOn = info.layer == active.layer
+                Button {
+                    environment.transportChoice = info.layer
+                } label: {
+                    LayerTag(kind: info.layer.tagKind, size: 13)
+                        .frame(width: 26, height: 20)
+                        .background(RoundedRectangle(cornerRadius: 3).fill(isOn ? Palette.accentSoft : Color.clear))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 3).strokeBorder(
+                                isOn ? Palette.accentLine : Color.clear, lineWidth: 1)
+                        )
+                        .contentShape(Rectangle())
                 }
-                .font(Typography.small)
-                .foregroundStyle(Palette.text3)
-                .lineLimit(1)
-                Spacer(minLength: 0)
+                .buttonStyle(.plain)
+                .help(
+                    Text(
+                        verbatim: UIText.s(
+                            "Tua lớp %@ · %@ · còn %@", "\(info.layer.title)", "\(info.title)",
+                            "\(StripClock.remaining(info))"))
+                )
+                .accessibilityLabel(Text(verbatim: UIText.s("Tua lớp %@", "\(info.layer.title)")))
+                .accessibilityAddTraits(isOn ? .isSelected : [])
             }
         }
-        .padding(.leading, 5)
-        .padding(.trailing, 8)
-        .frame(height: Self.height)
-        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgWindow))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
-        .contextMenu {
-            if infos.count > 1, let active {
-                Section("Tua lớp") {
-                    ForEach(infos.sorted { $0.layer.menuOrder < $1.layer.menuOrder }, id: \.layer) { info in
-                        Toggle(
-                            UIText.s(
-                                "%@ · %@ · còn %@", "\(info.layer.title)", "\(info.title)",
-                                "\(StripClock.remaining(info))"),
-                            isOn: Binding(
-                                get: { info.layer == active.layer },
-                                set: { if $0 { environment.transportChoice = info.layer } }))
-                    }
+        .padding(1)
+        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
+        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .fixedSize()
+    }
+
+    /// "Khi phát hết" của video ghim ở lớp đang tua (T1.19 PR 3, trước nằm trên dòng ô Lớp) và lời báo mười giây cuối.
+    @ViewBuilder private func endControls(_ active: TransportInfo) -> some View {
+        if let kind = active.layer.layer, let end = endState(for: active.layer) {
+            if !end.ended {
+                EndCountdown(playback: active.playback, end: end)
+            }
+            LayerEndActionMenu(end: end, onChange: { environment.setLayerEndAction(kind, $0) }) {
+                picksCue = true
+            }
+            .sheet(isPresented: $picksCue) {
+                CuePickerSheet(sourceID: nil, title: String(localized: "Hết lần phát này thì phát tiếp")) { target in
+                    environment.setLayerEndAction(kind, .cue(target))
                 }
             }
         }
-        .help(Text(verbatim: infos.count > 1 ? String(localized: "Chuột phải để chọn lớp khác") : ""))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Dải tua clip"))
+    }
+
+    private func endState(for layer: TransportLayer) -> LayerItem.EndState? {
+        let summary = LayerBarSummary(environment: environment)
+        switch layer {
+        case .clip: return summary.clip?.end
+        case .background: return summary.background?.end
+        case .overlay: return summary.overlay?.end
+        case .audio: return nil
+        }
     }
 
     /// Cụm nút liền (Phuoc 2026-12-20 "Các nút nằm gọn lại", "Thêm nút replay").
@@ -90,19 +138,19 @@ struct ClipTransportStrip: View {
                 }
             }
             divider
-            StripButton(systemImage: "gobackward.10", help: String(localized: "Lùi 10 giây (J; ⇧J: 30 giây)")) {
+            StripButton(systemImage: "gobackward.10", help: String(localized: "Lùi 10 giây")) {
                 environment.nudgeTransport(by: -AppEnvironment.transportStep)
             }
             divider
             StripButton(
                 systemImage: info.isPaused ? "play.fill" : "pause.fill",
-                help: info.isPaused ? String(localized: "Phát tiếp (K)") : String(localized: "Tạm dừng (K)"),
+                help: info.isPaused ? String(localized: "Phát tiếp từ chỗ dừng") : String(localized: "Tạm dừng"),
                 tint: info.isPaused ? Palette.late : nil
             ) {
                 environment.toggleTransportPause()
             }
             divider
-            StripButton(systemImage: "goforward.10", help: String(localized: "Tới 10 giây (L; ⇧L: 30 giây)")) {
+            StripButton(systemImage: "goforward.10", help: String(localized: "Tới 10 giây")) {
                 environment.nudgeTransport(by: AppEnvironment.transportStep)
             }
         }
@@ -120,6 +168,33 @@ struct ClipTransportStrip: View {
     nonisolated static func clock(_ seconds: Double) -> String {
         let total = max(0, Int(seconds.isFinite ? seconds : 0))
         return String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+/// Thanh tua nổi trên đáy khung Đầu ra chính: ẩn hẳn khi không rê chuột, rê chuột lên khung LED mới hiện (Phuoc
+/// 2026-12-30, thay mức "rất mờ" 0,28 của 2026-12-29); đang gộp lệnh tua bước (nút ±10 giây, phím gán) thì hiện để thấy đích tua. Lúc ẩn không
+/// nhận chuột, để bấm trúng khung không vô tình bấm nút tua.
+struct LEDTransportOverlay: View {
+    /// Chuột đang ở trên khung LED.
+    let isHovered: Bool
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static let restingOpacity: Double = 0
+
+    /// Thanh có đang hiện không (khung LED dùng để đẩy huy hiệu lên khi thanh hiện).
+    static func isShown(hovered: Bool, environment: AppEnvironment) -> Bool {
+        hovered || environment.transportPending != nil || environment.seekUndo?.source == .strip
+    }
+
+    var body: some View {
+        let visible = Self.isShown(hovered: isHovered, environment: environment)
+        ClipTransportStrip()
+            .padding(6)
+            .opacity(visible ? 1 : Self.restingOpacity)
+            .allowsHitTesting(visible)
+            .accessibilityHidden(!visible)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: visible)
     }
 }
 
@@ -175,7 +250,7 @@ private struct StripButton: View {
 /// Thanh tua: rê chuột hiện hình của điểm tới; kéo thì kim mờ chạy theo, LED chưa đổi; thả mới tua; Esc huỷ.
 private struct ScrubBar: View {
     let info: TransportInfo
-    /// Đích đang gộp từ phím J, L.
+    /// Đích đang gộp từ lệnh tua bước (nút ±10 giây, phím gán).
     let pending: Double?
     /// Mốc của clip (N3b.2): vạch trắng chưa tới, mờ đã qua, vàng khi hỏng; rê chuột hiện nhãn; bấm vạch là tua tới
     /// trước mốc 2 giây để thử.
@@ -187,8 +262,19 @@ private struct ScrubBar: View {
     /// Chuột còn đang giữ trên thanh tua (kể cả sau khi Esc huỷ): lần kéo tiếp theo của cùng cú giữ chuột không mở
     /// lại lần kéo (G13).
     @State private var dragActive = false
+    /// Chuột đã ra xa thanh (lên, xuống quá ``cancelMargin``): thả tay lúc này không tua (Phuoc chọn A 2026-12-30).
+    @State private var outside = false
     @State private var thumbnails = ClipFrameThumbnailer()
     @State private var hoveredMark: MediaCue.ID?
+    /// Ra xa thanh quá chừng này (điểm) là huỷ khi thả tay.
+    static let cancelMargin: CGFloat = 28
+
+    /// Chữ trên ô hình khi lần kéo sẽ không tua: đã Esc, hay chuột đang ở xa thanh.
+    private var peekNotice: String? {
+        guard drag != nil else { return nil }
+        if cancelled { return String(localized: "Đã huỷ tua") }
+        return outside ? String(localized: "Thả tay: không tua") : nil
+    }
 
     /// Mốc đang bật, có thời điểm trong clip.
     private func marks(duration: Double) -> [CueMark] {
@@ -217,8 +303,9 @@ private struct ScrubBar: View {
             let duration = max(0.001, info.playback.duration)
             let x = { (seconds: Double) in CGFloat(min(max(0, seconds / duration), 1)) * width }
             let hot = hover != nil || drag != nil
+            let live = cancelled || outside ? nil : drag
             ScrubTrack(
-                info: info, ghost: drag ?? pending, hot: hot, marks: marks(duration: duration), hoveredMark: hoveredMark
+                info: info, ghost: live ?? pending, hot: hot, marks: marks(duration: duration), hoveredMark: hoveredMark
             )
             .frame(width: width, height: geometry.size.height)
             .contentShape(Rectangle())
@@ -232,7 +319,8 @@ private struct ScrubBar: View {
                 } else if let point = drag ?? hover {
                     // Rê chuột vẽ lại ô này; vị trí đọc lúc đó, không cần theo nhịp đồng hồ.
                     FramePeek(
-                        info: info, seconds: point, delta: point - info.position(at: .now), thumbnails: thumbnails
+                        info: info, seconds: point, delta: point - info.position(at: .now), thumbnails: thumbnails,
+                        notice: peekNotice
                     )
                     .offset(x: min(max(0, x(point) - 76), width - 152), y: -118)
                     .allowsHitTesting(false)
@@ -255,49 +343,53 @@ private struct ScrubBar: View {
                             dragActive = true
                             cancelled = false
                             // Esc đi qua bộ nghe phím Trực tiếp trước (Esc của khung Media, của lớp): giao cho lần kéo.
-                            SeekDragCancel.handler = {
-                                cancelled = true
-                                drag = nil
-                            }
+                            SeekDragCancel.handler = { cancelled = true }
                         }
                         guard !cancelled else { return }
                         drag = Double(min(max(0, value.location.x / width), 1)) * duration
+                        outside =
+                            value.location.y < -Self.cancelMargin
+                            || value.location.y > geometry.size.height + Self.cancelMargin
                     }
                     .onEnded { value in
+                        let wasCancelled = cancelled || outside
                         defer {
                             drag = nil
                             cancelled = false
+                            outside = false
                             dragActive = false
                             SeekDragCancel.handler = nil
                         }
-                        guard !cancelled else { return }
+                        guard !wasCancelled else { return }
                         // Bấm (không kéo) trúng vạch mốc: tua tới trước mốc 2 giây để thử.
                         if abs(value.translation.width) < 2,
                             let mark = nearestMark(at: value.location.x, width: width, duration: duration)
                         {
-                            environment.seekTransport(info.layer, to: max(0, mark.time - 2))
+                            environment.seekTransportFromDrag(info.layer, to: max(0, mark.time - 2), source: .strip)
                             return
                         }
                         let target = Double(min(max(0, value.location.x / width), 1)) * duration
-                        environment.seekTransport(info.layer, to: target)
+                        environment.seekTransportFromDrag(info.layer, to: target, source: .strip)
                     }
             )
             .background {
                 if drag != nil {
                     // Esc khi đang kéo: huỷ, không tua (dự phòng khi bộ nghe phím Trực tiếp không chạy).
-                    Button("") {
-                        cancelled = true
-                        drag = nil
-                    }
-                    .keyboardShortcut(.cancelAction)
-                    .opacity(0)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                    Button("") { cancelled = true }
+                        .keyboardShortcut(.cancelAction)
+                        .opacity(0)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
         }
+        .overlay(alignment: .topTrailing) {
+            // Lỡ thả tay: "Quay lại 1:23" 5 giây ngay trên thanh (Phuoc chọn A 2026-12-30).
+            SeekUndoButton(source: .strip, layer: info.layer)
+                .alignmentGuide(.top) { $0[.bottom] + 6 }
+        }
         .frame(height: 24)
-        .help(Text("Bấm để tua tới điểm đó; kéo rồi thả để tua (Esc: huỷ)"))
+        .help(Text("Bấm để tua tới điểm đó; kéo rồi thả để tua (Esc hoặc kéo ra xa thanh: huỷ)"))
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: UIText.s("Vị trí %@", "\(info.layer.title)")))
         .accessibilityValue(Text(verbatim: ClipTransportStrip.clock(pending ?? info.position(at: .now))))
@@ -437,13 +529,17 @@ extension String {
     }
 }
 
-/// Ô nhỏ trên thanh: hình của điểm sẽ tới (video) và giờ, khoảng cách tới vị trí hiện tại.
-private struct FramePeek: View {
+/// Ô nhỏ trên thanh tua và trên dòng ô Lớp khi kéo: hình của điểm sẽ tới (video) và giờ, khoảng cách tới vị trí hiện
+/// tại. `notice` (huỷ: Esc, kéo ra ngoài) làm hình mờ xám và thay dòng giờ bằng lý do.
+struct FramePeek: View {
     let info: TransportInfo
     let seconds: Double
     let delta: Double
     let thumbnails: ClipFrameThumbnailer
+    var notice: String?
     @Environment(AppEnvironment.self) private var environment
+
+    static let width: CGFloat = 152
 
     var body: some View {
         let _ = thumbnails.revision
@@ -455,25 +551,114 @@ private struct FramePeek: View {
                     Rectangle().fill(Color.black)
                     if let image {
                         Image(decorative: image, scale: 1).resizable().aspectRatio(contentMode: .fit)
+                            .saturation(notice == nil ? 1 : 0)
+                            .opacity(notice == nil ? 1 : 0.25)
                     }
                 }
                 .frame(width: 144, height: 81)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
             }
-            HStack {
-                Text(verbatim: ClipTransportStrip.clock(seconds)).foregroundStyle(Palette.text)
-                Spacer(minLength: 6)
-                Text(verbatim: (delta >= 0 ? "+" : "−") + ClipTransportStrip.clock(abs(delta)))
-                    .foregroundStyle(Palette.text2)
+            if let notice {
+                Text(verbatim: notice)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity)
+            } else {
+                HStack {
+                    Text(verbatim: ClipTransportStrip.clock(seconds)).foregroundStyle(Palette.text)
+                    Spacer(minLength: 6)
+                    Text(verbatim: (delta >= 0 ? "+" : "−") + ClipTransportStrip.clock(abs(delta)))
+                        .foregroundStyle(Palette.text2)
+                }
+                .font(Typography.numberSmall)
+                .padding(.horizontal, 2)
             }
-            .font(Typography.numberSmall)
-            .padding(.horizontal, 2)
         }
         .padding(4)
-        .frame(width: 152)
+        .frame(width: Self.width)
         .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgOverlay))
         .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
         .shadow(color: .black.opacity(0.5), radius: 12, y: 6)
+    }
+}
+
+/// Nút "Quay lại 1:23" sau khi kéo chuột tua (Phuoc chọn A 2026-12-30): hiện 5 giây ở đúng chỗ vừa kéo (dòng ô Lớp
+/// hay thanh tua khung LED), giờ trên nút chạy theo, vạch cam ở đáy rút dần. Nhịp 4 lần/giây chỉ trong 5 giây đó.
+struct SeekUndoButton: View {
+    let source: SeekUndoOffer.Source
+    let layer: TransportLayer
+    @Environment(AppEnvironment.self) private var environment
+
+    var body: some View {
+        if let offer = environment.seekUndo, offer.source == source, offer.layer == layer {
+            TimelineView(.periodic(from: offer.at, by: 0.25)) { context in
+                let left = max(0, SeekUndoOffer.duration - context.date.timeIntervalSince(offer.at))
+                let time = ClipTransportStrip.clock(offer.returnTarget(at: context.date))
+                Button {
+                    environment.undoSeek()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "arrow.uturn.backward").font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(Palette.accent)
+                        Text(verbatim: UIText.s("Quay lại %@", time))
+                            .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(Palette.text)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(height: 28)
+                    .overlay(alignment: .bottomLeading) {
+                        GeometryReader { proxy in
+                            Rectangle().fill(Palette.accent)
+                                .frame(width: proxy.size.width * left / SeekUndoOffer.duration, height: 2)
+                                .frame(maxHeight: .infinity, alignment: .bottom)
+                        }
+                    }
+                }
+                .buttonStyle(SeekUndoButtonStyle())
+                .help(Text(verbatim: UIText.s("Bấm để quay lại %@, chỗ lẽ ra đang phát nếu không tua", time)))
+            }
+            .fixedSize()
+            .transition(.opacity)
+        }
+    }
+}
+
+private struct SeekUndoButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        StyledLabel(configuration: configuration)
+    }
+
+    private struct StyledLabel: View {
+        let configuration: ButtonStyleConfiguration
+        @State private var isHovered = false
+
+        var body: some View {
+            configuration.label
+                .background(
+                    RoundedRectangle(cornerRadius: 4).fill(
+                        configuration.isPressed ? Palette.bgHover : isHovered ? Palette.lineStrong : Palette.bgPressed)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .shadow(color: .black.opacity(0.55), radius: 9, y: 4)
+                .contentShape(Rectangle())
+                .onHover { isHovered = $0 }
+        }
+    }
+}
+
+/// "Đã huỷ tua" chừng một giây sau khi thả tay ở lần kéo đã huỷ trên dòng ô Lớp.
+struct SeekCancelNotice: View {
+    var body: some View {
+        Text("Đã huỷ tua")
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(Palette.text2)
+            .padding(.horizontal, 10)
+            .frame(height: 26)
+            .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgOverlay))
+            .shadow(color: .black.opacity(0.5), radius: 9, y: 4)
+            .fixedSize()
     }
 }
 

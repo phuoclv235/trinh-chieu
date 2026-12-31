@@ -284,7 +284,7 @@ struct NodesSettingsTab: View {
             },
             hostLook: { target in
                 let id = environment.currentLookID(for: target)
-                return environment.availableLooks(for: target).first { $0.id == id }?.name
+                return environment.availableLooks(for: target, includingRemoved: true).first { $0.id == id }?.name
             },
             knownName: { bridge.knownLookName($0) },
             usage: NodeHostText.lookUsage(used: bridge.usedPrivateChannels.count),

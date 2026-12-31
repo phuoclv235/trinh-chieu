@@ -1,4 +1,5 @@
 import CoreModel
+import CorruptCorpus
 import Foundation
 import Testing
 
@@ -333,7 +334,7 @@ struct DraftStabilizerScenarioTests {
             "chúng", "ta", "hôm", "nay", "Zoom", "anh", "chị", "em", "Rô-ma", "tám:",
         ]
         var random = SeededGenerator(state: 3026)
-        for run in 0..<1000 {
+        for run in 0..<CorpusBudget.rounds(1000, tsan: 100) {
             var sentences: [String] = []
             for _ in 0..<Int.random(in: 1...3, using: &random) {
                 let count = Int.random(in: 1...24, using: &random)
@@ -360,7 +361,7 @@ struct DraftStabilizerScenarioTests {
         let vocabulary = ["Chúa", "Trời", "yêu", "thương", "Hội", "Thánh", "và", "ân", "điển", "Lord", "grace"]
         var random = SeededGenerator(state: 4026)
         let limits = DraftStabilizer.Limits(reviseWindow: 1_000_000)
-        for run in 0..<1000 {
+        for run in 0..<CorpusBudget.rounds(1000, tsan: 100) {
             let count = Int.random(in: 1...30, using: &random)
             var words = (0..<count).map { _ in vocabulary.randomElement(using: &random)! }
             var misheard: [Int: String] = [:]
@@ -446,7 +447,7 @@ struct DraftStabilizerRobustnessTests {
         var stabilizer = DraftStabilizer()
         let words = TextWords.pieces("anh chị em thân mến chúng ta cùng cảm tạ Chúa vì một tuần lễ bình an")
         var committed = 0
-        for index in 0..<10_000 {
+        for index in 0..<CorpusBudget.rounds(10_000, tsan: 1_000) {
             let now = Double(index) / 10
             // Bản nháp co giãn liên tục: lúc dài lúc ngắn.
             let count = 1 + (index * 7) % words.count

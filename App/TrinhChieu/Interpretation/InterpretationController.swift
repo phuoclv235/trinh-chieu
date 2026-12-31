@@ -100,6 +100,22 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     @ObservationIgnored private var transcript: TranscriptLog?
     /// Có tệp lời của buổi đang mở (TA.3): bảng Phiên dịch hiện nút "Xuất lời buổi này…" sau khi Tắt.
     private(set) var hasTranscript = false
+
+    /// Các dòng phụ đề gần nhất cho bảng Phiên dịch, kèm dấu "Đã sửa" (TP.4m mục 3).
+    private(set) var recentLines: [CaptionRevisionTracker.Entry] = []
+    @ObservationIgnored private var revisionTracker = CaptionRevisionTracker()
+    /// Tiếng đang thật sự rời máy (TP.4m mục 5): bộ nhận dạng đang nối và micrô có khối tiếng trong một giây qua.
+    private(set) var isSendingAudio = false
+    @ObservationIgnored private var transcriberLive = false
+    /// Chi phí dịch của lần Bật này theo token thật (USD); `nil` khi chưa có lượt dịch nào (TP.4m mục 4).
+    private(set) var sessionCostUSD: Double?
+    /// Tăng mỗi khi khoá trong Keychain đổi, để Cài đặt › Phiên dịch đọc lại trạng thái khoá.
+    private(set) var keysRevision = 0
+    /// Tiền dịch mỗi giờ đo ở buổi gần nhất đủ dài (Cài đặt › Phiên dịch › Dịch vụ, ước chi phí); `nil` khi chưa đo.
+    private(set) var measuredTranslationUSDPerHour =
+        UserDefaults.standard.object(forKey: InterpretationController.translationPerHourKey) as? Double
+    static let translationPerHourKey = "interpretation.lastTranslationUSDPerHour"
+    @ObservationIgnored private var sessionStartedAt: Date?
     @ObservationIgnored private var transcriptKey: String?
 
     /// Bối cảnh buổi nhóm (chủ đề, tên riêng, thuật ngữ) của chương trình đang mở, ghép vào lời nhắc có lưu đệm của
@@ -215,6 +231,9 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         generation += 1
         let generation = self.generation
         status = String(localized: "Đang kết nối")
+        sessionCostUSD = nil
+        sessionStartedAt = listenOnly ? nil : Date()
+        transcriberLive = false
         let direction = self.direction
         if !listenOnly {
             for (target, language) in direction.outputs {
@@ -323,6 +342,9 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                         guard generation == self.generation else { return }
                         environment.captionWeb.feed(frame)
                         environment.zoomCaptions.feed(frame)
+                        self.revisionTracker.observe(frame, at: Date())
+                        let lines = self.revisionTracker.entries
+                        if lines != self.recentLines { self.recentLines = lines }
                     }
                 }
             })
@@ -336,6 +358,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             var lastSlide: UUID?
             var revision = 0
             var resting = false
+            var costTick = 0
             while !Task.isCancelled {
                 let live = environment.show?.state.live
                 // Nghỉ dịch chỉ khi người trực bật mục này và trang bài hát đang thật sự có chữ trên đầu ra; xét lại
@@ -358,6 +381,13 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                     interpretationLog.notice("Bối cảnh trang: \(context?.characterCount ?? 0) ký tự")
                 }
                 self?.refreshOverlayIfMoved(environment)
+                costTick += 1
+                if costTick % 16 == 0, let translator = self?.translator {
+                    let usage = await translator.usage
+                    if usage.succeeded > 0, self?.translator === translator {
+                        self?.sessionCostUSD = usage.estimatedCostUSD
+                    }
+                }
                 try? await Task.sleep(for: .milliseconds(300))
                 if self == nil { return }
             }
@@ -411,8 +441,10 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
             var silenceWarning: String?
             var meterPeak: Int16 = 0
             var lastMeter = Date()
+            var lastAudio = Date.distantPast
             for await samples in capture.samples {
                 if Task.isCancelled { break }
+                if !samples.isEmpty { lastAudio = Date() }
                 count += samples.count
                 let chunkPeak = Self.peak(of: samples)
                 peak = max(peak, chunkPeak)
@@ -420,6 +452,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
                 if Date().timeIntervalSince(lastMeter) >= 0.1 {
                     // Vạch mức âm ở Cài đặt › Phiên dịch: mười lần mỗi giây là đủ, không làm giao diện bận.
                     self.setInputLevel(Double(meterPeak) / Double(Int16.max), generation)
+                    self.setSending(Date().timeIntervalSince(lastAudio) < 1, generation)
                     meterPeak = 0
                     lastMeter = Date()
                 }
@@ -545,6 +578,13 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
         capture?.stop()
         capture = nil
         inputLevel = 0
+        isSendingAudio = false
+        transcriberLive = false
+        revisionTracker.reset()
+        recentLines = []
+        sessionCostUSD = nil
+        measureTranslationCost(translator, startedAt: sessionStartedAt)
+        sessionStartedAt = nil
         if let engine {
             Task { await engine.shutdown() }
         }
@@ -590,6 +630,13 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
 
     /// Mức âm nguồn tiếng (đỉnh, 0...1) khi đang nghe; 0 khi tắt. Cho vạch mức âm ở Cài đặt › Phiên dịch.
     private(set) var inputLevel = 0.0
+
+    /// Đèn "Đang gửi": chỉ sáng khi bộ nhận dạng đang nối và có tiếng thật được đưa vào nó.
+    private func setSending(_ hasAudio: Bool, _ generation: Int) {
+        guard generation == self.generation else { return }
+        let sending = hasAudio && transcriberLive && (isRunning || listensOnly)
+        if sending != isSendingAudio { isSendingAudio = sending }
+    }
 
     private func setInputLevel(_ level: Double, _ generation: Int) {
         guard generation == self.generation, abs(level - inputLevel) > 0.005 else { return }
@@ -752,6 +799,29 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
     }
 
     /// Hỏi khoá qua hộp thoại, lưu vào Keychain.
+    /// Ghi tiền dịch mỗi giờ của buổi vừa tắt (chỉ khi buổi đủ dài, ``InterpretationCostEstimate``), đọc số token ở nền.
+    private func measureTranslationCost(_ translator: ClaudeTranslator?, startedAt: Date?) {
+        guard let translator, let startedAt else { return }
+        let duration = Date().timeIntervalSince(startedAt)
+        Task { [weak self] in
+            let usage = await translator.usage
+            guard usage.succeeded > 0,
+                let perHour = InterpretationCostEstimate.translationUSDPerHour(
+                    sessionCostUSD: usage.estimatedCostUSD, duration: duration)
+            else { return }
+            UserDefaults.standard.set(perHour, forKey: Self.translationPerHourKey)
+            self?.measuredTranslationUSDPerHour = perHour
+        }
+    }
+
+    /// Nút "Kiểm tra kết nối" (TP.4m): một yêu cầu đọc danh sách model, không tốn tiền, hạn 5 giây.
+    func checkConnection(service: InterpretationService) async -> ServiceCheckResult {
+        switch service {
+        case .speech: await ServiceConnectionCheck.gemini(secrets: KeychainSecrets())
+        case .translation: await ServiceConnectionCheck.anthropic(secrets: KeychainSecrets())
+        }
+    }
+
     func askKey(name: String, title: String) {
         let alert = NSAlert()
         alert.messageText = title
@@ -772,6 +842,7 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
 
     /// Khoá trong Keychain vừa đổi (đặt tay hay nhập cấu hình): bộ dịch đang chạy đọc lại khoá ở lượt gọi sau.
     func keysDidChange() {
+        keysRevision += 1
         if let translator {
             Task { await translator.resetKey() }
         }
@@ -826,6 +897,10 @@ enum InterpretationDirection: String, CaseIterable, Identifiable {
 
     private func transcriberState(_ state: TranscriberState, _ generation: Int) {
         interpretationLog.notice("Gemini: \(String(describing: state), privacy: .public)")
+        if generation == self.generation {
+            transcriberLive = state == .live
+            if !transcriberLive, isSendingAudio { isSendingAudio = false }
+        }
         let text: String
         switch state {
         case .idle:

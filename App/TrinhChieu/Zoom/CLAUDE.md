@@ -37,6 +37,7 @@ Mở dịch vụ XPC Cầu nối, vào phòng (ZAK, JWT), người dự, khung h
 | `ZoomJWT.swift` | `ZoomJWT`: Mã JWT (HS256) cho Zoom Meeting SDK, ký tại chỗ bằng Client ID và Client Secret (TZ.5 mục 5.3). |
 | `ZoomMeetingController.swift` | `ZoomMeetingController`, `StageBoardSnapshot`: Phòng Zoom trong Hệ thống (TZ.8 đợt 1a, `plans/giai-doan-1b/TZ.8-TZ.12-giao-som.md`): danh sách phòng đã lưu, vào và rời phòng bằng Cầu nối Chính, chọn luồng người đang nói và màn chia sẻ đưa vào Nguồ |
 | `ZoomRibbonSource.swift` | `ZoomRibbonSource`, `RibbonBox`: Nguồn vào `zoom-ribbon` (TB.6 PR 2, `plans/giai-doan-2/TB.6-dai-zoom-duoi-led.md` mục 4): hàng khung người dự Zoom dưới màn LED, dựng đúng cỡ khung dải trên Màn LED (``ZoomRibbonPlacement/band``) để k |
+| `ZoomRoomSpotlightViews.swift` | `ZoomRoomSpotlight.Failure` (mở rộng, câu báo), `RoomSpotlightGlyph`, `RoomSpotlightButton`, `RoomSpotlightBand`, `RoomSpotlightClearButton`: Tiêu điểm phòng Zoom (TZ.20): nút hồng mỗi dòng Người dự, dải đầu cột, nút "Gỡ tiêu điểm" ở ô Zoom. |
 | `ZoomSendController.swift` | `ZoomSendState`, `ZoomSendController`: Gửi "hình gửi Zoom" (đầu ra `broadcast`, bố cục chọn ở ô Zoom tab Gửi đi) lên phòng qua Cầu nối Chính, thay camera ảo và ứng dụng Zoom (TZ.14, Phuoc 2026-12-10). |
 | `ZoomStageSource.swift` | `ZoomStageSource`, `UncheckedBox`: Nguồn vào `zoom-stage` (TZ.8 + TZ.12 đợt 1b) |
 

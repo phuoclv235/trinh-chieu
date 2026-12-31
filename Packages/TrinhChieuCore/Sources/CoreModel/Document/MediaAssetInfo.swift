@@ -56,12 +56,35 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
     public var role: MediaRole?
     /// Mốc trên video (N3b, ĐC10), tối đa ``MediaCue/maxCues``. `nil`: không có mốc, không ghi ra tệp.
     public var cues: [MediaCue]?
+    /// Cảnh đi kèm (T1.31): Màn LED đổi sang Cảnh này khi media lên màn, trả lại khi media rời màn. `nil`: không có,
+    /// không ghi ra tệp.
+    public var lookID: UUID?
+    /// Lệch tiếng của clip (Phuoc 2026-12-30): mili giây, dương là tiếng trễ hơn hình, âm là tiếng sớm hơn. Chỉ video,
+    /// trong ``audioOffsetRange``. `nil` (hay 0): không lệch, không ghi ra tệp.
+    public var audioOffsetMilliseconds: Int?
+
+    /// Khoảng chỉnh Lệch tiếng (mili giây).
+    public static let audioOffsetRange = -500...500
+
+    /// Lệch tiếng đã kẹp vào khoảng; 0 khi không có hay không phải video.
+    public var effectiveAudioOffsetMilliseconds: Int {
+        guard kind == .video, !isGeneratedBackground else { return 0 }
+        return Self.normalizedAudioOffset(audioOffsetMilliseconds) ?? 0
+    }
+
+    /// Kẹp vào ``audioOffsetRange``; 0 thành `nil`.
+    public static func normalizedAudioOffset(_ value: Int?) -> Int? {
+        guard let value else { return nil }
+        let clamped = min(max(value, audioOffsetRange.lowerBound), audioOffsetRange.upperBound)
+        return clamped == 0 ? nil : clamped
+    }
 
     public init(
         schemaVersion: Int = DocumentMigration.currentSchemaVersion, id: MediaID, kind: MediaKind,
         originalName: String, fileExtension: String, byteCount: Int? = nil, pixelSize: PixelSize? = nil,
         duration: Double? = nil, tags: [String] = [], importedAt: Date, origin: MediaOrigin = .copied,
-        endAction: EndAction? = nil, hasAudio: Bool? = nil, role: MediaRole? = nil, cues: [MediaCue]? = nil
+        endAction: EndAction? = nil, hasAudio: Bool? = nil, role: MediaRole? = nil, cues: [MediaCue]? = nil,
+        lookID: UUID? = nil, audioOffsetMilliseconds: Int? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -78,6 +101,8 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
         self.hasAudio = hasAudio
         self.role = role
         self.cues = cues.flatMap { $0.isEmpty ? nil : Array($0.prefix(MediaCue.maxCues)) }
+        self.lookID = lookID
+        self.audioOffsetMilliseconds = Self.normalizedAudioOffset(audioOffsetMilliseconds)
     }
 
     /// Khi phát hết đang có hiệu lực: đặt tay, không thì mặc định gợi ý.
@@ -120,10 +145,13 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
         case hasAudio
         case role
         case cues
+        case lookID
+        case audioOffsetMilliseconds = "audioOffsetMs"
     }
 
-    /// Như mã hoá tự sinh, trừ `endAction` và `role`: giá trị hỏng hoặc lạ (bản Hệ thống mới hơn ghi) thành `nil`,
-    /// không làm hỏng cả tệp media; "Phát tiếp" trỏ về chính nó thành Lặp.
+    /// Như mã hoá tự sinh, trừ `endAction`, `role`, `lookID`, `audioOffsetMs`: giá trị hỏng hoặc lạ (bản Hệ thống mới
+    /// hơn ghi) thành `nil`, không làm hỏng cả tệp media; "Phát tiếp" trỏ về chính nó thành Lặp. Lệch tiếng ngoài khoảng
+    /// thì kẹp lại.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
@@ -142,6 +170,9 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
         hasAudio = (try? container.decodeIfPresent(Bool.self, forKey: .hasAudio)) ?? nil
         role = (try? container.decodeIfPresent(MediaRole.self, forKey: .role)) ?? nil
         cues = Self.decodeCues(container)
+        lookID = (try? container.decodeIfPresent(UUID.self, forKey: .lookID)) ?? nil
+        audioOffsetMilliseconds = Self.normalizedAudioOffset(
+            (try? container.decodeIfPresent(Int.self, forKey: .audioOffsetMilliseconds)) ?? nil)
     }
 
     /// Mốc hỏng hoặc kiểu lạ thì bỏ riêng mốc đó; quá ``MediaCue/maxCues`` thì cắt; rỗng là `nil`.
@@ -177,6 +208,9 @@ public struct MediaAssetInfo: Sendable, Hashable, Codable, Identifiable {
         if let cues, !cues.isEmpty {
             try container.encode(Array(cues.prefix(MediaCue.maxCues)), forKey: .cues)
         }
+        try container.encodeIfPresent(lookID, forKey: .lookID)
+        try container.encodeIfPresent(
+            Self.normalizedAudioOffset(audioOffsetMilliseconds), forKey: .audioOffsetMilliseconds)
     }
 }
 

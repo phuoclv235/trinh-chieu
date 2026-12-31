@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nút Kiểm tra gom cảnh báo và đầu khung gọn</title>
+<meta name="claude:search" content="Mẫu giao diện tối của app trình chiếu: nút Kiểm tra dời lên thanh công cụ, biểu tượng tích xanh hoặc chấm than ngay trước chữ, gom dải cảnh báo vào một bảng thả xuống. Kèm phần đầu khung Chương trình và khung Trang chiếu làm gọn, có thanh chọn phương án và trạng thái để so sánh.">
+<style>
+:root{--desk:#060709;--win:#0e0f13;--panel:#121318;--stage:#08090b;--raised:#1a1c22;--hover:#22252c;--overlay:#17191e;--line:#23252c;--line2:#363944;
+--t1:#ecebe9;--t2:#a7a6aa;--t3:#8f8e94;--acc:#f0814a;--acc-soft:rgb(240 129 74/.13);--acc-line:rgb(240 129 74/.5);
+--warn:#e6699d;--warn-soft:rgb(230 105 157/.14);--late:#e8cf55;--late-soft:rgb(232 207 85/.13);--danger:#f47272;--danger-fill:#c93a3a;--danger-soft:rgb(244 114 114/.14);--ok:#6fcf86;--ok-soft:rgb(111 207 134/.12);
+--lib:#a99cf0;--lib-soft:rgb(169 156 240/.14);--verse:#7f9ed9;--chorus:#d88ea2;--bridge:#b9a3e0;--clip:#6fc1c9;
+--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box;margin:0;min-width:0}
+body{background:var(--desk);color:var(--t1);font:14px/1.45 -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+.doc{max-width:1100px;margin:0 auto;padding:22px 18px 6px}
+h1{font-size:22px;letter-spacing:-.2px}
+h2{font-size:15px;margin:22px 0 8px}
+p.lead{color:var(--t2);margin-top:6px;max-width:800px}
+p.lead b{color:var(--t1)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--t3);font-weight:600;font-size:12px}
+tr.rec td:first-child{font-weight:650}
+.tag{display:inline-block;margin-left:6px;padding:1px 7px;border:1px solid var(--line2);border-radius:999px;font-size:11px;color:var(--t2)}
+ul.notes{padding-left:18px;color:var(--t2);font-size:13px}ul.notes li{margin:4px 0}ul.notes b{color:var(--t1)}
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:9px 18px;background:rgb(6 7 9/.93);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.grp{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.grp>span{color:var(--t3);font-size:11.5px;margin-right:2px}
+.bar button{background:var(--raised);color:var(--t2);border:1px solid var(--line2);border-radius:6px;padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer;min-height:30px}
+.bar button.on{color:var(--t1);border-color:var(--t3);background:var(--hover)}
+.bar button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.vp{overflow:hidden;padding:14px 0 26px}
+.stage{width:1512px;height:860px;transform-origin:0 0;padding:0 16px}
+/* cửa sổ */
+.win{position:relative;width:1480px;height:840px;background:var(--win);border:1px solid var(--line2);border-radius:11px;overflow:hidden;display:flex;flex-direction:column}
+.tb{height:46px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 82px;background:var(--panel);border-bottom:1px solid var(--line);position:relative}
+.lights{position:absolute;left:14px;top:17px;display:flex;gap:8px}.lights i{width:12px;height:12px;border-radius:50%;background:#3a3c44}
+.seg{display:flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;height:28px}
+.seg b{display:flex;align-items:center;padding:0 11px;font-size:12.5px;font-weight:500;color:var(--t2)}.seg b.on{background:var(--hover);color:var(--t1)}
+.search{flex:1;max-width:380px;white-space:nowrap;overflow:hidden;height:28px;border:1px solid var(--line2);border-radius:6px;display:flex;align-items:center;gap:7px;padding:0 10px;color:var(--t3);font-size:12.5px;margin:0 6px}
+.search kbd{margin-left:auto;font:11px var(--mono);color:var(--t3)}
+.sp{flex:1}
+.btn{height:28px;display:flex;align-items:center;gap:6px;padding:0 10px;border:1px solid var(--line2);border-radius:6px;background:var(--raised);font-size:12.5px;font-weight:500;color:var(--t1);white-space:nowrap}
+.btn kbd{font:10.5px var(--mono);color:var(--t3)}
+.btn .dot{width:7px;height:7px;border-radius:50%;background:var(--t3)}
+.btn.ic{width:28px;padding:0;justify-content:center;color:var(--t2)}
+.clock{font:600 13px var(--mono);color:var(--t1);padding:0 4px}
+.meter{font:11px var(--mono);color:var(--ok);display:flex;align-items:center;gap:5px}.meter i{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.live{background:var(--acc);border-color:var(--acc);color:#1e0d03;font-weight:700}
+/* nút Kiểm tra mới */
+.chk{position:relative;cursor:pointer}
+.chk .st{width:16px;height:16px;flex:none;display:grid;place-items:center}
+.chk .lbl{display:flex;align-items:center;gap:6px}
+.chk .cnt{font:600 11px var(--mono);padding:0 5px;border-radius:4px;line-height:16px}
+.chk.ok .cnt{display:none}
+.chk.warn{border-color:rgb(232 207 85/.55)}
+.chk.warn .cnt{background:var(--late-soft);color:var(--late)}
+.chk.bad{background:var(--danger-fill);border-color:var(--danger-fill)}
+.chk.bad .cnt{background:rgb(0 0 0/.25);color:#fff}
+.chk.bad kbd{color:rgb(255 255 255/.7)}
+.chk.pulse{animation:pulse 1.6s ease-in-out 3}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgb(244 114 114/.28)}}
+.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.chk.pulse,.spin,.toast{animation:none!important}}
+/* dải cũ */
+.oldbanner{height:38px;flex:none;display:flex;align-items:center;gap:12px;padding:0 12px 0 16px;background:var(--warn-soft);border-bottom:1px solid var(--line);font-size:13px}
+.oldbanner .m{flex:1}
+.thinbar{height:28px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px 0 16px;background:var(--danger-soft);border-bottom:1px solid rgb(244 114 114/.4);font-size:12.5px}
+.thinbar .m{flex:1}
+.mini{height:22px;padding:0 8px;font-size:11.5px}
+/* dải màn hình (rút gọn) */
+.band{height:150px;flex:none;display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.band div{border:1px solid var(--line);border-radius:8px;background:var(--stage);color:var(--t3);font-size:11.5px;padding:8px 10px}
+/* thân */
+.body{flex:1;display:flex;min-height:0}
+.rail{width:400px;flex:none;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column}
+.center{flex:1;display:flex;flex-direction:column;background:var(--stage);min-width:0}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--t3)}
+.ph{padding:12px 14px 8px;display:flex;gap:8px;align-items:flex-start}
+.ph .tt{font-size:19px;font-weight:700;letter-spacing:-.2px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ph .tt small{font-size:9px;color:var(--t3)}
+.ph .sub{font:11px var(--mono);color:var(--t3);margin-top:1px}
+.lamp{width:7px;height:7px;border-radius:50%;background:var(--late)}
+.cd{font:600 12px var(--mono);color:var(--t2);padding-top:5px;white-space:nowrap}
+.stats{display:flex;padding:4px 16px 4px 16px}
+.stats div{flex:1;display:flex;flex-direction:column}.stats b{font:600 15px var(--mono)}.stats span{font-size:10.5px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl{margin:6px 14px 10px 16px;height:5px;border-radius:3px;background:var(--raised);position:relative}
+.tl i{position:absolute;left:0;top:0;bottom:0;width:24%;background:var(--t3);border-radius:3px}
+.tl u{position:absolute;left:24%;top:-2px;width:2px;height:9px;background:var(--acc);border-radius:1px}
+/* đầu khung chương trình gọn */
+.pa{padding:9px 12px 0 14px}
+.pa .r1{display:flex;align-items:center;gap:8px;height:18px}
+.pa .r1 .meta{font:10.5px var(--mono);color:var(--t3)}
+.pa .r2{display:flex;align-items:center;gap:6px;height:28px}
+.pa .r2 .tt{font-size:16px;font-weight:700;letter-spacing:-.15px;white-space:nowrap}
+.pa .r2 small{font-size:9px;color:var(--t3)}
+.pa .line{display:flex;align-items:baseline;gap:12px;font:11.5px var(--mono);color:var(--t3);padding:2px 0 0;white-space:nowrap}
+.pa .line b{font-weight:650;color:var(--t1)}.pa .line b.late{color:var(--late)}
+.pa .tl{margin:7px 0 9px}
+.pb{padding:9px 12px 0 14px}
+.pb .r{display:flex;align-items:center;gap:7px;height:28px}
+.pb .r .tt{font-size:15px;font-weight:700;white-space:nowrap}
+.pb .r small{font-size:9px;color:var(--t3)}
+.pb .tlw{position:relative;margin:4px 0 9px;padding-top:15px}
+.pb .tlw .l,.pb .tlw .rr{position:absolute;top:0;font:10.5px var(--mono);color:var(--t3);white-space:nowrap}
+.pb .tlw .rr{right:0}
+.pb .tlw b{color:var(--t1);font-weight:650}.pb .tlw b.late{color:var(--late)}
+.pb .tl{margin:0}
+.plus{width:24px;height:24px;border:1px solid var(--line2);border-radius:6px;background:var(--raised);display:grid;place-items:center;color:var(--t2);font-size:14px;flex:none}
+.hr{height:1px;background:var(--line)}
+.prow{display:flex;align-items:center;gap:9px;height:34px;padding:0 14px;font-size:13px}
+.prow .tm{font:600 11.5px var(--mono);color:var(--t2);width:36px}
+.prow .ly{width:15px;height:15px;border:1.5px solid var(--t3);border-radius:3px;flex:none}
+.prow .nm{font-weight:650;white-space:nowrap}
+.prow .k{color:var(--t3);font-size:11.5px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow.live{background:linear-gradient(90deg,rgb(240 129 74/.38),rgb(232 110 92/.22));box-shadow:inset 0 0 0 1px var(--acc-line)}
+.sec{padding:10px 14px 3px;font-size:10.5px;font-weight:700;letter-spacing:.6px;color:var(--t2)}
+/* đầu khung trang chiếu */
+.sh{background:var(--panel);border-bottom:1px solid var(--line)}
+.sh.cur{padding:16px 20px 12px}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:6px;background:var(--lib-soft);color:var(--lib);font-size:12px;font-weight:600;flex:none}
+.sh .t26{font-size:26px;font-weight:700;letter-spacing:-.6px;white-space:nowrap}
+.sh .meta{font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.order .lb{font-size:12px;color:var(--t3);margin-right:2px}
+.oc{height:26px;display:flex;align-items:center;padding:0 10px;border:1px solid var(--line2);border-radius:6px;background:var(--raised);font-size:12px;font-weight:600;border-left:3px solid var(--c)}
+.oc.on{box-shadow:0 0 0 1.5px var(--acc)}
+.sh.a{padding:10px 20px 10px}
+.sh.a .r1{display:flex;align-items:center;gap:10px;height:30px}
+.sh.a .t20{font-size:20px;font-weight:700;letter-spacing:-.4px;white-space:nowrap}
+.sh.a .cnt{font:11.5px var(--mono);color:var(--t3);white-space:nowrap}
+.info{width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;color:var(--t3);font-size:11px;font-weight:700;position:relative;cursor:default;flex:none}
+.tip{position:absolute;left:-6px;top:26px;z-index:5;background:var(--overlay);border:1px solid var(--line2);border-radius:8px;padding:9px 11px;width:340px;font-size:12px;font-weight:400;color:var(--t2);line-height:1.5;box-shadow:0 10px 30px rgb(0 0 0/.5)}
+.tip b{color:var(--t1)}
+.sh.a .order{margin-top:8px}
+.sh.b{padding:9px 20px}
+.sh.b .r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;row-gap:6px}
+.sh.b .t18{font-size:18px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;margin-right:6px}
+.grid{flex:1;padding:14px 20px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-content:start}
+.card{aspect-ratio:16/9;border-radius:7px;background:radial-gradient(130% 110% at 0% 100%,#3a2116 0%,#1a1414 45%,#0e1014 80%);border:1px solid var(--line);position:relative;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff;text-align:center;padding:10px;letter-spacing:.2px}
+.card::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--c);border-radius:0 0 7px 7px}
+.card.on{box-shadow:0 0 0 2px var(--acc)}
+.dim{opacity:.55}
+.eh{position:absolute;right:8px;font-size:10px;color:var(--t3)}
+/* bảng thả xuống */
+.pop{position:absolute;z-index:10;width:452px;background:var(--overlay);border:1px solid var(--line2);border-radius:10px;box-shadow:0 18px 48px rgb(0 0 0/.6);overflow:hidden}
+.pop::before{content:"";position:absolute;top:-6px;left:var(--ax,40px);width:10px;height:10px;background:var(--overlay);border-left:1px solid var(--line2);border-top:1px solid var(--line2);transform:rotate(45deg)}
+.pop .hd{display:flex;align-items:center;gap:8px;padding:0 12px 0 14px;height:42px;border-bottom:1px solid var(--line)}
+.pop .hd b{font-size:13.5px}
+.pop .hd .m{margin-left:auto;font:11px var(--mono);color:var(--t3)}
+.pop .gh{padding:10px 14px 4px;font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--t3);display:flex;gap:6px}
+.pop .gh em{font-style:normal;font-weight:500;letter-spacing:0;text-transform:none}
+.it{display:flex;gap:10px;align-items:flex-start;padding:9px 12px 9px 14px;border-bottom:1px solid var(--line)}
+.it .sv{width:16px;flex:none;padding-top:1px}
+.it .tx{flex:1;font-size:12.5px;color:var(--t1)}
+.it .tx small{display:block;color:var(--t3);font-size:11.5px;margin-top:1px}
+.it .act{display:flex;gap:6px;align-items:center;flex:none}
+.x{width:22px;height:22px;display:grid;place-items:center;color:var(--t3);border-radius:5px;font-size:13px}
+.it.crit{background:var(--danger-soft)}
+.pop .ft{display:flex;align-items:center;gap:8px;padding:8px 14px;font-size:11.5px;color:var(--t3)}
+.pop .ft .sp{flex:1}
+.okbox{display:flex;gap:12px;align-items:center;padding:16px 14px;font-size:13px}
+.okbox small{display:block;color:var(--t3);font-size:11.5px}
+.runbox{padding:14px;font-size:12.5px;color:var(--t2)}
+.prog{height:4px;border-radius:2px;background:var(--raised);margin-top:8px;overflow:hidden}.prog i{display:block;height:100%;width:58%;background:var(--t2)}
+/* thẻ báo nổi (A) */
+.toast{position:absolute;z-index:9;width:420px;background:var(--overlay);border:1px solid rgb(244 114 114/.6);border-left:3px solid var(--danger);border-radius:9px;box-shadow:0 16px 40px rgb(0 0 0/.55);padding:10px 12px;display:flex;gap:10px;align-items:flex-start;animation:drop .22s ease-out}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+.toast .tx{flex:1;font-size:12.5px}.toast .tx small{display:block;color:var(--t3);font-size:11.5px;margin-top:2px}
+.toast .act{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.pin{position:absolute;z-index:11;background:var(--acc);color:#1e0d03;font:700 11px/1 system-ui;border-radius:50%;width:20px;height:20px;display:grid;place-items:center}
+.cap{color:var(--t3);font-size:12px;padding:0 18px;max-width:1100px;margin:0 auto}
+</style>
+</head>
+<body>
+<div class="doc">
+  <h1>Nút Kiểm tra gom cảnh báo, đầu khung gọn hơn</h1>
+  <p class="lead"><b>Đề xuất: phương án A.</b> Nút Kiểm tra lên thanh công cụ, biểu tượng trạng thái nằm ngay trước chữ, mở app là tự kiểm. Dải cảnh báo tím biến mất: mọi cảnh báo vào bảng thả xuống của nút, mỗi dòng vẫn có nút sửa (như "Chọn thiết bị âm thanh"). Riêng sự cố nặng khi đang chiếu (rút màn LED, mất tiếng, Zoom mất tiếng) thì nút đỏ đặc và một thẻ báo nổi trượt xuống dưới nút, không đẩy giao diện. Hai đầu khung Chương trình và Trang chiếu gọn còn khoảng 60% chiều cao.</p>
+</div>
+<div class="bar" role="toolbar" aria-label="Chọn phương án">
+  <div class="grp"><span>Cảnh báo</span><button data-k="v" data-v="A" class="on">A · nút + thẻ nổi</button><button data-k="v" data-v="B">B · chỉ nút</button><button data-k="v" data-v="C">C · nút + dải mảnh</button></div>
+  <div class="grp"><span>Đầu khung</span><button data-k="h" data-v="cur">Hiện tại</button><button data-k="h" data-v="A" class="on">A · gọn vừa</button><button data-k="h" data-v="B">B · gọn tối đa</button></div>
+  <div class="grp"><span>Tình trạng</span><button data-k="s" data-v="run">Mới mở: đang kiểm</button><button data-k="s" data-v="ok">Sẵn sàng</button><button data-k="s" data-v="warn" class="on">Có điểm nên sửa</button><button data-k="s" data-v="bad">Sự cố khi đang chiếu</button></div>
+  <div class="grp"><button data-k="p" data-v="1" id="popBtn">Mở bảng</button><button data-k="n" data-v="1" id="narBtn">Cửa sổ hẹp 1180</button></div>
+  <div class="grp" style="margin-left:auto"><button id="fit" class="on">Vừa màn</button><button id="full">100%</button></div>
+</div>
+<div class="vp" id="vp"><div class="stage" id="stage"><div class="win" id="win"></div></div></div>
+<p class="cap">Bấm các nút trên thanh để đổi phương án và tình trạng. Mẫu vẽ ở cửa sổ 1512 điểm, thu nhỏ nguyên khối cho vừa màn điện thoại. Dữ liệu bài hát, chương trình là mẫu.</p>
+
+<div class="doc">
+  <h2>Ba cách báo sự cố nặng khi đang chiếu</h2>
+  <table>
+    <tr><th>Phương án</th><th>Ưu</th><th>Khuyết</th></tr>
+    <tr class="rec"><td>A · Nút đỏ + thẻ báo nổi <span class="tag">nên chọn</span></td><td>Không còn dải ngang làm nhảy giao diện. Sự cố nặng vẫn đập vào mắt và có nút sửa ngay trên thẻ. Cảnh báo nhẹ chỉ đổi biểu tượng, không làm phiền.</td><td>Thẻ nổi che một góc dải màn hình cho tới khi bạn bấm Ẩn hoặc sự cố hết.</td></tr>
+    <tr><td>B · Chỉ nút</td><td>Gọn nhất, không gì che màn.</td><td>Đang chiếu căng thẳng dễ bỏ sót nút đỏ nhỏ; muốn sửa phải bấm thêm một lần mở bảng.</td></tr>
+    <tr><td>C · Nút + dải mảnh 28 điểm cho sự cố nặng</td><td>Quen mắt, khó bỏ sót.</td><td>Vẫn là dải ngang đẩy giao diện xuống lúc sự cố, đúng điều bạn muốn bỏ.</td></tr>
+  </table>
+  <h2>Hai mức làm gọn đầu khung</h2>
+  <table>
+    <tr><th>Mức</th><th>Khung Chương trình</th><th>Khung Trang chiếu</th></tr>
+    <tr class="rec"><td>A · gọn vừa <span class="tag">nên chọn</span></td><td>Bỏ nút Kiểm tra và đèn cạnh tên. Năm số giờ gom một dòng chữ nhỏ không bị cắt ("3/12 · 24′ đã chạy · 36′ còn · +2′ · xong 10:05"). Cao khoảng 104 điểm, nay 150.</td><td>Tên bài 20 điểm, cạnh là số trang. Tập thánh ca, tác giả lời và nhạc chuyển vào nút ⓘ (rê chuột là hiện). Thứ tự hát vẫn hàng riêng, dài thì xuống dòng như PR 631. Cao khoảng 84 điểm, nay 122.</td></tr>
+    <tr><td>B · gọn tối đa</td><td>Bỏ luôn dòng "Chương trình", số giờ đặt hai đầu vạch thời gian; "Còn lại" chỉ còn trong chú thích. Cao khoảng 80 điểm.</td><td>Tên bài và chip thứ tự hát chung một hàng, hết chỗ thì chip xuống dòng. Cao khoảng 48 điểm. Khuyết: đổi bài là chip nhảy chỗ theo độ dài tên.</td></tr>
+  </table>
+  <h2>Nút hoạt động thế nào</h2>
+  <ul class="notes">
+    <li><b>Tự kiểm khi mở app:</b> thư viện mở xong là chạy phần Máy (màn, âm thanh, quyền, phông) và phần Nội dung của chương trình đang mở. Đổi chương trình thì kiểm lại phần Nội dung. Giải mã thử media chạy nền có thời hạn và không chạy khi đang chiếu (giữ luật cũ).</li>
+    <li><b>Biểu tượng trước chữ "Kiểm tra":</b> vòng xoay khi đang kiểm, tích xanh khi sẵn sàng, chấm than vàng kèm số khi có điểm nên sửa, chấm than trắng trên nền đỏ khi có điểm chặn hoặc sự cố nặng. Chưa mở chương trình thì vẫn kiểm phần Máy.</li>
+    <li><b>Bảng thả xuống</b> có hai nhóm: "Đang xảy ra" (cảnh báo trực tiếp của dải tím cũ, có nút sửa và nút ẩn) và "Trước buổi nhóm" (kết quả Kiểm tra như bảng hiện nay). <code>⌥⌘P</code> vẫn mở bảng và kiểm lại.</li>
+    <li><b>Mức nặng (đỏ):</b> màn đầu ra mất hay không mở được, thiết bị âm thanh bị rút, Zoom mất hình khi đang lên màn, tiếng gửi Zoom bị ngắt, ổ thư viện rớt, điểm "sẽ hỏng trên màn" của Kiểm tra. Còn lại là vàng.</li>
+    <li><b>Gom vào nút:</b> dải cảnh báo tím và dải "Live đang tắt" (thành một dòng có nút "Gắn màn LED"). <b>Giữ dải riêng:</b> hỏi khôi phục sau khi app sập, dải Khoá, dải "Đã tới giờ nhóm", vì cần bạn trả lời ngay.</li>
+    <li><b>Cửa sổ hẹp dưới 1400 (cần duyệt thêm):</b> nút chỉ còn biểu tượng và số, chữ "Kiểm tra" hiện trong chú thích. Để thanh công cụ không tràn ở 1180, ô tìm ⌘K thu thành nút kính lúp vuông (bấm vẫn mở Bảng lệnh). Bấm "Cửa sổ hẹp 1180" trên thanh để xem.</li>
+    <li>Chữ mới có bản tiếng Anh ("Check", "Happening now", "Before the service") trong cùng PR.</li>
+  </ul>
+  <h2>Cần xác nhận</h2>
+  <ul class="notes">
+    <li>Dải "Live đang tắt" có gom vào nút không, hay bạn muốn nó vẫn là dải riêng lúc mở app?</li>
+    <li>Thẻ báo nổi của A tự ẩn sau một thời gian, hay ở lại tới khi bạn bấm Ẩn hoặc sự cố hết? Mẫu đang để ở lại.</li>
+  </ul>
+</div>
+
+<script>
+{
+const S={v:'A',h:'A',s:'warn',p:false,n:false};
+const ico={
+ ok:'<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#6fcf86"/><path d="M4.6 8.2l2.3 2.2 4.5-4.6" stroke="#0b1a0f" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ warn:'<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#e8cf55"/><rect x="7.1" y="3.6" width="1.8" height="5.6" rx=".9" fill="#1a1600"/><circle cx="8" cy="11.5" r="1.05" fill="#1a1600"/></svg>',
+ bad:'<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#fff"/><rect x="7.1" y="3.6" width="1.8" height="5.6" rx=".9" fill="#c93a3a"/><circle cx="8" cy="11.5" r="1.05" fill="#c93a3a"/></svg>',
+ run:'<svg class="spin" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" stroke="#363944" stroke-width="2" fill="none"/><path d="M8 2a6 6 0 0 1 6 6" stroke="#a7a6aa" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+ crit:'<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="#f47272"/><rect x="7.1" y="3.6" width="1.8" height="5.6" rx=".9" fill="#2a0707"/><circle cx="8" cy="11.5" r="1.05" fill="#2a0707"/></svg>'
+};
+const live=[
+ {sv:'warn',m:'Chưa chọn thiết bị âm thanh cho clip',s:'Clip đang phát qua loa mặc định của máy',a:'Chọn thiết bị âm thanh'},
+ {sv:'warn',m:'Live đang tắt: lần trước bạn đã gỡ màn LED',s:'Hình chưa ra màn LED cho tới khi bạn gắn lại',a:'Gắn màn LED'}
+];
+const crit={sv:'crit',m:'Màn LED vừa bị rút ra',s:'Đầu ra giữ khung cuối. Cắm lại là tự gắn đúng vai cũ.',a:'Chọn lại màn hình'};
+const pre=[
+ {sv:'warn',m:'2 trang chữ tràn ô ở “Nô-ên”',s:'Trang 3, trang 7 · Mẫu Lời bài hát',a:'Mở trang'},
+ {sv:'warn',m:'Clip “Dao-dau.mov” chưa có mốc kết thúc',s:'Phát hết sẽ dừng ở khung cuối',a:'Mở clip'}
+];
+const songs=[['Đón chào bạn','Thánh ca 2','ly'],['Nô-ên','Thánh ca 505','ly'],['Lời Chúa','Lu-ca 2:8–14',''],['Bài giảng','Mục sư',''],['Clip Giáng Sinh','Video 3:12','ly'],['Chúc phước','',''],['Thông báo','Bộ trình chiếu','']];
+const orderC=[['Câu 1','--verse',1],['Điệp khúc','--chorus'],['Câu 2','--verse'],['Điệp khúc','--chorus'],['Câu 3','--verse'],['Điệp khúc','--chorus'],['Kết','--bridge']];
+const cards=[['LÒNG ĐƯƠNG KINH HÃI, HỒI HỘP KHÔNG AN','--verse',1],['CÓ NGÔI THIÊN THẦN BÁO TIN ĐINH NINH','--verse'],['NÔ-ÊN, NÔ-ÊN, NÔ-ÊN','--chorus'],['VUA DÂN Y-SƠ-RA-ÊN NAY RA ĐỜI','--chorus'],['KÌA NGÔI SAO SÁNG PHƯƠNG ĐÔNG','--verse'],['CÁC VUA PHƯƠNG ĐÔNG THEO SAO','--verse'],['NÔ-ÊN, NÔ-ÊN','--chorus'],['A-MEN','--bridge']];
+
+function stateKey(){return S.s}
+function chkBtn(){
+ const k=stateKey();const n=k==='warn'?live.length+pre.length:k==='bad'?live.length+pre.length+1:0;
+ const cls=k==='bad'?'bad':k==='warn'?'warn':k==='ok'?'ok':'run';
+ const label=S.n?'':'<span>Kiểm tra</span>'+(S.n?'':'<kbd>⌥⌘P</kbd>');
+ const pulse=(k==='bad'&&S.v==='B')?' pulse':'';
+ return `<div class="btn chk ${cls}${pulse}" id="chk" title="Kiểm tra (⌥⌘P)"><span class="st">${ico[k]}</span>${label}<span class="cnt">${n}</span></div>`;
+}
+function toolbar(){
+ const old=S.h==='cur';
+ return `<div class="tb"><div class="lights"><i></i><i></i><i></i></div>
+ <div class="seg"><b class="on">Trực tiếp</b><b>Soạn thảo</b></div>
+ ${S.n&&!old?'<div class="btn ic" title="Tìm (⌘K)">⌕</div>':'<div class="search">⌕ Tìm bài, câu Kinh Thánh, lệnh<kbd>⌘K</kbd></div>'}
+ ${old?'':chkBtn()}
+ <div class="sp"></div>
+ <span class="clock">09:41</span><span class="meter"><i></i>60</span>
+ <div class="btn"><span class="dot" style="background:#ff5a52"></span>${S.n?'':'Ghi'}</div>
+ <div class="btn live">LIVE</div>
+ <div class="btn"><span class="dot"></span>Tập dượt${S.n?'':' <kbd>⌘R</kbd>'}</div>
+ <div class="btn"><span class="dot"></span>Đóng băng${S.n?'':' <kbd>⇧⌘F</kbd>'}</div>
+ <div class="btn">Khoá${S.n?'':' <kbd>⌘L</kbd>'}</div>
+ <div class="btn ic">◷</div><div class="btn ic">▭</div></div>`;
+}
+function banners(){
+ if(S.h==='cur'){
+  if(S.s==='ok'||S.s==='run')return '';
+  const first=S.s==='bad'?crit:live[0];const more=S.s==='bad'?live.length:live.length-1;
+  return `<div class="oldbanner"><span style="color:var(--warn)">⚠</span><span class="m">${first.m}</span>${more?`<span class="btn mini">Thêm ${more} cảnh báo</span>`:''}<span class="btn mini">${first.a}</span><span class="x">✕</span></div>`;
+ }
+ if(S.v==='C'&&S.s==='bad')return `<div class="thinbar">${ico.crit}<span class="m"><b>${crit.m}.</b> <span style="color:var(--t2)">${crit.s}</span></span><span class="btn mini">${crit.a}</span><span class="x">✕</span></div>`;
+ return '';
+}
+function band(){return `<div class="band"><div style="width:330px">Đầu ra chính · LED</div><div style="width:300px">Zoom</div><div style="width:220px">Màn nhắc</div><div style="flex:1">Lớp</div><div style="width:190px">Cảnh</div></div>`}
+function planRows(){return '<div class="sec">MỞ ĐẦU</div>'+songs.map((s,i)=>`<div class="prow${i===1?' live':''}"><span class="tm">${['9:30','9:34','9:40','9:45','10:15','10:20','10:24'][i]}</span><span class="ly"></span><span class="nm">${s[0]}</span><span class="k">${s[1]}</span></div>`).join('')}
+function planHeader(){
+ if(S.h==='cur')return `<div class="ph"><div style="flex:1"><div class="eyebrow">Chương trình</div><div class="tt"><span class="lamp"></span>Chúa Nhật 03/01 <small>▼</small></div><div class="sub">CN 03/01/2027 · 7 mục · 60′</div></div><span class="cd">còn 18′</span><div class="btn" style="height:24px;font-size:12px">✓ Kiểm tra</div><span class="plus">+</span></div>
+ <div class="stats"><div><b>2/7</b><span>Mục</span></div><div><b>24′</b><span>Đã chạy</span></div><div><b>36′</b><span>Còn lại</span></div><div><b style="color:var(--late)">+2′</b><span>So kế hoạch</span></div><div><b>10:32</b><span>Xong dự kiến</span></div></div><div class="tl"><i></i><u></u></div>`;
+ if(S.h==='A')return `<div class="pa"><div class="r1"><span class="eyebrow">Chương trình</span><span class="meta">CN 03/01 · 7 mục · 60′</span><span class="sp"></span><span class="plus">+</span></div>
+ <div class="r2"><span class="tt">Chúa Nhật 03/01</span><small>▼</small><span class="sp"></span><span class="cd" style="padding:0">còn 18′</span></div>
+ <div class="line"><span><b>2/7</b></span><span><b>24′</b> đã chạy</span><span><b>36′</b> còn</span><span><b class="late">+2′</b> trễ</span><span>xong <b>10:32</b></span></div><div class="tl"><i></i><u></u></div></div>`;
+ return `<div class="pb"><div class="r"><span class="tt">Chúa Nhật 03/01</span><small>▼</small><span class="sp"></span><span class="cd" style="padding:0">còn 18′</span><span class="plus">+</span></div>
+ <div class="tlw"><span class="l"><b>2/7</b> · <b>24′</b> đã chạy</span><span class="rr"><b class="late">+2′</b> · xong <b>10:32</b></span><div class="tl"><i></i><u></u></div></div></div>`;
+}
+function orderRow(lb){return `<div class="order">${lb?'<span class="lb">Thứ tự hát</span>':''}${orderC.map(o=>`<span class="oc${o[2]?' on':''}" style="--c:var(${o[1]})">${o[0]}</span>`).join('')}<span class="btn ic" style="height:26px;width:26px">✎</span></div>`}
+function slideHeader(){
+ if(S.h==='cur')return `<div class="sh cur"><div style="display:flex;align-items:center;gap:10px"><span class="chip">♪ Thư viện</span><span class="t26">“Nô-ên”</span></div><div class="meta" style="margin:4px 0 10px">Thánh Ca Hội Thánh Tin Lành Việt Nam 505 · Lời: J. M. Black, Nhạc: J. M. Black · 8 trang</div>${orderRow(true)}</div>`;
+ if(S.h==='A')return `<div class="sh a"><div class="r1"><span class="chip">♪ Thư viện</span><span class="t20">“Nô-ên”</span><span class="cnt">TC 505 · 8 trang</span><span class="info" id="info">i${S.tip?`<span class="tip"><b>Thánh Ca Hội Thánh Tin Lành Việt Nam 505</b><br>Lời: J. M. Black · Nhạc: J. M. Black<br>8 trang · 7 đoạn theo thứ tự hát</span>`:''}</span><span class="sp"></span><span class="btn" style="height:26px;font-size:12px">◎ Về đang chiếu</span></div>${orderRow(true)}</div>`;
+ return `<div class="sh b"><div class="r"><span class="chip">♪ Thư viện</span><span class="t18">“Nô-ên”</span><span class="info">i</span>${orderC.map(o=>`<span class="oc${o[2]?' on':''}" style="--c:var(${o[1]})">${o[0]}</span>`).join('')}<span class="btn ic" style="height:26px;width:26px">✎</span><span class="sp"></span><span class="btn" style="height:26px;font-size:12px">◎ Về đang chiếu</span></div></div>`;
+}
+function item(x){return `<div class="it${x.sv==='crit'?' crit':''}"><span class="sv">${ico[x.sv]}</span><span class="tx">${x.m}<small>${x.s}</small></span><span class="act"><span class="btn mini">${x.a}</span><span class="x" title="Ẩn">✕</span></span></div>`}
+function popover(left){
+ if(!S.p||S.h==='cur')return '';
+ const k=S.s;let body='';
+ if(k==='run')body=`<div class="runbox">Đang kiểm phần Máy và chương trình “Chúa Nhật 03/01”… 14/24<div class="prog"><i></i></div><div style="margin-top:8px;color:var(--t3);font-size:11.5px">Giải mã thử “Clip Giáng Sinh.mov”</div></div>`;
+ else if(k==='ok')body=`<div class="okbox">${ico.ok}<span>Sẵn sàng cho buổi nhóm<small>7 mục, 3 màn, âm thanh, quyền, phông đều ổn · không có cảnh báo đang xảy ra</small></span></div>`;
+ else{
+  const now=(k==='bad'?[crit]:[]).concat(live);
+  body=`<div class="gh">Đang xảy ra <em>${now.length}</em></div>${now.map(item).join('')}<div class="gh">Trước buổi nhóm <em>${pre.length} nên sửa</em></div>${pre.map(item).join('')}`;
+ }
+ return `<div class="pop" style="left:${left}px;top:44px;--ax:30px"><div class="hd"><b>Tình trạng</b><span class="m">${k==='run'?'đang kiểm':'kiểm lúc 09:12'}</span><span class="x" title="Kiểm lại">↻</span></div>${body}<div class="ft"><span>${k==='warn'||k==='bad'?'Đã ẩn 1 cảnh báo · <u>Hiện lại</u>':'Tự kiểm khi mở app và khi đổi chương trình'}</span><span class="sp"></span><span>⌥⌘P</span></div></div>`;
+}
+function toast(left){
+ if(S.h==='cur'||S.s!=='bad'||S.v!=='A'||S.p)return '';
+ return `<div class="toast" style="left:${left}px;top:44px">${ico.crit}<span class="tx"><b>${crit.m}</b><small>${crit.s}</small></span><span class="act"><span class="btn mini">${crit.a}</span><span style="display:flex;gap:6px"><span class="btn mini">Xem cả ${live.length+pre.length+1}</span><span class="btn mini">Ẩn</span></span></span></div>`;
+}
+const win=document.getElementById('win');
+function render(){
+ const left=470;win.style.width=S.n?'1180px':'1480px';
+ win.innerHTML=toolbar()+banners()+band()+`<div class="body"><div class="rail">${planHeader()}<div class="hr"></div>${planRows()}</div><div class="center">${slideHeader()}<div class="grid">${cards.map(c=>`<div class="card${c[2]?' on':''}" style="--c:var(${c[1]})">${c[0]}</div>`).join('')}</div></div></div>`+popover(left)+toast(left);
+ document.querySelectorAll('.bar button[data-k]').forEach(b=>{const k=b.dataset.k;b.classList.toggle('on',(k==='p'||k==='n')?S[k]:S[k]===b.dataset.v)});
+ const chk=document.getElementById('chk');if(chk)chk.addEventListener('click',()=>{S.p=!S.p;render()});
+ const info=document.getElementById('info');if(info){info.addEventListener('mouseenter',()=>{S.tip=true;render()});info.addEventListener('mouseleave',()=>{S.tip=false;render()});info.addEventListener('click',()=>{S.tip=!S.tip;render()})}
+}
+document.querySelectorAll('.bar button[data-k]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.k;if(k==='p'||k==='n')S[k]=!S[k];else S[k]=b.dataset.v;render()}));
+const vp=document.getElementById('vp'),stage=document.getElementById('stage'),fit=document.getElementById('fit'),full=document.getElementById('full');
+let mode='fit';const W=1512,H=860;
+function layout(){const s=mode==='fit'?Math.min(1,vp.clientWidth/W):1;stage.style.transform='scale('+s+')';vp.style.height=(H*s+40)+'px';vp.style.overflowX=mode==='fit'?'hidden':'auto'}
+fit.addEventListener('click',()=>{mode='fit';fit.classList.add('on');full.classList.remove('on');layout()});
+full.addEventListener('click',()=>{mode='full';full.classList.add('on');fit.classList.remove('on');layout()});
+new ResizeObserver(layout).observe(vp);
+render();layout();
+}
+</script>
+</body>
+</html>

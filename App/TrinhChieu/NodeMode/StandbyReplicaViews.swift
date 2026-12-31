@@ -371,7 +371,7 @@ struct StandbyTakeoverButton: View {
             }
             .background(Palette.bgRaised)
             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong))
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
             .contentShape(Rectangle())
             .onLongPressGesture(minimumDuration: 1, maximumDistance: 40) {
                 isPressing = false

@@ -50,9 +50,14 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var zoomStageLeaving = false
     /// Dải tua dưới khung LED (T1.24): lớp người dùng chọn để tua; `nil` thì tự chọn (Clip, Nền, Lớp phủ, Âm thanh).
     var transportChoice: TransportLayer?
-    /// Đích tua đang gộp từ phím J, L (chưa gửi): dải tua hiện kim mờ ở đó.
+    /// Đích tua đang gộp từ lệnh tua bước (chưa gửi): dải tua hiện kim mờ ở đó.
     var transportPending: TransportPending?
     @ObservationIgnored var transportPendingTask: Task<Void, Never>?
+    /// Hẹn xét lại "clip có tiếng đang phát" lúc clip phát hết (``refreshClipAudioForZoom()``).
+    @ObservationIgnored var clipAudioRecheck: Task<Void, Never>?
+    /// Nút "Quay lại" hiện 5 giây sau khi kéo chuột tua (hàng lớp, thanh tua LED), Phuoc chọn A 2026-12-30.
+    var seekUndo: SeekUndoOffer?
+    @ObservationIgnored var seekUndoTask: Task<Void, Never>?
     /// Gửi hình gửi Zoom lên phòng qua Cầu nối (TZ.14).
     @ObservationIgnored private(set) lazy var zoomSend = ZoomSendController()
     /// Ghi hình (TG.1): ghi "hình gửi Zoom" hoặc Màn LED ra tệp .mov kèm tiếng.
@@ -77,6 +82,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     var generatedBackgroundEdit: GeneratedBackgroundEditRequest?
     /// Bảng "Mốc của clip" đang mở (N3b.2). Khung Media trình bày bảng này.
     var mediaCueEdit: MediaCueEditRequest?
+    /// Bảng "Lệch tiếng" của một clip đang mở từ menu thẻ (Phuoc 2026-12-30). Khung Media trình bày bảng này.
+    var audioOffsetEdit: AudioOffsetEditRequest?
     /// Lần bấm "Về đang chiếu" gần nhất (`⌃⌘L`): khung Chương trình, lưới trang, vùng giữa theo dõi số đếm để quay về.
     var liveReveal: LiveRevealRequest?
     /// "Phông camera: Mờ" ở ô Zoom (TV.6): làm mờ phông camera trên hình gửi Zoom cho buổi này. Không lưu: mở lại app
@@ -165,13 +172,32 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var mediaDeleteUndo: MediaTrashTicket? {
         didSet { undoOrder.track(.mediaDelete, present: mediaDeleteUndo != nil) }
     }
+    /// Lần thay media bằng tệp khác gần nhất (Phuoc 2026-12-30): `⌘Z` trả mọi chỗ dùng về media cũ.
+    @ObservationIgnored var mediaReplaceUndo: MediaReplaceTicket? {
+        didSet { undoOrder.track(.mediaReplace, present: mediaReplaceUndo != nil) }
+    }
+    /// Tên media vừa xoá ở khung Media, cho thông báo "Mở thùng rác · Hoàn tác" (2026-12-29); `nil` là không hiện.
+    var mediaDeletedNotice: String?
+    /// Chọn nhiều thẻ ở khung Media để xoá một lần (Phuoc 2026-12-30).
+    let mediaSelection = MediaSelection()
     /// Lần gắn, gỡ ở trang gần nhất từ màn Trực tiếp (T1.29), để `⌘Z` hoàn tác. Sửa chương trình thì bỏ.
     @ObservationIgnored var slideEditUndo: SlideEditOutcome? {
         didSet { undoOrder.track(.slideEdit, present: slideEditUndo != nil) }
     }
+    /// Cảnh đi kèm cũ của lần gắn, đổi, gỡ gần nhất (T1.31), để `⌘Z` hoàn tác.
+    @ObservationIgnored var attachedLookUndo: AttachedLookUndo? {
+        didSet { undoOrder.track(.attachedLook, present: attachedLookUndo != nil) }
+    }
+    /// Đang gửi "Chiếu lần này, giữ Cảnh đang có" (``keepingCurrentLook(_:)``).
+    @ObservationIgnored var keepsLookWhileSending = false
     /// Bước hoàn tác mới nhất giữa các biến `…Undo` ở trên và chồng hoàn tác của chương trình (G3): `⌘Z` hoàn tác
     /// thao tác vừa làm, không theo thứ tự cố định.
-    @ObservationIgnored var undoOrder = UndoOrder<UndoSlot>()
+    @ObservationIgnored var undoOrder = UndoOrder<UndoSlot>() {
+        didSet { undoRevision &+= 1 }
+    }
+    /// Tăng mỗi khi `undoOrder` đổi: các biến `…Undo` không quan sát được, menu Sửa đọc số này để ghi lại tên việc sẽ
+    /// hoàn tác (đề xuất 57).
+    private(set) var undoRevision = 0
     /// Ô Xem thử đang mở (T1.28, `PreviewTrialCommands.swift`); `nil` khi đóng.
     var previewTrial: PreviewTrial?
     @ObservationIgnored var previewTrialTask: Task<Void, Never>?
@@ -306,6 +332,11 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             zoomSource.hub.register(zoomStage)
             zoomSource.hub.register(zoomRibbon)
             zoomMeeting.ribbonWanted = { [weak self] in self?.isZoomRibbonLive ?? false }
+            // Sân khấu xếp người theo dáng khối Zoom trên LED, kể cả lúc đang kéo ở Chỉnh vị trí (Phuoc 2026-12-28).
+            zoomMeeting.stageCanvas = { [weak self] in
+                guard let show = self?.show, let content = self?.content else { return nil }
+                return SceneResolver().zoomStageCanvas(state: show.state, provider: content)
+            }
             // TM.12: nhu cầu camera máy con đi thẳng tới Máy chủ của Máy con (áp ở nhịp 1 giây của nó).
             captureSources.onNodeCameraDemand = { [weak self] demands in self?.nodes.setUplinkDemand(demands) }
             captureSources.hasNodeCameras = { [weak self] in !(self?.nodes.nodeCameraOffer().choices.isEmpty ?? true) }
@@ -527,7 +558,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             // Video, âm thanh chưa biết thời lượng hay rãnh tiếng (nhập từ trước): quét bù ở nền, ưu tiên thấp.
             Task(priority: .background) { [weak self] in await self?.probeMissingDurations() }
             content.startObserving { [weak self, weak show] change in
-                self?.mediaLocator.update(from: self?.library)
+                if self?.mediaLocator.update(from: self?.library) == true { self?.engine?.audioOffsetsDidChange() }
                 show?.send(.contentDidChange(ids: change.documentIDs))
                 self?.contentRevision &+= 1
                 self?.syncActivePlan()
@@ -573,6 +604,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
             outputs.onFlappingWait = { [weak self] seconds in
                 self?.diagnostics.onNotice?(
                     UIText.s("Màn đầu ra chập chờn: Hệ thống chờ %@ giây đứng yên rồi mới gắn lại.", "\(seconds)"))
+            }
+            outputs.onControlDisplayRestored = { [weak self] in
+                self?.diagnostics.onNotice?(
+                    String(localized: "macOS vừa ngắt màn điều khiển. Hệ thống đã bật lại, bạn dùng tiếp bình thường."))
             }
             outputs.onBroadcastFrameChange = { [weak self] frame in
                 self?.settings.value.broadcastWindow.frame = frame
@@ -806,11 +841,12 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
 
     /// Gửi lệnh trình chiếu. Giao diện không gọi thẳng lõi dựng hình.
     @discardableResult func send(_ command: ShowCommand) -> CommandResult? {
-        let result = show?.send(command)
+        let result = keepsLookWhileSending ? show?.sendKeepingLook(command) : show?.send(command)
         let rehearsal = show?.state.isRehearsal == true
         audioPlayer.setMuted(rehearsal)
         nodes.setAudioRehearsal(rehearsal)
         updateZoomAudio()
+        refreshClipAudioForZoom()
         diagnostics.context.set(rehearsal: rehearsal, showing: isShowingOnProgram)
         return result
     }
@@ -866,6 +902,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         settings.value.countdown.apply(to: &value)
         value.zoomRibbonStyle = settings.value.zoomRibbon
         value.livePlacements = livePlacementEditor.applyingDraft(to: settings.value.livePlacements)
+        value.layerMorph = Self.storedLayerMorph
+        // Đang kéo dở trong Chỉnh vị trí: lớp bám tay, không chờ nhịp morph.
+        value.placementDragging = livePlacementEditor.draft != nil
         return value
     }
 
@@ -1147,6 +1186,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
                 lastCommands = await journal.lastCommands()
             }
             pendingLaunchCheck = (previous, lastAlive, lastCommands, now)
+            startLiveOffUnlessCrashed(previousCleanExit: previous?.cleanExit)
             let decision = await journal.loadForRecovery(now: now)
             await journal.markLaunched(now: now)
             switch decision {
@@ -1166,11 +1206,25 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         var (state, dropped) = snapshot.restoredState(provider: content, now: now)
         state.settings.advanceToNextItem = settings.value.advanceToNextItem
         state.settings.clearFadeDuration = Self.storedClearFade
+        state.settings.layerMorph = Self.storedLayerMorph
         logger.notice("Khôi phục buổi nhóm, bỏ \(dropped.count) mục không còn")
         recovery = RecoveryNotice(
             kind: .restored(hasAudio: state.audio != nil, droppedCount: dropped.count), savedAt: snapshot.savedAt,
             snapshot: nil)
         return state
+    }
+
+    /// Mở app bình thường (lần trước thoát sạch, kể cả khi Sparkle mở lại sau khi cài bản mới) thì mặc định không chiếu:
+    /// tắt LIVE, để Hệ thống kiểm được bản mới ngay lúc mở (Phuoc 30/12: "Lúc mở App thì mặc định không chiếu để có thể
+    /// check update, chỉ trừ khi app bị crash tự mở lên thì mới nối tất cả chiếu tiếp"). Lần trước sập thì giữ LIVE
+    /// như cũ để chiếu tiếp cùng bản khôi phục. Gọi trước `outputs.start` nên màn LED không bị gắn rồi gỡ.
+    private func startLiveOffUnlessCrashed(previousCleanExit: Bool?) {
+        guard !MainOutputLaunch.startsLive(previousCleanExit: previousCleanExit),
+            settings.value.mainOutputAttached
+        else { return }
+        settings.value.mainOutputAttached = false
+        // giữ tiếng Việt: dòng nhật ký
+        logger.notice("Mở app bình thường: tắt LIVE, bấm LIVE để chiếu")
     }
 
     /// Nút "Khôi phục buổi nhóm" ở chế độ an toàn: mở lại thư viện với ảnh chụp đã lưu.

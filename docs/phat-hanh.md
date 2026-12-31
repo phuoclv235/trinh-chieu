@@ -4,15 +4,41 @@ Từ TU.1 (2026-12-08). Đặc tả: `plans/giai-doan-8/TU.1-tu-cap-nhat.md`.
 
 ## 1. Cách chạy
 
-- Phát hành chỉ khi Phuoc gõ **"Deploy"** (CLAUDE.md mục 3). Claude chạy workflow `phat-hanh` trên nhánh `main` với ô `phien_ban` (dạng `1.2.3`, lớn hơn bản trước). Tự chạy tay: GitHub › Actions › phat-hanh › Run workflow.
+- Phát hành chỉ khi Phuoc gõ **"Deploy"** (CLAUDE.md mục 3). Số phiên bản dạng `1.2.3`, lớn hơn bản trước.
+- **Đường chính từ 28/12/2026: Mac Studio** (Phuoc dặn: "Dùng máy Mac Studio chạy thế máy trên Github", vì máy macOS của GitHub nhiều lần hết chỗ, có bản phải chạy 6 lượt). Cách chạy ở mục 1a. **Dự phòng: GitHub**: Claude chạy workflow `phat-hanh` trên nhánh `main` với ô `phien_ban` (tự chạy tay: GitHub › Actions › phat-hanh › Run workflow). Dùng GitHub khi Mac Studio tắt, bận hoặc lỗi.
+- **Chỉ một đường tạo thẻ `v<phiên bản>` cho mỗi bản:** trước khi chạy ở Mac Studio, kiểm không có lượt `phat-hanh` nào đang chờ hay đang chạy (đang có thì huỷ: `gh run cancel <id>`); trước khi chuyển sang GitHub, kiểm Mac Studio chưa tạo thẻ (`gh release view v<phiên bản>` báo không có).
 - Khoảng 15 đến 30 phút (phần lâu nhất là hai lần notarize). Kết quả: bản phát hành `v<phiên bản>` ở trang [Releases](https://github.com/phuoclv235/trinh-chieu/releases) gồm `TrinhChieu-<phiên bản>.dmg` và `appcast.xml`.
-- Máy đã cài bản phát hành tự thấy bản mới trong vòng 6 giờ, hoặc ngay khi bấm **TrinhChieu › Kiểm tra cập nhật…**, nhưng **chỉ khi không trình chiếu** (đầu ra chính không có nội dung, phiên dịch tắt, camera ảo không bị phần mềm họp dùng).
+- Máy đã cài bản phát hành kiểm bản mới mỗi lần mở app (khoảng 5 giây sau khi cửa sổ chính hiện) và mỗi 6 giờ khi app mở lâu, hoặc ngay khi bấm **TrinhChieu › Kiểm tra cập nhật…**, nhưng **chỉ khi không trình chiếu** (đầu ra chính không có nội dung, phiên dịch tắt, camera ảo không bị phần mềm họp dùng). Có bản mới thì hiện hộp hỏi; mất mạng hay kiểm không được thì im lặng. Bản đã bấm "Bỏ qua bản này" không hỏi lại.
 - Lần cài đầu trên một máy: tải `.dmg` ở trang Releases, kéo TrinhChieu vào Applications (thay bản cũ). Từ đó về sau là tự cập nhật.
 - Quay về bản trước: **TrinhChieu › Quay về bản …** (có sau lần cập nhật đầu). Không có mạng vẫn chạy được. Mọi bản cũ hơn: **Mọi bản phát hành…**.
 
 - Gói có tiến trình phụ Màn chắn (TR.3) ở `Contents/Helpers/TrinhChieuCurtain.app`. `scripts/phat-hanh.sh` kiểm nó cùng nhóm ký với ứng dụng và bật Hardened Runtime trước khi notarize; lệch thì dừng. Cập nhật, `cai-app.sh` và ⌘Q đều gửi lời thoát sạch nên Màn chắn không mở lại bản đang bị thay.
 
 Bản dựng tại máy (`scripts/cai-app.sh`, Xcode) không tự cập nhật và vẫn cập nhật bằng `cai-app.sh` như trước. Nên dùng bản phát hành trên Mac mini chạy buổi nhóm, bản dựng tại máy trên MacBook phát triển.
+
+### 1a. Phát hành từ Mac Studio (đường chính)
+
+Mac Studio đã có (Phuoc cài 28/12/2026): chứng chỉ Developer ID Application, hai hồ sơ cấp phép Developer ID, khoá bí mật Sparkle trong Keychain (chép từ MacBook bằng `generate_keys -x` rồi `-f`, khoá công khai trùng `TC_SPARKLE_PUBLIC_KEY` trong `App/Signing.base.xcconfig`, kiểm 28/12), hồ sơ notarize `trinhchieu-notary` (`xcrun notarytool store-credentials`), `gh` đã đăng nhập, Xcode (xcode-select còn trỏ Command Line Tools nên đặt `DEVELOPER_DIR`).
+
+Claude chạy qua Remote Control, trong một bản sao sạch của `main` (không đụng thư mục đang làm việc, có thể đang ở nhánh khác). `<mã nhóm>` lấy từ máy, không ghi vào repo hay tin nhắn:
+
+```
+V=<phiên bản>
+gh run list --workflow phat-hanh.yml --limit 3          # không lượt nào queued/in_progress
+rm -rf ~/TrinhChieuDo/rel-$V && git clone --branch main https://github.com/phuoclv235/trinh-chieu ~/TrinhChieuDo/rel-$V
+cd ~/TrinhChieuDo/rel-$V && scripts/zoom-kit-version.sh --check
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer TC_TEAM_ID=<mã nhóm> \
+  TC_PROFILE_APP="TrinhChieu Developer ID" TC_PROFILE_CAMERA="TrinhChieu Camera Developer ID" \
+  NOTARY_PROFILE=trinhchieu-notary scripts/phat-hanh.sh $V
+O=~/TrinhChieuDo/phat-hanh/$V
+gh release create "v$V" "$O/TrinhChieu-$V.dmg" "$O/appcast.xml" "$O/TrinhChieu-$V-dSYM.zip" \
+  --title "TrinhChieu $V" --notes-file "$O/ghi-chu.md" --target "$(git rev-parse HEAD)" --latest
+```
+
+- Bản sao phải là clone đầy đủ (không `--depth`): số build lấy từ `git rev-list --count HEAD`, khớp cách CI tính.
+- Lần đầu `sign_update` đọc khoá Sparkle, macOS hỏi quyền Keychain: Phuoc chọn **Luôn cho phép**.
+- Kiểm sau khi tạo: trang phát hành có đủ `.dmg`, `-dSYM.zip`, `appcast.xml`; `appcast.xml` ở `releases/latest/download/` mang đúng số bản và có `edSignature`.
+- Không cài bản vừa phát hành lên máy nào nếu Phuoc chưa đồng ý trực tiếp.
 
 ### Keychain lần đầu chuyển sang bản phát hành
 
@@ -82,5 +108,6 @@ Sau đó có thể xoá tệp .p12 trên Desktop.
 
 ## 3. Đường lùi
 
-- CI hỏng hay hết phút máy macOS: `scripts/phat-hanh.sh <phiên bản>` chạy được trên Mac (ký tự động bằng tài khoản Xcode, notarize bằng hồ sơ `NOTARY_PROFILE`, khoá Sparkle lấy từ Keychain), rồi tải `.dmg` và `appcast.xml` lên một bản phát hành mới bằng tay.
+- Mac Studio không dùng được: chạy workflow `phat-hanh` trên GitHub (mục 1). GitHub hết máy macOS ("The job was not acquired by Runner") thì lượt bị huỷ sau khoảng 15 phút; chạy lại cả lượt: `gh api -X POST repos/phuoclv235/trinh-chieu/actions/runs/<id>/rerun`.
+- Cả hai cùng hỏng: chạy như mục 1a trên MacBook (có chứng chỉ, khoá Sparkle; cần lưu hồ sơ notarize trước).
 - Chỉ cần một bản ký để chép sang máy khác, không tự cập nhật: `scripts/release-local.sh` như trước.

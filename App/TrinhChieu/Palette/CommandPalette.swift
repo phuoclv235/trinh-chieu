@@ -59,7 +59,7 @@ struct CommandPalette: View {
         .frame(maxWidth: 620)
         .background(RoundedRectangle(cornerRadius: Metrics.radiusPop).fill(Palette.bgOverlay))
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusPop))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radiusPop).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radiusPop).fill(Palette.bgRaised))
         .shadow(color: .black.opacity(0.45), radius: 24, y: 18)
         .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.98)))
         .accessibilityElement(children: .contain)
@@ -121,12 +121,15 @@ struct CommandPalette: View {
                                 .accessibilityAddTraits(.isHeader)
                             ForEach(section.rows) { row in
                                 let index = rows.firstIndex(of: row) ?? 0
-                                PaletteRowView(row: row, isSelected: index == selection, symbol: symbol(for: row))
-                                    .id(row.id)
-                                    .onTapGesture {
-                                        selection = index
-                                        submit(secondary: false)
-                                    }
+                                PaletteRowView(
+                                    row: row, isSelected: index == selection, symbol: symbol(for: row),
+                                    audio: isAudio(row.target)
+                                )
+                                .id(row.id)
+                                .onTapGesture {
+                                    selection = index
+                                    submit(secondary: false)
+                                }
                             }
                         }
                     }
@@ -160,7 +163,7 @@ struct CommandPalette: View {
         return HStack(spacing: 16) {
             hint(keys: ["↑", "↓"], label: "select")
             if let selected {
-                hint(keys: ["↵"], label: Self.primaryLabel(selected.target))
+                hint(keys: ["↵"], label: Self.primaryLabel(selected.target, audio: isAudio(selected.target)))
                 if let secondary = Self.secondaryLabel(selected.target) {
                     hint(keys: ["⌘↵"], label: secondary)
                 }
@@ -292,6 +295,12 @@ struct CommandPalette: View {
 
     // MARK: - Chữ và biểu tượng
 
+    /// Hàng media là tệp âm thanh.
+    private func isAudio(_ target: PaletteTarget) -> Bool {
+        guard case .media(let id) = target else { return false }
+        return environment.library?.media[id]?.kind == .audio
+    }
+
     private func symbol(for row: PaletteRow) -> String {
         switch row.target {
         case .scripture, .bookCompletion: return "book"
@@ -325,7 +334,9 @@ struct CommandPalette: View {
         }
     }
 
-    static func primaryLabel(_ target: PaletteTarget) -> LocalizedStringKey {
+    /// `audio`: hàng media là tệp âm thanh (↵ phát ở lớp Âm thanh, không lên làm nền).
+    static func primaryLabel(_ target: PaletteTarget, audio: Bool = false) -> LocalizedStringKey {
+        if audio, case .media = target { return "Play now" }
         switch target {
         case .scripture: return "Go live"
         case .bookCompletion: return "Choose book"
@@ -355,6 +366,7 @@ private struct PaletteRowView: View {
     let row: PaletteRow
     let isSelected: Bool
     let symbol: String
+    var audio = false
     @State private var isHovered = false
 
     var body: some View {
@@ -409,7 +421,7 @@ private struct PaletteRowView: View {
     @ViewBuilder private var trailing: some View {
         HStack(spacing: 6) {
             if isSelected {
-                Text(CommandPalette.primaryLabel(row.target))
+                Text(CommandPalette.primaryLabel(row.target, audio: audio))
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
                 KeyCap(keys: "↵")

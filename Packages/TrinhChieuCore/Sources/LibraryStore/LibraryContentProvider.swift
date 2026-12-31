@@ -279,7 +279,9 @@ import Scripture
     private func makeEntry(for source: LiveSource) -> CacheEntry? {
         switch source {
         case .presentation(let id, let arrangementID):
-            return presentationEntry(id, arrangementID: arrangementID, themeID: nil, source: source)
+            // Không chọn thứ tự hát là trang gốc (Phuoc 2026-12-30): chỉ chọn thứ tự mới nhân bản đoạn.
+            return presentationEntry(
+                id, arrangementID: arrangementID ?? Arrangement.originalOrderID, themeID: nil, source: source)
         case .scripture(let translation, let reference):
             return scriptureEntry(translation: translation, reference: reference, themeID: nil, source: source)
         case .media(let id):
@@ -293,8 +295,10 @@ import Scripture
             case .header, .note:
                 return nil
             case .presentation(let value):
+                let order = store.presentations[value.presentationID].map { value.sequenceArrangementID(in: $0) }
                 entry = presentationEntry(
-                    value.presentationID, arrangementID: value.arrangementID, themeID: value.themeID, source: source)
+                    value.presentationID, arrangementID: order ?? value.arrangementID, themeID: value.themeID,
+                    source: source)
             case .scripture(let value):
                 entry = scriptureEntry(
                     translation: value.translation, reference: value.reference, themeID: value.themeID, source: source)

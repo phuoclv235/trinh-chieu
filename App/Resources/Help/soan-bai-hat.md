@@ -5,9 +5,24 @@ Gõ hoặc sửa lời bài hát bằng văn bản, chia đoạn và đặt th�
 
 1. Bấm **Soạn thảo** (⌘2) để mở cửa sổ soạn.
 2. Bấm **Mới** rồi chọn **Bài hát mới** (⌘N).
-3. Gõ lời vào ô **Lời bài hát**.
+3. Gõ lời vào cột **Lời bài hát**.
 
 Sửa bài đang xem ở cửa sổ chính thì bấm ⌘E.
+
+## Hai chế độ Lời và Thiết kế
+
+Bấm **Lời** hoặc **Thiết kế** ở giữa thanh công cụ, hoặc bấm ⌥⌘T để đổi qua lại.
+
+- **Lời:** gõ lời bên trái, xem mọi trang bên phải. Dùng khi nhập lời, chia trang, đặt thứ tự hát.
+- **Thiết kế:** một trang lớn trên khung vẽ, bảng Thuộc tính bên phải. Dùng khi chỉnh kiểu chữ, vị trí, nền.
+
+Bài hát mở ở Lời, thông báo và bài giảng mở ở Thiết kế. Với các bộ này, nút Lời ghi là **Soạn nhanh**.
+Hệ thống nhớ chế độ bạn chọn cho lần sau.
+
+- Bấm một trang ở lưới để nhảy tới đúng đoạn lời.
+- Bấm đúp một trang để sang Thiết kế.
+- Bấm ⌃⌘S để gập, mở Thư viện và ⌃⌘I để gập, mở Thuộc tính.
+- Bấm vào tên bài trên thanh công cụ để đổi tên.
 
 ## Cách gõ lời
 
@@ -29,17 +44,18 @@ dòng của điệp khúc
 
 Bạn dừng gõ một chút là các trang tự cập nhật.
 Bấm ⌘Z nếu muốn hoàn tác.
+Quên cách gõ thì bấm nút **?** ở đầu cột lời.
 
 ## Trang dài quá
 
 1. Bấm **Chia trang gọn** để Hệ thống chia lại các trang dài.
-2. Xem lại chỗ ngắt dòng trên khung vẽ.
+2. Xem lại chỗ ngắt dòng ở lưới trang.
 
 ## Đặt thứ tự hát
 
-1. Tìm thanh **Thứ tự hát** trong cửa sổ soạn.
+1. Ở chế độ **Lời**, tìm dòng **Thứ tự hát** trên lưới trang.
 2. Bấm dấu cộng để thêm một đoạn vào thứ tự, đoạn hát lại thì thêm lần nữa.
-3. Kéo để đổi chỗ các đoạn.
+3. Kéo để đổi chỗ các đoạn. Chuột phải một đoạn để nhân đôi hoặc gỡ.
 4. Cần một cách hát khác thì mở menu thứ tự và chọn **Thứ tự hát mới…**.
 
 ## Đưa lên màn

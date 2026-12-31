@@ -40,13 +40,21 @@
 - [ ] Đã đọc lại mô tả tự sinh của tệp mới, mục "Việc" và "Kiểu chính" của module có thay đổi
 - [ ] Sửa lỗi có triệu chứng mới: đã thêm dòng vào `docs/ban-do-ma.md` mục 1 (hoặc ghi "không áp dụng")
 
+## Bản tiếng Anh
+
+<!-- CLAUDE.md mục 1 (Phuoc dặn 2026-12-28). `scripts/check.sh` chạy `scripts/ngon-ngu.py --check --strict` và đỏ khi thiếu. -->
+
+- [ ] Chữ giao diện mới có bản Anh trong `App/Resources/Localizable.xcstrings` (chữ cố ý giữ tiếng Việt: `scripts/ngon-ngu-giu-tieng-viet.txt` hay `// giữ tiếng Việt: <lý do>`)
+- [ ] Bài Hướng dẫn mới hay sửa có bản `<mã bài>.en.md` cùng mục, cùng bước; trang remote mới có chữ trong bảng `EN` của `app.js`
+- [ ] Danh sách thử tay có một bước bật English để xem chức năng mới (hoặc ghi "không có chữ giao diện")
+
 ## Danh sách thử tay trên Mac
 
 <!-- 5 đến 10 bước nếu đụng macOS; ghi "Không đụng macOS" nếu không. -->
 
 ## Ảnh chụp
 
-<!-- Nếu đụng giao diện: sáng và tối, các cỡ cửa sổ 1280, 1512, 1920 px. -->
+<!-- Nếu đụng giao diện: chụp app thật trên Mac Studio, chấm theo docs/tieu-chi-kiem-giao-dien.md và dán khối kết quả ở mục 4 của tệp đó (cửa sổ 1180, 1280, 1512, 1920; dữ liệu Thường, Khó, Trống; 1180 English). Còn dòng Chặn không đạt thì không merge. Không đụng giao diện: ghi "Không". -->
 
 ## Ghi chú thay đổi
 

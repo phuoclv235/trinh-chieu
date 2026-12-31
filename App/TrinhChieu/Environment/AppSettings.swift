@@ -72,6 +72,9 @@ struct AppSettings: Codable, Equatable, Sendable {
     var inputSources: InputSourceList
     /// Cảnh bạn bỏ tick ở dải Cảnh của chế độ Trực tiếp. Lưu cảnh ẩn (không lưu cảnh hiện) để cảnh mới tạo tự hiện.
     var hiddenStripLooks: Set<UUID>
+    /// Cảnh dựng sẵn bạn đã xoá (Phuoc 2026-12-29 "Cho phép xóa các cảnh dựng sẵn"): không hiện ở danh sách chọn Cảnh
+    /// nào nữa, khôi phục được ở menu "Chọn cảnh". Lõi vẫn dựng được cảnh này, để trang, mục đã gắn không hỏng khi chiếu.
+    var removedBuiltInLooks: Set<UUID>
     /// Chiều cao màn và phần khuất phía dưới của từng đầu ra, theo `OutputTarget.rawValue` (TB.4). Thiếu khoá là mặc
     /// định của đầu ra (``BlindZoneSettings/defaults(for:)``).
     var blindZones: [String: BlindZoneSettings]
@@ -166,6 +169,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         self.broadcastTextMotion = true
         self.broadcastSendInputs = false
         self.hiddenStripLooks = []
+        self.removedBuiltInLooks = []
         self.blindZones = [:]
         self.mainOutputAttached = true
         self.holdBlackWhenLiveOff = false
@@ -221,6 +225,7 @@ struct AppSettings: Codable, Equatable, Sendable {
         broadcastTextMotion = field(.broadcastTextMotion, defaults.broadcastTextMotion)
         broadcastSendInputs = field(.broadcastSendInputs, defaults.broadcastSendInputs)
         hiddenStripLooks = field(.hiddenStripLooks, defaults.hiddenStripLooks)
+        removedBuiltInLooks = field(.removedBuiltInLooks, defaults.removedBuiltInLooks)
         blindZones = field(.blindZones, defaults.blindZones)
         mainOutputAttached = field(.mainOutputAttached, defaults.mainOutputAttached)
         holdBlackWhenLiveOff = field(.holdBlackWhenLiveOff, defaults.holdBlackWhenLiveOff)

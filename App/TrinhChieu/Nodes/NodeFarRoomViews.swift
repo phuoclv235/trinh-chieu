@@ -113,7 +113,7 @@ private struct NodeHoldingThumbnail: View {
         }
         .frame(width: 64, height: 36)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(Palette.lineStrong))
+        .background(shape.fill(Palette.bgRaised))
         .help(Text(verbatim: help))
         .accessibilityHidden(true)
     }

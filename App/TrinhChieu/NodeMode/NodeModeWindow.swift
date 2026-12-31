@@ -311,7 +311,7 @@ struct NodeModeWindow: View {
         }
         .background(Palette.bgPanel)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusLarge))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radiusLarge).strokeBorder(Palette.lineStrong))
+        .background(RoundedRectangle(cornerRadius: Metrics.radiusLarge).fill(Palette.bgRaised))
     }
 
     @ViewBuilder private var cameraDetails: some View {
@@ -762,10 +762,6 @@ struct AppModeChooser: View {
             .background(
                 RoundedRectangle(cornerRadius: Metrics.radiusLarge)
                     .fill(selected ? Palette.accentSoft : Palette.bgRaised)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radiusLarge)
-                    .strokeBorder(selected ? Palette.accentLine : Palette.line)
             )
             .contentShape(Rectangle())
         }

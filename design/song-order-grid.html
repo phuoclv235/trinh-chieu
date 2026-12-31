@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sửa nhanh thứ tự hát ngay trên lưới</title>
+<meta name="claude:search" content="Mẫu giao diện ứng dụng trình chiếu: sửa thứ tự hát của bài hát ngay trên lưới trang ở màn Trực tiếp. Kéo cả khối đoạn (Câu, Điệp khúc) để đổi chỗ, nhân đôi, bỏ, thêm đoạn. Ba phương án: kéo khối trên lưới, dải chip sửa được, chế độ Sửa thứ tự. Giao diện tối, có nút Vừa màn và 100%.">
+<style>
+:root{color-scheme:dark;--desk:#060709;--panel:#121318;--stage:#0a0a0b;--raised:#1a1c22;--line:#23252c;--ls:#363944;--t1:#ecebee;--t2:#a7a6aa;--t3:#8f8e94;--ac:#f0814a;
+--verse:#7F9ED9;--chorus:#D88EA2;--bridge:#B9A3E0;--tag:#98AD6C;--intro:#6FC1C9}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--t1);font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:18px 20px 8px;max-width:1240px}
+h1{font-size:26px;line-height:1.1;margin:0 0 6px;font-weight:650}
+p{color:var(--t2);margin:0 0 10px;max-width:80ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;padding:6px 20px 14px;align-items:center}
+.ctl button{font:inherit;color:var(--t1);background:var(--raised);border:1px solid var(--ls);border-radius:6px;padding:9px 13px;min-height:44px;cursor:pointer}
+.ctl button[aria-pressed=true]{border-color:var(--ac);color:var(--ac)}
+.ctl .sp{flex:1}
+#vp{overflow:hidden;padding:0 20px}
+#app{width:1512px;transform-origin:0 0}
+.win{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+.head{position:relative;padding:16px 290px 12px 20px;min-height:186px;border-bottom:1px solid var(--line)}
+.title{font-size:26px;font-weight:650;letter-spacing:-.6px;line-height:1.1}
+.meta{font-size:12px;color:var(--t3);margin:4px 0 10px}
+.hrow{display:flex;align-items:center;gap:6px;font-size:12px}
+.hrow .lbl{color:var(--t3)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px 0 10px;border-radius:4px;font-size:11.5px;font-weight:600;position:relative;background:color-mix(in srgb,var(--g) 16%,transparent);border:1px solid color-mix(in srgb,var(--g) 55%,transparent);white-space:nowrap}
+.chip:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--g);border-radius:1.5px}
+.chip.live{border-color:var(--ac)}
+.chip.ed{cursor:grab}
+.chip .x{color:var(--t3);font-size:11px;cursor:pointer;padding:0 2px}
+.chip .x:hover{color:var(--t1)}
+.chip.drop{box-shadow:-3px 0 0 var(--ac)}
+.btn{height:22px;padding:0 9px;border-radius:4px;border:1px solid var(--ls);background:var(--raised);color:var(--t1);font:inherit;font-size:11.5px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.btn.dash{border-style:dashed;color:var(--t2)}
+.btn.on{border-color:var(--ac);color:var(--ac)}
+.pen{width:24px;justify-content:center}
+#grid{background:var(--stage);padding:20px;display:flex;flex-wrap:wrap;gap:10px 10px;min-height:360px;align-content:flex-start;position:relative}
+.blk{display:flex;gap:10px;position:relative;border-radius:6px;outline:1px dashed transparent;outline-offset:4px;transition:transform .18s ease}
+.blk.drag{opacity:.35}
+.blk.ins:before{content:"";position:absolute;left:-7px;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:var(--ac);box-shadow:0 0 10px var(--ac)}
+.blk.insEnd:after{content:"";position:absolute;right:-7px;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:var(--ac);box-shadow:0 0 10px var(--ac)}
+.blk.flash{animation:fl .9s ease-out}
+@keyframes fl{0%{outline-color:var(--ac)}100%{outline-color:transparent}}
+.sec{width:30px;flex:none;border-radius:4px;background:#1f1f21;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:8px;position:relative}
+.sec i{width:6px;height:6px;border-radius:50%;background:var(--g);box-shadow:0 0 6px var(--g)}
+.sec span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--g)}
+.A .sec{cursor:grab}
+.A .sec:hover{background:#2a2a2e}
+.A .sec .grip{position:absolute;bottom:6px;color:var(--t3);font-size:10px;letter-spacing:-1px;opacity:0;transition:opacity .12s}
+.A .blk:hover .grip{opacity:1}
+.tools{position:absolute;left:36px;top:-12px;display:none;gap:4px;z-index:3}
+.A .blk:hover .tools{display:flex}
+.tools b{height:22px;min-width:22px;padding:0 6px;border-radius:4px;background:#2a2b31;border:1px solid var(--ls);font-size:11px;font-weight:600;display:grid;place-items:center;cursor:pointer;color:var(--t1)}
+.tools b:hover{border-color:var(--ac);color:var(--ac)}
+.pad{position:relative;width:218px;aspect-ratio:16/9;display:grid;place-items:center;padding:10px 12px;border-radius:4px;background:#1f1f21;text-align:center;font-size:12.5px;font-weight:600;color:rgb(255 255 255/.86)}
+.pad.live{background:color-mix(in srgb,var(--ac) 30%,#1f1f21);box-shadow:0 0 0 1.5px var(--ac)}
+.num{position:absolute;left:8px;bottom:6px;font-size:11px;color:var(--t3);font-weight:600}
+.addgap{width:30px;align-self:stretch;min-height:122px;border:1px dashed var(--ls);border-radius:4px;display:grid;place-items:center;color:var(--t2);cursor:pointer;font-size:16px}
+.addgap:hover{border-color:var(--ac);color:var(--ac)}
+/* Phương án C: khối gọn */
+.C.edit #grid{gap:10px}
+.cblk{width:170px;height:96px;border-radius:6px;background:#1f1f21;position:relative;padding:12px 12px 10px 16px;cursor:grab;display:flex;flex-direction:column;justify-content:space-between}
+.cblk:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--g);border-radius:6px 0 0 6px}
+.cblk h4{margin:0;font-size:13px;color:var(--g);text-transform:uppercase;letter-spacing:.05em}
+.cblk small{color:var(--t3);font-size:11px;display:block;padding:0}
+.cblk .row2{display:flex;gap:4px}
+.cblk .row2 b{height:22px;min-width:22px;padding:0 6px;border-radius:4px;background:#2a2b31;border:1px solid var(--ls);font-size:11px;display:grid;place-items:center;cursor:pointer}
+.banner{display:none;align-items:center;gap:10px;padding:8px 20px;background:#1b1712;border-bottom:1px solid #3b2a1d;font-size:12.5px;color:#f3c7ad}
+.C.edit .banner{display:flex}
+#menu{position:fixed;z-index:9;display:none;font-size:13px}
+.m{background:rgb(40 41 46/.97);border:1px solid #3a3c44;border-radius:8px;padding:5px;min-width:240px;box-shadow:0 12px 32px rgb(0 0 0/.55)}
+.mi{display:flex;align-items:center;gap:8px;padding:5px 10px 5px 22px;border-radius:5px;cursor:default;white-space:nowrap}
+.mi:hover{background:#2f6fe0}
+.mi .dot{width:8px;height:8px;border-radius:50%;background:var(--g)}
+.mi .k{margin-left:auto;color:var(--t3);font-size:12px}
+.mi.dis{color:var(--t3)}.mi.dis:hover{background:none}
+.sepr{height:1px;background:#3a3c44;margin:5px 8px}
+.cap{padding:4px 10px 2px 22px;color:var(--t3);font-size:11.5px}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#24252b;border:1px solid var(--ls);border-radius:8px;padding:8px 14px;font-size:12.5px;display:none;gap:12px;align-items:center;z-index:4}
+.toast u{color:var(--ac);text-decoration:none;cursor:pointer}
+.led{position:absolute;right:20px;top:16px;width:250px;border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:11px}
+.led div{aspect-ratio:16/9;background:#000;display:grid;place-items:center;font-weight:600;font-size:13px;padding:10px;text-align:center}
+.led em{display:block;padding:3px 8px;color:var(--t3);font-style:normal;background:#0e0f12}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:12px;padding:16px 20px 28px;max-width:1240px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.note h2{font-size:15px;margin:0 0 6px}.note ul{margin:0;padding-left:18px;color:var(--t2)}.note b{color:var(--t1)}
+.note.rec{border-color:var(--ac)}
+.foot{color:var(--t3);font-size:12px;padding:0 20px 20px}
+@media(prefers-reduced-motion:reduce){.blk{transition:none}.blk.flash{animation:none}}
+</style></head><body>
+<header><h1>Sửa nhanh thứ tự hát ngay trên lưới</h1>
+<p>Bài mẫu đang chiếu trang "Ngợi khen Đấng Chí Cao" (phủ cam). Thử kéo khối, nhân đôi, bỏ, thêm đoạn. Màn LED nhỏ ở góc phải cho thấy chữ trên LED <b>không nhảy</b> khi sửa. Đổi phương án ở hàng nút; trên điện thoại chạm vào nút đoạn để mở menu.</p></header>
+<div class="ctl">
+<button data-o="A" aria-pressed="true">A. Kéo khối ngay trên lưới (đề xuất)</button>
+<button data-o="B">B. Dải chip Thứ tự hát sửa được</button>
+<button data-o="C">C. Chế độ Sửa thứ tự</button>
+<span class="sp"></span>
+<button id="reset">Bài gốc</button><button id="fit" aria-pressed="true">Vừa màn</button><button id="full">100%</button></div>
+<div id="vp"><div id="app"><div class="win A" id="win">
+<div class="head">
+<div class="title">Chúa Là Đá Muôn Đời</div>
+<div class="meta">Thánh ca 47 · <span id="cnt"></span></div>
+<div class="hrow" id="hrow"></div>
+<div class="led"><div id="ledtxt"></div><em>Màn LED · đang chiếu</em></div>
+</div>
+<div class="banner">Đang sửa thứ tự hát · kéo khối để đổi chỗ · bấm Xong để về lưới chiếu <span style="flex:1"></span><button class="btn on" id="done">Xong</button></div>
+<div id="grid"></div>
+<div class="toast" id="toast"><span id="tmsg"></span><u id="undo">Hoàn tác ⌘Z</u></div>
+</div></div></div>
+<div id="menu"><div class="m" id="mm"></div></div>
+<div class="notes">
+<div class="note rec"><h2>A. Kéo khối ngay trên lưới</h2><ul>
+<li><b>Nút đoạn dọc là tay cầm:</b> nắm nút đoạn kéo cả khối, vạch cam báo chỗ thả. Kéo thẻ trang vẫn là kéo trang như cũ, kéo nền thả lên trang không đổi (PR 607): chỉ nút đoạn mới kéo khối.</li>
+<li>Di chuột vào khối hiện <b>⧉ nhân đôi</b> và <b>✕ bỏ</b>; ô <b>+</b> cuối lưới thêm đoạn. Chuột phải nút đoạn: Nhân đôi, Bỏ khỏi thứ tự hát, Thêm đoạn sau ▸, Đưa lên đầu, Đưa xuống cuối.</li>
+<li>Dải chip trên đầu đi theo, không phải sửa hai nơi. Nhanh nhất: 1 cú kéo là xong.</li>
+<li>Khuyết: dễ lỡ tay kéo khi đang chiếu → chỉ kéo được sau khi giữ chuột 0,2 giây, có ⌘Z.</li></ul></div>
+<div class="note"><h2>B. Dải chip sửa được</h2><ul>
+<li>Dải "Thứ tự hát" trên đầu lưới thành giống trình soạn: kéo chip, ✕ trên chip, nút + chọn đoạn. Lưới không có tay cầm mới.</li>
+<li>Ưu: lưới giữ y nguyên, không lẫn với kéo nền, kéo trang.</li>
+<li>Khuyết: chip nhỏ (22 px), bài dài phải cuộn ngang; mắt nhìn chip, không nhìn khối lời đang dời.</li></ul></div>
+<div class="note"><h2>C. Chế độ Sửa thứ tự</h2><ul>
+<li>Nút "Sửa thứ tự" thu mỗi đoạn thành một khối lớn có số trang, kéo rất dễ; bấm Xong về lưới chiếu.</li>
+<li>Ưu: không thể lỡ tay khi đang chiếu.</li>
+<li>Khuyết: thêm 2 cú bấm, lúc sửa không thấy lời từng trang, gần giống mở trình soạn mà Phuoc muốn tránh.</li></ul></div>
+<div class="note"><h2>Chung cho cả ba</h2><ul>
+<li><b>Sửa vào đâu:</b> sửa thứ tự hát đang chọn của bài (giống trình soạn), nên lần sau dùng bài vẫn giữ. Menu tên thứ tự hát thêm "Tách thứ tự riêng cho chương trình này": chép thành thứ tự mới, chỉ mục chương trình này dùng. Không đổi định dạng tệp.</li>
+<li><b>Đang chiếu:</b> LED giữ nguyên trang, phủ cam đi theo đúng khối đang chiếu (kể cả khi khối đó được nhân đôi). Bấm trang kế vẫn theo thứ tự mới.</li>
+<li><b>⌘Z</b> hoàn tác từng bước; đang Khoá thì tắt hết thao tác sửa.</li>
+<li>Hai khối cùng tên liền nhau (Điệp khúc × 2) vẫn có hai nút đoạn riêng để kéo riêng.</li>
+<li>Đủ bản tiếng Anh cho nút, menu, thông báo.</li></ul></div>
+</div>
+<div class="foot">Lời bài hát là chữ mẫu.</div>
+<script>
+{
+const G={v1:{n:"Câu 1",c:"--verse",s:["Chúa là đá muôn đời","Con nương náu nơi Ngài"]},
+v2:{n:"Câu 2",c:"--verse",s:["Khi con yếu đuối","Ngài nâng con dậy"]},
+ch:{n:"Điệp khúc",c:"--chorus",s:["Hát lên, hát lên","Ngợi khen Đấng Chí Cao"]},
+br:{n:"Cầu nối",c:"--bridge",s:["Muôn đời Ngài không đổi"]},
+tg:{n:"Lặp cuối",c:"--tag",s:["Đá muôn đời, Chúa ôi"]}};
+const ORIG=["v1","ch","v2","ch","br"];
+let order=[...ORIG],opt="A",editC=false,hist=[],live={o:1,i:1},dragFrom=null;
+const $=id=>document.getElementById(id),win=$("win"),grid=$("grid");
+const ledTxt=()=>G[order[live.o]]?.s[live.i]??"";
+function save(msg){hist.push({order:[...order],live:{...live}});toast(msg)}
+function toast(m){$("tmsg").textContent=m;$("toast").style.display="flex";clearTimeout(toast.t);toast.t=setTimeout(()=>$("toast").style.display="none",3500)}
+$("undo").onclick=()=>{const h=hist.pop();if(h){order=h.order;live=h.live;render()}$("toast").style.display="none"};
+function move(from,to){if(to===from||to===from+1)return;save("Đã đổi chỗ "+G[order[from]].n);const id=order.splice(from,1)[0];const d=to>from?to-1:to;order.splice(d,0,id);
+ if(live.o===from)live.o=d;else{if(from<live.o)live.o--;if(d<=live.o)live.o++}render(d)}
+function dup(p){save("Đã nhân đôi "+G[order[p]].n);order.splice(p+1,0,order[p]);if(live.o>p)live.o++;render(p+1)}
+function del(p){if(order.length<2)return;if(p===live.o){toast("Khối đang chiếu: chuyển trang khác rồi bỏ");return}save("Đã bỏ "+G[order[p]].n+" khỏi thứ tự hát");order.splice(p,1);if(live.o>p)live.o--;render()}
+function add(k,at){save("Đã thêm "+G[k].n);order.splice(at,0,k);if(live.o>=at)live.o++;render(at)}
+function menu(x,y,items){const m=$("mm");m.innerHTML="";items.forEach(it=>{if(it==="-"){m.insertAdjacentHTML("beforeend",'<div class="sepr"></div>');return}
+ if(it.cap){m.insertAdjacentHTML("beforeend",`<div class="cap">${it.cap}</div>`);return}
+ const d=document.createElement("div");d.className="mi"+(it.dis?" dis":"");d.innerHTML=(it.g?`<span class="dot" style="--g:var(${it.g})"></span>`:"")+it.t+(it.k?`<span class="k">${it.k}</span>`:"");
+ if(!it.dis)d.onclick=()=>{hide();it.f()};m.appendChild(d)});const mn=$("menu");mn.style.display="block";
+ mn.style.left=Math.min(x,innerWidth-260)+"px";mn.style.top=Math.min(y,innerHeight-mn.offsetHeight-8)+"px"}
+function hide(){$("menu").style.display="none"}
+addEventListener("click",e=>{if(!e.target.closest("#menu")&&!e.target.closest("[data-m]"))hide()});
+const addItems=at=>[{cap:"Thêm đoạn"},...Object.entries(G).map(([k,g])=>({t:g.n,g:g.c,f:()=>add(k,at)}))];
+function blkMenu(e,p){e.preventDefault();e.stopPropagation();menu(e.clientX,e.clientY,[
+ {t:"Nhân đôi đoạn",k:"⌘D",f:()=>dup(p)},{t:"Bỏ khỏi thứ tự hát",k:"⌫",dis:p===live.o,f:()=>del(p)},"-",
+ {t:"Đưa lên đầu",dis:p===0,f:()=>move(p,0)},{t:"Đưa xuống cuối",dis:p===order.length-1,f:()=>move(p,order.length)},"-",...addItems(p+1).map(x=>x.cap?{cap:"Thêm đoạn sau"}:x)])}
+function dnd(el,p){el.draggable=true;el.addEventListener("dragstart",e=>{dragFrom=p;e.dataTransfer.setData("text/plain","songorder:"+p);setTimeout(()=>el.closest(".blk,.cblk,.chip")?.classList.add("drag"),0)});
+ el.addEventListener("dragend",()=>{dragFrom=null;document.querySelectorAll(".drag,.ins,.insEnd,.drop").forEach(n=>n.classList.remove("drag","ins","insEnd","drop"))})}
+function target(el,p,cls,clsEnd){el.addEventListener("dragover",e=>{if(dragFrom===null)return;e.preventDefault();const r=el.getBoundingClientRect(),after=e.clientX>r.left+r.width/2;
+ document.querySelectorAll(".ins,.insEnd,.drop").forEach(n=>n.classList.remove("ins","insEnd","drop"));el.classList.add(after?clsEnd:cls);el.dataset.to=after?p+1:p});
+ el.addEventListener("drop",e=>{e.preventDefault();if(dragFrom!==null)move(dragFrom,+el.dataset.to)})}
+function chips(editable){const h=$("hrow");h.innerHTML='<span class="lbl">Thứ tự hát</span>';
+ order.forEach((k,p)=>{const c=document.createElement("span");c.className="chip"+(p===live.o?" live":"")+(editable?" ed":"");c.style.setProperty("--g",`var(${G[k].c})`);c.textContent=G[k].n;
+  if(editable){const x=document.createElement("span");x.className="x";x.textContent="✕";x.title="Bỏ khỏi thứ tự hát";x.onclick=()=>del(p);c.appendChild(x);dnd(c,p);target(c,p,"drop","drop");c.oncontextmenu=e=>blkMenu(e,p)}
+  h.appendChild(c)});
+ if(editable){const b=document.createElement("button");b.className="btn dash";b.textContent="+";b.dataset.m=1;b.onclick=e=>menu(e.clientX,e.clientY,addItems(order.length));h.appendChild(b)}
+ h.insertAdjacentHTML("beforeend",'<button class="btn" style="margin-left:6px">Mặc định ▾</button>');
+ if(opt==="C"){const b=document.createElement("button");b.className="btn"+(editC?" on":"");b.textContent=editC?"Xong":"Sửa thứ tự";b.onclick=()=>{editC=!editC;render()};h.appendChild(b)}
+ h.insertAdjacentHTML("beforeend",'<button class="btn pen" title="Soạn thảo ⌘E">✎</button>')}
+function render(flash){win.className="win "+opt+(opt==="C"&&editC?" edit":"");chips(opt==="B");grid.innerHTML="";let n=0;
+ $("ledtxt").textContent=ledTxt();$("cnt").textContent=order.reduce((a,k)=>a+G[k].s.length,0)+" trang";
+ if(opt==="C"&&editC){order.forEach((k,p)=>{const g=G[k],c=document.createElement("div");c.className="cblk";c.style.setProperty("--g",`var(${g.c})`);
+  c.innerHTML=`<div><h4>${g.n}</h4><small>${g.s.length} trang · ${g.s[0]}</small></div><div class="row2"><b data-a="d">⧉</b><b data-a="x">✕</b></div>`;
+  c.querySelector('[data-a=d]').onclick=()=>dup(p);c.querySelector('[data-a=x]').onclick=()=>del(p);dnd(c,p);target(c,p,"drop","drop");c.oncontextmenu=e=>blkMenu(e,p);grid.appendChild(c)});
+  const a=document.createElement("div");a.className="cblk";a.style.cssText="cursor:pointer;border:1px dashed var(--ls);background:none;align-items:center;justify-content:center;color:var(--t2)";a.textContent="+ Thêm đoạn";a.dataset.m=1;a.onclick=e=>menu(e.clientX,e.clientY,addItems(order.length));grid.appendChild(a);return}
+ order.forEach((k,p)=>{const g=G[k],b=document.createElement("div");b.className="blk"+(flash===p?" flash":"");b.style.setProperty("--g",`var(${g.c})`);
+  const s=document.createElement("div");s.className="sec";s.innerHTML=`<i></i><span>${g.n}</span>`+(opt==="A"?'<em class="grip">⋮⋮</em>':"");b.appendChild(s);
+  g.s.forEach((t,i)=>{n++;const pd=document.createElement("div");pd.className="pad"+(p===live.o&&i===live.i?" live":"");pd.innerHTML=t+`<span class="num">${n}</span>`;
+   pd.onclick=()=>{live={o:p,i};render()};b.appendChild(pd)});
+  if(opt==="A"){b.insertAdjacentHTML("beforeend",'<div class="tools"><b data-a="d" title="Nhân đôi (⌘D)">⧉ Nhân đôi</b><b data-a="x" title="Bỏ khỏi thứ tự hát">✕</b></div>');
+   b.querySelector('[data-a=d]').onclick=()=>dup(p);b.querySelector('[data-a=x]').onclick=()=>del(p);
+   dnd(s,p);target(b,p,"ins","insEnd");s.oncontextmenu=e=>blkMenu(e,p);s.dataset.m=1;s.onclick=e=>{if(matchMedia("(hover:none)").matches)blkMenu(e,p)}}
+  grid.appendChild(b)});
+ if(opt==="A"){const a=document.createElement("div");a.className="addgap";a.textContent="+";a.title="Thêm đoạn";a.dataset.m=1;a.onclick=e=>menu(e.clientX,e.clientY,addItems(order.length));grid.appendChild(a)}}
+document.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{opt=b.dataset.o;editC=false;document.querySelectorAll("[data-o]").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
+$("reset").onclick=()=>{order=[...ORIG];live={o:1,i:1};hist=[];render()};
+$("done").onclick=()=>{editC=false;render()};
+let fit=true;const app=$("app"),vp=$("vp");
+function scale(){const s=fit?Math.min(1,(vp.clientWidth-40)/1512):1;app.style.transform=`scale(${s})`;vp.style.height=app.offsetHeight*s+"px";vp.style.overflowX=fit?"hidden":"auto"}
+$("fit").onclick=()=>{fit=true;$("fit").setAttribute("aria-pressed",true);$("full").setAttribute("aria-pressed",false);scale()};
+$("full").onclick=()=>{fit=false;$("full").setAttribute("aria-pressed",true);$("fit").setAttribute("aria-pressed",false);scale()};
+new ResizeObserver(scale).observe(app);addEventListener("resize",scale);render();scale();
+}
+</script></body></html>

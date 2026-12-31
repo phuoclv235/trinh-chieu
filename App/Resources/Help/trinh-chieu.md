@@ -16,17 +16,28 @@ Nhạc tự phát của mục chỉ chạy khi bạn vào mục đó. Mở lại
 
 ## Xoá lớp
 
-- F1 xoá tất cả và cắt ngay.
+- F1 xoá tất cả, mờ dần như xoá từng lớp (mặc định 0,8 giây); bấm F1 lần nữa khi đang mờ là cắt ngay.
 - F2 xoá Nền.
 - F3 xoá Trang chiếu.
 - F4 bật hoặc tắt Zoom.
-- F5 xoá lớp Clip/Ảnh.
+- F5 xoá lớp Clip.
 - F6 xoá Lớp phủ.
 - F7 xoá Âm thanh.
 
 Giữ ⇧ cùng F3 đến F7 để cắt ngay, không mờ dần.
 ⇧F2 bỏ ghim nền.
 Trên bàn phím Mac, có thể bạn phải giữ thêm phím fn khi bấm các phím F.
+
+## Nền riêng của trang
+
+Thả thẻ ở ngăn Nền của khung Media lên một thẻ trang để trang đó có nền riêng. Các trang khác vẫn dùng nền của mẫu. Thả lên trang đang chiếu thì màn đổi ngay. Thẻ trang có nền riêng có dấu ảnh ở góc trên trái.
+
+1. Chuột phải thẻ trang có nền riêng.
+2. Chọn **Gỡ nền riêng**. Trang về nền của mẫu.
+
+Gỡ ở trang đang chiếu thì màn đổi ngay. Bấm ⌘Z để hoàn tác.
+Trong Bảng lệnh ⌘K, gõ "gỡ nền riêng" để gỡ nền của trang đang chiếu.
+Ở Soạn thảo, chọn trang, mở thẻ **Trang** ở bảng thuộc tính rồi chọn **Theo mẫu** ở mục Nền trang.
 
 ## Tập dượt
 

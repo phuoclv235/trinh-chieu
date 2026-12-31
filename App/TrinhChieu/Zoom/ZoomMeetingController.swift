@@ -68,6 +68,9 @@ import os
     @ObservationIgnored private(set) var ribbonStyle = ZoomRibbonStyle()
     /// Hỏi lõi dải có đang lên không, mỗi nhịp chọn luồng: lệnh đi đường khác (khôi phục sau crash, máy con) vẫn khớp.
     @ObservationIgnored var ribbonWanted: (@MainActor () -> Bool)?
+    /// Dáng khối Zoom trên LED (lõi tính, ``SceneResolver/zoomStageCanvas(state:provider:)``): Sân khấu xếp người vừa
+    /// đúng khối người trực kéo to nhỏ (Phuoc 2026-12-28). `nil`: giữ chỗ xếp mặc định.
+    @ObservationIgnored var stageCanvas: (@MainActor () -> ZoomStageCanvas?)?
     @ObservationIgnored private(set) var director = StageDirector(
         area: ZoomStageSource.area, parameters: ZoomMeetingController.stageParameters)
     @ObservationIgnored private var plan = ZoomSubscriptionPlan.empty
@@ -162,6 +165,71 @@ import os
 
     /// Người dự thật (không tính các người dự "Oneway Studio" của Hệ thống).
     var guests: [ZoomParticipant] { roster.participants.filter { !$0.isSelf } }
+
+    // MARK: Tiêu điểm phòng Zoom (TZ.20)
+
+    /// Cầu nối đang chạy biết lệnh Tiêu điểm phòng Zoom (đã báo vai trong phòng). Cầu nối cũ không báo: ẩn hẳn mọi nút
+    /// Tiêu điểm phòng để không có nút bấm không ăn.
+    var roomSpotlightAvailable: Bool { isInMeeting && client?.meetingRole != nil }
+    /// Người đang được tiêu điểm cho cả phòng Zoom (theo Zoom, kể cả do chủ phòng đặt từ app Zoom).
+    var roomSpotlight: [UInt32] { client?.spotlight ?? [] }
+    /// Lệnh đang chờ Zoom xác nhận (nút nhấp nháy).
+    var roomSpotlightPending: ZoomRoomSpotlight.Operation? { client?.roomSpotlightPending }
+    /// Lần Zoom từ chối gần nhất, cho lời báo nhẹ.
+    var roomSpotlightFailure: ZoomRoomSpotlight.Failure? { client?.roomSpotlightFailure }
+    /// Lý do mọi nút hồng mờ (chưa vào phòng, Cầu nối cũ, thiếu quyền); `nil` thì bấm được.
+    var roomSpotlightBlocker: ZoomRoomSpotlight.Failure? {
+        ZoomRoomSpotlight.globalBlocker(role: client?.meetingRole, inMeeting: isInMeeting)
+    }
+
+    /// Lý do không đặt được tiêu điểm phòng cho người này (tắt camera, thiếu người bật camera…); `nil` thì được.
+    func personSpotlightBlocker(for id: StageTileID, additive: Bool = false) -> ZoomRoomSpotlight.Failure? {
+        guard case .participant(let user) = id else { return .notAllowed }
+        let operation = ZoomRoomSpotlight.operation(tapping: user, current: roomSpotlight, additive: additive)
+        return ZoomRoomSpotlight.blocker(
+            for: operation, role: client?.meetingRole, inMeeting: isInMeeting, roster: roster, current: roomSpotlight)
+    }
+
+    /// Bấm nút hồng của một người: thay hết, ⌥ thêm, đang hồng thì bỏ. Bị chặn thì hiện lời báo, không gửi.
+    func tapRoomSpotlight(_ id: StageTileID, additive: Bool) {
+        guard case .participant(let user) = id, let client else { return }
+        let operation = ZoomRoomSpotlight.operation(tapping: user, current: roomSpotlight, additive: additive)
+        performRoomSpotlight(operation, client: client)
+    }
+
+    /// Bỏ riêng một người khỏi tiêu điểm phòng.
+    func removeRoomSpotlight(_ id: StageTileID) {
+        guard case .participant(let user) = id, let client else { return }
+        performRoomSpotlight(.remove(user), client: client)
+    }
+
+    /// Gỡ hết tiêu điểm phòng Zoom (nút ở ô Zoom và dải đầu cột Người dự).
+    func clearRoomSpotlight() {
+        guard let client, roomSpotlightAvailable, !roomSpotlight.isEmpty else { return }
+        performRoomSpotlight(.clear, client: client)
+    }
+
+    func dismissRoomSpotlightFailure() {
+        client?.dismissRoomSpotlightFailure()
+        localRoomSpotlightFailure = nil
+    }
+
+    /// Lời báo do kiểm trước (không qua Cầu nối).
+    private(set) var localRoomSpotlightFailure: ZoomRoomSpotlight.Failure?
+
+    /// Lời báo đang hiện: kiểm trước hoặc Zoom từ chối.
+    var roomSpotlightNotice: ZoomRoomSpotlight.Failure? { localRoomSpotlightFailure ?? roomSpotlightFailure }
+
+    private func performRoomSpotlight(_ operation: ZoomRoomSpotlight.Operation, client: ZoomBridgeClient) {
+        if let blocker = ZoomRoomSpotlight.blocker(
+            for: operation, role: client.meetingRole, inMeeting: isInMeeting, roster: roster, current: roomSpotlight)
+        {
+            localRoomSpotlightFailure = blocker
+            return
+        }
+        localRoomSpotlightFailure = nil
+        client.performRoomSpotlight(operation)
+    }
 
     /// Khoá ứng dụng Zoom đã biết trong bộ nhớ (không chạm Keychain).
     static var cachedCredentials: Bool {
@@ -261,7 +329,7 @@ import os
         let now = stage.now()
         director.update(roster: .empty, speaker: nil, at: now)
         director = StageDirector(
-            area: ZoomStageSource.area, state: director.state, parameters: Self.stageParameters, now: now)
+            area: director.area, state: director.state, parameters: Self.stageParameters, now: now)
         director.setMotion(stageMotion, at: now)
         stage.publish(nil, names: [:])
         ribbon.publish(tiles: [], speaker: nil, names: [:])
@@ -473,6 +541,10 @@ import os
         let share = bridge.roster.latestShare
 
         let stageNow = stage.now()
+        if let canvas = stageCanvas?(), canvas.area != director.area {
+            director.resize(to: canvas.area, at: stageNow)
+            stage.setArea(canvas.area)
+        }
         director.update(roster: bridge.roster, speaker: tracked, excluded: excluded, at: stageNow)
         publishStage()
         var demands = director.streamDemands(at: stageNow)

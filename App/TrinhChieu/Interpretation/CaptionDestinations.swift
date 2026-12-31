@@ -16,16 +16,25 @@ struct PhoneCaptionToggle: View {
         Button {
             bridge.setEnabled(!isOn, environment: environment)
         } label: {
-            HStack(spacing: compact ? 4 : 6) {
-                Lamp(style: isOn ? .steady(bridge.port == nil ? Palette.late : Palette.ok) : .idle)
-                Text("Điện thoại").lineLimit(1)
-                if isOn, !compact || bridge.viewers > 0 {
-                    Text(verbatim: compact ? "\(bridge.viewers)" : UIText.s("%@ người", "\(bridge.viewers)"))
-                        .font(Typography.numberSmall)
-                        .foregroundStyle(Palette.text3)
+            let lamp: Lamp.Style = isOn ? .steady(bridge.port == nil ? Palette.late : Palette.ok) : .idle
+            if compact {
+                // Ô thu gọn hẹp: hết chỗ thì đổi sang biểu tượng, không cắt chữ (ảnh 1920 của PR 650).
+                DestinationLabel(
+                    title: String(localized: "Điện thoại"), systemImage: "iphone", lamp: lamp,
+                    trailing: isOn && bridge.viewers > 0 ? "\(bridge.viewers)" : nil
+                )
+                .frame(maxWidth: .infinity)
+            } else {
+                HStack(spacing: 6) {
+                    Lamp(style: lamp)
+                    Text("Điện thoại").lineLimit(1)
+                    if isOn {
+                        Text(verbatim: UIText.s("%@ người", "\(bridge.viewers)"))
+                            .font(Typography.numberSmall)
+                            .foregroundStyle(Palette.text3)
+                    }
                 }
             }
-            .frame(maxWidth: compact ? .infinity : nil)
         }
         .buttonStyle(ControlButtonStyle(small: true))
         .help(Text("Trang phụ đề cho người dự đọc trên điện thoại, trong Wi-Fi của Hội Thánh"))
@@ -52,10 +61,6 @@ struct PhoneCaptionDetails: View {
                         .foregroundStyle(bridge.url == nil ? Palette.text3 : Palette.text)
                         .textSelection(.enabled)
                         .lineLimit(2)
-                    Text("Người dự quét mã, chọn Tiếng Việt, English hoặc Lời gốc.")
-                        .font(Typography.caption)
-                        .foregroundStyle(Palette.text3)
-                        .fixedSize(horizontal: false, vertical: true)
                     Toggle(
                         isOn: Binding(
                             get: { bridge.isCardShowing(environment) },
@@ -103,11 +108,15 @@ struct ZoomCCToggle: View {
                 bridge.askEndpoint(environment: environment)
             }
         } label: {
-            HStack(spacing: compact ? 4 : 6) {
-                Lamp(style: Self.lamp(bridge))
-                Text(verbatim: "CC Zoom").lineLimit(1)
+            if compact {
+                DestinationLabel(title: "CC Zoom", systemImage: "captions.bubble", lamp: Self.lamp(bridge))
+                    .frame(maxWidth: .infinity)
+            } else {
+                HStack(spacing: 6) {
+                    Lamp(style: Self.lamp(bridge))
+                    Text(verbatim: "CC Zoom").lineLimit(1)
+                }
             }
-            .frame(maxWidth: compact ? .infinity : nil)
         }
         .buttonStyle(ControlButtonStyle(small: true))
         .help(

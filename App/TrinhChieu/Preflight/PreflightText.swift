@@ -23,7 +23,7 @@ enum PreflightText {
         case .missingMedia, .missingMediaFile, .undecodableMedia, .softwareDecode: return "film"
         case .oversizedImage: return "photo"
         case .missingTranslation, .unresolvedReference: return "book"
-        case .missingTheme, .missingLook, .missingInput: return "rectangle.on.rectangle"
+        case .missingTheme, .missingLook, .missingInput, .missingAttachedLook: return "rectangle.on.rectangle"
         case .brokenItemAction: return "bolt.slash"
         case .overPlannedTime: return "clock"
         case .loopWithoutPlannedStart: return "repeat"
@@ -110,6 +110,11 @@ enum PreflightText {
                     localized:
                         "Cảnh đầu ra, nguồn vào, Thao tác nhanh, thiết bị ngoài hoặc Cảnh đèn không còn (hay lệnh nhả trỏ tới Cảnh đèn nền); hành động đó sẽ bị bỏ qua"
                 )
+            )
+        case .missingAttachedLook:
+            return (
+                UIText.s("%@ mục có Cảnh đi kèm đã xoá", "\(count)"),
+                String(localized: "Lên màn sẽ giữ Cảnh đang chiếu; gắn lại Cảnh khác cho bài hay media")
             )
         case .overPlannedTime:
             return (

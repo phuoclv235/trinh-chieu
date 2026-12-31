@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bảng nổi Đồng hồ dưới nút</title>
+<meta name="claude:search" content="Mẫu bảng nổi Đồng hồ đếm ngược neo ngay dưới nút Đồng hồ trên thanh công cụ app trình chiếu, so với cửa sổ nổi hiện tại. Cho thấy phần dải màn hình xem trước bị che, và cách kéo bảng ra thành cửa sổ riêng.">
+<style>
+:root{color-scheme:dark;--desk:#0E0F12;--ov:#202228;--raised:#2A2C33;--text:#ECEBEF;--t2:#C4C3C9;--t3:#9A999F;--late:#E8B04A;--ok:#4FBF7A;--danger:#E0524A;--line:#060709;--accent:#F08A3C}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#08090b;color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif}
+header{padding:14px 18px;border-bottom:1px solid #222}
+h1{font-size:17px;margin:0}.sub{color:var(--t3);font-size:13px;margin:3px 0 0;max-width:900px}
+.bar{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.bar .lbl{font-size:12px;color:var(--t3)}
+.seg{display:inline-flex;flex-wrap:wrap;background:#0A0B0D;border-radius:4px;padding:2px}
+.seg button{border:0;background:none;color:var(--t3);font:600 12.5px inherit;padding:8px 11px;border-radius:3px;cursor:pointer;min-height:36px}
+.seg button.on{background:#3A3D46;color:var(--text)}
+.seg button:focus-visible{outline:2px solid var(--accent)}
+.wrap{padding:16px 18px 30px}
+.viewport{overflow:hidden;border-radius:8px;border:1px solid #222}
+.stage{height:640px;background:var(--desk);position:relative;transform-origin:0 0}
+.tb{height:44px;display:flex;align-items:center;gap:6px;padding:0 12px}
+.tb .sp{flex:1}
+.chip{height:28px;padding:0 10px;border-radius:4px;background:var(--raised);display:inline-flex;align-items:center;gap:6px;font:600 12.5px inherit;color:var(--t2);white-space:nowrap}
+.ico{width:28px;padding:0;justify-content:center}
+.ico.on{background:#4A3426;color:var(--accent)}
+.chk{background:#5a3a14;color:#ffd79a}
+.live{background:#3a1512;color:#ff9b8f;border:1px solid #E0524A66}
+.band{position:absolute;top:50px;left:10px;right:10px;height:200px;display:flex;gap:8px}
+.mon{background:#16171B;border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:5px;position:relative}
+.mon .lb{font:600 11px inherit;color:var(--t3)}
+.mon .pic{flex:1;border-radius:3px;background:linear-gradient(160deg,#2b2340,#151b2a);display:grid;place-items:center;font:600 18px inherit;color:#fff;text-align:center;padding:6px}
+.mon.cov::after{content:"bị che";position:absolute;inset:0;border-radius:6px;outline:2px dashed var(--danger);outline-offset:-2px;background:#E0524A1a;display:flex;align-items:flex-end;justify-content:flex-start;padding:6px 8px;font:700 11px inherit;color:#ff9b8f}
+.panes{position:absolute;top:258px;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:260px 1fr 300px;gap:9px}
+.pane{background:#16171B;border-radius:6px;padding:10px;color:var(--t3);font-size:12px}
+.pane .s{height:54px;border-radius:4px;background:#1F2026;margin:8px 0}
+.pane .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}.pane .grid i{aspect-ratio:16/9;background:#1F2026;border-radius:4px}
+.pop{position:absolute;width:380px;background:var(--ov);border-radius:10px;box-shadow:0 18px 50px #000d,0 0 0 1px #ffffff14;font-size:12.5px;z-index:5}
+.pop.arrow::before{content:"";position:absolute;top:-7px;width:14px;height:14px;background:var(--ov);transform:rotate(45deg);border-left:1px solid #ffffff14;border-top:1px solid #ffffff14;right:var(--ax,50px)}
+.win{border-radius:9px}
+.titlebar{height:26px;display:flex;align-items:center;gap:6px;padding:0 10px;border-bottom:1px solid var(--line);font:600 11.5px inherit;color:var(--t3)}
+.titlebar .dot{width:10px;height:10px;border-radius:50%;background:#ff5f57}.titlebar .dot+.dot{background:#555}
+.titlebar span{flex:1;text-align:center;margin-right:26px}
+.hd{height:34px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line)}
+.hd b{font-size:13px}.hd .sp{flex:1}.hd small{color:var(--t3);font-size:11px;white-space:nowrap}
+.grip{color:var(--t3);font-size:11px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.ib{width:24px;height:24px;border-radius:3px;background:var(--raised);display:grid;place-items:center;color:var(--t2);font-size:12px;flex:none}
+.hint{padding:6px 12px 2px;font-size:11px;color:var(--t3)}
+.row{display:flex;align-items:center;gap:6px;height:34px;padding:0 6px 0 12px;border-radius:5px;margin:0 6px}
+.row.sel{background:#ffffff0d}
+.row .nm{flex:1;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .v{font:600 15px ui-monospace,Menlo,monospace;width:58px;text-align:right}
+.row .v.ok{color:var(--ok)}.row .v.late{color:var(--late)}.row .v.idle{color:var(--t3)}
+.b{width:24px;height:24px;border-radius:3px;background:var(--raised);display:grid;place-items:center;color:var(--t2);font-size:11px;flex:none}
+.led{height:24px;padding:0 7px;border-radius:3px;background:var(--raised);color:var(--t2);font:700 10.5px inherit;display:grid;place-items:center;flex:none}
+.led.on{background:var(--accent);color:#1a0f06}
+.quick{display:flex;gap:5px;flex-wrap:wrap;padding:8px 12px 10px;border-top:1px solid var(--line);margin-top:6px}
+.quick span{height:24px;padding:0 8px;border-radius:3px;background:var(--raised);font:600 11.5px inherit;color:var(--t2);display:inline-flex;align-items:center}
+.drag{position:absolute;z-index:6;font:600 11px inherit;color:var(--accent);display:flex;align-items:center;gap:6px;pointer-events:none}
+.ghost{position:absolute;width:380px;height:232px;border:2px dashed #F08A3C88;border-radius:10px;z-index:4}
+.note{max-width:900px;padding-left:18px}
+.note li{margin:5px 0;color:var(--t2);font-size:13px}
+table{border-collapse:collapse;margin-top:14px;max-width:900px;width:100%;font-size:13px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid #222;vertical-align:top}
+th{color:var(--t3);font-weight:600}
+td b{color:var(--text)}
+.rec{color:var(--accent);font-weight:700}
+</style></head><body>
+<header><h1>Đồng hồ: bảng nổi ngay dưới nút</h1>
+<p class="sub">Bấm nút Đồng hồ là bảng hiện ngay bên dưới, mũi nhọn chỉ vào nút, giống bảng Kiểm tra. Nội dung giữ nguyên: bốn khe, nút LED, Kiểu, hàng đặt nhanh. Điểm cần bạn chọn: bảng nằm ngay dưới nút nên <b>che ô xem trước Zoom</b> (khổ 1180 che thêm nửa ô Màn nhắc) ở dải màn hình khi đang mở; ô LED không bị che (chính lý do ngày 20/12 bạn đổi sang cửa sổ nổi).</p>
+<div class="bar"><span class="lbl">Phương án</span><div class="seg" id="mode"><button data-v="a" class="on">A. Bảng nổi, kéo ra thành cửa sổ (khuyến nghị)</button><button data-v="b">B. Chỉ bảng nổi</button><button data-v="c">C. Giữ cửa sổ nổi hiện tại</button></div></div>
+<div class="bar" id="stepbar"><span class="lbl">Trạng thái</span><div class="seg" id="step"><button data-v="0" class="on">Vừa bấm nút</button><button data-v="1">Đang kéo ra</button><button data-v="2">Đã thành cửa sổ</button></div></div>
+<div class="bar"><span class="lbl">Khổ</span><div class="seg" id="w"><button data-v="1180" class="on">1180</button><button data-v="1512">1512</button><button data-v="1920">1920</button></div>
+<div class="seg" id="z"><button data-v="fit" class="on">Vừa màn</button><button data-v="1">100%</button></div></div>
+</header>
+<div class="wrap">
+<div class="viewport" id="vp"><div class="stage" id="st"></div></div>
+<ul class="note" id="note"></ul>
+<table><thead><tr><th>Phương án</th><th>Ưu</th><th>Khuyết</th></tr></thead><tbody>
+<tr><td class="rec">A. Bảng nổi, kéo ra thành cửa sổ</td><td>Bấm là thấy ngay dưới nút. Cần xem ô Zoom thì kéo bảng ra chỗ khác, nó thành cửa sổ nổi riêng (cách macOS làm ở Lịch, Ghi chú).</td><td>Mỗi lần mở lại từ nút thì về dưới nút, không nhớ chỗ đã kéo.</td></tr>
+<tr><td><b>B. Chỉ bảng nổi</b></td><td>Đơn giản nhất, giống hệt bảng Kiểm tra.</td><td>Che ô Zoom suốt lúc mở; muốn thấy phải đóng bảng.</td></tr>
+<tr><td><b>C. Giữ cửa sổ nổi</b></td><td>Không che gì nếu bạn đã dời nó đi, nhớ chỗ.</td><td>Mở ra ở góc xa nút, phải đi tìm. Đây là cái bạn đang muốn đổi.</td></tr>
+</tbody></table>
+</div>
+<script>
+{
+const st=document.getElementById('st'),vp=document.getElementById('vp');
+let mode='a',step=0,W=1180,zoom='fit';
+const SLOTS=[['Giảng','24:37','ok','❚❚',true],['Làm chứng','01:48','late','❚❚',false],['Thờ phượng','15:00','idle','▶',false],['','--:--','idle','▶',false]];
+function panel(kind){
+ const rows=SLOTS.map((s,i)=>`<div class="row${i===0?' sel':''}"><span class="nm">Đồng hồ ${i+1}${s[0]?' · '+s[0]:''}</span><span class="v ${s[2]}">${s[1]}</span><span class="b">${s[3]}</span><span class="b">↺</span><span class="led${s[4]?' on':''}">LED</span><span class="b">⚙</span></div>`).join('');
+ const head=kind==='win'?`<div class="titlebar"><i class="dot"></i><i class="dot"></i><span>Đồng hồ</span></div>`:
+  `<div class="hd"><b>Đồng hồ</b><span class="sp"></span>${mode==='a'?'<span class="grip">⠿ kéo để tách</span>':''}<span class="ib" title="Đóng (Esc)">×</span></div>`;
+ return head+`<div class="hint">Bấm tên để đổi tên</div>${rows}<div class="quick">${['5′','10′','15′','30′','45′','Đến giờ…'].map(q=>`<span>${q}</span>`).join('')}</div>`;
+}
+function render(){
+ st.style.width=W+'px';
+ document.getElementById('stepbar').style.display=mode==='a'?'flex':'none';
+ const wide=W>1300;
+ const tb=`<div class="tb"><span class="chip">Trực tiếp</span><span class="chip">Soạn thảo</span><span class="sp"></span><span class="chip" style="width:${wide?260:28}px">${wide?'Tìm ⌘K':'⌕'}</span><span class="chip">10:42</span><span class="chip chk">! ${wide?'Kiểm tra ':''}2</span><span class="chip live">● LIVE</span><span class="chip ico">◐</span><span class="chip ico">❄</span><span class="chip ico">🔒︎</span><span class="chip ico${(mode!=='c'&&step<2)||mode==='c'?' on':''}" id="tbtn">⏱</span><span class="chip ico">▭</span></div>`;
+ // Nút Đồng hồ cách lề phải: 12 + 28 (dải) + 6 → tâm ở 12+28+6+14 = 60
+ const btnCenter=60;
+ const popRight=12, top=52;
+ const ledW=Math.round((W-20-16)*2.2/4.4);
+ const band=`<div class="band"><div class="mon" style="flex:2.2"><div class="lb">Đầu ra chính · LED</div><div class="pic">Hãy hát mừng Chúa</div></div><div class="mon" id="m2" style="flex:1"><div class="lb">Màn nhắc</div><div class="pic" style="font-size:13px">Hãy hát mừng Chúa<br>→ Câu 2</div></div><div class="mon" id="m3" style="flex:1.2"><div class="lb">Zoom · Gửi đi</div><div class="pic" style="font-size:13px">Oneway Studio</div></div></div>`;
+ const panes=`<div class="panes"><div class="pane">Chương trình<div class="s"></div><div class="s"></div><div class="s"></div></div><div class="pane">Trang chiếu<div class="grid">${'<i></i>'.repeat(8)}</div></div><div class="pane">Media<div class="s"></div><div class="s"></div></div></div>`;
+ let pop='',extra='';
+ if(mode==='c'){
+  pop=`<div class="pop win" style="right:24px;bottom:22px">${panel('win')}</div>`;
+ }else if(mode==='b'||step===0){
+  pop=`<div class="pop arrow" style="right:${popRight}px;top:${top}px;--ax:${btnCenter-popRight-7}px">${panel('pop')}</div>`;
+ }else if(step===1){
+  pop=`<div class="pop" style="right:${W*0.36}px;top:300px;opacity:.94">${panel('pop')}</div>`;
+  extra=`<div class="ghost" style="right:${popRight}px;top:${top}px"></div><div class="drag" style="right:${W*0.36+390}px;top:316px">← kéo khỏi nút là thành cửa sổ</div>`;
+ }else{
+  pop=`<div class="pop win" style="right:${W*0.36}px;top:300px">${panel('win')}</div>`;
+ }
+ st.innerHTML=tb+band+panes+extra+pop;
+ // Đánh dấu ô bị che
+ const covered=(mode==='b'||(mode==='a'&&step===0));
+ if(covered){
+  const popLeft=W-popRight-380;
+  ['m2','m3'].forEach(id=>{const m=document.getElementById(id);const r=m.offsetLeft+10+m.offsetWidth;const l=m.offsetLeft+10;if(r>popLeft&&l<W-popRight&&(r-Math.max(l,popLeft))>40)m.classList.add('cov');});
+ }
+ const N={
+  a:['<b>A. Bảng nổi, kéo ra thành cửa sổ.</b> Bấm nút Đồng hồ: bảng hiện ngay dưới nút. Bảng giữ mở khi bạn bấm vào cửa sổ chính (bấm trang, F1… đi thẳng vào app). Đóng bằng nút Đồng hồ, Esc hoặc ×.','Cần thấy ô Zoom hay màn nhắc: nắm đầu bảng kéo đi, bảng tách thành cửa sổ nhỏ nổi trên cùng, đặt đâu cũng được, đóng như cửa sổ thường. Bấm nút lần nữa thì bảng lại hiện dưới nút.'],
+  b:['<b>B. Chỉ bảng nổi.</b> Giống hệt bảng Kiểm tra: neo dưới nút, giữ mở khi làm việc, đóng bằng nút, Esc hoặc ×.','Khi đang mở, bảng che ô Zoom và một phần màn nhắc ở khổ 1180 (khổ 1920 chỉ che ô Zoom). Muốn xem lại hai ô đó thì đóng bảng.'],
+  c:['<b>C. Giữ cửa sổ nổi hiện tại</b> (đang có từ 20/12): mở ở góc dưới phải hoặc chỗ bạn kéo tới lần trước.','Không che xem trước, nhưng xa nút bấm; đây là cái bạn muốn đổi, để làm mốc so sánh.']
+ };
+ document.getElementById('note').innerHTML=N[mode].map(t=>`<li>${t}</li>`).join('')+(mode!=='c'?'<li>Chung cho A và B: dùng chung phần neo với bảng Kiểm tra, không có cửa sổ "Đồng hồ" riêng nữa; bảng Kiểu (⚙) vẫn mở cạnh bảng; nút Đồng hồ sáng cam khi bảng đang mở, đèn xanh khi có khe chạy, đèn cam khi đếm ngược đang trên LED như cũ.</li>':'');
+ fit();
+}
+function fit(){const s=zoom==='fit'?Math.min(1,vp.clientWidth/W):1;st.style.transform=`scale(${s})`;vp.style.height=(640*s)+'px';vp.style.overflowX=zoom==='fit'?'hidden':'auto';}
+function seg(id,cb){document.getElementById(id).addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===t));cb(t.dataset.v);render();});}
+seg('mode',v=>{mode=v;step=0;document.querySelectorAll('#step button').forEach((x,i)=>x.classList.toggle('on',i===0));});seg('step',v=>step=+v);seg('w',v=>W=+v);seg('z',v=>zoom=v==='fit'?'fit':1);
+addEventListener('resize',fit);render();
+}
+</script></body></html>

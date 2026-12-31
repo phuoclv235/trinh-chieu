@@ -7,8 +7,12 @@ struct MainToolbar: View {
     @Binding var mode: WorkspaceMode
     @Binding var showsBand: Bool
     @State private var isFullScreen = false
-    /// Cửa sổ hẹp hơn 1400: cụm máy con và nút "Gửi tiếng" cần chỗ, ô tìm co lại.
+    /// Cửa sổ hẹp hơn `narrowBelow`: cụm máy con và nút "Gửi tiếng" cần chỗ, ô tìm co lại.
     @State private var isNarrow = false
+    /// Ngưỡng thanh công cụ gọn. Từ 1400 nâng lên 1600 (Mac Studio 30/12, PR 670): ở 1512 chế độ rộng (ô tìm 220, phím
+    /// in trên nút, nút Kiểm tra đủ chữ) cần khoảng 1556 điểm nên nút cuối "Ẩn hoặc hiện dải màn hình" bị ép còn 3 điểm.
+    /// 1920 vẫn rộng, còn dư chỗ cho chấm Từ xa, máy con và "Gửi tiếng".
+    nonisolated static let narrowBelow: CGFloat = 1600
 
     var body: some View {
         HStack(spacing: 8) {
@@ -22,7 +26,7 @@ struct MainToolbar: View {
         .environment(\.toolbarIsCompact, isNarrow)
         // Toàn màn hình không có ba nút đỏ vàng xanh: bỏ khoảng chừa cho chúng.
         .padding(.leading, isFullScreen ? 12 : Metrics.trafficLightInset)
-        .padding(.trailing, 12)
+        .padding(.trailing, 16)
         // Canh trái: nếu nội dung vẫn rộng hơn cửa sổ thì chỉ tràn về phía phải, không bao giờ trượt sang trái nằm dưới
         // ba nút đỏ vàng xanh (thử tay 26/12 ở cửa sổ 1180: nút Trực tiếp bị đè, nút Khoá chạm mép phải).
         // `minWidth: 0`: thanh công cụ không đặt bề rộng tối thiểu cho cửa sổ. Thiếu nó thì bề rộng tối thiểu của nội dung
@@ -31,26 +35,29 @@ struct MainToolbar: View {
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .frame(height: Metrics.toolbarHeight)
         .onGeometryChange(for: Bool.self) {
-            $0.size.width < 1400
+            $0.size.width < Self.narrowBelow
         } action: {
             isNarrow = $0
         }
+        // Liền một dải trên mặt bàn đen, không khay nền (Phuoc 2026-12-30 19:49 "Toolbar đầu trên có thể theo kiểu liền
+        // lạc, không có ô nền dưới", thay khay riêng của PR 638): nút đứng thẳng trên nền #000 như các khay bên dưới.
         .background {
             ZStack {
-                Palette.bgPanel
+                Palette.bgDesk
                 WindowDragArea()
                 FullScreenReader(isFullScreen: $isFullScreen)
             }
         }
-        .overlay(alignment: .bottom) { Hairline() }
     }
 
     @ViewBuilder private var liveItems: some View {
         // Cửa sổ hẹp: ô tìm và khoảng trống co thêm. Thử tay 26/12 ở 1180 tiếng Việt: nút cuối còn tràn 10 điểm qua lề
         // phải 12 khi ô tìm tối thiểu 120 và khoảng trống 12.
         Spacer(minLength: isNarrow ? 8 : 12)
-        PaletteLauncher()
-            .frame(minWidth: isNarrow ? 88 : 220, maxWidth: 440)
+        // Cửa sổ hẹp: ô tìm chỉ còn kính lúp vuông (⌘K ở lời nhắc) để nhường chỗ cho nút Kiểm tra (30/12). Ước tính ở
+        // 1180 tiếng Việt: ô 88 → 30 trả lại 58 điểm, nút Kiểm tra gọn (biểu tượng + số) chiếm khoảng 50.
+        PaletteLauncher(isIconOnly: isNarrow)
+            .frame(minWidth: isNarrow ? Metrics.controlHeight : 220, maxWidth: isNarrow ? Metrics.controlHeight : 440)
         Spacer(minLength: isNarrow ? 8 : 12)
         HStack(spacing: 8) {
             ToolbarClock()
@@ -62,6 +69,9 @@ struct MainToolbar: View {
                 NodeIndicator()
                 ProgramAudioToggle(isCompact: isNarrow)
             }
+            // Nút Kiểm tra gom cảnh báo (PR 636), đứng ngay trước nút LIVE (Phuoc 2026-12-30 19:49 "Nút kiểm tra
+            // hiện kế bên nút Trực Tiếp. bấm vào mở ra cửa sổ"; mẫu tổng dòng 30).
+            StatusCheckButton()
             LiveOutputToggle()
             RehearsalToggle()
             FreezeToggle()
@@ -132,7 +142,7 @@ struct ModeSwitcher: View {
         .frame(height: Metrics.controlHeight)
         .background(Palette.bgRaised)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
         .fixedSize()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Mode"))
@@ -215,6 +225,8 @@ struct ToolbarClock: View {
 
 /// Ô tìm trên thanh công cụ: bấm để mở Bảng lệnh (cũng mở bằng `⌘K`).
 struct PaletteLauncher: View {
+    /// Cửa sổ hẹp: chỉ kính lúp.
+    var isIconOnly = false
     @Environment(AppEnvironment.self) private var environment
     @State private var isHovered = false
 
@@ -227,19 +239,21 @@ struct PaletteLauncher: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Palette.text3)
                     .accessibilityHidden(true)
-                Text("Search songs, Bible verses, commands…")
-                    .font(Typography.body)
-                    .foregroundStyle(Palette.text3)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                KeyCap(keys: "⌘K")
+                if !isIconOnly {
+                    Text("Search songs, Bible verses, commands…")
+                        .font(Typography.body)
+                        .foregroundStyle(Palette.text3)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    KeyCap(keys: "⌘K")
+                }
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, isIconOnly ? 0 : 10)
+            .frame(maxWidth: .infinity)
             .frame(height: Metrics.controlHeight)
-            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isHovered ? Palette.text3 : Palette.lineStrong, lineWidth: 1)
+            // Không viền: rê chỉ sáng nền (Phuoc 2026-12-30, mẫu `design/nut-khong-vien-hover.html`).
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.radius).fill(isHovered ? Palette.bgHover : Palette.bgRaised)
             )
             .contentShape(Rectangle())
         }
@@ -251,7 +265,8 @@ struct PaletteLauncher: View {
 }
 
 extension EnvironmentValues {
-    /// Thanh công cụ đang ở cửa sổ hẹp (dưới 1400 điểm): các nút bỏ phím tắt in trên nút để vừa bề rộng.
+    /// Thanh công cụ đang ở cửa sổ hẹp (dưới `MainToolbar.narrowBelow`, 1600 điểm): các nút bỏ phím tắt in trên nút
+    /// để vừa bề rộng.
     @Entry var toolbarIsCompact = false
 }
 
@@ -276,11 +291,14 @@ private struct StateToggleLabel: View {
         .foregroundStyle(isOn ? tint : Palette.text)
         .padding(.horizontal, 10)
         .frame(height: Metrics.controlHeight)
-        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? soft : Palette.bgRaised))
-        .overlay(
+        // Không viền: bật thì nhuộm màu trạng thái, rê thì sáng nền một bậc (Phuoc 2026-12-30).
+        .background {
             RoundedRectangle(cornerRadius: Metrics.radius)
-                .strokeBorder(isOn ? tint : (isHovered ? Palette.text3 : Palette.lineStrong), lineWidth: 1)
-        )
+                .fill(isOn ? soft : (isHovered ? Palette.bgHover : Palette.bgRaised))
+            if isOn && isHovered {
+                RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.hoverLift)
+            }
+        }
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
     }
@@ -311,10 +329,6 @@ struct LiveOutputToggle: View {
             .padding(.trailing, 6)
             .frame(height: Metrics.controlHeight)
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.accent : Palette.bgStage))
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isOn ? Palette.accent : Palette.lineStrong, lineWidth: 1)
-            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -408,19 +422,14 @@ struct LockToggle: View {
             .foregroundStyle(isOn ? Palette.text : Palette.text2)
             .padding(.horizontal, 10)
             .frame(height: Metrics.controlHeight)
-            .background(
-                RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.bgPressed : Palette.bgRaised)
-            )
-            .overlay(alignment: .bottom) {
-                if isOn {
-                    Rectangle().fill(Palette.text2).frame(height: 2).padding(.horizontal, 1)
+            // Không viền, không vạch đáy: khoá thì nền đậm hơn, rê thì sáng nền (Phuoc 2026-12-30).
+            .background {
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .fill(isOn ? Palette.bgPressed : (isHovered ? Palette.bgHover : Palette.bgRaised))
+                if isOn && isHovered {
+                    RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.hoverLift)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.radius)
-                    .strokeBorder(isOn || isHovered ? Palette.text3 : Palette.lineStrong, lineWidth: 1)
-            )
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
         }

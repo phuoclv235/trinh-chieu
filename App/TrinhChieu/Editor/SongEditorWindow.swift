@@ -11,6 +11,10 @@ struct SongEditorWindow: View {
     /// Hộp "Đóng cửa sổ khi còn N thay đổi chưa lên màn?" (T1.14, mẫu `design/editor.html` trạng thái "Hộp đóng cửa
     /// sổ", Phuoc duyệt 2026-12-16).
     @State private var confirmClose = false
+    /// Bạn đã chọn trong hộp đóng (Giữ bản nháp, Áp dụng, Bỏ nháp): cho đóng dù còn nháp. Thiếu cờ này thì "Giữ bản
+    /// nháp" gọi `dismissWindow`, `WindowCloseGuard` lại thấy còn nháp và mở hộp lần nữa, mãi không đóng được (thử tay
+    /// 27/12 trên Mac Studio).
+    @State private var closeChosen = false
 
     /// "‹ Điều khiển" và "Lên màn" đặt chế độ về Trực tiếp: ở cửa sổ riêng thì đóng cửa sổ, về màn Trực tiếp.
     private var mode: Binding<WorkspaceMode> {
@@ -19,6 +23,16 @@ struct SongEditorWindow: View {
             set: { newValue in
                 if newValue == .live { dismissWindow(id: Self.windowID) }
             })
+    }
+
+    private var undoMenu: UndoMenuTarget {
+        let editor = environment.presentationEditing.editor
+        return UndoMenuTarget(
+            undoName: editor?.undoActionName, redoName: editor?.redoActionName,
+            canUndo: editor?.canUndo ?? false, canRedo: editor?.canRedo ?? false
+        ) { [environment] redo in
+            if redo { environment.redoEditing() } else { environment.undoEditing() }
+        }
     }
 
     var body: some View {
@@ -34,11 +48,14 @@ struct SongEditorWindow: View {
         }
         .frame(minWidth: 1100, minHeight: 640)
         .background(Palette.bgStage)
+        // Menu Sửa (đề xuất 57): cùng việc với nút Hoàn tác, Làm lại trên thanh công cụ.
+        .focusedSceneValue(\.undoMenu, undoMenu)
         .background {
             WindowCloseGuard(
-                shouldClose: { environment.heldChangeCount == 0 },
+                shouldClose: { closeChosen || environment.heldChangeCount == 0 },
                 onBlocked: { confirmClose = true })
         }
+        .onAppear { closeChosen = false }
         .sheet(isPresented: $confirmClose) {
             EditorCloseDialog(
                 changeCount: environment.heldChangeCount,
@@ -55,6 +72,7 @@ struct SongEditorWindow: View {
     }
 
     private func close() {
+        closeChosen = true
         confirmClose = false
         dismissWindow(id: Self.windowID)
     }
@@ -90,13 +108,14 @@ struct EditorCloseDialog: View {
                 Button(action: discard) { Text("Bỏ nháp") }
                     .buttonStyle(ControlButtonStyle(kind: .quiet))
                 Spacer(minLength: 8)
-                Button("Ở lại sửa") { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                    // Như G24: `.hidden()` làm mất phím tắt Esc; trong suốt, không bấm được thì vẫn nhận.
-                    .opacity(0)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    .frame(width: 0)
+                // Thử tay PR 562 (27/12): nút này từng ẩn (chỉ giữ Esc) nên người dùng chuột không có lối ở lại sửa.
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Ở lại sửa")
+                }
+                .buttonStyle(ControlButtonStyle(kind: .quiet))
+                .keyboardShortcut(.cancelAction)
                 Button(action: apply) { Text("Áp dụng") }
                     .buttonStyle(ControlButtonStyle())
                 Button(action: keep) { Text("Giữ bản nháp") }

@@ -193,6 +193,8 @@ import SwiftUI
 /// nghe thì nhắc bật Chỉ nghe; Hệ thống không tự bật vì bộ nghe tính phí theo phút.
 struct LyricFollowBadge: View {
     let presentationID: UUID
+    /// Đầu khung hẹp: chỉ chấm trạng thái (câu ở chú giải) và nút Chỉ nghe dạng biểu tượng.
+    var compact = false
     @Environment(AppEnvironment.self) private var environment
     @Environment(InterpretationController.self) private var interpretation
 
@@ -200,23 +202,31 @@ struct LyricFollowBadge: View {
         let _ = environment.lyricFollow.modeRevision
         if LyricFollowCoordinator.effectiveMode(for: presentationID) == .hint {
             let listening = environment.lyricFollow.isListening
+            let status =
+                listening
+                ? String(localized: "Dò theo lời hát · gợi ý") : String(localized: "Dò theo lời hát · đang chờ")
             HStack(spacing: 6) {
                 Circle().fill(listening ? Palette.ok : Palette.text3).frame(width: 6, height: 6)
-                Text(
-                    verbatim: listening
-                        ? String(localized: "Dò theo lời hát · gợi ý") : String(localized: "Dò theo lời hát · đang chờ")
-                )
-                .font(Typography.caption)
-                .foregroundStyle(listening ? Palette.text2 : Palette.text3)
-                .lineLimit(1)
+                    .help(Text(verbatim: status))
+                    .accessibilityLabel(Text(verbatim: status))
+                if !compact {
+                    Text(verbatim: status)
+                        .font(Typography.caption)
+                        .foregroundStyle(listening ? Palette.text2 : Palette.text3)
+                        .lineLimit(1)
+                }
                 if !listening {
                     Button {
                         interpretation.setListensWhenOff(true, environment: environment)
                     } label: {
-                        Label {
-                            Text("Chỉ nghe")
-                        } icon: {
-                            Image(systemName: "headphones")
+                        if compact {
+                            Image(systemName: "headphones").accessibilityLabel(Text("Chỉ nghe"))
+                        } else {
+                            Label {
+                                Text("Chỉ nghe")
+                            } icon: {
+                                Image(systemName: "headphones")
+                            }
                         }
                     }
                     .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))

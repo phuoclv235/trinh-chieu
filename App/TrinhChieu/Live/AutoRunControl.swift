@@ -63,6 +63,8 @@ enum AutoRunText {
 
 /// Nút "Tự chạy" ở thanh dưới lưới trang: biểu tượng lặp, giây còn lại khi có hẹn giờ, chữ cam khi công tắc tổng tắt.
 struct AutoRunButton: View {
+    /// Khung Trang chiếu hẹp: khi chưa có hẹn giờ thì chỉ còn biểu tượng (câu đầy đủ ở `help`); đang đếm vẫn hiện số.
+    var compact = false
     @Environment(AppEnvironment.self) private var environment
     @State private var isShown = false
 
@@ -78,9 +80,11 @@ struct AutoRunButton: View {
                 HStack(spacing: 5) {
                     Image(systemName: auto == nil ? "repeat" : (auto?.dueAt == nil ? "pause.circle" : "timer"))
                         .font(.system(size: 11, weight: .semibold))
-                    Text(verbatim: AutoRunText.short(auto, runsActions: runs, now: context.date))
-                        .monospacedDigit()
-                        .lineLimit(1)
+                    if !compact || auto?.dueAt != nil {
+                        Text(verbatim: AutoRunText.short(auto, runsActions: runs, now: context.date))
+                            .monospacedDigit()
+                            .lineLimit(1)
+                    }
                 }
                 .foregroundStyle(runs ? (auto == nil ? Palette.text2 : Palette.accent) : Palette.late)
             }
@@ -165,7 +169,7 @@ struct AutoRunPanel: View {
                 }
             }
         } else {
-            Text("Trang đang lên màn không tự sang trang.")
+            Text("Không tự sang trang")
                 .font(Typography.small)
                 .foregroundStyle(Palette.text3)
         }

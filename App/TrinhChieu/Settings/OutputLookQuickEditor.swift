@@ -178,7 +178,7 @@ struct OutputLookQuickEditor: View {
         case .slide: return String(localized: "Trang chiếu")
         case .captions: return String(localized: "Phụ đề")
         case .foreground: return String(localized: "Lớp phủ")
-        case .clip: return String(localized: "Clip/Ảnh")
+        case .clip: return String(localized: "Clip")
         case .input(let source):
             if source == .zoomWindow { return String(localized: "Nguồn Zoom") }
             if source == .mainCamera { return String(localized: "Camera chính") }

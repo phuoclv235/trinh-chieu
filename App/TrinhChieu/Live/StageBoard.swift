@@ -239,8 +239,6 @@ struct StageBoard: View {
                         .disabled(pageInfo.index >= pageInfo.count - 1)
                     }
                 }
-                Text("Bấm khung: tiêu điểm · bấm lại: về Lưới · chuột phải: ẩn, đổi tên · kéo: đổi chỗ")
-                    .font(Typography.small).foregroundStyle(Palette.text3).lineLimit(1)
                 Spacer(minLength: 0)
             }
         }
@@ -289,6 +287,7 @@ struct StageBoard: View {
                 }
             }
             .padding(.horizontal, 14)
+            .wheelScrollsHorizontally()
         }
         .frame(height: 44)
         .confirmingDelete(
@@ -361,24 +360,35 @@ private struct StageBoardCanvas: View {
             ZStack(alignment: .topLeading) {
                 Palette.bgStage
                 ZoomLiveView { stage.latestSurface() }
-                hiddenBand(scale: scale, size: proxy.size)
+                hiddenBand(area: board.frame.area, scale: scale, size: proxy.size)
                 ForEach(Array(board.frame.targets.enumerated()), id: \.element.id) { _, target in
                     tile(target, meeting: meeting, scale: scale)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-            .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.lineStrong, lineWidth: 1))
+            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
         }
     }
 
-    private func hiddenBand(scale: CGFloat, size: CGSize) -> some View {
-        let top = ZoomStageSource.area.height * scale
-        return ZStack {
-            Rectangle().fill(Palette.bgWindow.opacity(0.55))
-            Text("Phần khuất của LED, chỉ có nền").font(Typography.small).foregroundStyle(Palette.text3)
+    /// Phần mặt dựng ngoài chỗ xếp người (ngoài khối Zoom trên LED, hoặc phần khối tràn xuống phần khuất): phủ tối.
+    private func hiddenBand(area: PixelRect, scale: CGFloat, size: CGSize) -> some View {
+        let shown = CGRect(
+            x: area.x * scale, y: area.y * scale, width: area.width * scale, height: area.height * scale)
+        let below = max(0, size.height - shown.maxY)
+        return ZStack(alignment: .topLeading) {
+            Path { path in
+                path.addRect(CGRect(origin: .zero, size: size))
+                path.addRect(shown)
+            }
+            .fill(Palette.bgWindow.opacity(0.55), style: FillStyle(eoFill: true))
+            if below >= 18 {
+                Text("Ngoài khối Zoom")
+                    .font(Typography.small).foregroundStyle(Palette.text3)
+                    .frame(width: size.width, height: below)
+                    .offset(y: shown.maxY)
+            }
         }
-        .frame(width: size.width, height: max(0, size.height - top))
-        .offset(y: top)
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
         .allowsHitTesting(false)
     }
 
@@ -453,6 +463,30 @@ private struct StageTileMenu: View {
                 Text(verbatim: UIText.s("Cạnh nhau với %@", "\(state.displayName(of: first))"))
             }
         }
+        if case .participant(let user) = id, meeting.roomSpotlightAvailable {
+            Divider()
+            Section(String(localized: "Phòng Zoom")) {
+                let isRoomSpot = meeting.roomSpotlight.contains(user)
+                Button {
+                    meeting.tapRoomSpotlight(id, additive: false)
+                } label: {
+                    Text("Tiêu điểm cho cả phòng Zoom")
+                }
+                .disabled(isRoomSpot || meeting.personSpotlightBlocker(for: id) != nil)
+                Button {
+                    meeting.tapRoomSpotlight(id, additive: true)
+                } label: {
+                    Text(verbatim: UIText.s("Thêm vào tiêu điểm phòng (%@/9)", "\(meeting.roomSpotlight.count)"))
+                }
+                .disabled(isRoomSpot || meeting.personSpotlightBlocker(for: id, additive: true) != nil)
+                Button {
+                    meeting.removeRoomSpotlight(id)
+                } label: {
+                    Text("Bỏ tiêu điểm phòng")
+                }
+                .disabled(!isRoomSpot || meeting.roomSpotlightBlocker != nil)
+            }
+        }
         Divider()
         Button {
             meeting.performStage(.setHidden(id, !isHidden))
@@ -501,6 +535,7 @@ private struct StageBoardRail: View {
                 Spacer()
             }
             .help(Text("Không tính các người dự Oneway Studio của Hệ thống"))
+            RoomSpotlightBand()
             TextField(text: $query) { Text("Tìm tên") }
                 .textFieldStyle(.roundedBorder)
                 .controlSize(.small)
@@ -560,6 +595,15 @@ private struct StageBoardRow: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
+            // Tiêu điểm phòng Zoom (TZ.20) đứng trước ngôi sao của LED; màn chia sẻ không đặt được, giữ chỗ cho thẳng cột.
+            // Cầu nối cũ không biết lệnh: ẩn hẳn, dòng giữ như trước.
+            if meeting.roomSpotlightAvailable {
+                if case .participant = id {
+                    RoomSpotlightButton(id: id)
+                } else {
+                    Color.clear.frame(width: Metrics.controlHeightSmall, height: Metrics.controlHeightSmall)
+                }
+            }
             IconButton(systemImage: isSpot ? "star.fill" : "star", label: "Tiêu điểm", isOn: isSpot, small: true) {
                 meeting.performStage(.toggleSpotlight(id))
             }
@@ -591,6 +635,7 @@ private struct StageBoardRow: View {
 
     /// Chữ đầu của tên (bỏ danh xưng "Mục sư", "Anh", "Chị"…), tối đa hai chữ.
     static func initials(_ name: String) -> String {
+        // giữ tiếng Việt: danh xưng để tách tên người dự, là dữ liệu
         let titles: Set<String> = ["mục", "sư", "pastor", "cô", "anh", "chị", "em", "thầy", "ông", "bà", "gia", "đình"]
         let words = name.split(separator: " ").map(String.init)
         let kept = words.filter { !titles.contains($0.lowercased()) }
@@ -615,8 +660,6 @@ struct StageMotionPanel: View {
             row(String(localized: "Khe giữa ô"), Self.options(StageGap.allCases, \.title), \.gap, motion)
             row(String(localized: "Bo góc"), Self.options(StageCorner.allCases, \.title), \.corner, motion)
             HStack {
-                Text("Lưu bố cục thì giữ cả chuyển động này.")
-                    .font(Typography.caption).foregroundStyle(Palette.text3)
                 Spacer(minLength: 8)
                 Button {
                     meeting.setStageMotion(.standard)

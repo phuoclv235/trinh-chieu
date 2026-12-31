@@ -22,10 +22,10 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
-| Build và test App (macOS) | 29 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57, CI-59 |
+| Build và test App (macOS) | 30 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57, CI-59, CI-79 |
 | Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22, CI-58 |
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
-| Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09 |
+| Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09, CI-72 |
 | Phát lại phụ đề, SSE, compose-draft | 17 | CI-17 |
 | Job core quá 20 phút (17/12, sau thống kê) | 4 | CI-34 |
 | Bản đồ mã khớp với mã | 1 | CI-25 |
@@ -39,7 +39,7 @@ Bài học lớn nhất: **khoảng một phần ba số job đỏ là lỗi đ�
 3. Mã trong `Packages/TrinhChieuCore` không `import AppKit/UIKit/AVFoundation/Metal`, không dùng API chỉ Foundation của Apple mới có (CI-04, CI-05) Dùng `CGRect`, `CGPoint`, `CGSize` thì thêm `#if canImport(CoreGraphics) import CoreGraphics #endif` (CI-48). Không gọi `DispatchSemaphore.wait()`, `NSLock.lock()` trong hàm `async` (CI-49).
 4. `#expect` / `#require` gọi hàm ném lỗi thì có `try` trong ngoặc; hàm async thì có `await` (CI-08). Không gọi hàm `mutating` bên trong `#require` / `#expect`: gán ra biến trước (CI-07).
 5. Biểu thức dài trong `#expect` (nhiều phép so sánh, literal lồng nhau) tách thành biến có ghi kiểu (CI-09).
-6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23); thêm phím mặc định thì sửa cả `legacyKey` của `KeyBindingParityTests` (CI-41). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12); hàm `nonisolated` trong kiểu `@MainActor` không dùng hằng main actor ở giá trị mặc định (CI-59). Chèn khai báo mới trên một hàm có sẵn: chú thích và thuộc tính của hàm cũ phải còn liền với hàm (CI-57).
+6. Đổi chữ ký hàm, thêm case enum: grep mọi chỗ dùng trong `App/`, `Extensions/`, `Tests/` (CI-23); thêm phím mặc định thì sửa cả `legacyKey` của `KeyBindingParityTests` (CI-41). Mã App: đủ `@MainActor`, `Sendable`, không bắt `var` trong closure chạy song song (CI-10). Kiểu trùng tên SwiftUI ghi đủ `CoreModel.` (CI-11). App chỉ dùng API `public` của gói (CI-12); hàm `nonisolated` trong kiểu `@MainActor` không dùng hằng main actor ở giá trị mặc định (CI-59); hằng của View dùng trong `onGeometryChange` ghi `nonisolated static let` (CI-79); không đặt `await` sau `||`, `&&`, `??` (CI-81). Chèn khai báo mới trên một hàm có sẵn: chú thích và thuộc tính của hàm cũ phải còn liền với hàm (CI-57).
 7. Test có hạn giờ (`withDeadline`, `eventually`, đếm nhịp) nhân hạn với `CorpusBudget.timeFactor` (CI-14).
 8. Đổi kiểu trong `CoreModel/Document/*` hoặc cách dựng hình: cập nhật giá trị chốt cứng (dấu vân tay, ảnh chuẩn) trong cùng PR (CI-16).
 9. Đổi mã `Extensions/ZoomBridge/Kit`: chạy `scripts/zoom-kit-version.sh --write` và commit tệp phiên bản (CI-03).
@@ -115,22 +115,26 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Dấu hiệu:** `unable to type-check this expression in reasonable time|generic parameter '[A-Za-z]+' could not be inferred`
 - **Lần gặp:** 10 (27/11 đến 23/12; `ProbeReport.swift`, test phụ đề, `BuiltInProfilesTests.swift` PR 293: `Set(a + b).count == a.count + b.count` trong `#expect`, chỉ macOS chậm, Linux qua; 17/12 PR 312: `MainWindow.body` thêm một `.sheet(item: Binding(get:set:))` viết tại chỗ làm cả chuỗi modifier quá nặng; 23/12 PR 465: lại `MainWindow.body`, thêm hộp Mở gói).
 - **Cách sửa:** tách biểu thức thành biến có ghi kiểu; literal số trộn `Double`/`Int` thì ghi rõ kiểu. View có chuỗi modifier dài (`MainWindow.body`): đưa `Binding` ra thuộc tính riêng có ghi kiểu, không viết `Binding(get:set:)` tại chỗ. Từ 23/12 các hộp `.sheet(item:)` gắn vào `AppEnvironment` nằm ở `MainWindowSheets` (cuối `MainWindow.swift`): hộp mới thêm vào đó, không thêm vào `MainWindow.body`.
+- **Thêm 30/12 (PR 613):** `MediaPanel.body` (khung Media) thêm 8 `onChange` + 3 `alert` cho chọn nhiều: hết giờ ở `.onDisappear`. Sửa: dời các modifier mới sang hàm `selectionHandling(_:)`, `selectionAlerts(_:)` nhận `some View`. Phòng: view đã có trên 25 modifier thì modifier mới vào hàm con, không nối thêm vào chuỗi.
 
 ### CI-10. Swift 6 strict concurrency (chủ yếu App, chỉ thấy ở CI macOS)
 
-- **Dấu hiệu:** `is not concurrency-safe because|is unavailable from asynchronous contexts|risks causing data races|reference to captured var .* in concurrently-executing code|main actor-isolated .* in a synchronous nonisolated context|actor-isolated property .* nonisolated autoclosure|capture of .* with non-sendable type`
+- **Dấu hiệu:** `is not concurrency-safe because|is unavailable from asynchronous contexts|risks causing data races|reference to captured var .* in concurrently-executing code|main actor-isolated .* in a synchronous nonisolated context|actor-isolated property .* nonisolated autoclosure|capture of .* with non-sendable type|converting non-Sendable function value to`
 - **Lần gặp:** 17 job (27/11 đến 10/12).
 - **Cách sửa:** `static let` chứa kiểu không Sendable (ví dụ `LocalizedStringKey`) thêm `@MainActor`; biến bắt trong `Task` đổi thành `let` chụp trước; đọc thuộc tính actor trong `#expect` thì `let x = await actor.x` trước. Khối `NotificationCenter.addObserver(..., queue: .main) { note in MainActor.assumeIsolated { ... note ... } }` báo `sending 'note' risks causing data races` (PR 379): tính sẵn giá trị từ `name` bên ngoài, bắt `[weak window]` (kiểu MainActor), bỏ `note`.
 - **Phòng:** mã App không build được trên Linux, nên tự soát từng `Task {}` / closure `@Sendable` trước khi đẩy.
+- **Thêm 27/12 (PR 568):** `converting non-Sendable function value to '@MainActor @Sendable () -> Void'`: tham số khai `@MainActor () -> Void` nhưng nơi gọi đưa closure lưu kiểu `() -> Void` (`MediaCard.onSend`). Sửa: tham số không thoát ra ngoài (non-escaping) của hàm đã ở main actor chỉ khai `() -> Void`; đưa closure lưu vào nút thì viết `Button { onX() }`. Thử được trên Linux bằng một tệp nhỏ cùng kiểu với `swiftc -swift-version 6 -typecheck`.
 - **Thêm 22/12 (PR 413):** `instance method 'lock' is unavailable from asynchronous contexts`: hàm `async` gọi `NSLock.lock()`/`unlock()`. Sửa: `lock.withLock { … }` (hoặc dời phần khoá sang hàm đồng bộ).
 - **Thêm 21/12 (PR 406):** `MainActor.assumeIsolated { Task { … } }` báo `ambiguous use of 'init(priority:operation:)'` vì `Task` là biểu thức trả về duy nhất của closure. Sửa: gán `let task: Task<Void, Never> = Task { … }` rồi `_ = task`.
 - **Thêm 22/12 (PR 424):** `member 'reconnecting(attempt:)' expects argument of type 'Int'`: so `phase == .reconnecting` với case có tham số (`NodeClientPhase.reconnecting(attempt:)`). Sửa: `if case .reconnecting = phase`. Phòng: trước khi viết `== .tênCase` ở App, mở khai báo enum xem case có tham số không.
+- **Thêm 30/12 (PR 613):** `reference to captured var 'self'`: `Task { [weak self] in … }` bên trong gọi hàm có tham số `@Sendable` mà closure đó lại bắt `self?` (biến weak là `var`). Sửa: kiểu `@MainActor` là Sendable, bắt `[self]` mạnh khi việc có hạn và huỷ được.
 
 ### CI-11. Trùng tên kiểu
 
-- **Dấu hiệu:** `is ambiguous for type lookup in this context|invalid redeclaration of`
-- **Lần gặp:** 7 (`TextAlignment`, `VerticalAlignment`, `EdgeInsets` hai lần, lần sau ở PR 455 trong chữ ký hàm App, `TextStyle`, `StageLayout`).
+- **Dấu hiệu:** `is ambiguous for type lookup in this context|invalid redeclaration of|ambiguous use of '[A-Z]`
+- **Lần gặp:** 8 (`TextAlignment`, `VerticalAlignment`, `EdgeInsets` hai lần, lần sau ở PR 455 trong chữ ký hàm App, `TextStyle`, `StageLayout`; 28/12 PR 587 `CutSerialTracker` hai bản giống hệt trong `LayerSlot.swift`).
 - **Cách sửa:** trong App ghi `CoreModel.TextStyle`; trong lõi tra `docs/thuat-ngu.md` trước khi đặt tên kiểu mới (bài học TZ.10: dùng `StageLayoutSolver`).
+- **Gộp nhánh sinh bản trùng (PR 587):** nhánh lấy gốc là nhánh của một PR còn mở, PR đó merge kiểu squash, rồi gộp `main`: git thấy hai lần thêm cùng một khối ở hai chỗ lân cận và giữ cả hai, không báo xung đột. Gói `TrinhChieuMedia` không build trên Linux nên `--quick` không thấy. Sau khi gộp `main` có PR gốc squash, chạy `git diff origin/main --stat` và soát tệp của PR gốc: chỉ còn phần của mình.
 
 ### CI-12. App dùng API không public của gói
 
@@ -341,7 +345,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-38. Test kết nối tiếng chương trình hết hạn chờ khi máy CI bận
 
 - **Dấu hiệu:** `NodeProgramAudioTests\.swift:[0-9]+.*sink\.text.*hasPrefix`
-- **Lần gặp:** 1 (22/12, PR 426 chỉ có tài liệu, job core): test "Đường GET /node/program-audio…" chạy 72 giây, `sink.text` rỗng.
+- **Lần gặp:** 2 (22/12, PR 426 chỉ có tài liệu, job core): test "Đường GET /node/program-audio…" chạy 72 giây, `sink.text` rỗng; 30/12, tsan bấm tay của PR 602: 1.565 giây, gốc là bể luồng bị khoá dưới TSan, xem CI-71).
 - **Nguyên nhân:** test chờ `NodeConnection.serve` ghi phần đầu trả lời trong vòng lặp có hạn 20 giây theo đồng hồ thật; máy CI đang chạy song song bộ "Biến thể hỏng của một tệp hợp lệ" (70 giây) nên tác vụ phục vụ chưa được chạy tới.
 - **Cách sửa:** hạn chỉ còn là chốt chống treo (180 giây); vòng chờ vẫn thoát ngay khi có dữ liệu nên máy rảnh không chậm đi.
 - **Phòng:** test chờ một tác vụ nền thì chờ theo tín hiệu hoặc đặt hạn chống treo thật rộng; đừng dùng hạn đồng hồ thật ngắn làm điều kiện đạt.
@@ -389,7 +393,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-44. Test lõi văng Signal 11 ở máy mình sau khi thêm trường vào kiểu nằm trong `ShowState`
 
 - **Dấu hiệu:** `Program crashed: Bad pointer dereference|outlined (consume|release) of ShowState`
-- **Lần gặp:** 1 (24/12, TB.8 PR 2, `check.sh --quick` trong container): thêm `ZoomRibbonStyle.lift` thì `ShowJournalCommandsTests` và "Sổ trạng thái: hiệu năng" văng trong `ShowJournal.flush()`; main đạt.
+- **Lần gặp:** 2 (28/12: thêm `RenderScene.cutSerial`, `LibraryStoreTests` văng trong GRDB, dấu hiệu chỉ có `Bad pointer dereference`; build lại các module lõi thì đạt) (24/12, TB.8 PR 2, `check.sh --quick` trong container): thêm `ZoomRibbonStyle.lift` thì `ShowJournalCommandsTests` và "Sổ trạng thái: hiệu năng" văng trong `ShowJournal.flush()`; main đạt.
 - **Nguyên nhân:** bản build dở (incremental) của `.build` giữ mã cũ biên dịch theo cỡ `ShowState` cũ. Build sạch (`--build-path` mới) thì 3.810 test đạt. Không phải lỗi mã.
 - **Cách sửa:** build lại sạch: `swift build --package-path Packages/TrinhChieuCore --build-path /tmp/b2 --build-tests` rồi `swift test ... --build-path /tmp/b2 --skip-build`. Không sửa `ShowJournal`.
 - **Phòng:** đổi cỡ kiểu nằm trong `ShowState` (thêm trường vào `ShowSettings`, kiểu Dải, Cảnh…) mà test văng con trỏ hỏng thì build sạch trước khi tìm lỗi.
@@ -453,10 +457,12 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-52. Test đồng hồ ngủ cố định rồi đòi có nhịp: đỏ khi MainActor bận
 
 - **Dấu hiệu:** `ShowControllerTests.swift:5[0-9]{2}.*counter.count >= 1`
-- **Lần gặp:** 1 (26/12, PR 530, `check.sh --full` trên Mac Studio; chạy riêng đạt).
+- **Lần gặp:** 2 (26/12, PR 530, `check.sh --full` trên Mac Studio; chạy riêng đạt. 28/12, core Ubuntu của PR 577 chỉ sửa tài liệu, sau bản sửa hạn 90 giây: `counter.count → 0`, test chạy 111 giây, cùng lượt nhiều test vặt chạy 40–90 giây).
 - **Nguyên nhân:** `SystemShowClockTests.ticksAndStops` ngủ 1,5 giây chờ nhịp 1 giây; cả bộ test chạy song song, có test khác chặn luồng của bể async (cùng gốc với CI-51), nên nhịp đầu tới muộn.
 - **Cách sửa:** vòng chờ tới khi điều kiện đúng, có hạn rộng (90 giây; container 26/12 đo nhịp đầu trễ hơn 60 giây khi bể async bị chặn), thay cho ngủ cố định.
-- **Phòng:** test chờ việc hẹn giờ thì chờ theo điều kiện có hạn, không ngủ đúng bằng vài chu kỳ.
+- **Nguyên nhân thật (28/12):** hạn giờ chạy đua với nhịp. Khi MainActor bị chặn lâu hơn hạn, nhịp chờ 50 ms của vòng chờ và nhịp 1 giây của đồng hồ cùng xếp hàng; việc của vòng chờ hết giờ ngủ trước nên chạy trước, thấy đã quá hạn, gọi `stopTicking()` và huỷ luôn nhịp đang xếp hàng, nên đếm 0 dù đồng hồ chạy đúng. Tái hiện bằng một tác vụ chặn MainActor 3 giây với hạn 2 giây: đỏ đúng `counter.count → 0`. Nên tăng hạn không chữa được. Không phải lỗi `SystemShowClock`: MainActor rảnh lại là nhịp tới ngay.
+- **Cách sửa lần 2:** bỏ hạn giờ; test chờ nhịp đầu bằng `withCheckedContinuation` mà bộ đếm nhịp trả, kèm `.timeLimit(.minutes(5))` chỉ để không treo nếu đồng hồ hỏng thật. Cùng tác vụ chặn 3 giây, test đạt.
+- **Phòng:** test chờ việc hẹn giờ thì chờ chính sự kiện đó (continuation, luồng sự kiện), không dừng việc theo đồng hồ ngoài; nếu buộc phải có hạn thì đừng huỷ việc đang chờ khi hết hạn mà để `timeLimit` của Swift Testing bắt.
 
 ### CI-53. Test K14 của Kết nối Claude so thời gian lời `busy` với 1 giây
 
@@ -502,10 +508,10 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-59. Mã App viết ở container: giá trị mặc định thuộc main actor trong hàm `nonisolated`, subscript không có
 
 - **Dấu hiệu:** `main actor-isolated default value in a nonisolated context|extraneous argument label 'id:' in subscript`
-- **Lần gặp:** 1 (26/12, PR 547, `check.sh --full` trên Mac Studio: `MediaThumbnails.swift:224`, `SlideActionText.swift:83`).
+- **Lần gặp:** 2 (26/12, PR 547, `check.sh --full` trên Mac Studio: `MediaThumbnails.swift:224`, `SlideActionText.swift:83`; 30/12, PR 638: `Workspaces.swift:426`, `enum LiveTray { static let gap = PaneDivider.gutterThickness }`).
 - **Nguyên nhân:** (1) thêm tham số `timeout: Duration = deadline` cho `nonisolated static func withDeadline`, mà `deadline` là `static let` của lớp `@MainActor`; (2) dùng `inputSources[id: id]` như `IdentifiedArray`, nhưng `InputSourceList` chỉ có mảng `sources`. Container không biên dịch App nên không bắt được.
 - **Cách sửa:** `nonisolated static let deadline`; `inputSources.sources.first(where: { $0.id == id })`.
-- **Phòng:** hàm `nonisolated` trong kiểu `@MainActor` chỉ dùng hằng `nonisolated` (kể cả ở giá trị mặc định); gọi API của kiểu chưa đọc thì mở định nghĩa của nó trước, không đoán theo kiểu khác.
+- **Phòng:** hằng `static let` của enum/struct thường (không cách ly) không được lấy giá trị từ hằng của kiểu `View` (main actor): ghi số thẳng hoặc đánh dấu `nonisolated`. Hàm `nonisolated` trong kiểu `@MainActor` chỉ dùng hằng `nonisolated` (kể cả ở giá trị mặc định); gọi API của kiểu chưa đọc thì mở định nghĩa của nó trước, không đoán theo kiểu khác.
 
 ### CI-60. Test Media viết ở container: `PixelRect` nhận `Double`, truyền biến `Int`
 
@@ -522,6 +528,176 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** lỗi thật, có từ trước PR 555. Khi video quay lại cảnh chính, `programSceneDidChange` tính lại tắt hay mở tiếng theo lần cuối vai chính lấy khung (`programGrace` 0,5 giây). Lúc mờ tiếng thì không ai lấy khung, nên quay lại sau hơn 0,5 giây thì tiếng bị tắt tới lượt dọn kế (tới 1 giây im). Trong test, máy tải làm nhịp chờ 20 ms kéo dài quá 0,5 giây nên lộ ra.
 - **Cách sửa:** video quay lại cảnh chính thì tính như vai chính vừa lấy khung (`roleLastUse[.program] = now`, chỉ khi vai chính đã từng lấy). Thêm test `restoresAfterIdleGrace` chờ hẳn quá `programGrace` rồi quay lại cảnh, trượt ổn định khi chưa sửa.
 - **Phòng:** test phụ thuộc giờ thì viết thêm một bản chờ hẳn quá ngưỡng để lỗi lộ ổn định; không nới thời gian chờ hay chạy lại cho qua.
+
+### CI-62. Test chạy tiến trình con của nhập PPTX: tiến trình xong mà chữ in ra rỗng
+
+- **Dấu hiệu:** `PPTXConverterTests.swift:23` (`finishes`), `result.output.contains("xin chào")` sai, `output` rỗng; lần chạy lại thì đạt.
+- **Lần gặp:** 1 (28/12, job macOS trên `main` sau PR 571, `7fb4da2`; PR 571 không đụng phần này).
+- **Nguyên nhân:** lỗi thật của `PPTXConverter.run`, không chỉ của test. Đầu ra được đọc bằng `readabilityHandler` trên hàng đợi riêng, còn lúc tiến trình thoát thì `terminationHandler` gỡ bộ đọc, `readToEnd()` rồi trả kết quả ngay. Khi bộ đọc vừa lấy chữ khỏi ống mà chưa kịp gom, `readToEnd()` thấy ống rỗng và kết quả đi ra không có chữ; hai luồng cùng đọc một ống. Khi nhập PPTX thật, lời báo lỗi của Keynote, PowerPoint có thể mất theo cách này.
+- **Cách sửa:** một bộ đọc duy nhất chạy nền, đọc bằng `read(2)` trên `fileDescriptor` (có gì trả nấy) tới hết ống; kết quả chỉ trả khi đủ cả hai việc, tiến trình thoát và ống hết (`ProcessJoin` trong `Packages/TrinhChieuMedia/Sources/MediaImport/PPTXConverter.swift`). Hết hạn vẫn dừng tiến trình và trả ngay như cũ. Tiến trình cháu còn giữ đầu ghi (ống không bao giờ hết; bản cũ còn treo hẳn ở `readToEnd()` trong `terminationHandler`): sau khi tiến trình thoát chờ thêm 2 giây (`drainGrace`) rồi trả phần chữ đã đọc, test `grandchildHoldsPipe`. Lần kiểm đầu trên Mac Studio (`71252e5`) trượt `grandchildHoldsPipe`, chữ rỗng: `FileHandle.read(upToCount:)` chờ đủ số byte hoặc hết ống mới trả, nên chữ kẹt trong lần đọc đang chặn; đổi sang `read(2)`. Lưu ý: `Process` của Foundation trên Linux không báo thoát khi tiến trình cháu còn sống, nên test này chỉ có nghĩa trên macOS. Thử 400 lần liền trên Linux bằng bản chép riêng: không lần nào mất chữ.
+- **Phòng:** không dùng `FileHandle.read(upToCount:)` để đọc ống đang chạy (nó chờ đủ byte), dùng `read(2)`; đọc ống của tiến trình con bằng đúng một bộ đọc, và chỉ trả kết quả khi đã đọc tới hết ống, không dựa vào lúc tiến trình thoát; không chạy lại cho qua.
+
+### CI-63. Test K14 không nhận được lời `busy` nào sau 60 giây
+
+- **Dấu hiệu:** `Quá trần kết nối.*lines\.first`
+- **Lần gặp:** 1 (28/12, job core PR 575; PR không đụng phần này).
+- **Nguyên nhân:** lỗi thật của `AgentRelayClient.forward`. Máy chủ từ chối và đóng nhanh hơn lúc cầu ghi yêu cầu vào sổ: luồng đọc đã trả lỗi xong (sổ còn trống), rồi yêu cầu mới vào sổ của lần nối đã chết nên không ai trả lời, khách chờ mãi.
+- **Cách sửa:** ghi hỏng hoặc lần nối vừa đóng thì chờ luồng đọc xong rồi trả nốt yêu cầu còn trong sổ; giữ dấu "đã đủ kết nối" để lời đúng. Test `busyBeforeRequestIsRecorded` dựng đúng thứ tự đó, không dựa vào giờ.
+- **Phòng:** ghi vào sổ và dọn sổ ở hai luồng thì bên ghi phải kiểm lại sau khi ghi.
+
+### CI-64. Thiếu `import` cho hàm hệ thống ở tệp App viết trên Linux
+
+- **Dấu hiệu:** `cannot find 'CGDisplayCreateUUIDFromDisplayID' in scope`
+- **Lần gặp:** 1 (28/12, PR 575, `check.sh --full` trên Mac Studio).
+- **Nguyên nhân:** hàm nằm ở ColorSync, không phải CoreGraphics; tệp mới chỉ import CoreGraphics và Foundation.
+- **Cách sửa:** `import AppKit` như `OutputRouter.swift`.
+- **Phòng:** dùng lại hàm hệ thống từ tệp khác thì chép cả dòng `import` của tệp đó.
+
+### CI-65. Test thử lại của bộ dịch dùng hạn 600 giây thật: dưới TSan hạn hết giữa chừng
+
+- **Dấu hiệu:** `ClaudeTranslatorTests\.swift:[0-9]+:[0-9]+: (Caught error: unavailable\(status: 429\)|Expectation failed: \(transport\.requests\.count → 1\))`
+- **Lần gặp:** 1 (2026-12-28, job tsan trên main `84a555c`, lúc phát hành 0.9.41): "429 rồi thành công" (dòng 171) và "500 liên tiếp" (dòng 188) chỉ thấy 1 yêu cầu thay vì 2 và 3.
+- **Nguyên nhân:** lỗi của test, không phải của bộ dịch. `makeTranslator` mặc định `timeout: 600` giây theo đồng hồ thật. Dưới Thread Sanitizer cả bộ 4.199 test chạy cùng lúc, các bộ thử ngẫu nhiên nặng (Phát Cảnh đèn 1.009 giây) chiếm bể luồng, nên test bắt đầu 09:23:41 mà tới 09:35:13 (692 giây) mới nhận được lượt trả lời 429 đầu tiên. Lúc đó hạn 600 giây đã qua, `ClaudeTranslator.perform` thấy không còn thời gian cho lần thử lại nên báo `unavailable` ngay, đúng như thiết kế (khi chiếu thật hạn là 3 giây, quá hạn thì bỏ cụm).
+- **Cách sửa:** test không thử thời hạn dùng `noDeadline` (86.400 giây) làm mặc định của `makeTranslator`; ba test hàng chờ dùng `timeout: 30` cũng đổi sang `noDeadline`. Test thử thời hạn (0,2 và 0,3 giây) giữ nguyên.
+- **Phòng:** test không nhằm thử thời hạn thì không đặt hạn theo đồng hồ thật "đủ lớn" như 30 hay 600 giây: dưới TSan một lần chờ có thể trễ hơn 10 phút. Dùng hạn coi như vô hạn, hoặc đồng hồ giả (`CaptionClock`).
+
+### CI-66. "Bảng chuỗi giao diện" đỏ: câu tiếng Việt mới chưa có bản Anh
+
+- **Dấu hiệu:** `chưa có bản Anh:|chưa qua bảng chuỗi:|lỗi bảng chuỗi \(scripts/ngon-ngu.py\)`
+- **Lần gặp:** 0 (bật 28/12, TQ.1 PR 7; Phuoc hỏi "Các chức năng mới có tự động ra bản tiếng Anh ko").
+- **Nguyên nhân:** `check.sh` chạy `scripts/ngon-ngu.py --check --strict`. PR thêm chữ tiếng Việt trên giao diện mà chưa thêm bản Anh vào `App/Resources/Localizable.xcstrings`, hoặc thêm câu `"…\(x)…"` tiếng Việt làm tệp vượt mốc `scripts/ngon-ngu-moc-cho-dien.json`.
+- **Cách sửa:** thêm bản Anh bằng `scripts/ngon-ngu.py --import tệp.json`; câu có chỗ điền viết `UIText.s("mẫu %@", "\(x)")` rồi thêm bản Anh của mẫu. Câu kiểu `String` ở App bọc `String(localized:)`. Chữ không lên giao diện người điều khiển (LED, màn nhắc, trang hội chúng, dữ liệu, nhật ký nhiều dòng): ghi `// giữ tiếng Việt: <lý do>` ngay trên dòng, hay thêm đường dẫn vào `scripts/ngon-ngu-giu-tieng-viet.txt`. Không nâng mốc bằng tay.
+- **Phòng:** chạy `scripts/ngon-ngu.py --check --strict` (vài giây) trước khi đẩy PR có chữ giao diện.
+
+### CI-67. Ảnh chụp cảnh JSON lệch sau khi thêm trường vào `RenderScene`
+
+- **Dấu hiệu:** `(SceneSnapshotTests|InputSnapshotTests|CaptionSnapshotTests|LayerSnapshotTests)\.swift:[0-9]+:[0-9]+: Issue recorded`
+- **Lần gặp:** 1 (28/12, PR 587: 62 tệp ở `Packages/TrinhChieuCore/Tests/LibraryStoreTests/Fixtures/scenes/` thiếu khoá `morph` mới của đầu ra chính và cửa sổ phát; lộ ở `check.sh --full` trên Mac Studio, có cả ở `--quick` trên Linux).
+- **Nguyên nhân:** trường mới có giá trị mặc định khác `nil` trong mọi cảnh (morph Vừa 0,6 giây) nên mọi ảnh chụp đổi. Không phải lỗi dựng cảnh.
+- **Cách sửa:** `UPDATE_SNAPSHOTS=1 swift test --package-path Packages/TrinhChieuCore --filter Snapshot`, rồi soát diff chỉ thêm đúng khoá mới (`git diff -U0 … | grep '^[-+]' | sort | uniq -c`). Lệnh ghi lại bỏ dấu xuống dòng cuối tệp: thêm lại để diff sạch.
+- **Phòng:** PR thêm trường vào `RenderScene`, `RenderLayer` mà trường có giá trị trong cảnh thường thì ghi lại ảnh chụp ngay trong PR, chạy `swift test --filter Snapshot` trước khi đẩy.
+
+### CI-68. `lệnh | grep -q` dưới `set -o pipefail` trong script phát hành: dừng dù kết quả đúng
+
+- **Dấu hiệu:** `Màn chắn ký sai: nhóm '[^']+' \(ứng dụng '[^']+'\) hoặc thiếu Hardened Runtime`
+- **Lần gặp:** 1 (28/12, phát hành 0.9.42 trên Mac Studio bằng `scripts/phat-hanh.sh`; hai nhóm in ra giống nhau, kiểm tay Màn chắn có `flags=0x10000(runtime)` và đúng Developer ID). Trên máy GitHub chưa gặp.
+- **Nguyên nhân:** `! codesign -dv "$curtain" 2>&1 | grep -q 'flags=.*runtime'` chạy dưới `set -euo pipefail`. `grep -q` thoát ngay khi khớp; `codesign` còn ghi tiếp thì nhận SIGPIPE, thoát khác 0, và pipefail coi cả ống lệnh là lỗi. Có xảy ra hay không tuỳ thời điểm, nên máy này dính, máy kia không.
+- **Cách sửa:** PR sửa script phát hành: lưu đầu ra vào biến (`curtain_info="$(codesign -dv … 2>&1)"`) rồi `grep -q … <<<"$curtain_info"`. Các chỗ `… | head -1` trong `phat-hanh.sh`, `cai-khoa-phat-hanh.sh`, `release-local.sh` đổi thành `| sed -n 1p` hay `awk 'NR == 1 {…}'`, vì hai lệnh này đọc hết đầu vào.
+- **Phòng:** trong script có `pipefail`, không để lệnh đọc dừng sớm (`grep -q`, `grep -m`, `head`) ở cuối ống lệnh mà lệnh trước còn ghi. Đọc vào biến trước, hoặc dùng lệnh đọc hết đầu vào. Soát nhanh: `grep -nE '\| *(head|grep -[a-zA-Z]*[qm])' scripts/*.sh`.
+
+### CI-69. Biểu thức số học dài gán cho `CGFloat`: trình biên dịch macOS hết giờ suy kiểu
+
+- **Dấu hiệu:** `error: the compiler is unable to type-check this expression in reasonable time`
+- **Lần gặp:** 1 (28/12, CI macOS của PR 588 trên main sau #584, `App/TrinhChieu/Live/MonitorBand.swift:606`; Mac Studio dựng qua được nên lỗi tuỳ máy).
+- **Nguyên nhân:** `var reserved: CGFloat = 24 + 24 + 8 * 3 + (hasRows ? 24 * 2 + 1 + 8 * 2 : 0)`: nhiều hằng số nguyên, toán tử và `?:` trên một dòng, mỗi hằng có thể là nhiều kiểu số, nên số cách suy kiểu tăng vọt. Mã App không biên dịch trên Linux nên `--quick` không bắt.
+- **Cách sửa:** tách thành vài `let` có ghi kiểu (`let baseRows: CGFloat = …`, `let controlRows: CGFloat = hasRows ? … : 0`) rồi cộng lại.
+- **Phòng:** trong mã App, phép tính cỡ giao diện có trên ba toán tử hay có `?:` thì tách ra từng `let` có kiểu `CGFloat`.
+
+### CI-70. Test cắm lại dây đèn chờ 2 giây, mà dây tự mở lại mỗi 1 giây: dưới TSan hết hạn trước khi gửi tiếp
+
+- **Dấu hiệu:** `LightingSessionTests\.swift:[0-9]+:[0-9]+: Expectation failed: await waitFor\(2, tick: session\)`
+- **Lần gặp:** 1 (29/12, job tsan trên main `20be0c3`; test "Dây thật qua cổng giả… cắm lại thì gửi tiếp" chạy 12 giây, suite phiên đèn 1.429 giây, cả bộ 1.831 giây).
+- **Nguyên nhân:** lỗi của test, không phải của phiên đèn. Dây cắm lại vẫn cùng số máy nên vẫn là `EnttecProTransport` cũ, và đường gửi này chỉ thử mở lại cổng mỗi `reopenInterval` (1 giây) để khỏi dò liên tục khi dây rời. Đo trên container lúc máy rảnh (29/12): từ lúc cắm lại tới `.sending` mất 0,98 đến 1,02 giây, nên hạn 2 giây chỉ dư khoảng 1 giây cho nhịp dò dây, nhịp `tick` và vòng gửi. Dưới TSan, cả bộ test chạy cùng lúc nên các nhịp này tới muộn nhiều giây. Cùng kiểu với CI-51 và CI-65.
+- **Cách sửa:** ba bước chờ không phải tiêu chí thời gian (dây được nhận, bắt đầu gửi, cắm lại gửi tiếp) dùng hạn `stepDeadline` 60 giây; vòng chờ trả về ngay khi đúng nên test không chậm hơn. Bước "báo rớt trong 2 giây" là tiêu chí của TL.5 nên giữ hạn 2 giây.
+- **Phòng:** hạn chờ trong test phải lớn hơn hẳn nhịp cố định của mã (ở đây là mở lại mỗi 1 giây), không chỉ lớn hơn thời gian đo lúc máy rảnh; chỉ bước nào là tiêu chí đã duyệt mới giữ hạn sát.
+
+### CI-71. Job tsan quá 40 phút: dưới TSan runtime Swift khoá mọi `swift_once`, một bộ thử nặng làm cả bể luồng async đứng chờ
+
+- **Dấu hiệu:** `The job has exceeded the maximum execution time of 40m0s`
+- **Lần gặp:** 2 (29/12, job tsan trên main `20be0c3` chạy 39 phút, bước test 1.831 giây; 30/12, tsan bấm tay của PR 602 bị huỷ ở phút 40, kèm `NodeProgramAudioTests.swift:398` đỏ sau 1.565 giây dù hạn chống treo là 180 giây).
+- **Cách nhận ra:** trong log, suốt hơn 1.500 giây chỉ khoảng 60 test báo xong (gần hết là test đồng bộ của Gợi ý câu Kinh Thánh), rồi hơn 3.000 test báo xong cùng lúc; test nhẹ báo "after 1.560 seconds". Thời gian in trong log GitHub đến theo khối nên không dùng được, phải xem số giây của từng test.
+- **Nguyên nhân:** chạy cả bộ dưới TSan trên container (30/12) thì tải CPU chỉ khoảng 1 trên 4 nhân. `gdb` chụp ngăn xếp cho thấy cả 4 luồng của bể async đứng ở `swift::threading_impl::once_slow` (khoá futex) trong `swift_getTupleTypeMetadata`. Dưới TSan, runtime Swift trên Linux không bao giờ đánh dấu `swift_once` là xong cho đường nhanh, nên lần gọi nào cũng phải lấy khoá. Bản debug không chuyên biệt hoá hàm generic, nên mỗi vòng `Dictionary`, `map` hay `Range` đều tra metadata tuple và lấy cùng một khoá; mọi luồng phải xếp hàng sau test đang chạy vòng lặp nóng. Thủ phạm lớn nhất là bộ thử ngẫu nhiên "Phát Cảnh đèn" (`LightingPlaybackTests.fuzz`, 150 chuỗi × 200 lệnh, mỗi khung dựng một máy đèn mới). Chạy riêng dưới TSan nó mất 632 giây, ở bản debug thường 145 giây, và nó có mặt trong mọi lần chụp ngăn xếp. Lỗi nằm ở test: app chỉ dựng lại máy đèn khi cảnh đổi, và mã máy đèn không đổi từ 16/12.
+- **Cách sửa:** bộ thử đó theo `TRINHCHIEU_FUZZ_LIMIT` như các bộ thử khác: dưới TSan chạy 5×N chuỗi (10 chuỗi với N = 2). Chạy cả bộ dưới TSan trên container sau khi sửa: 4.259 test đạt trong 1.392 giây (lúc đó máy còn đang build song song), trước khi sửa thì chưa xong sau 32 phút. Hạn job giữ 40 phút.
+- **Cách sửa lần 2 (30/12, sau PR 609 job vẫn 37 phút):** thêm `CorpusBudget.rounds(full, tsan:)` (gói `CorruptCorpus`): chạy thường thì đủ `full` vòng, có `TRINHCHIEU_FUZZ_LIMIT` (chỉ `check.sh --tsan` đặt) thì chạy `tsan` vòng. Đã áp cho "1.000 kịch bản ngẫu nhiên" (hai test) và "10.000 bản nháp" của Chốt sớm bản nháp, hai test 20 hạt giống của `NodeFarBudgetTests`, `CaptureSupervisorTests.fuzz` (5.000 bước) và bộ thử Phát Cảnh đèn. Sửa chính là `check.sh --tsan` chạy tuần tự (`--no-parallel`): trên container 4 nhân, cả bộ dưới TSan mất 763 giây khi chạy tuần tự, so với 1.392 giây khi chạy song song, vì các test song song chỉ xếp hàng chờ cùng một khoá. Chạy tuần tự thì 4.277 test đều đạt, kể cả test hẹn giờ.
+- **Phòng:** bộ thử ngẫu nhiên hay vòng lặp nặng mới trong test dùng `CorpusBudget.rounds` để chạy ít vòng hơn dưới TSan, CI thường vẫn chạy đủ. Không bỏ `--no-parallel` ở `check.sh --tsan`. Muốn biết test nào đang giữ khoá: chạy `swift test --sanitize=thread` rồi `gdb -p <pid> -batch -ex "thread apply all bt 40"` và đếm tên test trong ngăn xếp. Muốn biết test nào nặng thật: chạy tuần tự (`--no-parallel`) rồi xếp các test theo số giây; chạy song song thì số giây chủ yếu là thời gian chờ khoá. Lượt 30/12, các test tốn nhất là "20 kịch bản hạt giống…" (83 giây), "Đường tụt còn 3 Mb/s…" (53 giây), "Kịch bản buổi nhóm phòng phụ hai giờ" (52 giây). Hướng đã thử nhưng chưa dùng: build TSan có tối ưu (`-c release -Xswiftc -enable-testing`) chạy test trong 192 giây, nhưng build mất 15 phút thay vì 6, ba test hẹn giờ đỏ và TSan báo 6 cảnh báo ở `RecordingTransport` của test đèn.
+
+### CI-73. TSan báo "Swift access race" ở `withLock` của `Mutex` tĩnh trong test: bước tsan đỏ dù mọi test đạt
+
+- **Dấu hiệu:** `WARNING: ThreadSanitizer: Swift access race`
+- **Lần gặp:** 1 (30/12, container, `check.sh --tsan` chạy tuần tự: `ImportLimitTests.CountingImporter` (`static let running = Mutex(0)`), ba cảnh báo, `swift test` thoát mã 1 dù "4277 tests passed". Lỗi tuỳ nhịp chạy: lượt song song trước đó không báo).
+- **Nguyên nhân:** bộ nhập giả của test được gọi từ nhiều luồng cùng lúc (đúng ý test: đếm số lượt chạy song song), và TSan của Swift 6.1 trên Linux coi lần gọi `withLock` lên `Mutex` khai bằng `static let` là ghi vào biến (modifying access). Theo thiết kế, `Mutex` tự khoá nên đây nhiều khả năng là báo nhầm, nhưng chưa kiểm chứng: mã app cũng có `static let … = Mutex(…)` (`UIText`, `TextMotion`, `BilingualLyrics`, `LightingUIText`, `KeychainSecrets`…), và chưa test nào gọi chúng từ nhiều luồng dưới TSan.
+- **Cách sửa:** bộ đếm của test đổi sang lớp nhỏ dùng `NSLock` (`LockedCount`); chạy riêng ba lần dưới TSan đều sạch, thoát mã 0.
+- **Phòng:** bước tsan đỏ mà mọi test đạt thì tìm `WARNING: ThreadSanitizer` trong log: TSan tìm thấy lỗi nào là `swift test` thoát mã khác 0. Biến tĩnh của test bị nhiều luồng gọi thì dùng `NSLock` hoặc `Atomic`, không dùng `Mutex` tĩnh.
+
+### CI-72. Nạp rãnh AVFoundation trong hàm `@MainActor`: Xcode mới đạt, Xcode 16.4 của GitHub báo kết quả không Sendable
+
+- **Dấu hiệu:** `non-sendable result type '\[AVAssetTrack\]' cannot be sent from nonisolated context|main actor-isolated initializer 'init\(asset:\)' cannot be called`
+- **Lần gặp:** 1 (30/12, PR 608 `VideoPlayerPool.audioOffsetItem`, lộ ở job macos của main sau khi merge; `check.sh --full` trên Mac Studio đạt vì Xcode mới hơn).
+- **Nguyên nhân:** `asset.loadTracks(withMediaType:)` là hàm async nonisolated trả `[AVAssetTrack]` (không Sendable). Gọi từ hàm `@MainActor` thì kết quả phải qua ranh giới cách ly; Swift 6.1 (Xcode 16.4) chặn, trình biên dịch mới hơn chấp nhận.
+- **Cách sửa:** tách hai hàm. `nonisolated static func audioOffsetComposition(…) async -> sending AVMutableComposition?` nạp rãnh và dựng composition ở cùng một nơi; hàm `@MainActor audioOffsetItem` chờ composition rồi mới gọi `AVPlayerItem(asset:)`. Lần sửa đầu (PR 611 @11b22ef) tạo cả `AVPlayerItem` trong hàm nonisolated thì Xcode 16.4 đạt nhưng SDK mới trên Mac Studio (Swift 6.4) báo `main actor-isolated initializer 'init(asset:)' cannot be called from outside of the actor`.
+- **Phòng:** mã gọi `load`/`loadTracks` của AVFoundation để ở hàm nonisolated, không đặt trong `@MainActor`. `AVPlayerItem`, `AVPlayer` tạo trên main. Mac Studio chạy Xcode mới hơn runner GitHub (16.4), nên PR đụng async AVFoundation phải biên dịch được ở cả hai: chờ cả job macos của GitHub lẫn `check.sh --full` local.
+
+### CI-74. Lớp con `NSCollectionViewLayoutAttributes` thêm thuộc tính: `isEqual`/`hash` không đọc được trên Xcode 16.4
+
+- **Dấu hiệu:** `main actor-isolated property '[A-Za-z]+' can not be referenced from a nonisolated context`
+- **Lần gặp:** 1 (30/12, PR 624 `SlideGridLayoutAttributes` trong `App/TrinhChieu/Live/SlideGrid.swift`, lộ ở job macos của main sau khi merge; `check.sh --full` trên Mac Studio đạt vì Xcode mới hơn).
+- **Nguyên nhân:** lớp cha (AppKit) bị suy là `@MainActor` nên thuộc tính lưu thêm ở lớp con cũng thuộc main actor, còn `isEqual(_:)`, `hash`, `copy(with:)` kế thừa từ NSObject là nonisolated. Swift 6.1 (Xcode 16.4) chặn đọc chéo; trình biên dịch mới hơn cho qua. Cùng họ CI-72: Mac Studio và runner GitHub khác bản Xcode.
+- **Cách sửa:** khai báo `nonisolated(unsafe) var` cho các thuộc tính thêm (giá trị Sendable, chỉ dùng trên luồng chính trong bố cục), kèm chú thích lý do.
+- **Phòng:** ghi đè `isEqual`/`hash`/`copy` ở lớp con kiểu AppKit có thuộc tính lưu thì đánh dấu `nonisolated(unsafe)` (hay để thuộc tính `let` Sendable) ngay từ đầu; PR đụng lớp con AppKit chờ cả job macos của GitHub lẫn `check.sh --full` local.
+
+### CI-75. Kiểu lồng tên `Body` trong `ButtonStyle` (hay `View`): trùng associatedtype `Body`, kiểu không còn khớp giao thức
+
+- **Dấu hiệu:** `does not conform to protocol 'ButtonStyle'|struct 'Body' must be as accessible as its enclosing type`
+- **Lần gặp:** 1 (30/12, PR 639 `SeekUndoButtonStyle` trong `App/TrinhChieu/Live/ClipTransportStrip.swift`; lộ ở `check.sh --full` trên Mac Studio, Linux không build app).
+- **Nguyên nhân:** `private struct Body: View` lồng trong kiểu theo `ButtonStyle` bị Swift lấy làm associatedtype `Body` của giao thức, nên `makeBody` trả `some View` không khớp và `Body` riêng tư thấp hơn kiểu bọc.
+- **Cách sửa:** đổi tên kiểu lồng (`StyledLabel`), không dùng `Body`.
+- **Phòng:** không đặt tên kiểu lồng trùng associatedtype của giao thức đang theo (`Body`, `Content`, `Configuration`, `Label`); mã App không kiểm được trên Linux (mục 3).
+
+### CI-76. Bộ thử ngẫu nhiên phiên đèn đỏ chập chờn khi `stop`: còn một đường gửi mở, đóng thiếu gói kết thúc
+
+- **Dấu hiệu:** `LightingSessionTests\.swift:[0-9]+:[0-9]+: .*chuỗi [0-9]+: (đóng có gói kết thúc|còn đường gửi mở)`
+- **Lần gặp:** 2 (24/12, PR 487 job macos: `openTransportCount` còn 1 sau `stop`, ghi kèm CI-43; 30/12, PR 639 trên Mac Studio `check.sh --full`: dòng 511 và 515, chuỗi 18). Cả hai PR không đụng phần đèn; chạy riêng lại đạt (30/12: 5 lần, rồi lặp 34/34 lần), lượt `--full` kế tiếp đạt 25/25.
+- **Nguyên nhân:** chưa rõ. Có thể do test (lần `tick` hay lần mở đường gửi chạy song song với `stop` mà test chỉ đợi `pause(0.03)`) hoặc lỗi thật của `LightingSession.stop`: một đường gửi đang mở dở lúc tắt không được đóng kèm gói kết thúc. Cần đọc `stop` và nơi mở đường gửi để phân biệt.
+- **Cách sửa:** chưa sửa. Khi gặp lại: ghi số chuỗi và hạt giống, chạy `swift test --package-path Packages/TrinhChieuCore --filter LightingSessionTests` lặp với hạt giống đó; nếu tái hiện thì sửa `stop` cho chờ mọi đường gửi đang mở xong rồi đóng, không nới test.
+- **Phòng:** PR không đụng phần đèn mà đỏ ở dấu hiệu này thì chạy lại một lượt và ghi thêm lần gặp vào đây; không cách ly test khi chưa rõ nguyên nhân.
+### CI-77. `NSEvent` đưa vào `MainActor.assumeIsolated`: NSEvent không Sendable
+
+- **Dấu hiệu:** `conformance of 'NSEvent' to 'Sendable' is unavailable`
+- **Lần gặp:** 1 (30/12, PR 643 `HorizontalWheelProbe` trong `App/TrinhChieu/Design/Components.swift`; lộ ở `check.sh --full` trên Mac Studio, Swift 6.4; Linux không build app).
+- **Nguyên nhân:** closure của `NSEvent.addLocalMonitorForEvents` gọi `MainActor.assumeIsolated { … event … }` và trả lại `NSEvent` từ trong đó; closure của `assumeIsolated` phải trả kiểu Sendable.
+- **Cách sửa:** lấy các số cần (delta, vị trí, `windowNumber`) ra một struct Sendable trước, trong `assumeIsolated` chỉ trả `Bool`, ngoài đó mới trả `nil` hay `event`.
+- **Phòng:** không cho `NSEvent`, `NSView`, `NSWindow` đi qua ranh giới `assumeIsolated` hay `Task`; mã App không kiểm được trên Linux (mục 3).
+- **Cùng PR, lỗi kèm:** `cannot access property 'observer' with a non-Sendable type '(any NSObjectProtocol)?' from nonisolated deinit` (`OverlayScrollerProbe`): token `addObserver(forName:…)` gỡ trong `deinit`. Sửa: đăng ký kiểu `addObserver(self, selector:…)` (tự gỡ), token event monitor gỡ ở `viewDidMoveToWindow`/`removeFromSuperview`; không đụng thuộc tính non-Sendable trong `deinit` của view.
+
+### CI-78. `RenderEngineTests` sập SIGBUS (signal 10) trong hàng đợi đọc đĩa của CoreMedia
+
+- **Dấu hiệu:** `RenderEngineTests.*(signal 10|SIGBUS)|EXC_ARM_DA_ALIGN|figSchedIOFRS_Callback`
+- **Lần gặp:** 1 (30/12, PR 654 ở bước Test TrinhChieuMedia của `check.sh --full` trên Mac Studio; PR chỉ sửa `App/TrinhChieu/Live/SlideStage.swift`, không đụng gói media). Chạy lại đúng bước đó 2 lượt đều đạt 227 test, tái hiện 0/2.
+- **Nguyên nhân:** chưa rõ. Khung sập là `figSchedIOFRS_Callback` trên luồng `com.apple.coremedia.readscheduler.BSD`, `EXC_ARM_DA_ALIGN`. Nghi một `AVAsset`, `AVAssetReader` hay player bị huỷ khi lệnh đọc đĩa của nó còn chờ trong hàng đợi CoreMedia.
+- **Cách sửa:** chưa sửa gốc. Chạy lại riêng bước Test TrinhChieuMedia một lần; đạt thì ghi vào PR đúng như vậy (lần sập, khung, kết quả chạy lại) rồi mới merge. Sập lại lần nữa thì tìm test tạo asset hay reader trong `RenderEngineTests` mà kết thúc khi việc đọc chưa xong (thiếu `cancelReading()`, thiếu chờ `status`), rồi giữ asset sống tới khi lệnh đọc trả về.
+- **Phòng:** test media huỷ reader hay player phải `cancelReading()` / dừng và chờ xong trước khi thả tham chiếu. Gặp lại thì tăng số lần gặp và ghi vào `docs/so-cach-ly-test.md`.
+
+### CI-79. Hằng `static let` của View dùng trong closure `onGeometryChange`: main actor trong closure Sendable
+
+- **Dấu hiệu:** `main actor-isolated static property '\w+' can not be referenced from a (Sendable closure|nonisolated autoclosure)`
+- **Lần gặp:** 1 (30/12, PR 643 `CompactLibrary.swift:796` `narrowWidth`, `SlideStage.swift:192` `compactWidth`, `MonitorBand.swift` `narrowWidth`; lộ ở CI macOS trên GitHub, `check.sh --full` trên Mac Studio Swift 6.4 lại đạt; sửa trong PR 652). Gặp lại 30/12 dạng khác: `LayerBar.swift` `LiveVideoThumb.staleAfter` (PR 645) đọc trong hàm `nonisolated static func shows` (toán tử `<=` dùng autoclosure nonisolated); Mac Studio chỉ cảnh báo, sửa trước khi lên máy phát hành. Gặp lần 3 ngày 31/12: `MainToolbar.swift:38` `narrowBelow` (PR 670), lộ ở job macos của PR 681; sửa trong PR 681.
+- **Nguyên nhân:** closure đầu của `.onGeometryChange(for:of:action:)` là `@Sendable`, nên không đọc được `Self.narrowWidth` (hằng của View thuộc main actor). Trình biên dịch của máy CI chặt hơn bản trên Mac Studio.
+- **Cách sửa:** khai báo `nonisolated static let narrowWidth: CGFloat = …` (hằng giá trị Sendable).
+- **Phòng:** hằng của View dùng trong `onGeometryChange`, `GeometryReader` chạy nền, `Task.detached` hay hàm `nonisolated` thì ghi `nonisolated static let`; cảnh báo kiểu này trên Mac Studio cũng phải sửa; Mac Studio đạt chưa chắc CI macOS đạt (mục 3).
+
+### CI-80. Test "hai lần sửa liền nhau không đè nhau" mất thẻ khi máy bận: một `Task.yield()` không đủ cho `async let`
+
+- **Dấu hiệu:** `MediaTests.swift:2[0-9]{2}.*Giáng Sinh`
+- **Lần gặp:** 1 (30/12, `check.sh --full` của PR 664 trên Mac Studio lúc máy đang dựng bản khác; chạy riêng 8 lần đạt; PR không đụng `LibraryStore`).
+- **Nguyên nhân:** test dựng lần sửa thứ hai từ `store.media` sau đúng một `await Task.yield()`, coi như lần đầu (`async let`) đã đổi bộ nhớ. `async let` chạy ở bể chung rồi mới nhảy lên main actor; máy bận thì chưa tới, lần sửa hai dựng từ bản cũ không thẻ nên ghi đè. `LibraryStore.addMediaInfo` vẫn đúng: bộ nhớ đổi đồng bộ trước khi chờ ghi đĩa, nên lời gọi trên main đọc `media` sau khi lần đầu đã chạy luôn thấy bản mới.
+- **Cách sửa:** lần đầu chạy bằng `Task { @MainActor in … }`, chờ có hạn (tối đa 10 000 lần `Task.yield()`) tới khi `store.media` có thẻ rồi mới dựng lần sửa hai.
+- **Phòng:** test "đang chạy dở" không giả định số lần `yield`; chờ tới đúng trạng thái cần (có hạn) rồi mới bước tiếp.
+
+### CI-81. `await` trong vế phải của `||`, `&&`, `??`: autoclosure không nhận concurrency
+
+- **Dấu hiệu:** `'async' call in an autoclosure that does not support concurrency`
+- **Lần gặp:** 1 (30/12, nhánh sửa quyền Ghi màn hình, `ZoomSourceController.swift:148` `CGRequestScreenCaptureAccess() || (await ScreenCaptureAccess.confirm(…))`; lộ ở build trên Mac Studio, `--quick` trên Linux đạt vì mã App không build trên Linux).
+- **Nguyên nhân:** vế phải của `||`, `&&`, `??` là `@autoclosure` đồng bộ, nên không chứa được `await`, kể cả khi có ngoặc.
+- **Cách sửa:** tách ra biến: `var ok = a(); if !ok { ok = await b() }`.
+- **Phòng:** không viết `x || await y`, `x && await y`, `x ?? await y`; `grep -rn '|| await\||| (await\|&& await\|?? await' App Packages` trước khi đẩy.
+
+### CI-82. `MTAudioProcessingTapCreate` đổi kiểu tham số ra giữa SDK macOS 15 và SDK mới
+
+- **Dấu hiệu:** `cannot convert value of type 'UnsafeMutablePointer<MTAudioProcessingTap\?>' to expected argument type 'UnsafeMutablePointer<Unmanaged<MTAudioProcessingTap>\?>'`
+- **Lần gặp:** 1 (30/12, PR 645 `App/TrinhChieu/Live/AudioLevelTap.swift`, lộ ở job macos của main và PR 677; `check.sh --full` trên Mac Studio và phát hành 0.9.50–0.9.52 đạt vì Xcode mới hơn).
+- **Nguyên nhân:** SDK macOS 15.5 (Xcode 16.4 của runner GitHub) khai báo tham số ra `tapOut` là `UnsafeMutablePointer<Unmanaged<MTAudioProcessingTap>?>` (đối tượng trả về đã giữ +1); SDK mới đánh dấu lại để Swift quản lý nên nhận thẳng `MTAudioProcessingTap?`. Cùng họ CI-72, CI-74: Mac Studio và runner GitHub khác bản Xcode.
+- **Cách sửa:** `#if compiler(>=6.2)` dùng `var tap: MTAudioProcessingTap?`; nhánh `#else` dùng `var unmanagedTap: Unmanaged<MTAudioProcessingTap>?` rồi `takeRetainedValue()` (không `takeUnretainedValue`, kẻo rò một tap mỗi lần mở tệp).
+- **Phòng:** API C của MediaToolbox, CoreMedia, AudioToolbox có tham số ra kiểu đối tượng CF có thể đổi giữa hai SDK; PR đụng chúng phải chờ cả job macos của GitHub lẫn `check.sh --full` local.
 
 ## 5. Mẫu thêm mục mới
 
