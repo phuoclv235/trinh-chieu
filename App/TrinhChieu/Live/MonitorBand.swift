@@ -279,8 +279,7 @@ private struct FoldedBar: View {
                     .foregroundStyle(Palette.text3)
                 Lamp(style: lamp)
                 Text(verbatim: title)
-                    .font(Typography.controlStrong)
-                    .foregroundStyle(Palette.text2)
+                    .blockTitleStyle()
                     .fixedSize()
                     .rotationEffect(.degrees(-90))
                     .frame(width: 20, height: 120)
@@ -314,7 +313,7 @@ struct StageCell: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 BandFoldButton()
-                Lamp(style: environment.outputs.attached[role] != nil ? .breathing(Palette.accent) : .idle)
+                Lamp(style: environment.outputs.attached[role] != nil ? .breathing(Palette.ok) : .idle)
                 Text(verbatim: role.localizedName).blockTitleStyle()
                     .lineLimit(1)
                 Spacer(minLength: 0)
@@ -1237,7 +1236,9 @@ private struct BandTabs: View {
                             } else {
                                 HStack(spacing: 5) {
                                     Lamp(style: lamp(for: item))
-                                    Text(verbatim: item.title).font(Typography.controlStrong).lineLimit(1)
+                                    // In hoa như tên khối (Phuoc 2026-12-31 "tab phiên dịch ... cũng cho nó in hoa").
+                                    Text(verbatim: item.title).font(.system(size: 11, weight: .bold)).tracking(0.6)
+                                        .textCase(.uppercase).lineLimit(1)
                                 }
                             }
                         }

@@ -65,10 +65,7 @@ struct LayerBar: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 6) {
                 BandFoldButton()
-                Text(verbatim: isNarrow ? String(localized: "Lớp") : String(localized: "Lớp đang lên màn")).font(
-                    .system(size: 12, weight: .semibold)
-                )
-                .foregroundStyle(Palette.text2)
+                Text(verbatim: isNarrow ? String(localized: "Lớp") : String(localized: "Lớp đang lên màn")).blockTitleStyle()
                 .lineLimit(1)
                 .fixedSize()
                 headline(summary)
@@ -213,7 +210,7 @@ struct LayerBar: View {
         let count = summary.visibleCount
         let isLive = environment.isMainOutputLive
         HStack(spacing: 5) {
-            Lamp(style: count > 0 && isLive ? .breathing(Palette.accent) : .idle)
+            Lamp(style: count > 0 && isLive ? .breathing(Palette.ok) : .idle)
             if !isLive {
                 // Nút LIVE tắt (T1.25): lớp vẫn chạy, chưa ra màn LED.
                 Text(verbatim: UIText.s("%@ lớp", "\(count)")).fontWeight(.medium).foregroundStyle(Palette.text2)
