@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Làm gọn ô Zoom</title>
+<meta name="claude:search" content="Mẫu ô Zoom trong dải màn hình của app trình chiếu, so sánh trước và sau: hai tab Nhận về và Gửi đi chung một lưới cố định, bỏ nhãn trùng trên hình, gộp lời báo vào dòng trạng thái. Có nút chuyển tab, trạng thái, tiếng Anh và đường lưới. Giao diện tối, xem ở cỡ thật hoặc thu vừa màn.">
+<style>
+:root{color-scheme:dark;--bg-window:#17181d;--bg-raised:#2a2c33;--bg-pressed:#3a3d46;--text:#ecebe9;--text-2:#a7a6aa;--text-3:#9a999f;--accent:#f0814a;--late:#e8cf55;--ok:#6fcf86;--danger:#f47272;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b0c0f;color:var(--text);font:14px/1.45 var(--font)}
+header{padding:16px 20px 6px}
+h1{font-size:20px;margin:0;font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 18px;padding:4px 20px 12px;align-items:center}
+.grp{display:flex;gap:4px;align-items:center}
+.grp>span{color:var(--text-2);font-size:13px;margin-right:4px}
+.grp button{font:inherit;font-size:14px;color:var(--text);background:var(--bg-raised);border:0;border-radius:6px;padding:0 12px;height:40px;cursor:pointer}
+.grp button[aria-pressed=true]{background:var(--accent);color:#1e0d03}
+.grp button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{padding:0 20px 12px;color:var(--text-2);max-width:960px;margin:0}
+#vp{overflow:auto;padding:0 20px 24px}
+#stage{width:960px;transform-origin:0 0;display:grid;grid-template-columns:420px 420px;gap:60px;padding:22px 0 0 20px}
+.col h2{font-size:13px;font-weight:600;color:var(--text-2);margin:0 0 10px}
+.col h2 b{color:var(--accent)}
+.cell{width:420px;height:300px;background:var(--bg-window);border-radius:10px;padding:12px;display:flex;flex-direction:column;font-size:12px;position:relative}
+.cell>*+*{margin-top:8px}.cell>.r6{margin-top:6px}
+.row{display:flex;align-items:center;gap:6px;height:24px;width:396px;flex:none}
+.lamp{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.chev{color:var(--text-3);width:16px;text-align:center;flex:none}
+.title{font-weight:600;letter-spacing:.02em;color:var(--text-2);font-size:11px}
+.room{background:var(--bg-raised);border-radius:5px;padding:0 8px;height:22px;display:flex;align-items:center;font-weight:600;white-space:nowrap}
+.sp{flex:1}
+.seg{display:flex;background:var(--bg-raised);border-radius:6px;padding:2px;height:24px;flex:none}
+.seg span{padding:0 9px;display:flex;align-items:center;font-weight:600;color:var(--text-2);border-radius:4px;white-space:nowrap}
+.seg span.on{background:var(--bg-pressed);color:var(--text)}
+.seg.fill{flex:1}.seg.fill span{flex:1;justify-content:center;padding:0 4px}
+.tabs{display:flex;height:24px;background:var(--bg-raised);border-radius:5px;overflow:hidden;flex:none}
+.tabs span{flex:1;display:flex;align-items:center;justify-content:center;color:var(--text-3);cursor:pointer;white-space:nowrap;padding:0 4px}
+.tabs span.on{background:var(--bg-pressed);color:var(--text)}
+.tabs i{width:1px;background:#3a3d46}
+.old .tabs{height:20px}.old .tabs span{flex:none;padding:0 7px}
+.main{display:flex;gap:12px;flex:none}
+.pv{border-radius:6px;background:#0d0e11;position:relative;overflow:hidden;flex:none}
+.tiles{position:absolute;left:7px;right:7px;top:9px;display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.tiles i{aspect-ratio:16/9;border-radius:2px;background:linear-gradient(160deg,#3b6fd8,#244b9e)}
+.tiles i:nth-child(2),.tiles i:nth-child(4){background:linear-gradient(160deg,#6c9b2e,#3f6b17)}
+.tiles i:nth-child(8){background:linear-gradient(160deg,#333,#111)}
+.hid{position:absolute;left:0;right:0;bottom:0;height:17%;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(255,255,255,.035) 6px 12px)}
+.lbl{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.66);color:#fff;font-size:11px;padding:1px 6px;border-radius:3px;white-space:nowrap}
+.slide{position:absolute;inset:0;background:radial-gradient(130% 110% at 0% 100%,#3a2116 0%,#1a1414 45%,#0e1014 80%);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:15px;text-align:center;padding:10px}
+.badge{position:absolute;left:6px;top:6px;background:#c93a3a;color:#fff;font-size:10px;font-weight:700;padding:0 6px;height:16px;border-radius:3px;display:flex;align-items:center}
+.pv.air{box-shadow:inset 0 0 0 2px #c93a3a}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-3)}
+.btns{display:flex;flex-direction:column;gap:4px;flex:none}
+.b{height:24px;border-radius:6px;background:var(--bg-raised);display:flex;align-items:center;justify-content:center;font-weight:600;gap:4px;white-space:nowrap;flex:none;padding:0 6px}
+.b.on{background:var(--late);color:#1a1600}
+.b.big{flex-direction:column;gap:0}
+.b.big small{font-weight:400;color:var(--text-3);font-size:11px}
+.b2{display:flex;gap:4px}.b2 .b{flex:1}.b2 .b.sq{flex:none;width:24px}
+.status{display:flex;align-items:center;gap:6px;height:16px;width:396px;color:var(--text-2);white-space:nowrap;overflow:hidden;flex:none}
+.gut{width:16px;display:flex;justify-content:center;align-items:center;flex:none}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.warn{color:var(--late)}
+.sw{width:26px;height:15px;border-radius:8px;background:var(--ok);position:relative;flex:none}
+.sw::after{content:"";position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#fff}
+.dim{opacity:.4}
+.extra{color:var(--text-2);flex:none}
+.over{position:relative;left:-10px;width:416px}
+.dup{box-shadow:0 0 0 2px var(--danger);border-radius:3px}
+.pin{display:inline-flex;width:16px;height:16px;border-radius:50%;background:var(--danger);color:#fff;font-size:10px;font-weight:700;align-items:center;justify-content:center;position:absolute;z-index:2}
+.grid .gl{display:block}
+.gl{display:none;position:absolute;top:0;bottom:0;width:0;border-left:1px dashed rgba(111,207,134,.55);pointer-events:none;z-index:3}
+.gl.h{left:12px;right:12px;width:auto;height:0;bottom:auto;border-left:0;border-top:1px dashed rgba(111,207,134,.55)}
+ol{margin:10px 0 0;padding-left:20px;color:var(--text-2);font-size:13px;width:420px}
+ol li{margin:3px 0}
+</style>
+</head>
+<body>
+<header><h1>Ô Zoom: hai tab chung một lưới</h1></header>
+<div class="ctl">
+  <div class="grp" role="group" aria-label="Tab"><span>Tab</span><button data-k="tab" data-v="in" aria-pressed="true">Nhận về</button><button data-k="tab" data-v="out" aria-pressed="false">Gửi đi</button></div>
+  <div class="grp" role="group" aria-label="Phòng"><span>Phòng</span><button data-k="st" data-v="ok" aria-pressed="true">Đủ hình</button><button data-k="st" data-v="miss" aria-pressed="false">Thiếu hình</button><button data-k="st" data-v="none" aria-pressed="false">Chưa vào</button></div>
+  <div class="grp" role="group" aria-label="Ngôn ngữ"><span>Chữ</span><button data-k="lang" data-v="vi" aria-pressed="true">Việt</button><button data-k="lang" data-v="en" aria-pressed="false">Anh</button></div>
+  <div class="grp" role="group" aria-label="Xem"><button id="grid" aria-pressed="true">Đường lưới</button><button id="fit" aria-pressed="true">Vừa màn</button><button id="real" aria-pressed="false">100%</button></div>
+</div>
+<p class="note">Ô thật rộng 420 điểm, đệm 12. Bấm Nhận về / Gửi đi (ở trên hay ngay trong ô "Sau"): khung, cột nút và ba hàng dưới không xê dịch. Đường lưới xanh là các mép chung.</p>
+<div id="vp"><div id="stage">
+  <div class="col old">
+    <h2>Trước (ảnh 31/12)</h2>
+    <div class="cell" id="before"></div>
+    <ol>
+      <li>Nhãn trên hình lặp dòng trạng thái ngay dưới.</li>
+      <li>Hàng Bố cục + Tiếng rộng hơn ô, bị canh giữa nên tràn ra cả hai mép.</li>
+      <li>Câu hạ độ nét chiếm riêng một dòng.</li>
+      <li>Công tắc tab, cột nút, các hàng không chung mép; sang Gửi đi thì hàng dưới đổi số dòng và chỗ.</li>
+    </ol>
+  </div>
+  <div class="col">
+    <h2><b>Sau</b></h2>
+    <div class="cell" id="after"></div>
+    <ol>
+      <li>Lưới: khung 264, khe 12, cột nút 120. Công tắc tab rộng đúng cột nút, thẳng mép nút LED.</li>
+      <li>Cột nút cao bằng khung: nút Bảng lấp tới đáy khung.</li>
+      <li>Cả hai tab luôn ba hàng dưới khung: trạng thái, hàng A, hàng B, cùng rãnh biểu tượng bên trái. Ở Gửi đi, nút phải của hàng A, B (Khác, Mờ phông) rộng đúng cột nút.</li>
+      <li>Bỏ nhãn trùng; hạ độ nét thành biểu tượng ◔ cuối dòng, thiếu hình thành chữ vàng trong dòng, câu đầy đủ khi rê chuột.</li>
+      <li>Chưa vào phòng: các hàng vẫn ở chỗ cũ, mờ đi, không biến mất.</li>
+    </ol>
+  </div>
+</div></div>
+<p class="note">Không đổi: khoảng sọc mờ dưới lưới hình là phần khuất dưới LED, Sân khấu chủ ý không xếp người vào đó nên xem trước giữ đúng như LED. Tên người tắt camera dưới lưới do việc "Thu màn Zoom thành thẻ tên" làm riêng. Dải màn hình kéo thấp thì khung thấp theo (tới 130), mọi mép ngang giữ nguyên.</p>
+<script>
+{
+const S={tab:'in',st:'ok',lang:'vi',grid:true,mode:'fit'};
+const T={vi:{in:'Nhận về',out:'Gửi đi',cue:'Nhắc: kín',strip:'Dải ⌃⌘U',board:'Bảng',board2:'Sân khấu',grid:['Lưới','Tiêu điểm','Người nói'],aud:['Theo hình','Bật','Tắt'],people:'10 người',cams:'8 bật camera',miss:'hiện 5/8 camera',spk:'Đang nói: Oneway Camera',none:'Chưa vào phòng',looks:['Nền và chữ','Chỉ nền'],other:'Khác',inputs:'Kèm nguồn vào',blur:'Mờ phông',sending:'Đang gửi'},
+en:{in:'Incoming',out:'Outgoing',cue:'Cue: full',strip:'Strip ⌃⌘U',board:'Stage',board2:'Board',grid:['Grid','Spotlight','Speaker'],aud:['Follow picture','On','Off'],people:'10 people',cams:'8 turned on camera',miss:'showing 5/8 cameras',spk:'Speaking: Oneway Camera',none:'Not in a room',looks:['Background and text','Background only'],other:'Other',inputs:'Include inputs',blur:'Blur background',sending:'Sending'}};
+const I={grid:'<svg width="11" height="11" viewBox="0 0 11 11" fill="#9a999f"><rect width="4.5" height="4.5" rx="1"/><rect x="6.5" width="4.5" height="4.5" rx="1"/><rect y="6.5" width="4.5" height="4.5" rx="1"/><rect x="6.5" y="6.5" width="4.5" height="4.5" rx="1"/></svg>',
+spk:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#9a999f" stroke-width="1.2"><path d="M2 4.5h2l3-2.5v8L4 7.5H2z" fill="#9a999f"/><path d="M8.5 4a2.5 2.5 0 0 1 0 4M9.8 2.6a4.5 4.5 0 0 1 0 6.8"/></svg>',
+dial:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#9a999f" stroke-width="1.2"><circle cx="6" cy="6" r="4.8"/><path d="M6 6L3.6 8" stroke-linecap="round"/></svg>',
+look:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#9a999f" stroke-width="1.2"><rect x="1" y="3" width="8" height="6" rx="1"/><path d="M3.5 1h7.5v6"/></svg>',
+plus:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#9a999f" stroke-width="1.2"><rect x="1" y="3" width="8" height="6" rx="1"/><path d="M5 4.5v3M3.5 6h3M3.5 1h7.5v6"/></svg>'};
+const seg=(a,on,fill)=>'<span class="seg'+(fill?' fill':'')+'">'+a.map((x,i)=>'<span class="'+(i===on?'on':'')+'">'+x+'</span>').join('')+'</span>';
+const tiles=n=>'<div class="tiles">'+'<i></i>'.repeat(n)+'</div><div class="hid"></div>';
+function before(){
+  const t=T.vi;
+  return '<div class="row"><span class="chev">‹</span><span class="lamp"></span><span class="title">ZOOM</span><span class="room">TNHN ⌃⌄</span><span class="sp"></span><span class="tabs" style="margin-right:-14px"><span class="on">'+t.in+'</span><i></i><span>'+t.out+'</span></span></div>'
+  +'<div class="main"><div class="pv" style="width:288px;height:162px">'+tiles(8)+'<span class="lbl dup">10 người · Oneway Camera</span><span class="pin" style="left:180px;bottom:6px">1</span></div>'
+  +'<div class="btns" style="width:96px"><div class="b on">LED F4</div><div class="b on">'+t.cue+'</div><div class="b2"><div class="b">Dải ⌃⌘U</div><div class="b sq">⚙</div></div><div class="b big" style="height:46px">Bảng<small>Sân khấu</small></div></div></div>'
+  +'<div class="status dup"><span class="dot"></span>10 người · 8 bật camera · Đang nói: Oneway Camera</div>'
+  +'<div class="row over"><span class="gut">'+I.grid+'</span>'+seg(t.grid,0)+'<span style="width:8px"></span><span class="gut">'+I.spk+'</span>'+seg(t.aud,1)+'<span class="pin" style="right:-14px;top:-10px">2</span></div>'
+  +'<div class="extra">Đang hạ độ nét vì đông người <span class="pin" style="position:static">3</span></div>';
+}
+function after(){
+  const t=T[S.lang],inRoom=S.st!=='none',out=S.tab==='out';
+  const head='<div class="row" style="gap:12px"><span class="row" style="width:264px;gap:6px"><span class="chev">‹</span><span class="lamp" style="background:'+(inRoom?(S.st==='miss'?'var(--late)':'var(--ok)'):'#5a5a61')+'"></span><span class="title">ZOOM</span><span class="room">'+(inRoom?'TNHN':'Chọn phòng')+' ⌃⌄</span></span><span class="tabs" style="width:120px"><span class="'+(out?'':'on')+'" data-tab="in">'+t.in+'</span><i></i><span class="'+(out?'on':'')+'" data-tab="out">'+t.out+'</span></span></div>';
+  let pv;
+  if(out) pv='<div class="pv air" style="width:264px;height:148px"><div class="slide">Vui Mùa Giáng Sinh</div><span class="badge">ĐANG GỬI</span></div>';
+  else if(!inRoom) pv='<div class="pv" style="width:264px;height:148px"><div class="empty">'+t.none+'</div></div>';
+  else pv='<div class="pv" style="width:264px;height:148px">'+tiles(S.st==='miss'?5:8)+'</div>';
+  const dim=inRoom?'':' dim';
+  const col='<div class="btns" style="width:120px"><div class="b on">LED <small>F4</small></div><div class="b on">'+t.cue+'</div><div class="b2'+dim+'"><div class="b">'+t.strip+'</div><div class="b sq">⚙</div></div><div class="b big'+dim+'" style="height:64px">'+t.board+'<small>'+t.board2+'</small></div></div>';
+  let rows;
+  if(out){
+    rows='<div class="status"><span class="gut"><span class="dot"></span></span><span style="color:var(--ok)">'+t.sending+'</span><span class="sp"></span><span class="sw"></span></div>'
+    +'<div class="row r6"><span class="gut">'+I.look+'</span><span style="display:flex;gap:12px"><span style="width:242px;display:flex">'+seg(t.looks,0,true)+'</span><span class="b" style="width:120px">'+t.other+'</span></span></div>'
+    +'<div class="row r6"><span class="gut">'+I.plus+'</span><span style="display:flex;gap:12px"><span class="b" style="width:242px"><span class="dot" style="background:#5a5a61"></span>'+t.inputs+'</span><span class="b dim" style="width:120px">'+t.blur+'</span></span></div>';
+  }else{
+    let line;
+    if(!inRoom) line='<span style="color:var(--text-3)">'+t.none+'</span>';
+    else if(S.st==='miss') line=t.people+' · <span class="warn">'+t.miss+'</span> · '+t.spk;
+    else line=t.people+' · '+t.cams+' · '+t.spk+' <span class="gut" title="Đang hạ độ nét vì đông người">'+I.dial+'</span>';
+    rows='<div class="status"><span class="gut"><span class="dot" style="background:'+(inRoom?'var(--ok)':'#9a999f')+'"></span></span>'+line+'</div>'
+    +'<div class="row r6'+dim+'"><span class="gut">'+I.grid+'</span>'+seg(t.grid,0,true)+'</div>'
+    +'<div class="row r6"><span class="gut">'+I.spk+'</span>'+seg(t.aud,1,true)+'</div>';
+  }
+  const g='<span class="gl" style="left:12px"></span><span class="gl" style="left:34px;opacity:.5"></span><span class="gl" style="left:276px"></span><span class="gl" style="left:288px"></span><span class="gl" style="left:408px"></span><span class="gl h" style="top:44px"></span><span class="gl h" style="top:192px"></span>';
+  return head+'<div class="main">'+pv+col+'</div>'+rows+g;
+}
+const st=document.getElementById('stage'),vp=document.getElementById('vp');
+function scale(){const w=vp.clientWidth-40;const s=S.mode==='fit'?Math.min(1,w/980):1;st.style.transform='scale('+s+')';vp.style.height=S.mode==='fit'?(st.scrollHeight*s+30)+'px':'auto'}
+function paint(){
+  document.getElementById('before').innerHTML=before();
+  document.getElementById('after').innerHTML=after();
+  st.classList.toggle('grid',S.grid);
+  document.querySelectorAll('.ctl button[data-k]').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.k]===b.dataset.v));
+  document.getElementById('grid').setAttribute('aria-pressed',S.grid);
+  document.getElementById('fit').setAttribute('aria-pressed',S.mode==='fit');
+  document.getElementById('real').setAttribute('aria-pressed',S.mode!=='fit');
+  scale();
+}
+document.querySelector('.ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k){S[b.dataset.k]=b.dataset.v}else if(b.id==='grid'){S.grid=!S.grid}else if(b.id==='fit'){S.mode='fit'}else if(b.id==='real'){S.mode='real'}paint()});
+document.getElementById('after').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){S.tab=t.dataset.tab;paint()}});
+const ro=new ResizeObserver(scale);ro.observe(vp);paint();
+}
+</script>
+</body>
+</html>

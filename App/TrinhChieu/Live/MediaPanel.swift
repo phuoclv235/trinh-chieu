@@ -701,22 +701,33 @@ struct MediaPanel: View {
     /// Một hàng: tiêu đề và năm ngăn. Nhóm nút (Tìm, tệp thiếu, Chọn, Nhập, Thùng rác, Ẩn) nằm ở thanh đáy của chính
     /// khay Media (``mediaFooter``), để đầu khung đủ chỗ cho tên ngăn (Phuoc 2026-12-30, mẫu
     /// `design/media-tools-drawer.html`; tách khỏi dải đáy chung theo việc 15 `docs/gop-y-giao-dien.md`).
-    /// Khung hẹp thì bỏ tiêu đề; hẹp nữa thì chỉ ngăn đang mở giữ tên (Phuoc 2026-12-28, cửa sổ 1180).
+    /// Tên MEDIA luôn hiện như tên các khung khác (Phuoc 2026-12-31); khung hẹp dần thì bớt chữ của ngăn: chỉ ngăn đang
+    /// mở giữ tên, rồi chỉ biểu tượng (Phuoc 2026-12-28, cửa sổ 1180). Chỉ khi biểu tượng cũng không vừa mới bỏ tên.
     private var header: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                Text("Media").font(Typography.columnTitle).foregroundStyle(Palette.text).fixedSize()
-                PaneKeyDot(active: hasKeys)
-                tabSwitch(.all)
-                Spacer(minLength: 0)
-            }
-            headerRow(.all)
-            headerRow(.selected)
+            titledRow(.all)
+            titledRow(.all, tight: true)
+            titledRow(.selected)
+            titledRow(.none)
             headerRow(.none)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .overlay(alignment: .bottom) { Hairline() }
+    }
+
+    /// `tight`: thu khe và đệm ngăn để tên MEDIA cùng đủ chữ năm ngăn ở cửa sổ 1920 (khay Media ~385 điểm); chấm nhận
+    /// phím nổi cạnh tên, không chiếm chỗ.
+    private func titledRow(_ titles: RoleTabs.Titles, tight: Bool = false) -> some View {
+        HStack(spacing: tight ? 6 : 10) {
+            Text("Media").blockTitleStyle().fixedSize()
+                .overlay(alignment: .trailing) {
+                    if tight { PaneKeyDot(active: hasKeys).offset(x: 5) }
+                }
+            if !tight { PaneKeyDot(active: hasKeys) }
+            tabSwitch(titles, tight: tight)
+            Spacer(minLength: 0)
+        }
     }
 
     private func headerRow(_ titles: RoleTabs.Titles) -> some View {
@@ -745,10 +756,10 @@ struct MediaPanel: View {
         .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
     }
 
-    private func tabSwitch(_ titles: RoleTabs.Titles) -> some View {
+    private func tabSwitch(_ titles: RoleTabs.Titles, tight: Bool = false) -> some View {
         RoleTabs(
             tab: Binding(get: { tab }, set: { tabRaw = $0.rawValue }), inputsOpen: $inputsOpen, counts: tabCounts,
-            titles: titles)
+            titles: titles, tight: tight)
     }
 
     private var tools: some View {
@@ -1101,6 +1112,8 @@ private struct RoleTabs: View {
     @Binding var inputsOpen: Bool
     let counts: [MediaRoleTab: Int]
     var titles: Titles = .all
+    /// Đệm ngang mỗi ngăn 4 thay 8, khe biểu tượng và chữ 4 thay 5 (đầu khay Media khi kèm tên khung).
+    var tight = false
     @Environment(AppEnvironment.self) private var environment
     @State private var dropTarget: MediaRoleTab?
 
@@ -1180,7 +1193,7 @@ private struct RoleTabs: View {
 
     /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ sáng, vạch xám trượt ở hàng ngăn (`slidingTabIndicator`).
     private func label(tag: LayerTagKind, title: String, selected: Bool, targeted: Bool, live: Bool) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: tight ? 4 : 5) {
             LayerTag(kind: tag, size: 13)
             if titles == .all || (titles == .selected && selected) {
                 Text(verbatim: title)
@@ -1190,7 +1203,7 @@ private struct RoleTabs: View {
             }
         }
         .foregroundStyle(selected || targeted ? Palette.text : Palette.text2)
-        .padding(.horizontal, 8)
+        .padding(.horizontal, tight ? 4 : 8)
         .frame(height: Metrics.controlHeightSmall + 4)
         .background(
             RoundedRectangle(cornerRadius: Metrics.radius).fill(targeted ? Palette.accentSoft : Color.clear)
