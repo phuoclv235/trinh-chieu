@@ -123,7 +123,6 @@ struct TimersPanel: View {
         .onChange(of: renaming) { _, slot in
             if slot != nil {
                 FloatingPanelWindow.beginTyping()
-                nameFocused = true
             } else {
                 nameFocused = false
                 FloatingPanelWindow.endTyping()
@@ -288,6 +287,12 @@ struct TimersPanel: View {
                 .font(Typography.controlStrong)
                 .frame(maxWidth: 160)
                 .focused($nameFocused)
+                // Đặt con trỏ sau khi ô đã có trong cây và bảng đã thành cửa sổ nhận phím (Mac Studio 31/12: đặt ngay
+                // lúc bấm thì ô chưa có, bảng đã nhận phím mà gõ vẫn không vào).
+                .onAppear {
+                    FloatingPanelWindow.beginTyping()
+                    DispatchQueue.main.async { nameFocused = true }
+                }
                 .onSubmit { commitName(slot) }
                 .onExitCommand { renaming = nil }
         } else {

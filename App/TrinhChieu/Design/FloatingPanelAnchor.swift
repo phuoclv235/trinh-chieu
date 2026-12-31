@@ -1,19 +1,20 @@
 import AppKit
 import SwiftUI
 
-// Bảng nổi neo dưới nút thanh công cụ, kéo ra được thành cửa sổ nổi riêng (Đồng hồ, Phuoc 2026-12-30 "Bảng nổi cho đồng hồ
-// đếm ngược luôn", chọn A của mẫu `design/timers-popover.html`).
+// Bảng nổi neo dưới nút thanh công cụ, dùng chung cho Đồng hồ (Phuoc 2026-12-30 "Bảng nổi cho đồng hồ đếm ngược luôn",
+// chọn A của mẫu `design/timers-popover.html`: kéo ra được thành cửa sổ nổi riêng) và Kiểm tra (mẫu
+// `design/status-popover.html`, không kéo ra; trước dùng NSPopover, đổi sang đây 31/12 cho cùng một mũi nhọn rõ).
 //
-// Không dùng NSPopover như bảng Kiểm tra (`PopoverAnchor`) vì Mac Studio thử 30/12 thấy hai lỗi: NSPopover chỉ giữ bảng
+// Không dùng NSPopover vì Mac Studio thử 30/12 thấy hai lỗi: NSPopover chỉ giữ bảng
 // trong màn hình nên nút sát góc phải làm bảng thò 149 điểm ra ngoài cửa sổ ở khổ 1180; và kéo đầu bảng để tách không
 // chắc ăn (cú bấm rơi xuống cửa sổ chính). Ở đây bảng là một NSPanel không viền, con của cửa sổ chính:
 // - Đặt ngay dưới nút, ép nằm gọn trong cửa sổ (lề 8 điểm); mũi nhọn vẽ liền với nền, luôn chỉ đúng tâm nút dù bảng bị đẩy sang trái.
 //   Cửa sổ chính dời hay đổi cỡ thì bảng đi theo.
 // - Kéo vùng đầu bảng (`FloatingPanelDragArea`) quá 3 điểm: bảng rời cửa sổ chính, mất mũi nhọn, thành cửa sổ nổi trên
 //   cùng, đặt đâu cũng được. Tự theo chuột (không dựa vào `performDrag`), nên đầu bảng luôn nhận cú bấm.
-// - `becomesKeyOnlyIfNeeded`: bấm nút trong bảng không lấy phím khỏi cửa sổ chính, nên Space, mũi tên, F1… vẫn điều khiển
+// - `takesKeyOnClick == false` (Đồng hồ): bấm nút trong bảng không lấy phím khỏi cửa sổ chính, nên Space, mũi tên, F1… vẫn điều khiển
 //   trình chiếu ngay sau khi bấm bảng. Bảng chỉ nhận phím khi gõ chữ (đổi tên khe: `beginTyping`, `endTyping`); lúc đó
-//   Esc huỷ gõ.
+//   Esc huỷ gõ. `takesKeyOnClick == true` (Kiểm tra): bấm vào bảng là bảng nhận phím, Esc đóng bảng như bản NSPopover.
 // - Bảng đã tách vẫn là bảng đang mở: bấm nút mở lần nữa là đóng; mở lại thì về dưới nút.
 
 /// Mũi nhọn và trạng thái tách của bảng, đọc bởi phần vẽ SwiftUI.
@@ -26,6 +27,10 @@ final class FloatingPanelChrome {
 /// Neo: một NSView trong suốt nằm sau nút (không nhận chuột), mở hay đóng bảng theo `isPresented`.
 struct FloatingPanelAnchor<Content: View>: NSViewRepresentable {
     @Binding var isPresented: Bool
+    /// Cho kéo đầu bảng (`FloatingPanelDragArea`) để tách thành cửa sổ nổi riêng.
+    var detachable = true
+    /// Bấm vào bảng là bảng nhận phím (Esc đóng được); `false` thì phím ở lại cửa sổ chính trừ lúc gõ chữ.
+    var takesKeyOnClick = false
     let content: () -> Content
 
     func makeCoordinator() -> FloatingPanelCoordinator<Content> { FloatingPanelCoordinator() }
@@ -34,6 +39,8 @@ struct FloatingPanelAnchor<Content: View>: NSViewRepresentable {
 
     func updateNSView(_ view: AnchorView, context: Context) {
         let coordinator = context.coordinator
+        coordinator.detachable = detachable
+        coordinator.takesKeyOnClick = takesKeyOnClick
         coordinator.onClose = { [binding = $isPresented] in
             if binding.wrappedValue { binding.wrappedValue = false }
         }
@@ -65,19 +72,22 @@ final class FloatingPanelWindow: NSPanel {
     /// Cửa sổ chính để trả phím về sau khi gõ chữ xong.
     weak var home: NSWindow?
 
-    /// Bảng đang hiện (chỉ có một bảng kiểu này mỗi lúc).
-    @MainActor static var visible: FloatingPanelWindow? {
-        NSApp.windows.lazy.compactMap { $0 as? FloatingPanelWindow }.first { $0.isVisible }
+    /// Bảng đang hiện dưới con trỏ chuột (Kiểm tra và Đồng hồ có thể cùng mở; người dùng vừa bấm vào bảng cần gõ).
+    @MainActor static var underMouse: FloatingPanelWindow? {
+        let panels = NSApp.windows.compactMap { $0 as? FloatingPanelWindow }.filter(\.isVisible)
+        let mouse = NSEvent.mouseLocation
+        return panels.first { $0.frame.contains(mouse) } ?? panels.first
     }
 
     /// Bắt đầu gõ chữ trong bảng (đổi tên khe): lấy phím ngay, khỏi phải bấm thêm lần nữa (Mac Studio 31/12).
     @MainActor static func beginTyping() {
-        visible?.makeKey()
+        guard let panel = underMouse, !panel.isKeyWindow else { return }
+        panel.makeKey()
     }
 
     /// Gõ xong: trả phím về cửa sổ chính để Space, mũi tên điều khiển trình chiếu tiếp.
     @MainActor static func endTyping() {
-        guard let panel = visible, panel.isKeyWindow else { return }
+        guard let panel = NSApp.keyWindow as? FloatingPanelWindow else { return }
         panel.home?.makeKey()
     }
 }
@@ -95,6 +105,8 @@ final class FloatingPanelWindow: NSPanel {
     private weak var parent: NSWindow?
     private var isDetached = false
     private var observers: [NSObjectProtocol] = []
+    var detachable = true
+    var takesKeyOnClick = false
     var onClose: (() -> Void)?
 
     func show(_ content: Content, anchor view: NSView) {
@@ -114,7 +126,7 @@ final class FloatingPanelWindow: NSPanel {
             backing: .buffered, defer: false)
         panel.isFloatingPanel = true
         panel.level = .floating
-        panel.becomesKeyOnlyIfNeeded = true
+        panel.becomesKeyOnlyIfNeeded = !takesKeyOnClick
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.isOpaque = false
@@ -123,7 +135,7 @@ final class FloatingPanelWindow: NSPanel {
         panel.animationBehavior = .utilityWindow
         panel.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
         panel.contentViewController = host
-        panel.onUserDrag = { [weak self] in self?.detach() }
+        panel.onUserDrag = detachable ? { [weak self] in self?.detach() } : nil
         panel.home = parent
         self.host = host
         self.panel = panel
@@ -215,8 +227,10 @@ struct FloatingPanelFrame<Content: View>: View {
     let chrome: FloatingPanelChrome
     let content: Content
 
-    static var arrowHeight: CGFloat { 8 }
-    static var arrowWidth: CGFloat { 16 }
+    // Mũi nhọn cao 10, chân 20 (Mac Studio 31/12: bản 8 × 16 cùng màu nền gần như không thấy); viền sáng 14% liền một
+    // nét từ thân lên mũi nhọn, rõ hơn viền 8% của NSPopover.
+    static var arrowHeight: CGFloat { 10 }
+    static var arrowWidth: CGFloat { 20 }
     static var radius: CGFloat { 10 }
 
     var body: some View {
@@ -226,19 +240,30 @@ struct FloatingPanelFrame<Content: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: Self.radius))
             .padding(.top, Self.arrowHeight)
             .background(shape.fill(Palette.bgOverlay))
-            .overlay(shape.stroke(Color.white.opacity(0.08), lineWidth: 1))
+            .overlay(shape.inset(by: 0.5).stroke(Color.white.opacity(0.14), lineWidth: 1))
             .fixedSize()
     }
 }
 
 /// Thân bo góc với mũi nhọn chỉ lên ở `arrowX` (tính từ mép trái); `arrowX == nil` thì chỉ còn thân, phần trên trống.
-struct CalloutShape: Shape {
+struct CalloutShape: InsettableShape {
     var arrowX: CGFloat?
     var arrowWidth: CGFloat
     var arrowHeight: CGFloat
     var radius: CGFloat
+    /// Thụt vào cho nét viền nằm trọn trong khung (nửa nét ngoài không bị cắt ở đỉnh mũi nhọn).
+    var insetAmount: CGFloat = 0
 
-    func path(in rect: CGRect) -> Path {
+    func inset(by amount: CGFloat) -> CalloutShape {
+        var shape = self
+        shape.insetAmount += amount
+        return shape
+    }
+
+    func path(in frame: CGRect) -> Path {
+        let rect = frame.insetBy(dx: insetAmount, dy: insetAmount)
+        let radius = max(0, self.radius - insetAmount)
+        let arrowX = self.arrowX.map { $0 - insetAmount }
         let body = CGRect(
             x: rect.minX, y: rect.minY + arrowHeight, width: rect.width, height: rect.height - arrowHeight)
         guard let arrowX else { return Path(roundedRect: body, cornerRadius: radius) }
