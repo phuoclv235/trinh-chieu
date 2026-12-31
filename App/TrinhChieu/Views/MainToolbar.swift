@@ -12,7 +12,7 @@ struct MainToolbar: View {
     /// Ngưỡng thanh công cụ gọn. Từ 1400 nâng lên 1600 (Mac Studio 30/12, PR 670): ở 1512 chế độ rộng (ô tìm 220, phím
     /// in trên nút, nút Kiểm tra đủ chữ) cần khoảng 1556 điểm nên nút cuối "Ẩn hoặc hiện dải màn hình" bị ép còn 3 điểm.
     /// 1920 vẫn rộng, còn dư chỗ cho chấm Từ xa, máy con và "Gửi tiếng".
-    static let narrowBelow: CGFloat = 1600
+    nonisolated static let narrowBelow: CGFloat = 1600
 
     var body: some View {
         HStack(spacing: 8) {
