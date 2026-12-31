@@ -65,6 +65,7 @@ step "Mọi nút có màu rê (kiem-nut-re)" scripts/kiem-nut-re.py
 # Bản đồ mã (docs/ban-do-ma.md mục 5): mỗi tệp mã có dòng trong CLAUDE.md của module, đường dẫn và kiểu chính còn đúng.
 step "Bản đồ mã khớp với mã" scripts/ban-do.py --check
 step "Test tự kiểm ban-do" scripts/tests/ban-do-test.sh
+step "Test tự kiểm don-tep-dung" scripts/tests/don-tep-dung-test.sh
 # Bảng chuỗi giao diện tiếng Anh (TQ.1): bản en không rỗng, đúng chỗ điền.
 # TQ.1: --strict chặn câu tiếng Việt mới chưa có bản Anh (ngoại lệ: scripts/ngon-ngu-giu-tieng-viet.txt, // giữ tiếng Việt).
 step "Bảng chuỗi giao diện" scripts/ngon-ngu.py --check --strict
@@ -278,13 +279,21 @@ if [[ "$mode" == "--full" ]]; then
   # Máy chủ Syphon (TX.1, mã chép): lớp bọc tạo, chép một khung, dừng.
   step "Test Syphon" swift test --package-path Packages/Vendor/Syphon
   step "XcodeGen" xcodegen generate --spec App/project.yml --project App
+  # DerivedData riêng trong ~/TrinhChieuDo/dd (không dựng vào ~/Library) để scripts/don-tep-dung.sh dọn được.
+  derived=$(scripts/don-tep-dung.sh --thu-muc-dung)
   # TQ.1: test App so chữ tiếng Việt; máy CI và máy để tiếng Anh sẽ chạy app bằng tiếng Anh nếu không ép (CI-42).
   step "Build và test App" xcodebuild \
     -project App/TrinhChieu.xcodeproj \
     -scheme TrinhChieu \
     -destination 'platform=macOS,arch=arm64' \
     -testLanguage vi \
+    -derivedDataPath "$derived" \
     build test
+fi
+
+# Dọn tệp dựng cũ sau lượt --full (DerivedData của bản sao cũ, thư mục dựng một lần); không bao giờ làm đỏ lượt kiểm.
+if [[ "$mode" == "--full" ]]; then
+  scripts/don-tep-dung.sh --tu-dong || true
 fi
 
 echo

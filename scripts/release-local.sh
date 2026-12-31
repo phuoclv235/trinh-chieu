@@ -33,7 +33,8 @@ mkdir -p "$out"
 echo "=== Archive bản Release ==="
 (cd "$repo" && xcodegen generate --spec App/project.yml --project App >/dev/null)
 xcodebuild -project "$repo/App/TrinhChieu.xcodeproj" -scheme TrinhChieu -configuration Release \
-  -destination 'generic/platform=macOS' -archivePath "$archive" -allowProvisioningUpdates archive -quiet
+  -destination 'generic/platform=macOS' -archivePath "$archive" -allowProvisioningUpdates \
+  -derivedDataPath "$("$repo/scripts/don-tep-dung.sh" --thu-muc-dung)" archive -quiet
 
 echo "=== Xuất bản ký Developer ID ==="
 team="$(sed -n 's/^DEVELOPMENT_TEAM *= *//p' "$repo/App/Signing.xcconfig" | sed -n 1p)"

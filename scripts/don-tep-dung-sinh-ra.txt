@@ -1,0 +1,10 @@
+# Tệp sinh ra khi dựng hay khi Finder mở thư mục, không phải thay đổi của người: bản sao phát hành rel-* cũ chỉ có
+# các tệp này đổi thì vẫn được coi là sạch (scripts/don-tep-dung.sh). Mỗi dòng một mẫu glob so với đường dẫn từ gốc
+# bản sao, `*` khớp cả dấu gạch chéo.
+.DS_Store
+*/.DS_Store
+._*
+*/._*
+App/*.xcodeproj
+App/*.xcodeproj/*
+App/Signing.xcconfig
