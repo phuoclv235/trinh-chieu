@@ -113,6 +113,11 @@ struct EditorWorkspace: View {
         }
         .overlay(alignment: .leading) {
             if libraryOpen, isDrawer {
+                // Che mờ phần bên dưới để thấy rõ ngăn đang nổi; bấm ra ngoài là đóng.
+                Color.black.opacity(0.55)
+                    .contentShape(Rectangle())
+                    .onTapGesture { layout.closeDrawer() }
+                    .accessibilityHidden(true)
                 EditorLibraryPane(onPicked: { layout.closeDrawer() })
                     .frame(width: EditorLibraryPane.drawerWidth)
                     .liveTray()

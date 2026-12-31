@@ -60,7 +60,7 @@ private struct PresentationFields: View {
         VStack(alignment: .leading, spacing: 12) {
             InspectorSection("Thông tin", key: "info", isFirst: true) {
                 field("Title") {
-                    TextField("Title", text: binding(\.title, key: "title"))
+                    InfoField(title: "Title", text: binding(\.title, key: "title"))
                 }
                 field("Type") {
                     SegmentedChoice(
@@ -87,14 +87,14 @@ private struct PresentationFields: View {
                 if presentation.kind == .song {
                     HStack(spacing: 12) {
                         field("Number") {
-                            TextField("Number", text: songBinding(\.number, key: "number"))
+                            InfoField(title: "Number", text: songBinding(\.number, key: "number"))
                         }
                         field("Key") {
-                            TextField("Key", text: songBinding(\.key, key: "key"))
+                            InfoField(title: "Key", text: songBinding(\.key, key: "key"))
                         }
                     }
                     field("Hymnal") {
-                        TextField("Hymnal", text: songBinding(\.hymnal, key: "hymnal"))
+                        InfoField(title: "Hymnal", text: songBinding(\.hymnal, key: "hymnal"))
                     }
                     field("Authors") {
                         ListField(value: presentation.song?.authors ?? []) { authors in
@@ -106,7 +106,7 @@ private struct PresentationFields: View {
                         }
                     }
                     field("Copyright") {
-                        TextField("Copyright", text: songBinding(\.copyright, key: "copyright"))
+                        InfoField(title: "Copyright", text: songBinding(\.copyright, key: "copyright"))
                     }
                 }
                 field("Tags") {
@@ -132,7 +132,6 @@ private struct PresentationFields: View {
                 LyricFollowRow(presentationID: presentation.id)
             }
         }
-        .editorField()
         .font(Typography.body)
     }
 
@@ -259,6 +258,18 @@ private struct PresentationFields: View {
     }
 }
 
+/// Ô chữ của mục Thông tin. Tên ô đã ghi ở nhãn bên trên, nên ô trống không lặp lại tên làm chữ gợi ý (nhìn như đã có
+/// giá trị).
+private struct InfoField: View {
+    let title: LocalizedStringKey
+    @Binding var text: String
+
+    var body: some View {
+        TextField(title, text: $text, prompt: Text(verbatim: ""))
+            .editorField()
+    }
+}
+
 /// Ô danh sách cách nhau bằng dấu phẩy (tác giả, thẻ): gõ tự do, lưu khi nhấn Return hoặc rời ô.
 private struct ListField: View {
     let value: [String]
@@ -268,6 +279,7 @@ private struct ListField: View {
 
     var body: some View {
         TextField("Separate with commas", text: $draft)
+            .editorField()
             .focused($isFocused)
             .onSubmit { commit() }
             .onChange(of: isFocused) { _, focused in

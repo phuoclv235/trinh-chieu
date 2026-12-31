@@ -33,6 +33,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 663 đ
 | 10 | Mọi nút không viền khi rê và khi bật, chỉ đổi màu nền (23:53: "Các nút giống như Khoá, Tập Dượt đang có viền khi tôi hover chuột…"); giữ vòng phím Tab | Đã có (PR 672) | PR 672, mẫu https://claude.ai/artifact/BLNKbmqi1Si8BRG9nJwmRB |
 | 11 | "Tất cả các nút bấm phải có chuyển màu hover" và "Nút Nguồn vào đang không có indicator" (07:11 31/12) | Đang làm | PR màu rê mọi nút: `.hoverPlain` cho 131 nút tự vẽ, kiểm `scripts/kiem-nut-re.py`; vạch trượt dưới ngăn Nguồn vào |
 | 12 | "Giao diện soạn thảo cũng theo nguyên tắc thiết kế gọn, nút không viền, có hover, cho phép thay đổi size slide" (07:11 31/12) | Có trong PR, chờ Phuoc thử tay | mẫu `design/editor-lean.html` duyệt 07:18 31/12; thanh cỡ slide ở đáy lưới trang và đáy cột Trang |
+| 13 | Nhật ký lúc mở app: "onChange(of: Int) action tried to update multiple times per frame" (Mac Studio thấy khi thử PR 680, 31/12) | Cần xác nhận nơi gây ra; cửa sổ Soạn thảo không mở lúc khởi động nên nghi không từ PR 680, thử trước ở `MediaPanel.swift` (`mediaThumbnails.revision`) | PR 680 |
 
 ### Đã xong tối 30/12 (đã merge, chưa phát hành)
 

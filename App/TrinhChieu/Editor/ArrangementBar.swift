@@ -149,51 +149,56 @@ private struct ArrangementChip: View {
 
     var body: some View {
         let color = GroupColors.color(group)
-        HStack(spacing: 4) {
-            Text(verbatim: group.label.displayName)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(color)
-                .lineLimit(1)
+        Text(verbatim: group.label.displayName)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .padding(.horizontal, 9)
+            .frame(height: 24)
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .fill(color.opacity(isHovered || isTargeted ? 0.3 : 0.16))
+            )
+            // Nút gỡ nổi lên mép phải khi rê, không chừa chỗ sẵn nên chữ luôn cân giữa chip.
+            .overlay(alignment: .trailing) { removeButton }
+            .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
+            .draggable("arrangement:\(position)")
+            .dropDestination(for: String.self) { items, location in
+                guard let item = items.first, item.hasPrefix("arrangement:"),
+                    let from = Int(item.dropFirst("arrangement:".count))
+                else { return false }
+                let target = location.x > 30 ? position + 1 : position
+                environment.editPresentation(String(localized: "Reorder arrangement")) {
+                    $0.moveInActiveArrangement(from: from, to: target)
+                }
+                return true
+            } isTargeted: {
+                isTargeted = $0
+            }
+            .contextMenu { ArrangementItemMenu(position: position, count: count, isList: false) }
+            .help(Text("Drag to reorder"))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text(verbatim: group.label.displayName))
+    }
+
+    @ViewBuilder private var removeButton: some View {
+        if isHovered, count > 1 {
             Button {
                 environment.removeFromArrangement(at: position)
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(Palette.text2)
-                    .frame(width: 14, height: 14)
+                    .foregroundStyle(Palette.text)
+                    .frame(width: 16, height: 16)
+                    .background(RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(Palette.bgPressed))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.hoverPlain)
-            .opacity(isHovered && count > 1 ? 1 : 0)
-            .disabled(count < 2)
+            .padding(.trailing, 4)
             .help(Text("Remove from arrangement"))
             .accessibilityLabel(Text("Remove from arrangement"))
         }
-        .padding(.leading, 9)
-        .padding(.trailing, 4)
-        .frame(height: 24)
-        .background(
-            RoundedRectangle(cornerRadius: Metrics.radius).fill(color.opacity(isHovered || isTargeted ? 0.3 : 0.16))
-        )
-        .contentShape(Rectangle())
-        .onHover { isHovered = $0 }
-        .draggable("arrangement:\(position)")
-        .dropDestination(for: String.self) { items, location in
-            guard let item = items.first, item.hasPrefix("arrangement:"),
-                let from = Int(item.dropFirst("arrangement:".count))
-            else { return false }
-            let target = location.x > 30 ? position + 1 : position
-            environment.editPresentation(String(localized: "Reorder arrangement")) {
-                $0.moveInActiveArrangement(from: from, to: target)
-            }
-            return true
-        } isTargeted: {
-            isTargeted = $0
-        }
-        .contextMenu { ArrangementItemMenu(position: position, count: count, isList: false) }
-        .help(Text("Drag to reorder"))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: group.label.displayName))
     }
 }
 

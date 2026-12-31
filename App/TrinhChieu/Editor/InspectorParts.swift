@@ -101,7 +101,7 @@ extension View {
     }
 }
 
-/// Mục gập được của bảng thuộc tính; nhớ trạng thái gập theo `key`. Mục thứ hai trở đi có vạch kẻ trên.
+/// Mục gập được của bảng thuộc tính; nhớ trạng thái gập theo `key`. Các mục cách nhau bằng khoảng trống.
 struct InspectorSection<Content: View>: View {
     private let title: LocalizedStringKey
     private let note: String?
@@ -123,7 +123,6 @@ struct InspectorSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if !isFirst { Hairline() }
             Button {
                 isCollapsed.toggle()
             } label: {
@@ -154,5 +153,6 @@ struct InspectorSection<Content: View>: View {
             if !isCollapsed { content }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, isFirst ? 0 : 10)
     }
 }
