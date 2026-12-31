@@ -309,6 +309,11 @@ struct StageCell: View {
     var role: OutputRole = .stage
     /// Tắt khi nằm trong thẻ của ô đầu: tên thẻ đã ghi tên ô kèm đèn (2026-12-31).
     var showsTitle = true
+    /// Chiều cao ô khi nằm trong thẻ cuộn được: khung xem trước co lại để hàng đếm ngược và hàng lời nhắn luôn thấy,
+    /// không bị cắt ở đáy (cửa sổ 1280, 2026-12-31).
+    var availableHeight: CGFloat?
+    /// Phần cao cố định ngoài khung xem trước: hàng đầu 24, hàng đếm ngược, hàng lời nhắn và ba khe 8.
+    nonisolated static let rowsHeight: CGFloat = 104
     var onSwap: (() -> Void)?
     @Environment(AppEnvironment.self) private var environment
     @State private var message = ""
@@ -335,6 +340,7 @@ struct StageCell: View {
             OutputPreviewCard(role: role, inset: 0, showsHeader: false)
                 .frame(maxWidth: 290)
                 .aspectRatio(16 / 9, contentMode: .fit)
+                .frame(maxHeight: availableHeight.map { max(60, $0 - Self.rowsHeight) })
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { onSwap?() }
                 .returnsToSlidesOnTap()
@@ -368,16 +374,22 @@ struct StageCell: View {
             Button {
                 environment.toggleCountdown()
             } label: {
-                // Nút thường kèm ▶ (Phuoc 2026-12-20 "Bỏ màu cam nút này"): màu cam dành cho thứ đang lên màn.
-                HStack(spacing: 4) {
-                    Image(systemName: timer?.isRunning == true ? "pause.fill" : "play.fill")
-                        .font(.system(size: 9, weight: .semibold))
-                    Text(timer?.isRunning == true ? "Tạm dừng" : "Bắt đầu đếm")
-                        .lineLimit(1)
+                // Nút thường kèm ▶ (Phuoc 2026-12-20 "Bỏ màu cam nút này"): màu cam dành cho thứ đang lên màn. Ô hẹp
+                // (cửa sổ 1180) thì chỉ còn ▶, không cắt "Bắt đầ…"; tên đủ ở chú giải.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) {
+                        countdownSymbol
+                        Text(timer?.isRunning == true ? "Tạm dừng" : "Bắt đầu đếm")
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                    countdownSymbol
                 }
             }
             .buttonStyle(ControlButtonStyle(small: true))
+            .layoutPriority(-1)
             .help(Text("Bắt đầu hoặc tạm dừng đếm ngược trên màn hình nhắc (⌃⌘T)"))
+            .accessibilityLabel(Text(timer?.isRunning == true ? "Tạm dừng" : "Bắt đầu đếm"))
             Button {
                 environment.send(.resetTimer(StageLayout.countdownSlot))
             } label: {
@@ -388,6 +400,11 @@ struct StageCell: View {
             .help(Text("Đặt lại đếm ngược"))
             .accessibilityLabel(Text("Đặt lại đếm ngược"))
         }
+    }
+
+    private var countdownSymbol: some View {
+        Image(systemName: timer?.isRunning == true ? "pause.fill" : "play.fill")
+            .font(.system(size: 9, weight: .semibold))
     }
 
     private var messageRow: some View {
@@ -1504,7 +1521,12 @@ private struct BandTabs: View {
                 case .lighting:
                     ScrollView { LightingLiveBlock().padding(12) }.scrollIndicators(.never)
                 case .stage:
-                    ScrollView { StageCell(showsTitle: false).padding(12) }.scrollIndicators(.never)
+                    GeometryReader { proxy in
+                        ScrollView {
+                            StageCell(showsTitle: false, availableHeight: proxy.size.height - 24).padding(12)
+                        }
+                        .scrollIndicators(.never)
+                    }
                 case .zoom:
                     GeometryReader { proxy in
                         ScrollView {
