@@ -452,15 +452,15 @@ struct MediaPanel: View {
         let chosen = items.filter { picks.ids.contains($0.id) }
         return HStack(spacing: 8) {
             if count == 0 {
-                Text("Chọn thẻ để xoá").font(Typography.controlStrong).foregroundStyle(Palette.text)
-                    .lineLimit(1).fixedSize()
-                // Hướng dẫn phím theo mẫu `design/media-multi-select.html`; khung hẹp thì bớt dần, không xuống dòng.
-                ViewThatFits(in: .horizontal) {
-                    selectionHint("Bấm thẻ để chọn · ⇧ bấm chọn cả dãy · ⌘A chọn hết")
-                    selectionHint("⇧ bấm chọn dãy · ⌘A chọn hết")
-                    Color.clear.frame(width: 0, height: 0)
+                // Thẻ hướng dẫn hai dòng theo mẫu `design/media-multi-select.html`: khay Media ~385 điểm ở 1920 không đủ
+                // một hàng cho cả tên, hướng dẫn và nút, nên hướng dẫn xuống dòng dưới tên thay vì bị bỏ.
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Chọn thẻ để xoá").font(Typography.controlStrong).foregroundStyle(Palette.text)
+                        .lineLimit(1)
+                    Text("Bấm thẻ để chọn · ⇧ bấm chọn cả dãy · ⌘A chọn hết")
+                        .font(Typography.caption).foregroundStyle(Palette.text3)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
-                .layoutPriority(-1)
             } else {
                 Text(verbatim: UIText.s("Đã chọn %@ tệp", "\(count)"))
                     .font(Typography.controlStrong).foregroundStyle(Palette.text)
@@ -499,30 +499,30 @@ struct MediaPanel: View {
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
             }
-            Button(role: .destructive) {
-                askBulkDelete()
-            } label: {
-                HStack(spacing: 5) {
-                    Text(verbatim: count == 0 ? String(localized: "Xoá") : UIText.s("Xoá %@ tệp…", "\(count)"))
-                    Text(verbatim: "⌫").font(Typography.numberSmall)
+            if count > 0 {
+                // Chưa chọn thẻ nào thì không có nút Xoá, nhường chỗ cho hướng dẫn.
+                Button(role: .destructive) {
+                    askBulkDelete()
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(verbatim: UIText.s("Xoá %@ tệp…", "\(count)"))
+                        Text(verbatim: "⌫").font(Typography.numberSmall)
+                    }
                 }
+                .buttonStyle(ControlButtonStyle(small: true))
+                .disabled(environment.show?.state.isLocked == true)
             }
-            .buttonStyle(ControlButtonStyle(small: true))
-            .disabled(count == 0 || environment.show?.state.isLocked == true)
         }
         .padding(.horizontal, 16)
-        .frame(height: Self.selectionBarHeight)
+        .padding(.vertical, 7)
+        .frame(minHeight: Self.selectionBarHeight)
         .background(Palette.accentSoft)
         .overlay(alignment: .top) { Hairline() }
         .help(Text("Bấm thẻ để chọn, không lên màn. ⇧ bấm chọn cả dãy, ⌘A chọn hết, ⌫ xoá, Esc xong."))
     }
 
-    /// Cao thanh chọn ở đáy khung, để thông báo vừa xoá nổi trên nó.
-    private static let selectionBarHeight: CGFloat = 34
-
-    private func selectionHint(_ text: LocalizedStringKey) -> some View {
-        Text(text).font(Typography.caption).foregroundStyle(Palette.text3).lineLimit(1).fixedSize()
-    }
+    /// Cao thanh chọn ở đáy khung (thẻ hướng dẫn hai dòng), để thông báo vừa xoá nổi trên nó.
+    private static let selectionBarHeight: CGFloat = 46
 
     private var missingBar: some View {
         HStack(spacing: 8) {

@@ -74542,17 +74542,6 @@
         }
       }
     },
-    "⇧ bấm chọn dãy · ⌘A chọn hết": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⇧-click for a range · ⌘A for all"
-          }
-        }
-      }
-    },
     "Bấm thẻ để chọn, không lên màn. ⇧ bấm chọn cả dãy, ⌘A chọn hết, ⌫ xoá, Esc xong.": {
       "extractionState": "manual",
       "localizations": {

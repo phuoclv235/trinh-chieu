@@ -200,7 +200,7 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 2. Chữ PHIÊN DỊCH lặp hai lần trong thẻ Phiên dịch ở cửa sổ 1180 (tên thẻ và tên khối), Mac Studio thấy khi chấm PR 684; coordinator chọn thay "bỏ tên khối trùng" theo góp ý "chữ trùng, dư thừa" cùng sáng. **Đã có**: PR 688 (cả thẻ Màn nhắc; đèn thẻ Màn nhắc xanh khi gắn).
 3. Mac Studio thấy khi chấm PR 688: thẻ Màn nhắc ở 1280 cắt hàng lời nhắn ở đáy; ở 1180 nút "Bắt đầ…" cắt chữ, ô lời nhắn chỉ còn "Thông báo cho ng". **Đã có**: PR 689; chữ gợi ý ngắn "Lời nhắn" khi ô hẹp: PR "Gợi ý lời nhắn ngắn" (`StageCell(availableHeight:)`, nút chỉ ▶ khi hẹp).
 
-4. "Nút Chọn bấm vào thì thẻ hiện hướng dẫn ở đáy khung luôn" (khung Media, 23:56 VN). **Đã có**: PR 698 (`selectionBar` dời xuống trên `mediaFooter`, dòng hướng dẫn `⇧` bấm, `⌘A` theo mẫu `design/media-multi-select.html`, khung hẹp tự bớt).
+4. "Nút Chọn bấm vào thì thẻ hiện hướng dẫn ở đáy khung luôn" (khung Media, 23:56 VN). **Đã có**: PR 698 (`selectionBar` dời xuống trên `mediaFooter`, dòng hướng dẫn `⇧` bấm, `⌘A` theo mẫu `design/media-multi-select.html`, thẻ hai dòng).
 
 ## 3. Các ngày trước 30/12
 
