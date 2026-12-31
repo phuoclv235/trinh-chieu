@@ -35,7 +35,10 @@ public enum SongOrderFit {
     ) -> Double {
         // Lề dòng trong List 8, lề trong dòng 16, chấm đang chiếu 6 + 8, khoảng trống tối thiểu 4, chừa thanh cuộn 8;
         // sửa được thì thêm ⋮⋮ 10 + 8 và ✕ 22 + 8.
-        let chrome = 8.0 + 16 + 14 + 4 + 8 + (editable ? 18 + 30 : 0)
+        // Tách hằng có kiểu: biểu thức số học dài làm trình biên dịch macOS hết giờ suy kiểu (CI-69).
+        let fixed: Double = 50  // 8 + 16 + 14 + 4 + 8
+        let editing: Double = editable ? 48 : 0
+        let chrome = fixed + editing
         return min(max(longestLabel.rounded(.up) + chrome, minimum), maximum)
     }
 }

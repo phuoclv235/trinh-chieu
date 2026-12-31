@@ -588,7 +588,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-69. Biểu thức số học dài gán cho `CGFloat`: trình biên dịch macOS hết giờ suy kiểu
 
 - **Dấu hiệu:** `error: the compiler is unable to type-check this expression in reasonable time`
-- **Lần gặp:** 1 (28/12, CI macOS của PR 588 trên main sau #584, `App/TrinhChieu/Live/MonitorBand.swift:606`; Mac Studio dựng qua được nên lỗi tuỳ máy).
+- **Lần gặp:** 2 (28/12, CI macOS của PR 588 trên main sau #584, `App/TrinhChieu/Live/MonitorBand.swift:606`; Mac Studio dựng qua được nên lỗi tuỳ máy. 31/12, PR 696 `CoreModel/Editing/SongOrderFit.swift`: `8.0 + 16 + 14 + 4 + 8 + (editable ? 18 + 30 : 0)` hỏng trên Mac Studio, Linux qua).
 - **Nguyên nhân:** `var reserved: CGFloat = 24 + 24 + 8 * 3 + (hasRows ? 24 * 2 + 1 + 8 * 2 : 0)`: nhiều hằng số nguyên, toán tử và `?:` trên một dòng, mỗi hằng có thể là nhiều kiểu số, nên số cách suy kiểu tăng vọt. Mã App không biên dịch trên Linux nên `--quick` không bắt.
 - **Cách sửa:** tách thành vài `let` có ghi kiểu (`let baseRows: CGFloat = …`, `let controlRows: CGFloat = hasRows ? … : 0`) rồi cộng lại.
 - **Phòng:** trong mã App, phép tính cỡ giao diện có trên ba toán tử hay có `?:` thì tách ra từng `let` có kiểu `CGFloat`.
