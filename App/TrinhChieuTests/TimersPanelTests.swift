@@ -1,5 +1,6 @@
 import CoreModel
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import TrinhChieu
@@ -7,6 +8,94 @@ import Testing
 @Suite("Đồng hồ và chữ động trên Mac (TD.5 PR 2)")
 @MainActor
 struct TimersPanelTests {
+    @Test("Tới giờ… điền sẵn mốc 15 phút kế tiếp, đọc lại được, quay vòng qua nửa đêm")
+    func suggestedTargetTime() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+        func at(_ hour: Int, _ minute: Int) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: hour, minute: minute))!
+        }
+        #expect(TimersPanel.suggestedTime(after: at(10, 22), calendar: calendar) == "10:30")
+        #expect(TimersPanel.suggestedTime(after: at(10, 30), calendar: calendar) == "10:45")
+        #expect(TimersPanel.suggestedTime(after: at(23, 50), calendar: calendar) == "00:00")
+        let parsed = TimersPanel.clockTime(TimersPanel.suggestedTime(after: at(9, 5), calendar: calendar))
+        #expect(parsed.map { [$0.hour, $0.minute] } == [9, 15])
+    }
+
+    @Test("Bảng nổi: Esc trần đóng bảng trừ lúc gõ chữ; cửa sổ có tiêu đề khác nhận phím thì bảng neo đóng (31/12)")
+    func floatingPanelPolicy() {
+        #expect(FloatingPanelPolicy.isEscape(keyCode: 53, flags: []))
+        #expect(FloatingPanelPolicy.isEscape(keyCode: 53, flags: [.capsLock]))
+        #expect(!FloatingPanelPolicy.isEscape(keyCode: 53, flags: [.command]))
+        #expect(!FloatingPanelPolicy.isEscape(keyCode: 49, flags: []))
+        #expect(FloatingPanelPolicy.escapeCloses(isEditingText: false))
+        #expect(!FloatingPanelPolicy.escapeCloses(isEditingText: true))
+        // Cài đặt (cửa sổ có tiêu đề) nhận phím: bảng neo đóng.
+        #expect(
+            FloatingPanelPolicy.closesWhenOtherWindowKey(
+                isSelf: false, isParent: false, isPanel: false, isTitled: true, isDetached: false))
+        // Bảng đã tách: giữ.
+        #expect(
+            !FloatingPanelPolicy.closesWhenOtherWindowKey(
+                isSelf: false, isParent: false, isPanel: false, isTitled: true, isDetached: true))
+        // Cửa sổ chính, chính bảng, hộp thoại Tới giờ… hay bảng Kiểu (NSPanel), cửa sổ đầu ra không viền: giữ.
+        #expect(
+            !FloatingPanelPolicy.closesWhenOtherWindowKey(
+                isSelf: false, isParent: true, isPanel: false, isTitled: true, isDetached: false))
+        #expect(
+            !FloatingPanelPolicy.closesWhenOtherWindowKey(
+                isSelf: true, isParent: false, isPanel: true, isTitled: false, isDetached: false))
+        #expect(
+            !FloatingPanelPolicy.closesWhenOtherWindowKey(
+                isSelf: false, isParent: false, isPanel: true, isTitled: true, isDetached: false))
+        #expect(
+            !FloatingPanelPolicy.closesWhenOtherWindowKey(
+                isSelf: false, isParent: false, isPanel: false, isTitled: false, isDetached: false))
+    }
+
+    @Test("Chỉ một bảng neo mở một lúc: mở Kiểm tra thì Đồng hồ đang neo đóng; bảng đã tách không tính (31/12)")
+    func floatingPanelRegistry() {
+        final class Token {}
+        let clock = Token()
+        let check = Token()
+        var closed: [String] = []
+        FloatingPanelRegistry.dock(ObjectIdentifier(clock)) { closed.append("clock") }
+        let base = FloatingPanelRegistry.dockedCount
+        FloatingPanelRegistry.dock(ObjectIdentifier(check)) { closed.append("check") }
+        #expect(closed == ["clock"])
+        #expect(FloatingPanelRegistry.dockedCount == base)
+        // Mở lại chính bảng đang neo: không tự đóng mình.
+        FloatingPanelRegistry.dock(ObjectIdentifier(check)) { closed.append("check") }
+        #expect(closed == ["clock"])
+        // Bảng Kiểm tra tách hay đóng thì gỡ khỏi sổ; mở Đồng hồ không đóng gì nữa.
+        FloatingPanelRegistry.undock(ObjectIdentifier(check))
+        FloatingPanelRegistry.dock(ObjectIdentifier(clock)) { closed.append("clock") }
+        #expect(closed == ["clock"])
+        FloatingPanelRegistry.undock(ObjectIdentifier(clock))
+    }
+
+    @Test("Bảng nổi Đồng hồ nằm gọn trong cửa sổ, sát dưới nút, kể cả nút sát góc phải ở khổ 1180 (Mac Studio 30/12)")
+    func floatingPanelFrame() {
+        typealias Panel = FloatingPanelCoordinator<SwiftUI.EmptyView>
+        let window = CGRect(x: 100, y: 0, width: 1180, height: 800)
+        let size = CGSize(width: 388, height: 260)
+        // Nút Đồng hồ cách mép phải cửa sổ khoảng 60 điểm: bảng bị đẩy sang trái, mép phải còn lề 8.
+        let corner = CGRect(x: 100 + 1180 - 74, y: 760, width: 28, height: 28)
+        let frame = Panel.frame(size: size, below: corner, inside: window)
+        #expect(frame.maxX == window.maxX - Panel.margin)
+        #expect(frame.maxY == corner.minY - Panel.gap)
+        #expect(frame.contains(CGPoint(x: corner.midX, y: frame.midY)))
+        // Nút giữa thanh công cụ: bảng canh giữa nút.
+        let middle = CGRect(x: 600, y: 760, width: 28, height: 28)
+        #expect(Panel.frame(size: size, below: middle, inside: window).midX == middle.midX)
+        // Nút sát mép trái: không thò ra trái.
+        let left = CGRect(x: 104, y: 760, width: 28, height: 28)
+        #expect(Panel.frame(size: size, below: left, inside: window).minX == window.minX + Panel.margin)
+        // Cửa sổ hẹp hơn bảng: bám lề trái, không ra số âm lạ.
+        let tiny = CGRect(x: 0, y: 0, width: 300, height: 400)
+        #expect(Panel.frame(size: size, below: left, inside: tiny).minX == Panel.margin)
+    }
+
     @Test("Thẻ hợp lệ được nhận ra (tô nền, xoá một lần Backspace); thẻ lạ và \\{{ thì không")
     func tagRanges() {
         let text = "Bắt đầu sau {{countdown}} · {{khong-co}} · \\{{clock}} · {{timer:2}}"

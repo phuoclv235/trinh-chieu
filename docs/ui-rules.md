@@ -13,6 +13,7 @@ Chốt theo mẫu T0.3, hướng **Bàn trộn** (Phuoc tạm chọn 2026-11-27,
 | Đúng giờ, khung hình đều | `--ok` | #6FCF86 | #1D7F45 |
 | Xoá | `--danger-fill` | #C93A3A | #C22F2F |
 
+- Đèn trạng thái cạnh tên khối và tab (đầu ra đang gắn màn, lớp đang ra LED, Zoom đang nhận, Phiên dịch đang chạy hay đang gửi tiếng) sáng xanh lá `--ok` khi đang online (Phuoc 2026-12-31 "những cái indicator của những cái tab nào mà nó đang online thì để màu xanh lá thay vì màu cam"). Chấm cam cạnh tên khung chỉ còn nghĩa "khung đang nhận phím" (`PaneKeyDot`); cam vẫn dùng cho nút LIVE, trang và media đang lên màn trên lưới.
 - Một màu một nghĩa. Không dùng cam đất cho trang trí hay nút không liên quan tới trạng thái "đang hoạt động", trừ nút chính duy nhất của một màn.
 - Chỉ có giao diện tối (Phuoc chốt 2026-11-28): không có tuỳ chọn sáng, không theo chế độ sáng của macOS.
 - Tầng nền "không viền" (Phuoc duyệt mẫu `design/khong-vien/` 2026-12-30): mặt bàn đen `--bg-desk` làm khe giữa các khay; mọi khay một màu `--bg-window` = `--bg-panel` (#17181D, "màu nền đồng nhất"); giếng chìm `--bg-stage` cho rãnh nhóm nút, khung hình thu nhỏ, vùng soạn chữ; nút và ô nhập `--bg-raised` xám sáng hơn khay; rê `--bg-hover`, bấm và phiến chọn `--bg-pressed`.
