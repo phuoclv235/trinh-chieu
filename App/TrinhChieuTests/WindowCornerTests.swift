@@ -12,5 +12,6 @@ import Testing
     @Test func fallbackOnMacOS26DependsOnToolbar() {
         #expect(WindowCornerRadius.fallback(hasToolbar: true, majorVersion: 26) == 26)
         #expect(WindowCornerRadius.fallback(hasToolbar: false, majorVersion: 26) == 16)
+        #expect(WindowCornerRadius.fallback(hasToolbar: true, majorVersion: 27) == 26)
     }
 }

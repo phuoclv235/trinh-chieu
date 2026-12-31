@@ -192,16 +192,17 @@ struct WindowDragArea: NSViewRepresentable {
 
     /// Bảng dự phòng khi không đọc được số thật. macOS 15 trở về trước: 10 điểm. macOS 26: cửa sổ có thanh công cụ bo
     /// lớn hơn cửa sổ chỉ có thanh tiêu đề. Cần xác nhận số macOS 26 bằng ảnh phóng to trên Mac thật.
-    nonisolated static func fallback(hasToolbar: Bool, majorVersion: Int = ProcessInfo.processInfo
-        .operatingSystemVersion.majorVersion) -> CGFloat
-    {
+    /// Bản mới hơn 26 dùng chung số của 26 cho tới khi đo lại.
+    nonisolated static let systemMajorVersion = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+
+    nonisolated static func fallback(hasToolbar: Bool, majorVersion: Int = systemMajorVersion) -> CGFloat {
         guard majorVersion >= 26 else { return 10 }
         return hasToolbar ? 26 : 16
     }
 
     /// macOS 26 bo góc cửa sổ kiểu liền mạch (continuous); bản cũ bo cung tròn.
     nonisolated static var style: RoundedCornerStyle {
-        ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26 ? .continuous : .circular
+        systemMajorVersion >= 26 ? .continuous : .circular
     }
 }
 
