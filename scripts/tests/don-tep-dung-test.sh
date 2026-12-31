@@ -23,7 +23,7 @@ stamp() { # stamp <số ngày trước> <đường dẫn>...: đặt ngày sửa
 make_dd() { mkdir -p "$1/Build/Products/Debug" && head -c 4096 /dev/zero >"$1/Build/Products/Debug/bin"; }
 make_rel() { # make_rel <thư mục> <tệp lạ (tuỳ chọn)>
   git init -q "$1" && printf '.build/\n' >"$1/.gitignore" && git -C "$1" add .gitignore
-  git -C "$1" -c user.email=t@t -c user.name=t commit -q -m init
+  git -C "$1" -c user.email=t@t -c user.name=t commit -q -m init && touch -t "$(date -d "-20 days" +%Y%m%d%H%M 2>/dev/null || date -v-20d +%Y%m%d%H%M)" "$1/.git/HEAD"
   git -C "$1" update-ref refs/remotes/origin/main HEAD
   mkdir -p "$1/Packages/Core/.build/debug" && echo x >"$1/Packages/Core/.build/debug/o"
   [[ -n "${2:-}" ]] && echo sua >"$1/$2"
@@ -70,19 +70,34 @@ kept "$base/dd-la-repo" "thư mục có .git"
 gone "$base/thu/app-1.app" "app thử cũ"; kept "$base/thu/app-3.app" "app thử mới nhất"
 kept "$base/rel-0.9.43" "bản phát hành mới nhất"; kept "$base/rel-0.9.42" "bản phát hành thứ hai"
 kept "$base/rel-0.9.43/Packages/Core/.build" ".build của bản mới nhất"
-gone "$base/rel-0.9.9" "bản sao sạch cũ (0.9.9 < 0.9.42 theo số bản)"
-gone "$base/rel-0.9.40" "bản sao chỉ có ._.DS_Store"; gone "$base/rel-0.9.41" "bản sao sạch cũ"
+kept "$base/rel-0.9.9" "--xoa không xoá mã nguồn bản sao"; gone "$base/rel-0.9.9/Packages/Core/.build" ".build bản sao cũ"
+kept "$base/rel-0.9.41" "--xoa không xoá mã nguồn bản sao"; gone "$base/rel-0.9.41/Packages/Core/.build" ".build bản sao cũ"
+[[ "$out" == *"--xoa-ban-sao-cu"* ]] || { echo "LỖI: thiếu gợi ý --xoa-ban-sao-cu"; fail=1; }
 kept "$base/rel-0.9.39/sua-tay.txt" "bản sao có sửa tay"; gone "$base/rel-0.9.39/Packages/Core/.build" ".build bản có sửa tay"
 kept "$base/rel-0.9.38" "bản sao có commit chưa đẩy"
 [[ "$out" == *"commit chưa đẩy"* ]] || { echo "LỖI: thiếu dòng commit chưa đẩy"; fail=1; }
 [[ "$out" == *"Cần xác nhận"* ]] || { echo "LỖI: thiếu dòng Cần xác nhận"; fail=1; }
 gone "$base/phat-hanh/0.9.30/.lam" "thư mục làm dở"; kept "$base/phat-hanh/0.9.30/TrinhChieu-0.9.30.dmg" "gói dmg"
-gone "$base/dd/TrinhChieu-mo-coi" "DerivedData mồ côi"; gone "$base/dd/rel-0.9.41-ab" "DerivedData của bản sao vừa xoá"
+gone "$base/dd/TrinhChieu-mo-coi" "DerivedData mồ côi"; kept "$base/dd/rel-0.9.41-ab" "DerivedData của bản sao còn"
 kept "$base/dd/rel-0.9.43-cd" "DerivedData của bản sao còn, vừa dùng"
 kept "$mine" "DerivedData của repo đang chạy"; gone "$mine/Logs/Test/cu.xcresult" "kết quả test cũ"
 kept "$xdd/TrinhChieu-abc" "không xoá trong ~/Library"; kept "$xdd/ModuleCache.noindex" "bộ đệm chung"
 [[ "$out" == *"$xdd/TrinhChieu-abc"* ]] || { echo "LỖI: DerivedData ~/Library phải được liệt kê"; fail=1; }
 kept "$outside" "ngoài gốc"
+
+"$script" --xoa-ban-sao-cu >/dev/null 2>&1
+gone "$base/rel-0.9.9" "--xoa-ban-sao-cu bỏ bản sao sạch cũ"; gone "$base/rel-0.9.41" "--xoa-ban-sao-cu bỏ bản sao sạch"
+gone "$base/rel-0.9.40" "bản sao chỉ có ._.DS_Store là sạch"; gone "$base/dd/rel-0.9.41-ab" "DerivedData của bản sao vừa xoá"
+kept "$base/rel-0.9.39/sua-tay.txt" "--xoa-ban-sao-cu giữ bản có sửa tay"; kept "$base/rel-0.9.38" "giữ bản có commit chưa đẩy"
+kept "$base/rel-0.9.43" "--xoa-ban-sao-cu giữ bản mới nhất"
+
+# Worktree mồ côi có commit chưa đẩy: chỉ liệt kê, không prune.
+fake="$tmp/repo" && make_rel "$fake" && git -C "$fake" worktree add -q --detach "$tmp/wt-mat" 2>/dev/null
+git -C "$tmp/wt-mat" -c user.email=t@t -c user.name=t commit -q --allow-empty -m chua-day
+rm -rf "$tmp/wt-mat"
+out=$(TRINHCHIEU_DON_REPO="$fake" "$script" --xoa 2>&1)
+[[ "$out" == *"worktree mồ côi"*"1 commit chưa đẩy"* ]] || { echo "LỖI: thiếu dòng worktree mồ côi"; echo "$out"; fail=1; }
+[[ -n "$(git -C "$fake" worktree list --porcelain | grep prunable)" ]] || { echo "LỖI: worktree mồ côi bị prune"; fail=1; }
 
 make_dd "$base/dd-0"; stamp 40 "$base/dd-0"
 CI=1 "$script" --tu-dong >/dev/null 2>&1

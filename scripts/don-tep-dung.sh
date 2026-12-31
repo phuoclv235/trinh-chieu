@@ -14,6 +14,7 @@
 #   scripts/don-tep-dung.sh --xoa      xoá theo danh sách đó
 #   scripts/don-tep-dung.sh --tu-dong  như --xoa nhưng gọn, không bao giờ làm lỗi lệnh gọi nó (check.sh --full,
 #                                      cai-app.sh, phat-hanh.sh, run-in-applications.sh gọi sau khi dựng xong)
+#   scripts/don-tep-dung.sh --xoa-ban-sao-cu  như --xoa, thêm bỏ cả bản sao rel-* cũ đã sạch và đã đẩy (gọi tay)
 #   scripts/don-tep-dung.sh --thu-muc-dung  in (và tạo) thư mục DerivedData riêng của bản sao repo này
 #
 # Luật giữ (docs/don-tep-dung.md):
@@ -21,9 +22,11 @@
 #     thì 1 ngày) và thứ vừa đụng trong 6 giờ thì giữ. Mỗi nhóm dd-*, app-*.app luôn giữ 2 cái mới nhất.
 #   - Thư mục dựng dùng lại được giữ: ~/TrinhChieuDo/ban-dung/.dd (cai-app.sh), ~/TrinhChieuDo/dd-dev, DerivedData của
 #     bản sao repo đang chạy lệnh (chỉ bỏ kết quả test .xcresult cũ).
-#   - Bản sao phát hành rel-*: giữ nguyên 2 bản mới nhất. Bản cũ hơn bỏ .build; bỏ cả bản sao chỉ khi không có thay đổi
-#     chưa commit (trừ tệp sinh ra lúc dựng, scripts/don-tep-dung-sinh-ra.txt) và không có commit chưa đẩy. Còn lại
-#     liệt kê "Cần xác nhận", không xoá.
+#   - Bản sao phát hành rel-*: giữ nguyên 2 bản mới nhất. Bản cũ hơn chỉ bỏ .build (tệp dựng), mã nguồn giữ nguyên.
+#     Bỏ cả bản sao chỉ khi gọi tay --xoa-ban-sao-cu, và chỉ bản không có thay đổi chưa commit (trừ tệp sinh ra lúc
+#     dựng, scripts/don-tep-dung-sinh-ra.txt) và không có commit chưa đẩy. Còn lại liệt kê "Cần xác nhận".
+#   - Worktree mồ côi (thư mục đã mất) chỉ được liệt kê kèm số commit chưa đẩy; không chạy git worktree prune, vì
+#     prune làm mất tên cuối cùng trỏ tới commit chưa đẩy và git gc có thể xoá chúng.
 #   - Gói .dmg, appcast, dSYM ở phat-hanh/<bản> không bao giờ xoá (để lùi bản); chỉ bỏ thư mục làm dở .lam.
 #   - Có lượt dựng đang chạy (xcodebuild, swift-build, swift-test) thì không xoá gì.
 #   - TRINHCHIEU_KHONG_DON=1 hoặc biến CI có giá trị: --tu-dong không làm gì.
@@ -31,9 +34,9 @@ set -uo pipefail
 
 mode="${1:---xem}"
 case "$mode" in
-  --xem | --xoa | --tu-dong | --thu-muc-dung) ;;
+  --xem | --xoa | --xoa-ban-sao-cu | --tu-dong | --thu-muc-dung) ;;
   *)
-    echo "Cách dùng: scripts/don-tep-dung.sh [--xem | --xoa | --tu-dong | --thu-muc-dung]" >&2
+    echo "Cách dùng: scripts/don-tep-dung.sh [--xem | --xoa | --xoa-ban-sao-cu | --tu-dong | --thu-muc-dung]" >&2
     exit 64
     ;;
 esac
@@ -44,7 +47,9 @@ if [[ "$mode" == "--tu-dong" ]]; then
   set +e
 fi
 
-repo="$(cd "$(dirname "$0")/.." && pwd -P)"
+script_dir="$(cd "$(dirname "$0")" && pwd -P)"
+# TRINHCHIEU_DON_REPO chỉ dùng cho test tự kiểm (repo giả có worktree mồ côi).
+repo="${TRINHCHIEU_DON_REPO:-$(cd "$script_dir/.." && pwd -P)}"
 base="${TRINHCHIEU_DO_DIR:-$HOME/TrinhChieuDo}"
 xdd="${TRINHCHIEU_XCODE_DD:-$HOME/Library/Developer/Xcode/DerivedData}"
 days="${TRINHCHIEU_DON_NGAY:-3}"
@@ -52,7 +57,7 @@ min_free_gb="${TRINHCHIEU_DON_TRONG_GB:-40}"
 recent_minutes=360
 keep_newest=2
 keep_releases=2
-generated_list="$repo/scripts/don-tep-dung-sinh-ra.txt"
+generated_list="$script_dir/don-tep-dung-sinh-ra.txt"
 dd_root="$base/dd"
 
 # Thư mục DerivedData riêng của một bản sao repo: tên thư mục repo + 8 ký tự băm đường dẫn (hai bản sao cùng tên không
@@ -186,7 +191,13 @@ if [[ -d "$base" ]]; then
   for path in "${rels[@]+"${rels[@]}"}"; do
     index=$((index + 1))
     ((index <= keep_releases)) && continue
-    old_enough "$path" || continue
+    # Tuổi bản sao tính từ lúc clone, checkout (.git/HEAD): lượt dọn bỏ .build làm đổi ngày sửa thư mục con.
+    if [[ -f "$path/.git/HEAD" ]]; then
+      used=$(mtime "$path/.git/HEAD")
+      ((now - used >= max_age)) || continue
+    else
+      old_enough "$path" || continue
+    fi
     dirty=""
     unpushed=""
     if [[ -e "$path/.git" ]]; then
@@ -205,13 +216,17 @@ if [[ -d "$base" ]]; then
     else
       dirty="(không phải bản sao git)"
     fi
-    if [[ -z "$dirty" && -z "$unpushed" ]]; then
+    if [[ -z "$dirty" && -z "$unpushed" && "$mode" == "--xoa-ban-sao-cu" ]]; then
       add_delete "$path" "bản sao phát hành cũ, sạch và đã đẩy (clone lại được)"
+      continue
+    fi
+    # Mặc định giữ mã, chỉ bỏ phần dựng.
+    while IFS= read -r build; do
+      add_delete "$build" "phần dựng của bản sao phát hành cũ"
+    done < <(find "$path" -maxdepth 3 -type d -name .build -not -path '*/.build/*' 2>/dev/null)
+    if [[ -z "$dirty" && -z "$unpushed" ]]; then
+      add_keep "$path" "bản sao phát hành cũ, sạch và đã đẩy: bỏ được bằng --xoa-ban-sao-cu"
     else
-      # Giữ mã, chỉ bỏ phần dựng.
-      while IFS= read -r build; do
-        add_delete "$build" "phần dựng của bản sao phát hành cũ"
-      done < <(find "$path" -maxdepth 3 -type d -name .build -not -path '*/.build/*' 2>/dev/null)
       count=$(printf '%s\n' "$dirty" | grep -c . || true)
       reason="Cần xác nhận: bản sao phát hành cũ có $count tệp đổi chưa commit"
       [[ -n "$unpushed" ]] && reason="Cần xác nhận: bản sao phát hành cũ có commit chưa đẩy"
@@ -275,6 +290,22 @@ if [[ -d "$xdd" ]]; then
   shopt -u nullglob
 fi
 
+# 7. Worktree mồ côi của repo (thư mục đã mất): chỉ liệt kê kèm số commit chưa đẩy, không prune.
+if git -C "$repo" rev-parse --git-dir >/dev/null 2>&1; then
+  wt_path=""
+  wt_head=""
+  while IFS= read -r line; do
+    case "$line" in
+      "worktree "*) wt_path="${line#worktree }" ;;
+      "HEAD "*) wt_head="${line#HEAD }" ;;
+      prunable*)
+        ahead=$(git -C "$repo" rev-list --count "$wt_head" --not --remotes 2>/dev/null || echo "?")
+        plan_keep+=("0	$wt_path	Cần xác nhận: worktree mồ côi (thư mục đã mất), $ahead commit chưa đẩy; Hệ thống không prune")
+        ;;
+    esac
+  done < <(git -C "$repo" worktree list --porcelain 2>/dev/null)
+fi
+
 # Bỏ dòng trùng (một thư mục .build có thể đã nằm trong thư mục sẽ xoá).
 total=0
 final=()
@@ -336,17 +367,15 @@ freed=0
 failed=0
 for row in "${final[@]+"${final[@]}"}"; do
   IFS=$'\t' read -r kb path why <<<"$row"
-  # Kiểm lại ngay trước khi xoá: vẫn trong gốc được phép, chưa bị dùng lại.
+  # Kiểm lại ngay trước khi xoá: vẫn trong gốc được phép, không có lượt dựng vừa bắt đầu.
   inside_allowed "$path" || continue
-  used=$(last_use "$path")
-  ((now - used < recent_minutes * 60)) && continue
+  ps -axo command= 2>/dev/null | grep -E '(^|/)(xcodebuild|swift-build|swift-test)( |$)' | grep -v grep -q && break
   if rm -rf "$path" 2>/dev/null && [[ ! -e "$path" ]]; then
     freed=$((freed + ${kb:-0}))
   else
     failed=$((failed + 1))
   fi
 done
-[[ -d "$repo/.git" || -f "$repo/.git" ]] && git -C "$repo" worktree prune 2>/dev/null
 
 msg="Dọn tệp dựng: trống thêm $(human "$freed")"
 ((failed > 0)) && msg+=", $failed mục không xoá được"
