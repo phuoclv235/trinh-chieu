@@ -35,6 +35,8 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
     private struct State: @unchecked Sendable {
         var reel = ZoomRibbonReel(size: ZoomRibbonSource.fallbackSize)
         var names: [StageTileID: String] = [:]
+        /// Người đã tắt camera: thẻ tên ngay, không vẽ khung cuối Cầu nối còn giữ.
+        var cameraOff: Set<StageTileID> = []
         /// Đang trong phòng và có người để hiện.
         var active = false
         /// Có gì đổi từ khung dựng trước (người, tên, kiểu, cỡ).
@@ -74,7 +76,10 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
 
     /// Người trong dải theo thứ tự hiện, người đang nói và tên (luồng chính gọi). Danh sách rỗng: thôi dựng, bỏ khung
     /// cuối (lớp dưới lộ ra thay vì khung người đã rời).
-    func publish(tiles: [StageTileID], speaker: StageTileID?, names: [StageTileID: String]) {
+    func publish(
+        tiles: [StageTileID], speaker: StageTileID?, names: [StageTileID: String],
+        cameraOff: Set<StageTileID> = []
+    ) {
         let time = now()
         state.withLock { state in
             if tiles != state.reel.tiles || speaker != state.reel.speaker {
@@ -83,6 +88,10 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
             }
             if names != state.names {
                 state.names = names
+                state.dirty = true
+            }
+            if cameraOff != state.cameraOff {
+                state.cameraOff = cameraOff
                 state.dirty = true
             }
             state.active = !tiles.isEmpty
@@ -196,6 +205,7 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
     private struct Job: Sendable {
         let reel: ZoomRibbonReel
         let names: [StageTileID: String]
+        let cameraOff: Set<StageTileID>
         let index: Int
         let generation: Int
         let corner: Double
@@ -253,8 +263,8 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
             state.dirty = false
             state.lastRenderStart = time
             return Job(
-                reel: state.reel, names: state.names, index: index, generation: state.generation,
-                corner: state.cornerFraction, slot: state.slots[index])
+                reel: state.reel, names: state.names, cameraOff: state.cameraOff, index: index,
+                generation: state.generation, corner: state.cornerFraction, slot: state.slots[index])
         }
         guard let job else { return }
         render(job, at: stamp)
@@ -270,7 +280,9 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
         }
         let tiles = job.reel.visuals(at: stamp).map { visual in
             StageRenderer.Tile(
-                visual: visual, frame: feeds.latestFrame(forTarget: visual.id), name: job.names[visual.id] ?? "")
+                visual: visual,
+                frame: job.cameraOff.contains(visual.id) ? nil : feeds.latestFrame(forTarget: visual.id),
+                name: job.names[visual.id] ?? "")
         }
         if renderer.style.cornerFraction != job.corner {
             renderer.style.cornerFraction = job.corner
