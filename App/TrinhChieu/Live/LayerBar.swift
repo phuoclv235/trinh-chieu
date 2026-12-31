@@ -723,8 +723,7 @@ struct LayerRow: View {
     @ViewBuilder private func seekPeek(_ fraction: Double, playback: LayerItem.Playback) -> some View {
         if let layer = transportLayer, let info = environment.transportInfos.first(where: { $0.layer == layer }) {
             let seconds = fraction * playback.duration
-            let opensUp = opensPeekUp
-            let rowHeight = height
+            let lift = opensPeekUp ? -(height + Self.peekGap) : height + Self.peekGap
             FramePeek(
                 info: info, seconds: seconds, delta: seconds - info.position(at: .now), thumbnails: thumbnails,
                 notice: dragCancelled
@@ -733,11 +732,9 @@ struct LayerRow: View {
             .fixedSize()
             .offset(
                 x: min(
-                    max(0, leadWidth + trackWidth * fraction - FramePeek.width / 2), max(0, rowWidth - FramePeek.width))
+                    max(0, leadWidth + trackWidth * fraction - FramePeek.width / 2), max(0, rowWidth - FramePeek.width)),
+                y: lift
             )
-            // Mở xuống dưới dòng, không che dải đang tua (Phuoc 2026-12-31); hai hàng dưới cùng mở lên trên để không
-            // tràn khỏi ô Lớp.
-            .alignmentGuide(.top) { opensUp ? $0[.bottom] + 6 : -(rowHeight + 6) }
             .allowsHitTesting(false)
         }
     }
@@ -750,6 +747,9 @@ struct LayerRow: View {
         let track = max(1, rowWidth - leadWidth)
         return min(max(Double((x - leadWidth) / track), 0), 1)
     }
+
+    /// Khe giữa dòng và hình xem trước khi tua.
+    static let peekGap: CGFloat = 6
 
     /// Hai hàng dưới cùng (Trang chiếu, Nền): hình xem trước khi tua mở lên trên.
     private var opensPeekUp: Bool { order >= 4 }
@@ -851,7 +851,9 @@ struct LayerRow: View {
                     .offset(x: leadWidth - side - inset, y: inset)
             }
         }
-        .overlay(alignment: .topLeading) {
+        // Hình xem trước khi tua: mở xuống dưới dòng; hai hàng dưới cùng mở lên trên (Phuoc chọn 2026-12-31). Canh theo
+        // mép dưới hay mép trên của dòng rồi dời hẳn ra ngoài dòng, nên không bao giờ che dải đang tua.
+        .overlay(alignment: opensPeekUp ? .bottomLeading : .topLeading) {
             if let dragFraction, let playback {
                 seekPeek(dragFraction, playback: playback)
             }

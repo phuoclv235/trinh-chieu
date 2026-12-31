@@ -24,6 +24,11 @@ struct LayerRowLeadTests {
         #expect(LayerRow.trackFraction(x: 168, leadWidth: 68, rowWidth: 268) == 0.5)
         #expect(LayerRow.trackFraction(x: 300, leadWidth: 68, rowWidth: 268) == 1)
         #expect(LayerRow.trackFraction(x: 50, leadWidth: 68, rowWidth: 40) == 0)
+        // Clip 8 giây, dòng 1920 (nút lớp 235, hình nhỏ 68): đầu, giữa, cuối đường tua là 0, 4, 8 giây.
+        let middle = 68 + (235 - 68) / 2.0
+        #expect(LayerRow.trackFraction(x: 68, leadWidth: 68, rowWidth: 235) * 8 == 0)
+        #expect(abs(LayerRow.trackFraction(x: middle, leadWidth: 68, rowWidth: 235) * 8 - 4) < 0.001)
+        #expect(LayerRow.trackFraction(x: 235, leadWidth: 68, rowWidth: 235) * 8 == 8)
     }
 
     @Test("Chấm ghim: hình nhỏ hẹp (ô chật, cửa sổ 1180) thì chấm 10 điểm, hình đủ rộng thì 14")
