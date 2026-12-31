@@ -65,9 +65,10 @@ struct LayerBar: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 6) {
                 BandFoldButton()
-                Text(verbatim: isNarrow ? String(localized: "Lớp") : String(localized: "Lớp đang lên màn")).blockTitleStyle()
-                .lineLimit(1)
-                .fixedSize()
+                Text(verbatim: isNarrow ? String(localized: "Lớp") : String(localized: "Lớp đang lên màn"))
+                    .blockTitleStyle()
+                    .lineLimit(1)
+                    .fixedSize()
                 headline(summary)
                     .layoutPriority(-1)
                 Spacer(minLength: 4)
