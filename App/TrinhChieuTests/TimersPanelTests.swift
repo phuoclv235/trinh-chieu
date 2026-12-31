@@ -8,6 +8,20 @@ import Testing
 @Suite("Đồng hồ và chữ động trên Mac (TD.5 PR 2)")
 @MainActor
 struct TimersPanelTests {
+    @Test("Tới giờ… điền sẵn mốc 15 phút kế tiếp, đọc lại được, quay vòng qua nửa đêm")
+    func suggestedTargetTime() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+        func at(_ hour: Int, _ minute: Int) -> Date {
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: hour, minute: minute))!
+        }
+        #expect(TimersPanel.suggestedTime(after: at(10, 22), calendar: calendar) == "10:30")
+        #expect(TimersPanel.suggestedTime(after: at(10, 30), calendar: calendar) == "10:45")
+        #expect(TimersPanel.suggestedTime(after: at(23, 50), calendar: calendar) == "00:00")
+        let parsed = TimersPanel.clockTime(TimersPanel.suggestedTime(after: at(9, 5), calendar: calendar))
+        #expect(parsed.map { [$0.hour, $0.minute] } == [9, 15])
+    }
+
     @Test("Bảng nổi Đồng hồ nằm gọn trong cửa sổ, sát dưới nút, kể cả nút sát góc phải ở khổ 1180 (Mac Studio 30/12)")
     func floatingPanelFrame() {
         typealias Panel = FloatingPanelCoordinator<SwiftUI.EmptyView>

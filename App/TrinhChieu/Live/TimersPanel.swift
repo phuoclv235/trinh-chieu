@@ -86,6 +86,7 @@ struct TimersPanel: View {
     @State private var styling: Int?
     @State private var renaming: Int?
     @State private var draftName = ""
+    @FocusState private var nameFocused: Bool
 
     /// Phút của các nút đặt nhanh.
     static let quickMinutes = [5, 10, 15, 30, 45]
@@ -117,6 +118,17 @@ struct TimersPanel: View {
         .fixedSize(horizontal: false, vertical: true)
         .background(Palette.bgOverlay)
         .onChange(of: selected) { _, slot in AppEnvironment.selectedTimerSlot = slot }
+        // Bấm tên khe: bảng lấy phím và đặt con trỏ vào ô tên ngay, gõ được liền (Mac Studio 31/12: phải bấm thêm lần
+        // nữa); xong (Enter, Esc) thì trả phím về cửa sổ chính cho Space, mũi tên.
+        .onChange(of: renaming) { _, slot in
+            if slot != nil {
+                FloatingPanelWindow.beginTyping()
+                nameFocused = true
+            } else {
+                nameFocused = false
+                FloatingPanelWindow.endTyping()
+            }
+        }
         // Esc đóng bảng khi bảng đang nhận phím. Bảng chỉ nhận phím khi gõ chữ (`FloatingPanelAnchor`, để Space, mũi tên
         // vẫn điều khiển trình chiếu sau khi bấm bảng); đang đổi tên thì Esc chỉ huỷ đổi tên.
         .background {
@@ -275,6 +287,7 @@ struct TimersPanel: View {
                 .textFieldStyle(.roundedBorder)
                 .font(Typography.controlStrong)
                 .frame(maxWidth: 160)
+                .focused($nameFocused)
                 .onSubmit { commitName(slot) }
                 .onExitCommand { renaming = nil }
         } else {
@@ -369,13 +382,28 @@ struct TimersPanel: View {
             localized: "Gõ giờ và phút trong ngày, ví dụ 10:30. Giờ đã qua thì đếm âm (quá giờ).")
         alert.addButton(withTitle: String(localized: "Đặt"))
         alert.addButton(withTitle: String(localized: "Huỷ"))
-        let field = NSTextField(string: "")
+        // Điền sẵn mốc 15 phút kế tiếp và bôi đen: bấm Đặt ngay cũng có giờ (Mac Studio 31/12: ô trống chỉ có chữ mờ
+        // "10:30" nên bấm Đặt không ăn), gõ đè là thay.
+        let field = NSTextField(string: Self.suggestedTime(after: Date()))
         field.placeholderString = "10:30"
         field.frame = NSRect(x: 0, y: 0, width: 160, height: 24)
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
-        guard alert.runModal() == .alertFirstButtonReturn, let time = Self.clockTime(field.stringValue) else { return }
+        DispatchQueue.main.async { field.selectText(nil) }
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard let time = Self.clockTime(field.stringValue) else {
+            NSSound.beep()
+            return
+        }
         environment.send(.setTimer(slot, .countdownTo(hour: time.hour, minute: time.minute)))
+    }
+
+    /// Mốc tròn 15 phút kế tiếp sau `date` (giờ máy), dạng "10:45"; gần nửa đêm thì quay về "00:00".
+    static func suggestedTime(after date: Date, calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        let total = ((parts.hour ?? 0) * 60 + (parts.minute ?? 0)) / 15 * 15 + 15
+        let wrapped = total % (24 * 60)
+        return String(format: "%02ld:%02ld", wrapped / 60, wrapped % 60)
     }
 
     /// "10:30", "10.30", "9h30" thành giờ và phút; sai dạng thì `nil`.

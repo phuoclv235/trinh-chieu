@@ -7,12 +7,13 @@ import SwiftUI
 // Không dùng NSPopover như bảng Kiểm tra (`PopoverAnchor`) vì Mac Studio thử 30/12 thấy hai lỗi: NSPopover chỉ giữ bảng
 // trong màn hình nên nút sát góc phải làm bảng thò 149 điểm ra ngoài cửa sổ ở khổ 1180; và kéo đầu bảng để tách không
 // chắc ăn (cú bấm rơi xuống cửa sổ chính). Ở đây bảng là một NSPanel không viền, con của cửa sổ chính:
-// - Đặt ngay dưới nút, ép nằm gọn trong cửa sổ (lề 8 điểm); mũi nhọn tự vẽ, luôn chỉ đúng tâm nút dù bảng bị đẩy sang trái.
+// - Đặt ngay dưới nút, ép nằm gọn trong cửa sổ (lề 8 điểm); mũi nhọn vẽ liền với nền, luôn chỉ đúng tâm nút dù bảng bị đẩy sang trái.
 //   Cửa sổ chính dời hay đổi cỡ thì bảng đi theo.
 // - Kéo vùng đầu bảng (`FloatingPanelDragArea`) quá 3 điểm: bảng rời cửa sổ chính, mất mũi nhọn, thành cửa sổ nổi trên
 //   cùng, đặt đâu cũng được. Tự theo chuột (không dựa vào `performDrag`), nên đầu bảng luôn nhận cú bấm.
 // - `becomesKeyOnlyIfNeeded`: bấm nút trong bảng không lấy phím khỏi cửa sổ chính, nên Space, mũi tên, F1… vẫn điều khiển
-//   trình chiếu ngay sau khi bấm bảng. Bảng chỉ nhận phím khi gõ chữ (đổi tên khe); lúc đó Esc huỷ gõ.
+//   trình chiếu ngay sau khi bấm bảng. Bảng chỉ nhận phím khi gõ chữ (đổi tên khe: `beginTyping`, `endTyping`); lúc đó
+//   Esc huỷ gõ.
 // - Bảng đã tách vẫn là bảng đang mở: bấm nút mở lần nữa là đóng; mở lại thì về dưới nút.
 
 /// Mũi nhọn và trạng thái tách của bảng, đọc bởi phần vẽ SwiftUI.
@@ -60,6 +61,25 @@ final class FloatingPanelWindow: NSPanel {
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
+
+    /// Cửa sổ chính để trả phím về sau khi gõ chữ xong.
+    weak var home: NSWindow?
+
+    /// Bảng đang hiện (chỉ có một bảng kiểu này mỗi lúc).
+    @MainActor static var visible: FloatingPanelWindow? {
+        NSApp.windows.lazy.compactMap { $0 as? FloatingPanelWindow }.first { $0.isVisible }
+    }
+
+    /// Bắt đầu gõ chữ trong bảng (đổi tên khe): lấy phím ngay, khỏi phải bấm thêm lần nữa (Mac Studio 31/12).
+    @MainActor static func beginTyping() {
+        visible?.makeKey()
+    }
+
+    /// Gõ xong: trả phím về cửa sổ chính để Space, mũi tên điều khiển trình chiếu tiếp.
+    @MainActor static func endTyping() {
+        guard let panel = visible, panel.isKeyWindow else { return }
+        panel.home?.makeKey()
+    }
 }
 
 @MainActor final class FloatingPanelCoordinator<Content: View>: NSObject {
@@ -104,12 +124,16 @@ final class FloatingPanelWindow: NSPanel {
         panel.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
         panel.contentViewController = host
         panel.onUserDrag = { [weak self] in self?.detach() }
+        panel.home = parent
         self.host = host
         self.panel = panel
         self.parent = parent
         isDetached = false
         chrome.arrowX = 40
         parent.addChildWindow(panel, ordered: .above)
+        // `addChildWindow` và `removeChildWindow` đưa mức cửa sổ về thường (Mac Studio 31/12: bảng tách có level 0, bấm
+        // cửa sổ chính là bị che): đặt lại `.floating` sau mỗi lần.
+        panel.level = .floating
         place()
         panel.orderFront(nil)
         observe(parent: parent, panel: panel)
@@ -148,6 +172,7 @@ final class FloatingPanelWindow: NSPanel {
         guard !isDetached, let panel else { return }
         isDetached = true
         parent?.removeChildWindow(panel)
+        panel.level = .floating
         chrome.arrowX = nil
         panel.invalidateShadow()
     }
@@ -183,40 +208,60 @@ final class FloatingPanelWindow: NSPanel {
     }
 }
 
-/// Khung vẽ của bảng: mũi nhọn (khi còn neo) trên thân bo góc 10 nền `bgOverlay`, viền sáng mảnh như NSPopover.
+/// Khung vẽ của bảng: thân bo góc 10 nền `bgOverlay` liền với mũi nhọn (khi còn neo) thành một hình, viền sáng mảnh như
+/// NSPopover. Mũi nhọn là một phần của nền (không phải hình rời nằm ngoài khung), nên luôn hiện (Mac Studio 31/12: bản
+/// trước không thấy mũi nhọn ở cỡ nào).
 struct FloatingPanelFrame<Content: View>: View {
     let chrome: FloatingPanelChrome
     let content: Content
 
     static var arrowHeight: CGFloat { 8 }
     static var arrowWidth: CGFloat { 16 }
+    static var radius: CGFloat { 10 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .topLeading) {
-                Color.clear.frame(height: Self.arrowHeight)
-                if let x = chrome.arrowX {
-                    PanelArrow()
-                        .fill(Palette.bgOverlay)
-                        .frame(width: Self.arrowWidth, height: Self.arrowHeight)
-                        .offset(x: x - Self.arrowWidth / 2)
-                }
-            }
-            content
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-        }
-        .fixedSize()
+        let shape = CalloutShape(
+            arrowX: chrome.arrowX, arrowWidth: Self.arrowWidth, arrowHeight: Self.arrowHeight, radius: Self.radius)
+        content
+            .clipShape(RoundedRectangle(cornerRadius: Self.radius))
+            .padding(.top, Self.arrowHeight)
+            .background(shape.fill(Palette.bgOverlay))
+            .overlay(shape.stroke(Color.white.opacity(0.08), lineWidth: 1))
+            .fixedSize()
     }
 }
 
-/// Mũi nhọn chỉ lên.
-struct PanelArrow: Shape {
+/// Thân bo góc với mũi nhọn chỉ lên ở `arrowX` (tính từ mép trái); `arrowX == nil` thì chỉ còn thân, phần trên trống.
+struct CalloutShape: Shape {
+    var arrowX: CGFloat?
+    var arrowWidth: CGFloat
+    var arrowHeight: CGFloat
+    var radius: CGFloat
+
     func path(in rect: CGRect) -> Path {
+        let body = CGRect(
+            x: rect.minX, y: rect.minY + arrowHeight, width: rect.width, height: rect.height - arrowHeight)
+        guard let arrowX else { return Path(roundedRect: body, cornerRadius: radius) }
+        // Một đường viền liền (thân + mũi nhọn), để nét viền không cắt ngang chân mũi nhọn. Mũi nhọn tránh hai góc bo.
+        let half = arrowWidth / 2
+        let x = min(max(rect.minX + arrowX, body.minX + radius + half), body.maxX - radius - half)
         var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.addLine(to: CGPoint(x: rect.midX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.move(to: CGPoint(x: body.minX + radius, y: body.minY))
+        path.addLine(to: CGPoint(x: x - half, y: body.minY))
+        path.addLine(to: CGPoint(x: x, y: rect.minY))
+        path.addLine(to: CGPoint(x: x + half, y: body.minY))
+        path.addArc(
+            tangent1End: CGPoint(x: body.maxX, y: body.minY), tangent2End: CGPoint(x: body.maxX, y: body.maxY),
+            radius: radius)
+        path.addArc(
+            tangent1End: CGPoint(x: body.maxX, y: body.maxY), tangent2End: CGPoint(x: body.minX, y: body.maxY),
+            radius: radius)
+        path.addArc(
+            tangent1End: CGPoint(x: body.minX, y: body.maxY), tangent2End: CGPoint(x: body.minX, y: body.minY),
+            radius: radius)
+        path.addArc(
+            tangent1End: CGPoint(x: body.minX, y: body.minY), tangent2End: CGPoint(x: body.maxX, y: body.minY),
+            radius: radius)
         path.closeSubpath()
         return path
     }
