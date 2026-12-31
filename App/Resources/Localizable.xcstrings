@@ -77294,6 +77294,28 @@
           }
         }
       }
+    },
+    "giây trước khi hết": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seconds before the end"
+          }
+        }
+      }
+    },
+    "Màn chiếu giữ khung từ đây, để thẻ cuối video của YouTube không lên LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The screens hold the frame from here, so YouTube's end-screen cards don't reach the LED"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

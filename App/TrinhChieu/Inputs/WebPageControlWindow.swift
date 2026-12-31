@@ -97,8 +97,12 @@ final class WebPageControlWindow: NSObject, NSWindowDelegate {
         border.setFrame(
             layout.page.union(layout.bar).insetBy(dx: -Self.borderWidth, dy: -Self.borderWidth), display: false)
         bar.makeKeyAndOrderFront(nil)
-        bar.addChildWindow(host.window, ordered: .above)
+        // Trang cao hơn màn (1920 × 1080 trên màn 1080, thử tay PR 676): trang nằm dưới thanh để không đè hàng phát.
+        // Khung chụp là chụp riêng cửa sổ trang nên bị che vẫn không ảnh hưởng LED.
+        bar.addChildWindow(host.window, ordered: .below)
         bar.addChildWindow(border, ordered: .below)
+        // Chỉ video: bấm vào hình không tới trình phát YouTube (bấm là YouTube tự phát, dừng, lệch với hàng phát).
+        host.window.ignoresMouseEvents = host.videoLink != nil
         // ⌘. khi trang đang nhận phím: phím tắt của thanh trên không tới cửa sổ trang (thử tay 25/12).
         host.window.onHoldShortcut = { [weak self] in self?.toggleHold() }
         host.window.onSpace = { [weak self] isRepeat in
@@ -127,6 +131,7 @@ final class WebPageControlWindow: NSObject, NSWindowDelegate {
         refresh?.cancel()
         host.window.onHoldShortcut = nil
         host.window.onSpace = nil
+        host.window.ignoresMouseEvents = false
         bar.removeChildWindow(host.window)
         bar.removeChildWindow(border)
         border.orderOut(nil)
@@ -224,6 +229,9 @@ struct WebPageControlBar: View {
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.bgPanel)
+        // Cửa sổ có thanh tiêu đề trong suốt: bỏ vùng an toàn để hàng nút nằm cùng hàng ba nút đèn, không bị đẩy
+        // xuống sát mép trang (thử tay PR 676: hàng phát bị trang che nửa dưới).
+        .ignoresSafeArea()
         .onAppear { typing = model.address }
         .onChange(of: model.address) { _, next in if !addressFocused { typing = next } }
     }

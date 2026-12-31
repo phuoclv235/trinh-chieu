@@ -49,6 +49,7 @@ struct WebPageSheet: View {
     @State private var usesCustomSize = false
     @FocusState private var addressFocused: Bool
     @State private var startInput = ""
+    @State private var titleTask: Task<Void, Never>?
 
     var body: some View {
         let problem = draft.addressProblem
@@ -59,7 +60,10 @@ struct WebPageSheet: View {
                 TextField("https://kahoot.it", text: $draft.address).textFieldStyle(.roundedBorder)
                     .focused($addressFocused)
                     .accessibilityLabel(Text("Địa chỉ"))
-                    .onChange(of: draft.address) { _, _ in draft.syncStartFromAddress() }
+                    .onChange(of: draft.address) { _, _ in
+                        draft.syncStartFromAddress()
+                        fetchVideoTitle()
+                    }
                 if let problem {
                     Text(verbatim: problem).font(.system(size: 11)).foregroundStyle(Palette.late)
                         .fixedSize(horizontal: false, vertical: true)
@@ -112,7 +116,9 @@ struct WebPageSheet: View {
             customWidth = "\(Int(draft.viewport.width))"
             customHeight = "\(Int(draft.viewport.height))"
             startInput = YouTubePlayback.clock(Double(draft.videoOptions.start))
+            fetchVideoTitle()
         }
+        .onDisappear { titleTask?.cancel() }
     }
 
     /// Phần Chỉ video (TH.2, mẫu `design/youtube-video-only.html` mục 1): chỉ hiện khi địa chỉ là video YouTube.
@@ -153,8 +159,9 @@ struct WebPageSheet: View {
                                     .font(Typography.control.monospacedDigit()).frame(width: 28)
                             }
                             .accessibilityLabel(Text("Dừng sớm"))
-                            Text("giây trước khi hết, để thẻ cuối video không lên LED")
-                                .font(.system(size: 11)).foregroundStyle(Palette.text3)
+                            .help(Text("Màn chiếu giữ khung từ đây, để thẻ cuối video của YouTube không lên LED"))
+                            Text("giây trước khi hết").font(.system(size: 11)).foregroundStyle(Palette.text3)
+                                .lineLimit(1)
                         }
                     }
                     GridRow {
@@ -197,6 +204,21 @@ struct WebPageSheet: View {
                 draft.videoOptions.autoplayOnAir = on
                 draft.videoOptions.pauseOffAir = on
             })
+    }
+
+    /// Tên trống thì lấy tên video (oEmbed công khai của YouTube, không cần khoá; lỗi mạng thì để trống, khi lưu
+    /// lấy tên máy chủ như trang thường).
+    private func fetchVideoTitle() {
+        titleTask?.cancel()
+        guard draft.isNew, draft.name.isEmpty, let link = draft.youTubeLink else { return }
+        let id = link.videoID
+        titleTask = Task {
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled, let title = await YouTubeTitle.fetch(videoID: id), !Task.isCancelled else {
+                return
+            }
+            if draft.name.isEmpty, draft.youTubeLink?.videoID == id { draft.name = title }
+        }
     }
 
     /// Ô "Bắt đầu từ" nhận `1:23`, `1:02:03` hay số giây.
@@ -368,5 +390,29 @@ extension CaptureSourceCard {
             return CardState(
                 text: UIText.s("Đang nghỉ · %@", "\(host)"), lamp: .steady(Palette.text3), isWaiting: false)
         }
+    }
+}
+
+/// Tên video YouTube qua oEmbed công khai (TH.2, thử tay PR 676: tên mặc định "www.youtube.com" khó nhận).
+enum YouTubeTitle {
+    static func fetch(videoID: String) async -> String? {
+        guard YouTubeLink.isVideoID(videoID) else { return nil }
+        var parts = URLComponents(string: "https://www.youtube.com/oembed")
+        parts?.queryItems = [
+            URLQueryItem(name: "url", value: "https://www.youtube.com/watch?v=\(videoID)"),
+            URLQueryItem(name: "format", value: "json"),
+        ]
+        guard let url = parts?.url else { return nil }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 5
+        let session = URLSession(configuration: configuration)
+        defer { session.finishTasksAndInvalidate() }
+        guard let (data, response) = try? await session.data(from: url),  // im-lang: không có tên thì để trống
+            (response as? HTTPURLResponse)?.statusCode == 200, data.count < 64_000,
+            let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],  // im-lang: như trên
+            let title = object["title"] as? String
+        else { return nil }
+        let clean = InputSource.cleanName(title)
+        return clean.isEmpty ? nil : clean
     }
 }

@@ -239,7 +239,9 @@ struct CaptureSourceCard: View {
                 }
             }
             .overlay(alignment: .top) {
-                if let video = sources.webPages.videos[source.id] { VideoOnlyMarks(video: video) }
+                if case .webPage(let page) = source.kind, page.videoOnlyLink != nil {
+                    VideoOnlyMarks(video: sources.webPages.videos[source.id])
+                }
             }
             HStack(spacing: 6) {
                 Image(systemName: Self.icon(source.kind)).font(.system(size: 11))
@@ -841,7 +843,8 @@ struct CaptureSourceSheet: View {
 
 /// Nhãn "Chỉ video" và vạch tiến độ mảnh trên hình thẻ nguồn (TH.2, mẫu mục 2).
 private struct VideoOnlyMarks: View {
-    let video: YouTubePlayback
+    /// `nil` khi trang chưa mở: chỉ có nhãn, chưa có vạch tiến độ.
+    let video: YouTubePlayback?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -853,7 +856,7 @@ private struct VideoOnlyMarks: View {
             }
             .padding(6)
             Spacer(minLength: 0)
-            if video.duration > 0 {
+            if let video, video.duration > 0 {
                 GeometryReader { proxy in
                     Rectangle().fill(Palette.accent)
                         .frame(width: proxy.size.width * min(max(video.time / video.duration, 0), 1), height: 2)
