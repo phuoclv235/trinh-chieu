@@ -2044,13 +2044,25 @@ struct MediaThumbnailView: View {
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
-        if bare {
-            card
-        } else {
-            card
-                .aspectRatio(16 / 9, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        Group {
+            if bare {
+                card
+            } else {
+                card
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            }
         }
+        // Tự xin ảnh khi hiện ra: sau khi mở lại app, ảnh đệm chưa nạp thì chỉ lưới Media xin, nên ô Lớp và kết quả
+        // tìm hiện biểu tượng xám (Mac Studio 31/12, ảnh vừa nhập). Hàng đợi bỏ qua yêu cầu trùng, có thời hạn.
+        .onAppear(perform: requestImage)
+        .onChange(of: info.id) { requestImage() }
+    }
+
+    private func requestImage() {
+        guard !isMissing, !info.isGeneratedBackground else { return }
+        environment.mediaThumbnails.request(
+            info, file: environment.content?.mediaURL(info.id), libraryRoot: environment.library?.root)
     }
 
     @ViewBuilder private var card: some View {
