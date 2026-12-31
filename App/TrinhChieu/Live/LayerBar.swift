@@ -4,7 +4,7 @@ import NodeSync
 import RenderEngine
 import SwiftUI
 
-/// Ô "Lớp đang lên màn" của dải màn hình (T1.20, T1.25). Làm gọn 2026-12-29 (Phuoc duyệt mẫu
+/// Ô "Lớp" (trước 31/12 gọi "Lớp đang lên màn") của dải màn hình (T1.20, T1.25). Làm gọn 2026-12-29 (Phuoc duyệt mẫu
 /// `design/layer-bar-tidy.html` phương án A): ô rộng 260; sáu dòng Âm thanh, Lớp phủ, Clip, Zoom, Trang chiếu, Nền chia
 /// đều chiều cao ô (26–48 điểm, thấp hơn thì cuộn), cách nhau 4, không vạch kẻ. Mỗi dòng: nhãn lớp có màu, tên lớp,
 /// hình nhỏ, giờ còn lại (lớp đang phát), ghim nền, nút xoá to 48 × 28 kèm phím, rê chuột thì đỏ. Không ghi tên tệp
@@ -65,7 +65,8 @@ struct LayerBar: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .center, spacing: 6) {
                 BandFoldButton()
-                Text(verbatim: isNarrow ? String(localized: "Lớp") : String(localized: "Lớp đang lên màn"))
+                // Tên khung ngắn như CẢNH, MEDIA (Phuoc 2026-12-31 "Đổi chữ LỚP ĐANG LÊN MÀN thành gì đó cho ngắn gọn").
+                Text("Lớp")
                     .blockTitleStyle()
                     .lineLimit(1)
                     .fixedSize()
