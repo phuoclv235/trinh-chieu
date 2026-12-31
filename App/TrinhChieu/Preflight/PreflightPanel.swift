@@ -411,6 +411,7 @@ private struct PreflightGroupRow: View {
             if let target = subject.target {
                 UserDefaults.standard.set(target.rawValue, forKey: OutputLookEditorWindow.targetKey)
             }
+            UserDefaults.standard.set(subject.regionID?.uuidString ?? "", forKey: OutputLookEditorWindow.regionKey)
             environment.preflight.isPanelShown = false
             openWindow(id: OutputLookEditorWindow.windowID)
         }

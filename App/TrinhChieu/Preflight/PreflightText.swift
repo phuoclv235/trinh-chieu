@@ -416,6 +416,7 @@ enum PreflightText {
         var lookName: String
         var inputID: InputSourceID
         var regionName: String
+        var regionID: UUID?
 
         init(_ subject: String) {
             let parts = PreflightText.fields(subject)
@@ -426,6 +427,7 @@ enum PreflightText {
                 lookName = part(2)
                 inputID = InputSourceID(part(3))
                 regionName = part(4)
+                regionID = UUID(uuidString: part(5))
             } else {
                 // Kết quả cũ chỉ có mã nguồn.
                 lookName = ""

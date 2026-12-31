@@ -231,7 +231,9 @@ private let backupLog = Logger(.lib, "BackupScheduler")
         if let record {
             last = record
             if let data = try? JSONEncoder().encode(record) { UserDefaults.standard.set(data, forKey: Self.lastKey) }
-            // Dòng "chưa có bản sao lưu mới" của bảng Kiểm tra hết đúng ngay, không chờ bấm kiểm lại.
+            // Cảnh báo "Chưa có bản sao lưu… từ lịch" và dòng "chưa có bản sao lưu mới" của bảng Kiểm tra hết ngay khi
+            // sao lưu xong, không chờ lượt xét lịch sau hay mở lại app (Mac Studio thử PR 687).
+            if let environment { reportOverdue(environment) }
             if let environment, let library = environment.library,
                 preflightMissing(plan: environment.activePlan, library: library) == nil
             {

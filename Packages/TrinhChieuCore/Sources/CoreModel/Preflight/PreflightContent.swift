@@ -94,21 +94,28 @@ public struct PreflightContent: Sendable {
         public var inputID: InputSourceID
         /// Tên bạn đặt cho ô (vùng) trong Cảnh, nếu có.
         public var regionName: String?
+        /// Ô đầu tiên dùng nguồn này, để "Mở Cảnh" chọn sẵn ô.
+        public var regionID: UUID?
 
         public init(
-            target: OutputTarget, lookID: UUID, lookName: String, inputID: InputSourceID, regionName: String? = nil
+            target: OutputTarget, lookID: UUID, lookName: String, inputID: InputSourceID, regionName: String? = nil,
+            regionID: UUID? = nil
         ) {
             self.target = target
             self.lookID = lookID
             self.lookName = lookName
             self.inputID = inputID
             self.regionName = regionName
+            self.regionID = regionID
         }
 
-        /// `subject` của điểm cần xem: `<đầu ra>\u{1F}<mã Cảnh>\u{1F}<tên Cảnh>\u{1F}<mã nguồn>\u{1F}<tên ô>`.
+        /// `subject` của điểm cần xem, các phần cách nhau bằng `\u{1F}`: đầu ra, mã Cảnh, tên Cảnh, mã nguồn, tên ô,
+        /// mã ô. Không đưa mã ô vào thì hai lần kiểm cùng Cảnh cho cùng `id`.
         public var subject: String {
-            [target.rawValue, lookID.uuidString, lookName, inputID.rawValue, regionName ?? ""].joined(
-                separator: "\u{1F}")
+            [
+                target.rawValue, lookID.uuidString, lookName, inputID.rawValue, regionName ?? "",
+                regionID?.uuidString ?? "",
+            ].joined(separator: "\u{1F}")
         }
     }
 
@@ -227,11 +234,13 @@ public struct PreflightContent: Sendable {
             for region in regions {
                 guard case .input(let inputID) = region.component else { continue }
                 usedInputs.insert(inputID)
+                // Nguồn Zoom là nguồn dựng sẵn của mọi máy: chưa mở Zoom thì chưa có hình, không phải thiếu nguồn.
+                guard !inputID.isZoom else { continue }
                 if provider.inputRef(for: inputID) == nil, seen.insert(inputID).inserted {
                     missingInputs.append(
                         MissingInput(
                             target: target, lookID: look.id, lookName: look.name, inputID: inputID,
-                            regionName: region.name))
+                            regionName: region.name, regionID: region.id))
                 }
             }
         }

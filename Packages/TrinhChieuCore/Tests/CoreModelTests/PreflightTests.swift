@@ -355,11 +355,13 @@ struct PreflightTests {
         let subjects = Set(report.findings.map(\.subject))
         for target in [OutputTarget.program, .broadcast] {
             let expected = PreflightContent.MissingInput(
-                target: target, lookID: look.id, lookName: "Hai nguồn", inputID: lost)
+                target: target, lookID: look.id, lookName: "Hai nguồn", inputID: lost, regionID: regions[0].id)
             #expect(subjects.contains(expected.subject))
         }
         #expect(report.findings.allSatisfy { $0.severity == .shouldFix })
+        // Nguồn Zoom chưa có hình (Zoom chưa mở) không phải nguồn thiếu (Mac Studio thử PR 687).
         fixture.provider.inputs.removeValue(forKey: .zoomWindow)
+        #expect(await fixture.report(looks: [.program: look.id]).findings.count == 1)
         #expect(await fixture.report(looks: [.program: builtIn]).findings.isEmpty)
     }
 
