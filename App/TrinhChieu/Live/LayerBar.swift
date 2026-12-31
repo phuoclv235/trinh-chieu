@@ -879,7 +879,8 @@ struct LayerRow: View {
         .overlay(alignment: .topTrailing) {
             // Lỡ thả tay: "Quay lại 1:23" 5 giây ngay ngoài dòng (Phuoc chọn A 2026-12-30; 2026-12-31 không gì che
             // dải): kéo tua tiếp trên dòng vẫn ăn ngay. Dời hẳn ra ngoài bằng `offset` (``noteLift``).
-            if let transportLayer {
+            // Đang kéo lần mới: ẩn nhãn của lần trước, không đè ô giờ (Mac Studio chấm PR 678).
+            if let transportLayer, dragFraction == nil {
                 SeekUndoButton(source: .layerRow, layer: transportLayer)
                     .offset(y: noteLift(SeekUndoButton.height))
             }
