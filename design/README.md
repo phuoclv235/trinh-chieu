@@ -694,3 +694,9 @@ Tệp `editor-modes.html` (một tệp tự đứng, không dùng `tokens.css` �
 
 Tệp `layer-pads.html`; bản xem được: artifact https://claude.ai/artifact/62Q1FsafnuFuGfTtK3MXkJ. Nút pad #2C2C30 không viền (trống #222225, chữ chìm), màu và sóng của dòng đang chạy ở Chương trình đặc tới cuối nút, tiến độ phát là phần màu lấp từ trái, kéo ngang để tua, F1 hết bề ngang, dòng Âm thanh có vạch sóng. Mẫu có so hai kiểu đuôi; bản code theo kiểu đặc. Phần Khoá trong mẫu (tắt nút xoá) không làm: Khoá chỉ chặn sửa chương trình.
 
+
+## Đồng hồ thành bảng nổi dưới nút (`timers-popover.html`, 2026-12-30, Phuoc chọn A)
+
+Phuoc 2026-12-30: "Bảng nổi cho đồng hồ đếm ngược luôn" (cùng kiểu bảng Kiểm tra, PR 670). Bản xem được: artifact https://claude.ai/artifact/SsHXi1asQajGeaMdfWgzmp. Ba phương án: A bảng nổi neo dưới nút, kéo đầu bảng ra thì tách thành cửa sổ nổi (đề xuất); B chỉ bảng nổi; C giữ cửa sổ nổi của `timers-dock.html`. Bảng rộng 380 nằm dưới nút Đồng hồ nên che ô Zoom ở dải màn hình (khổ 1180 che thêm nửa ô Màn nhắc), không che ô LED.
+
+Phuoc chọn **A** cùng ngày (00:22 giờ VN 31/12): bảng nổi dưới nút, kéo đầu bảng ra thành cửa sổ nổi trên cùng.
