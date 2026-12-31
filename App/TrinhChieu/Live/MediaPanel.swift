@@ -2038,9 +2038,22 @@ struct MediaThumbnailView: View {
     var isMissing = false
     /// Nền ô cờ (ngăn Lớp phủ, T1.23) để thấy phần trong suốt.
     var checkerboard = false
+    /// Phủ kín khung chứa, không giữ tỉ lệ 16:9, không bo góc: chỗ chứa tự cắt hình (ô đầu dòng ô Lớp, Phuoc
+    /// 2026-12-31 "Vẫn bị hở cam chỗ bo góc, chưa cắt thẳng ở cạnh phải thumb").
+    var bare = false
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
+        if bare {
+            card
+        } else {
+            card
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        }
+    }
+
+    @ViewBuilder private var card: some View {
         let thumbs = environment.mediaThumbnails
         let _ = thumbs.revision
         ZStack {
@@ -2074,8 +2087,6 @@ struct MediaThumbnailView: View {
                 .padding(6)
             }
         }
-        .aspectRatio(16 / 9, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
     }
 }
 

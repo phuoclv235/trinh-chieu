@@ -1413,7 +1413,7 @@ private struct LayerRowThumb: View {
                 if info.kind == .audio {
                     AudioThumb()
                 } else {
-                    MediaThumbnailView(info: info, checkerboard: kind == .overlay)
+                    MediaThumbnailView(info: info, checkerboard: kind == .overlay, bare: bare)
                 }
             } else {
                 Color.black
