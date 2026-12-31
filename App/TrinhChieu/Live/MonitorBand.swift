@@ -634,11 +634,12 @@ struct ZoomCell: View {
             preview
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .frame(width: Self.previewWidth, height: frameHeight, alignment: .topLeading)
-            // Cột lên màn xếp từ trên, thứ tự cố định LED → Màn nhắc → Dải → Bảng (mẫu `design/ui-fix-0926.html`,
-            // Phuoc duyệt 2026-12-20). Chưa vào phòng thì Dải và Bảng mờ, không ẩn, để nút không nhảy chỗ.
+            // Cột lên màn xếp từ trên, thứ tự cố định LED → Dải → Màn nhắc → Bảng: hai cách đưa Zoom lên LED (toàn
+            // khung, dải) nằm sát nhau (Phuoc 2026-01-01 "Chỉnh nút LED Full và LED Dải lại gần nhau", mẫu
+            // `design/zoom-backdrop-toggle.html`; trước đó LED → Màn nhắc → Dải → Bảng, `design/ui-fix-0926.html`).
+            // Chưa vào phòng thì Dải và Bảng mờ, không ẩn, để nút không nhảy chỗ.
             VStack(spacing: 4) {
                 ledButton
-                stageButton
                 HStack(spacing: 4) {
                     ZoomRibbonButton()
                     ZoomRibbonStyleButton()
@@ -646,6 +647,7 @@ struct ZoomCell: View {
                 .disabled(!inMeeting)
                 .opacity(inMeeting ? 1 : 0.4)
                 .help(inMeeting ? Text(verbatim: "") : Text("Dùng được khi vào phòng"))
+                stageButton
                 boardButton(height: frameHeight - Self.columnTop)
                     .disabled(!inMeeting)
                     .opacity(inMeeting ? 1 : 0.4)
@@ -684,8 +686,9 @@ struct ZoomCell: View {
             SendInputsBlockedNotice()
         } else {
             ZoomRoomStatusLine()
-            // Nút Mờ nền to, cao qua hai hàng Bố cục và Tiếng ở cột nút (Phuoc 2026-12-31 "nút to qua 2 hàng tiếng và
-            // bố cục", mẫu `design/zoom-backdrop-toggle.html`); hai hàng thu về đúng bề ngang khung.
+            // Nút gạt Mờ nền ở cột nút, giữa hai hàng Bố cục và Tiếng (Phuoc 2026-12-31 "nút to qua 2 hàng tiếng và
+            // bố cục", 2026-01-01 "là một nút gạt thôi", mẫu `design/zoom-backdrop-toggle.html`); hai hàng thu về đúng
+            // bề ngang khung.
             HStack(alignment: .top, spacing: Self.gap) {
                 VStack(alignment: .leading, spacing: 6) {
                     WideRow(icon: "square.grid.2x2", spansColumn: true, width: Self.previewWidth) {
@@ -705,8 +708,7 @@ struct ZoomCell: View {
                     }
                     .help(Text("Tiếng người dự ra loa hội trường: theo hình Zoom trên LED, luôn bật hoặc tắt"))
                 }
-                ZoomBackdropButton(fills: true)
-                    .frame(width: Self.columnWidth)
+                ZoomBackdropToggle(labeled: true)
             }
             .frame(width: Self.width, alignment: .leading)
         }
@@ -983,102 +985,63 @@ private struct ZoomAudioRow: View {
             .fixedSize(horizontal: !compact, vertical: false)
             .help(Text("Tiếng người dự ra loa hội trường: theo hình Zoom trên LED, luôn bật hoặc tắt"))
             if compact {
-                // Ô vuông Mờ nền cuối hàng, như ô vuông Bảng ở hàng Bố cục (Phuoc 2026-12-31).
-                ZoomBackdropButton()
+                // Nút gạt Mờ nền nhỏ cuối hàng (Phuoc 2026-01-01 "là một nút gạt thôi").
+                ZoomBackdropToggle()
             }
         }
         .frame(maxWidth: compact ? ZoomCell.width : nil).frame(height: Metrics.controlHeightSmall)
     }
 }
 
-/// Nút "Mờ nền" ở tab Nhận về của ô Zoom (Phuoc 2026-12-31 "Đưa nút on/off mờ nền khi bật Zoom ra ngoài bảng điều
-/// khiển luôn", mẫu `design/zoom-backdrop-toggle.html` phương án A): cùng công tắc với Cài đặt › Zoom "Làm mờ, tối nền
-/// khi bật Zoom" (`ShowSettings.zoomBackdrop`), bấm là đổi ngay trên LED và xem trước. Ô rộng: nút to cao qua hai hàng
-/// Bố cục và Tiếng, rộng đúng cột nút; ô thẻ hẹp: ô vuông biểu tượng cuối hàng Tiếng. Dùng được cả khi chưa vào phòng
-/// (nguồn chụp cửa sổ Zoom).
-private struct ZoomBackdropButton: View {
-    /// Ô rộng: nút chữ cao qua hai hàng, giãn đủ cột nút. Không thì ô vuông biểu tượng.
-    var fills = false
-    /// Cao nút ở ô rộng: hai hàng 24 và khe 6.
+/// Nút gạt "Mờ nền" ở tab Nhận về của ô Zoom (Phuoc 2026-12-31 "Đưa nút on/off mờ nền khi bật Zoom ra ngoài bảng
+/// điều khiển luôn"; 2026-01-01 "Nút Mờ nền là một nút gạt thôi", mẫu `design/zoom-backdrop-toggle.html`): cùng công
+/// tắc với Cài đặt › Zoom "Làm mờ, tối nền khi bật Zoom" (`ShowSettings.zoomBackdrop`), gạt là đổi ngay trên LED và
+/// xem trước. Ô rộng: chữ "Mờ nền" + nút gạt ở cột nút, giữa hai hàng Bố cục và Tiếng; ô thẻ hẹp: nút gạt nhỏ cuối hàng
+/// Tiếng. Dùng được cả khi chưa vào phòng (nguồn chụp cửa sổ Zoom).
+private struct ZoomBackdropToggle: View {
+    /// Ô rộng: có chữ, rộng đúng cột nút, cao bằng hai hàng 24 và khe 6. Không thì chỉ nút gạt nhỏ.
+    var labeled = false
+    /// Cao vùng nút gạt ở ô rộng: hai hàng 24 và khe 6.
     static let tallHeight: CGFloat = 24 * 2 + 6
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
-        let on = environment.settings.value.zoomBackdrop
-        if fills {
-            Button {
-                environment.setZoomBackdrop(!on)
-            } label: {
-                VStack(spacing: 1) {
-                    HStack(spacing: 5) {
-                        Circle().fill(on ? Palette.accent : Palette.textDisabled).frame(width: 6, height: 6)
-                        Text("Mờ nền").lineLimit(1)
-                    }
-                    .font(Typography.controlStrong)
-                    Text(on ? "Bật" : "Tắt")
-                        .font(Typography.caption)
-                        .foregroundStyle(on ? Palette.accent : Palette.text3)
+        let binding = Binding(
+            get: { environment.settings.value.zoomBackdrop }, set: { environment.setZoomBackdrop($0) })
+        let help = Text(verbatim: Self.help(keys: environment.keyLabel(.toggleZoomBackdrop)))
+        if labeled {
+            // Chữ trái, nút gạt sát mép phải cột (thẳng mép phải nút LED, Bảng).
+            HStack(spacing: 6) {
+                Text("Mờ nền").font(Typography.controlStrong).foregroundStyle(Palette.text).lineLimit(1)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 0)
+                Toggle(isOn: binding) {
+                    Text("Làm mờ, tối nền khi bật Zoom")
                 }
-                .frame(maxWidth: .infinity)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
             }
-            // Cao bằng hai hàng 24 và khe 6 giữa chúng.
-            .buttonStyle(ControlButtonStyle(small: true, height: Self.tallHeight))
-            .overlay(alignment: .leading) {
-                if on {
-                    Rectangle().fill(Palette.accent).frame(width: 3).padding(.vertical, 1)
-                }
-            }
-            .accessibilityAddTraits(on ? .isSelected : [])
-            .accessibilityLabel(Text("Làm mờ, tối nền khi bật Zoom"))
-            .help(Text(verbatim: Self.help(on: on, keys: environment.keyLabel(.toggleZoomBackdrop))))
+            .padding(.leading, 6)
+            .frame(width: ZoomCell.columnWidth, height: Self.tallHeight)
+            .help(help)
         } else {
-            IconButton(
-                systemImage: "aqi.medium", label: "Làm mờ, tối nền khi bật Zoom",
-                shortcutHint: environment.keyLabel(.toggleZoomBackdrop), isOn: on, small: true
-            ) {
-                environment.setZoomBackdrop(!on)
+            Toggle(isOn: binding) {
+                Text("Làm mờ, tối nền khi bật Zoom")
             }
+            .labelsHidden()
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+            .help(help)
         }
     }
 
-    private static func help(on: Bool, keys: String?) -> String {
-        let state = on ? String(localized: "Đang bật") : String(localized: "Đang tắt")
-        var text = String(localized: "Làm mờ, tối Nền và Trang chiếu dưới hình Zoom trên LED") + " · " + state
+    private static func help(keys: String?) -> String {
+        var text = String(localized: "Làm mờ, tối Nền và Trang chiếu dưới hình Zoom trên LED")
         if let keys {
             text += " · " + keys
         }
         return text
-    }
-}
-
-private struct StageModeRow: View {
-    /// Ô thẻ hẹp: giãn đủ hàng, kèm ô vuông Bảng ⌥S. Ô rộng: bề rộng tự nhiên, nút Bảng ở cột lên màn.
-    var compact = true
-    @Environment(AppEnvironment.self) private var environment
-    @AppStorage(LiveCenterPane.storageKey) private var showsStageBoard = false
-
-    var body: some View {
-        let meeting = environment.zoomMeeting
-        HStack(spacing: 6) {
-            ZoomRowIcon(systemName: "square.grid.2x2")
-            SegmentedChoice(
-                options: ZoomMeetingController.StageMode.allCases.map { .init(value: $0, title: $0.title) },
-                selection: Binding(get: { meeting.stageMode }, set: { meeting.setStageMode($0) }),
-                accessibilityTitle: Text("Bố cục Sân khấu"),
-                small: true, fills: compact
-            )
-            .fixedSize(horizontal: !compact, vertical: false)
-            .disabled(meeting.status != .receiving)
-            if compact {
-                IconButton(
-                    systemImage: "rectangle.leadinghalf.inset.filled", label: "Bảng Sân khấu", shortcutHint: "⌥S",
-                    isOn: showsStageBoard, small: true
-                ) {
-                    LiveCenterPane.set(boardOpen: !showsStageBoard)
-                }
-            }
-        }
-        .frame(maxWidth: compact ? ZoomCell.width : nil).frame(height: Metrics.controlHeightSmall)
     }
 }
 

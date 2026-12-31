@@ -86,6 +86,8 @@ ol li{margin:3px 0}
 .tg.on::before{content:"";position:absolute;left:0;top:1px;bottom:1px;width:3px;background:var(--accent);border-radius:1px}
 .b.tg.on{background:var(--bg-raised);color:var(--text)}
 .card .seg span{overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.swrow{width:120px;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 8px;font-weight:600;cursor:pointer;flex:none}
+.sw{cursor:pointer}.sw.off{background:#4a4c55}.sw.off::after{right:auto;left:2px}
 .tg .dot{background:#5a5a61}.tg.on .dot{background:var(--accent)}
 .tg small{font-weight:400;color:var(--text-2);font-size:11px}
 .hl{box-shadow:0 0 0 2px var(--ok);border-radius:6px}
@@ -112,11 +114,11 @@ ol li{margin:3px 0}
 <p class="note">Bấm nút Mờ nền ngay trong ô (viền xanh) hay ở thanh trên. Công tắc ở Cài đặt › Trực tiếp vẫn giữ, hai chỗ là một.</p>
 <div id="vp"><div id="stage">
   <div class="col"><h2>Cửa sổ 1920, 1512: ô Zoom rộng, tab Nhận về</h2><div class="cell" id="wide"></div>
-    <ol><li>Nút <b>Mờ nền</b> to, cao qua hai hàng Bố cục và Tiếng (Phuoc 31/12), đúng cột nút 120 dưới cột LED · Nhắc · Dải · Bảng. Bố cục và Tiếng thu về đúng bề ngang khung. Không thêm hàng.</li>
-    <li>Bật: chấm và vạch cam bên trái, dòng nhỏ Bật. Tắt: chấm xám, dòng nhỏ Tắt.</li>
+    <ol><li><b>Mờ nền</b> là một nút gạt (Phuoc 1/1), đứng ở cột 120 bên phải, giữa hai hàng Bố cục và Tiếng. Hai hàng đó thu về đúng bề ngang khung. Không thêm hàng.</li><li>Cột nút đổi thứ tự: LED · Dải nằm sát nhau (Phuoc 1/1), rồi Nhắc, Bảng.</li>
+    <li>Gạt sang phải là bật (xanh), sang trái là tắt (xám).</li>
     <li>Dùng được cả khi chưa vào phòng (nguồn Zoom chụp cửa sổ cũng mờ nền).</li></ol></div>
   <div class="col"><h2>Cửa sổ 1180, 1280: ô thẻ hẹp</h2><div class="card" id="card"></div>
-    <ol style="width:220px"><li>Ô vuông cuối hàng Tiếng, như ô vuông Bảng ở hàng Bố cục. Bật thì sáng cam. Tên đầy đủ khi rê chuột.</li></ol></div>
+    <ol style="width:220px"><li>Nút gạt nhỏ cuối hàng Tiếng. Tên đầy đủ khi rê chuột. Hàng dưới đã có LED, Dải sát nhau.</li></ol></div>
   <div class="col"><h2>Màn LED khi Zoom đang lên</h2><div class="led" id="led"><div class="bg"></div><div class="txt">Vui Mùa Giáng Sinh</div><div class="zoom"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="cap" id="cap"></span></div>
     <ol style="width:380px"><li>Bấm là đổi ngay trên LED và xem trước, không chờ lần bật Zoom sau.</li>
     <li>Gán phím được ở Cài đặt › Phím tắt (mặc định không gán phím), có trong ⌘K "Mờ nền khi bật Zoom".</li></ol></div>
@@ -136,8 +138,8 @@ function wide(){
   const t=T[S.lang],inRoom=S.st!=='none',on=S.on==='1',dim=inRoom?'':' dim',hl=S.hl?' hl':'';
   const head='<div class="row" style="gap:12px"><span class="row" style="width:264px;gap:6px"><span class="chev">‹</span><span class="lamp" style="background:'+(inRoom?'var(--ok)':'#5a5a61')+'"></span><span class="title">ZOOM</span><span class="room">'+(inRoom?'TNHN':'Chọn phòng')+' ⌃⌄</span></span><span class="tabs" style="width:120px"><span class="on">'+t.in+'</span><i></i><span>'+t.out+'</span></span></div>';
   const pv=inRoom?'<div class="pv" style="width:264px;height:148px">'+tiles(8)+'</div>':'<div class="pv" style="width:264px;height:148px"><div class="empty">'+t.none+'</div></div>';
-  const col='<div class="btns" style="width:120px"><div class="b on">LED <small>F4</small></div><div class="b on">'+t.cue+'</div><div class="b2'+dim+'"><div class="b">'+t.strip+'</div><div class="b sq">⚙</div></div><div class="b big'+dim+'" style="height:64px">'+t.board+'<small>'+t.board2+'</small></div></div>';
-  const btn='<span class="b tg'+(on?' on':'')+hl+'" data-toggle title="'+t.tip+'" style="width:120px;height:54px;flex-direction:column;gap:2px;justify-content:center;padding-left:6px"><span style="display:flex;align-items:center;gap:6px"><span class="dot"></span>'+t.bd+'</span><small>'+(on?t.onw:t.offw)+'</small></span>';
+  const col='<div class="btns" style="width:120px"><div class="b on">LED <small>F4</small></div><div class="b2'+dim+'"><div class="b">'+t.strip+'</div><div class="b sq">⚙</div></div><div class="b on">'+t.cue+'</div><div class="b big'+dim+'" style="height:64px">'+t.board+'<small>'+t.board2+'</small></div></div>';
+  const btn='<label class="swrow'+hl+'" data-toggle title="'+t.tip+'"><span>'+t.bd+'</span><span class="sw'+(on?'':' off')+'"></span></label>';
   const rows='<div class="status"><span class="gut"><span class="dot" style="background:'+(inRoom?'var(--ok)':'#9a999f')+'"></span></span>'+(inRoom?t.line:'<span style="color:var(--text-3)">'+t.none+'</span>')+'</div>'
   +'<div class="r6" style="display:flex;gap:12px;width:396px"><div style="display:flex;flex-direction:column;gap:6px;width:264px"><div class="row'+dim+'" style="width:264px"><span class="gut">'+I.grid+'</span>'+seg(t.grid,0,true)+'</div>'
   +'<div class="row" style="width:264px"><span class="gut">'+I.spk+'</span>'+seg(t.aud,0,true)+'</div></div>'+btn+'</div>';
@@ -145,7 +147,7 @@ function wide(){
 }
 function card(){
   const t=T[S.lang],inRoom=S.st!=='none',on=S.on==='1',hl=S.hl?' hl':'';
-  const sq='<span class="sq'+(on?' on':'')+hl+'" data-toggle title="'+t.tip+'">'+I.dots(on?'#f0814a':'#a7a6aa')+'</span>';
+  const sq='<span class="sw'+(on?'':' off')+hl+'" data-toggle title="'+t.tip+'" style="margin-left:2px"></span>';
   let body='<div class="row"><span class="chev">‹</span><span class="lamp" style="background:'+(inRoom?'var(--ok)':'#5a5a61')+'"></span><span class="room">'+(inRoom?'TNHN':'Chọn phòng')+' ⌃⌄</span><span class="sp"></span><span class="tabs"><span class="on" style="padding:0 6px">'+t.in+'</span><i></i><span style="padding:0 6px">'+t.out+'</span></span></div>'
   +'<div class="pv" style="width:196px;height:110px">'+(inRoom?tiles(8):'<div class="empty">'+t.none+'</div>')+'</div>';
   if(inRoom) body+='<div class="row"><span class="gut">'+I.grid+'</span>'+seg(t.grid,0,true)+'<span class="sq">'+I.board+'</span></div>';
