@@ -26,4 +26,16 @@ public enum SongOrderFit {
         }
         return start < end ? start..<end : 0..<0
     }
+
+    /// Bề rộng danh sách trong khung nổi thứ tự hát: vừa tên đoạn dài nhất cộng phần khung của dòng (⋮⋮, chấm đang
+    /// chiếu, ✕, lề), kẹp trong `minimum...maximum` (Phuoc 2026-12-31: "Thu chiều ngang bảng nổi của chip thứ tự").
+    /// Tên dài hơn mức trần thì dòng cắt chữ, khung không nở theo.
+    public static func panelListWidth(
+        longestLabel: Double, editable: Bool, minimum: Double = 168, maximum: Double = 300
+    ) -> Double {
+        // Lề dòng trong List 8, lề trong dòng 16, chấm đang chiếu 6 + 8, khoảng trống tối thiểu 4, chừa thanh cuộn 8;
+        // sửa được thì thêm ⋮⋮ 10 + 8 và ✕ 22 + 8.
+        let chrome = 8.0 + 16 + 14 + 4 + 8 + (editable ? 18 + 30 : 0)
+        return min(max(longestLabel.rounded(.up) + chrome, minimum), maximum)
+    }
 }

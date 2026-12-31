@@ -102,7 +102,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Editing/SectionAssign.swift` | `Presentation` (mở rộng), `GroupLabel` (mở rộng): Gán nhanh đoạn cho một trang (chuột phải › Đoạn, Phuoc 2026-12-30): trang được chọn mở đầu đoạn mang nhãn mới, các trang sau nó trong cùng đoạn đi theo. |
 | `Editing/SlideAttachEditing.swift` | `SlideAttachment`, `SlideAttachEditing`, `LiveEditImpact`: Gắn, gỡ nền riêng và hành động của một trang (T1.29). |
 | `Editing/SlideText.swift` | `Slide` (mở rộng), `Element` (mở rộng) |
-| `Editing/SongOrderFit.swift` | `SongOrderFit`: chọn dải chip thứ tự hát vừa một hàng (chip thừa gom vào "+N", giữ chip đang chiếu, không vừa thì rỗng); hàm thuần cho `SongOrderRow` ở `App/TrinhChieu/Live/SlideStage.swift`. Phuoc 2026-12-30. |
+| `Editing/SongOrderFit.swift` | `SongOrderFit`: chọn dải chip thứ tự hát vừa một hàng (chip thừa gom vào "+N", giữ chip đang chiếu, không vừa thì rỗng) và bề rộng danh sách khung nổi theo tên đoạn dài nhất; hàm thuần cho `SongOrderRow` ở `App/TrinhChieu/Live/SlideStage.swift`. Phuoc 2026-12-30. |
 | `Editing/StageBlockEditing.swift` | `LookEditing` (mở rộng): Phép soạn khối màn nhắc của một Cảnh (TB.7, ``OutputLook/stageBlocks``): thêm, xoá, dời, đổi cỡ, ẩn hiện, bộ khối mặc định. |
 | `Editing/UndoOrder.swift` | `UndoOrder`: Thứ tự hoàn tác giữa nhiều nơi giữ bước hoàn tác riêng (G3: xoá media, chuyển ngăn, xoá bài hát, sửa chương trình…). |
 | `Input/AudioDelayLine.swift` | `AudioDelayLine`: Trễ tiếng (N3a, TV.3b): đường trễ một kênh cho tiếng gửi Zoom và tiếng bản ghi, để tiếng khớp môi với hình camera đến chậm hơn. |
