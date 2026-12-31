@@ -248,17 +248,22 @@ extension EnvironmentValues {
 /// Nút `‹` ở đầu tiêu đề một ô của dải: gập ô thành thanh dọc. Ngoài dải thì không hiện.
 struct BandFoldButton: View {
     @Environment(\.bandFold) private var action
+    @State private var isHovered = false
 
     var body: some View {
         if let action {
             Button(action: action.fold) {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(Palette.text3)
-                    .frame(width: 16, height: 16)
+                    .foregroundStyle(isHovered ? Palette.text : Palette.text3)
+                    .frame(width: 18, height: 18)
+                    .background(
+                        RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(isHovered ? Palette.bgHover : .clear)
+                    )
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.hoverPlain)
+            .buttonStyle(.plain)  // tự đổi màu khi rê
+            .onHover { isHovered = $0 }
             .help(Text("Gập ô này"))
             .accessibilityLabel(Text("Gập ô"))
         }
@@ -904,6 +909,7 @@ private struct StageLookMenu: View {
         .menuStyle(.button)
         .buttonStyle(ControlButtonStyle(small: true))
         .fixedSize()
+        .menuHover()
         .help(Text("Bố cục của màn hình nhắc"))
     }
 }
@@ -1036,6 +1042,7 @@ private struct SendLookRow: View {
             .menuStyle(.button)
             .buttonStyle(ControlButtonStyle(kind: otherName == nil ? .standard : .primary, small: true))
             .fixedSize()
+            .menuHover()
             .help(Text("Chọn bố cục khác cho hình gửi lên Zoom"))
             // "Phông camera: Mờ" (TV.6, mẫu `design/text-motion.html`): chỉ khi bố cục gửi đi có camera.
             if let look = looks.first(where: { $0.id == current }), Self.usesCamera(look) {

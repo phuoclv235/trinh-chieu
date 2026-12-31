@@ -240,6 +240,7 @@ struct LEDOutputPanel: View {
                 .menuStyle(.button)
                 .buttonStyle(ControlButtonStyle(kind: pattern == nil ? .standard : .danger, small: true))
                 .fixedSize()
+                .menuHover()
             }
             Hairline()
             Button {

@@ -242,6 +242,7 @@ struct PreServiceLoopSheet: View {
         .menuStyle(.button)
         .controlSize(.small)
         .fixedSize()
+        .menuHover()
         .disabled(rows.count >= PreServiceLoop.maxSlides)
     }
 

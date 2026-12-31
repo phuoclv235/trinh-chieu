@@ -350,6 +350,7 @@ private struct ThemeBackgroundFields: View {
                 Text(verbatim: current?.originalName ?? String(localized: "Chọn từ Media…")).lineLimit(1)
             }
             .menuStyle(.button)
+            .menuHover()
         }
         if current?.kind == .video {
             InspectorGroup(spacing: 0) {

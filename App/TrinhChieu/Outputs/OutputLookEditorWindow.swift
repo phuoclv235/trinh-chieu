@@ -679,6 +679,7 @@ struct OutputLookEditorWindow: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
+            .menuHover()
             .font(Typography.control)
             .disabled(full && target != .stage)
             if full {

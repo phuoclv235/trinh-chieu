@@ -150,6 +150,7 @@ private struct PresentationFields: View {
                     .menuStyle(.button)
                     .controlSize(.small)
                     .fixedSize()
+                    .menuHover()
             }
             // Nhịp trang (TA.6 PR 3): chỉ cho bộ đã lưu vào thư viện (nhịp gắn với mã bộ trình chiếu).
             if environment.library?.presentations[presentation.id] != nil {

@@ -157,6 +157,7 @@ struct ArrangementBar: View {
         .menuStyle(.button)
         .controlSize(.small)
         .fixedSize()
+        .menuHover()
         .accessibilityLabel(Text("Choose arrangement"))
     }
 }

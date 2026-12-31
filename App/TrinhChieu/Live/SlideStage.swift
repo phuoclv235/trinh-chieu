@@ -280,6 +280,7 @@ struct SourceHeader: View {
                 .menuIndicator(.hidden)
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
                 .fixedSize()
+                .menuHover()
                 .help(Text("Sửa bài, Theo nhịp"))
                 .accessibilityLabel(Text("Sửa bài, Theo nhịp"))
             }
@@ -491,6 +492,7 @@ private struct ArrangementControls: View {
         .menuStyle(.button)
         .buttonStyle(ControlButtonStyle(small: true))
         .fixedSize()
+        .menuHover()
     }
 
     private struct Occurrence: Identifiable, Equatable {
@@ -574,6 +576,7 @@ private struct ArrangementControls: View {
         .menuStyle(.button)
         .buttonStyle(ControlButtonStyle(small: true))
         .fixedSize()
+        .menuHover()
         .accessibilityLabel(Text("Choose song order"))
     }
 

@@ -479,6 +479,7 @@ struct MediaPanel: View {
                     }
                     .menuStyle(.button)
                     .fixedSize()
+                    .menuHover()
                 }
             } else {
                 Button {
