@@ -102,7 +102,7 @@ final class WebPageControlWindow: NSObject, NSWindowDelegate {
         bar.addChildWindow(host.window, ordered: .below)
         bar.addChildWindow(border, ordered: .below)
         // Chỉ video: bấm vào hình không tới trình phát YouTube (bấm là YouTube tự phát, dừng, lệch với hàng phát).
-        host.window.ignoresMouseEvents = host.videoLink != nil
+        host.window.blocksPointer = { [weak host] in host?.videoLink != nil }
         // ⌘. khi trang đang nhận phím: phím tắt của thanh trên không tới cửa sổ trang (thử tay 25/12).
         host.window.onHoldShortcut = { [weak self] in self?.toggleHold() }
         host.window.onSpace = { [weak self] isRepeat in
@@ -131,7 +131,7 @@ final class WebPageControlWindow: NSObject, NSWindowDelegate {
         refresh?.cancel()
         host.window.onHoldShortcut = nil
         host.window.onSpace = nil
-        host.window.ignoresMouseEvents = false
+        host.window.blocksPointer = { false }
         bar.removeChildWindow(host.window)
         bar.removeChildWindow(border)
         border.orderOut(nil)

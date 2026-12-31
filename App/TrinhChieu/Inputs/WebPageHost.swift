@@ -30,7 +30,17 @@ final class WebPageWindow: NSWindow {
     /// Tham số là phím giữ lặp lại (không đổi Phát/Dừng, chỉ nuốt phím).
     var onSpace: ((_ isRepeat: Bool) -> Bool)?
 
+    /// Chỉ video, khi cửa sổ điều khiển đang mở: nuốt chuột ngay tại cửa sổ trang để không tới trình phát YouTube.
+    /// Không dùng `ignoresMouseEvents`: bấm xuyên qua là bấm trúng cửa sổ chính phía sau, cửa sổ điều khiển lùi ra sau
+    /// (thử tay PR 676).
+    /// Đọc mỗi lần có chuột: lùi về trang xem YouTube thì chuột tới trang lại (đăng nhập, bấm phát).
+    var blocksPointer: () -> Bool = { false }
+
     override func sendEvent(_ event: NSEvent) {
+        if Self.pointerEvents.contains(event.type), blocksPointer() {
+            if event.type == .leftMouseDown { makeKey() }
+            return
+        }
         if let onSpace, event.type == .keyDown, event.keyCode == 49,
             event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty
         {
@@ -38,6 +48,11 @@ final class WebPageWindow: NSWindow {
         }
         super.sendEvent(event)
     }
+
+    private static let pointerEvents: Set<NSEvent.EventType> = [
+        .leftMouseDown, .leftMouseUp, .leftMouseDragged, .rightMouseDown, .rightMouseUp, .rightMouseDragged,
+        .otherMouseDown, .otherMouseUp, .otherMouseDragged, .scrollWheel, .mouseMoved, .mouseEntered, .mouseExited,
+    ]
 
     /// ⌘. cũng là "Huỷ" của macOS: WebKit có thể nhận qua `cancelOperation` thay vì phím tắt.
     override func cancelOperation(_ sender: Any?) {
