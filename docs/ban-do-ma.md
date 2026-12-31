@@ -10,6 +10,7 @@ Cột "Nhật ký" là mã module trong nhật ký hệ thống (mục 3) và t�
 
 | Triệu chứng | Mở trước | Nhật ký |
 | --- | --- | --- |
+| Viền hồng Tập dượt vuông góc, bị góc cửa sổ cắt mất hay không vuông khi toàn màn hình | `App/TrinhChieu/Views/WindowChrome.swift` (`WindowEdgeBorder`, `WindowCornerRadius`: đọc `_cornerRadius`, bảng dự phòng `fallback`), chỗ gắn ở `App/TrinhChieu/Views/MainWindow.swift` (`isRehearsal`) | `app` |
 | Toàn màn hình mất thanh công cụ trên cùng (chỉ còn dải trống), thoát toàn màn hình thanh công cụ lệch | `App/TrinhChieu/Views/WindowChrome.swift` (`WindowConfigurator` ẩn hiện thanh công cụ rỗng theo toàn màn hình), `App/TrinhChieu/Views/MainToolbar.swift` | `app` |
 | Giao diện sai tiếng (hiện tiếng Anh khi chọn Tiếng Việt hay ngược lại), chữ chưa dịch, chọn ngôn ngữ không có tác dụng | `App/TrinhChieu/Environment/InterfaceLanguage.swift` (khoá `AppleLanguages` riêng của app, mặc định `vi`), `App/Resources/Localizable.xcstrings`, `scripts/ngon-ngu.py --report`; chữ sinh ở lõi: `Packages/TrinhChieuCore/Sources/CoreModel/Localization/UIText.swift` | `app` |
 | Cả vùng dưới thanh công cụ không bấm chuột được (nút trên thanh công cụ vẫn bấm, app không đứng, Accessibility vẫn bấm được) | Một NSView phủ kín cửa sổ đang nhận chuột: xem lớp phủ ở gốc `App/TrinhChieu/Views/MainWindow.swift` (`RootView`), khung đo `App/TrinhChieu/Agent/WindowOverflowReader.swift` (`hitTest` phải trả `nil`, lỗi 0.9.50); NSView chỉ để đo hay vẽ trong `.background`/`.overlay` luôn `override func hitTest(_:) -> NSView? { nil }` | `app` |
