@@ -549,7 +549,10 @@ private struct LockTag: View {
             Text("Khoá")
                 .font(Typography.small)
         }
-        .foregroundStyle(Palette.text2)
+        .foregroundStyle(Palette.lock)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.lockSoft))
         .fixedSize()
         .help(Text("Đang khoá khi đang nhóm"))
         .accessibilityElement(children: .combine)
