@@ -22,7 +22,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
-| Build và test App (macOS) | 30 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57, CI-59, CI-79 |
+| Build và test App (macOS) | 30 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57, CI-59, CI-79, CI-82 |
 | Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22, CI-58 |
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
 | Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09, CI-72 |
@@ -690,6 +690,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** vế phải của `||`, `&&`, `??` là `@autoclosure` đồng bộ, nên không chứa được `await`, kể cả khi có ngoặc.
 - **Cách sửa:** tách ra biến: `var ok = a(); if !ok { ok = await b() }`.
 - **Phòng:** không viết `x || await y`, `x && await y`, `x ?? await y`; `grep -rn '|| await\||| (await\|&& await\|?? await' App Packages` trước khi đẩy.
+
+### CI-82. `TextFieldStyle._body` chuyển closure sang View: closure không Sendable
+
+- **Dấu hiệu:** `sending value of non-Sendable type '\(\) -> some View' risks causing data races`
+- **Lần gặp:** 1 (31/12, PR 680 `EditorControls.swift`, `check.sh --full` trên Mac Studio).
+- **Nguyên nhân:** `_body(configuration:)` của `TextFieldStyle` không gắn main actor (khác `ButtonStyle.makeBody`), còn `init` của View con thì có; closure bắt `configuration` nên không chuyển sang được.
+- **Cách sửa:** đổi kiểu riêng của ô nhập thành `ViewModifier` và một hàm mở rộng của `View` (`.editorField()`).
+- **Phòng:** không viết `TextFieldStyle` riêng; kiểu ô nhập mới làm bằng `ViewModifier`.
 
 ## 5. Mẫu thêm mục mới
 

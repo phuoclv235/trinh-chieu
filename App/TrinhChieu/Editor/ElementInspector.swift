@@ -643,7 +643,7 @@ struct NumberField: View {
     var body: some View {
         HStack(spacing: 4) {
             TextField(title, text: $draft)
-                .textFieldStyle(EditorFieldStyle())
+                .editorField()
                 .font(Typography.number)
                 .multilineTextAlignment(.trailing)
                 .labelsHidden()
@@ -713,7 +713,7 @@ struct ColorField: View {
             ColorPicker(title, selection: swiftUIColor, supportsOpacity: true)
                 .labelsHidden()
             TextField(title, text: $draft)
-                .textFieldStyle(EditorFieldStyle())
+                .editorField()
                 .font(Typography.number)
                 .labelsHidden()
                 .focused($isFocused)

@@ -114,22 +114,15 @@ struct SlideSizeControl: View {
     }
 }
 
-/// Ô nhập của bảng thuộc tính: giếng chìm không viền, có viền cam chỉ khi đang gõ.
-struct EditorFieldStyle: TextFieldStyle {
-    // Tên có gạch dưới là tên của giao thức `TextFieldStyle`.
-    // swift-format-ignore: NoLeadingUnderscores
-    func _body(configuration: TextField<_Label>) -> some View {
-        EditorFieldPlate { configuration.textFieldStyle(.plain) }
-    }
-}
-
-private struct EditorFieldPlate<Content: View>: View {
-    @ViewBuilder let content: Content
+/// Dùng `ViewModifier` thay vì `TextFieldStyle`: `_body` của giao thức đó không gắn luồng chính nên Swift 6 từ chối
+/// chuyển nội dung sang View (CI-82).
+private struct EditorFieldPlate: ViewModifier {
     @FocusState private var isFocused: Bool
     @State private var isHovered = false
 
-    var body: some View {
+    func body(content: Content) -> some View {
         content
+            .textFieldStyle(.plain)
             .focused($isFocused)
             .padding(.horizontal, 7)
             .frame(minHeight: Metrics.controlHeightSmall)
@@ -143,5 +136,12 @@ private struct EditorFieldPlate<Content: View>: View {
                 }
             }
             .onHover { isHovered = $0 }
+    }
+}
+
+extension View {
+    /// Ô nhập của bảng thuộc tính: nền xám không viền, có viền cam chỉ khi đang gõ.
+    func editorField() -> some View {
+        modifier(EditorFieldPlate())
     }
 }

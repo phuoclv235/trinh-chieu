@@ -132,7 +132,7 @@ private struct PresentationFields: View {
                 LyricFollowRow(presentationID: presentation.id)
             }
         }
-        .textFieldStyle(EditorFieldStyle())
+        .editorField()
         .font(Typography.body)
     }
 
