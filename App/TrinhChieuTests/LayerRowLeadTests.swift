@@ -31,6 +31,17 @@ struct LayerRowLeadTests {
         #expect(LayerRow.trackFraction(x: 235, leadWidth: 68, rowWidth: 235) * 8 == 8)
     }
 
+    @Test("Hình xem trước khi tua mở xuống khi bên dưới đủ chỗ, không thì mở lên; hàng cuối luôn mở lên")
+    func peekDirection() {
+        // 1920, dòng 38: Clip (thứ 3) mở xuống; Nền mở lên.
+        #expect(!LayerRow.peekOpensUp(order: 2, rowHeight: 38, peekHeight: LayerRow.videoPeekHeight))
+        #expect(LayerRow.peekOpensUp(order: 5, rowHeight: 38, peekHeight: LayerRow.videoPeekHeight))
+        // 1180, dòng 26: Clip không đủ chỗ bên dưới nên mở lên.
+        #expect(LayerRow.peekOpensUp(order: 2, rowHeight: 26, peekHeight: LayerRow.videoPeekHeight))
+        // Âm thanh chỉ có ô giờ: luôn mở xuống.
+        #expect(!LayerRow.peekOpensUp(order: 0, rowHeight: 26, peekHeight: 30))
+    }
+
     @Test("Chấm ghim: hình nhỏ hẹp (ô chật, cửa sổ 1180) thì chấm 10 điểm, hình đủ rộng thì 14")
     func pinBadgeShrinks() {
         #expect(PinBadge.fitting(leadWidth: LayerRow.leadWidth(height: 38, tight: false)) == 14)

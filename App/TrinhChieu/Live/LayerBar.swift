@@ -751,8 +751,26 @@ struct LayerRow: View {
     /// Khe giữa dòng và hình xem trước khi tua.
     static let peekGap: CGFloat = 6
 
-    /// Hai hàng dưới cùng (Trang chiếu, Nền): hình xem trước khi tua mở lên trên.
-    private var opensPeekUp: Bool { order >= 4 }
+    /// Hình xem trước mở lên trên khi bên dưới không đủ chỗ trong ô Lớp (hàng cuối luôn mở lên; dòng thấp ở cửa sổ
+    /// 1180 thì Clip cũng mở lên), để giờ dưới hình không bị mép ô cắt (Mac Studio chấm PR 678).
+    private var opensPeekUp: Bool {
+        let isVideo = environment.transportInfos.first(where: { $0.layer == transportLayer })?.isVideo ?? true
+        return Self.peekOpensUp(order: order, rowHeight: height, peekHeight: isVideo ? Self.videoPeekHeight : 30)
+    }
+
+    /// Cao của hình xem trước có hình (hình 81 + giờ + lề).
+    static let videoPeekHeight: CGFloat = 112
+    /// Bên dưới dòng thứ `order` (0 là trên cùng) không đủ chỗ cho hình cao `peekHeight` thì mở lên trên.
+    static func peekOpensUp(order: Int, rowHeight: CGFloat, peekHeight: CGFloat) -> Bool {
+        let below = max(0, LayerBar.rowCount - 1 - CGFloat(order)) * (rowHeight + LayerBar.rowGap)
+        return below < peekHeight + peekGap
+    }
+
+    /// Nhãn "Quay lại", "Đã huỷ tua" nằm ngay trên dòng (dòng Âm thanh trên cùng thì ngay dưới, để không đè nút Xoá
+    /// tất cả), không che dải.
+    private func noteLift(_ noteHeight: CGFloat) -> CGFloat {
+        order == 0 ? height + 4 : -(noteHeight + 4)
+    }
 
     private var isUndoShown: Bool {
         guard let transportLayer, let offer = environment.seekUndo else { return false }
@@ -859,16 +877,17 @@ struct LayerRow: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            // Lỡ thả tay: "Quay lại 1:23" 5 giây ngay trên dòng (Phuoc chọn A 2026-12-30).
+            // Lỡ thả tay: "Quay lại 1:23" 5 giây ngay ngoài dòng (Phuoc chọn A 2026-12-30; 2026-12-31 không gì che
+            // dải): kéo tua tiếp trên dòng vẫn ăn ngay. Dời hẳn ra ngoài bằng `offset` (``noteLift``).
             if let transportLayer {
                 SeekUndoButton(source: .layerRow, layer: transportLayer)
-                    .alignmentGuide(.top) { $0[.bottom] + 4 }
+                    .offset(y: noteLift(SeekUndoButton.height))
             }
         }
         .overlay(alignment: .topTrailing) {
             if cancelNotice {
                 SeekCancelNotice()
-                    .alignmentGuide(.top) { $0[.bottom] + 4 }
+                    .offset(y: noteLift(SeekCancelNotice.height))
                     .allowsHitTesting(false)
             }
         }
