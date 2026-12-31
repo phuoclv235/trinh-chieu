@@ -513,7 +513,9 @@ struct LayerItem: Equatable {
         if case .input(let ref)? = state.layers[.zoom] {
             zoom = LayerItem(text: Self.inputName(ref.id, guests: environment.zoomMeeting.guests.count), thumb: .zoom)
         }
-        if let playing = state.audio {
+        // Đang mờ dần sau F7 hay nút xoá: dòng rút ngay như các lớp khác, không đợi hết lúc mờ (Phuoc 2026-12-31
+        // "Bấm clear âm thanh thì animation dải không chạy liền").
+        if let playing = state.audio, playing.fadeOutUntil == nil {
             let info = library?.media[playing.mediaID]
             let name = info?.originalName ?? String(localized: "Âm thanh")
             let queued = state.audioQueue.isEmpty ? "" : " · +\(state.audioQueue.count)"
@@ -686,8 +688,8 @@ struct LayerRow: View {
                     // Esc đi qua bộ nghe phím Trực tiếp trước (Esc của khung Media, của lớp): giao cho lần kéo.
                     SeekDragCancel.handler = { dragCancelled = true }
                 }
-                guard !dragCancelled, rowWidth > 0 else { return }
-                dragFraction = min(max(Double(value.location.x / rowWidth), 0), 1)
+                guard !dragCancelled, trackWidth > 0 else { return }
+                dragFraction = Self.trackFraction(x: value.location.x, leadWidth: leadWidth, rowWidth: rowWidth)
                 dragOutside =
                     value.location.y < -Self.cancelMargin || value.location.y > height + Self.cancelMargin
             }
@@ -719,16 +721,53 @@ struct LayerRow: View {
     @ViewBuilder private func seekPeek(_ fraction: Double, playback: LayerItem.Playback) -> some View {
         if let layer = transportLayer, let info = environment.transportInfos.first(where: { $0.layer == layer }) {
             let seconds = fraction * playback.duration
+            let lift = opensPeekUp ? -(height + Self.peekGap) : height + Self.peekGap
             FramePeek(
                 info: info, seconds: seconds, delta: seconds - info.position(at: .now), thumbnails: thumbnails,
                 notice: dragCancelled
                     ? String(localized: "Đã huỷ tua") : dragOutside ? String(localized: "Thả tay: không tua") : nil
             )
             .fixedSize()
-            .offset(x: min(max(0, rowWidth * fraction - FramePeek.width / 2), max(0, rowWidth - FramePeek.width)))
-            .alignmentGuide(.top) { $0[.bottom] + 6 }
+            .offset(
+                x: min(
+                    max(0, leadWidth + trackWidth * fraction - FramePeek.width / 2), max(0, rowWidth - FramePeek.width)),
+                y: lift
+            )
             .allowsHitTesting(false)
         }
+    }
+
+    /// Đường tua: từ mép phải hình nhỏ tới hết nút lớp (Phuoc 2026-12-31 "gạch seeker chạy từ mép phải thumbnail").
+    private var trackWidth: CGFloat { max(1, rowWidth - leadWidth) }
+
+    /// Vị trí kéo trên đường tua (0...1): mép phải hình nhỏ là 0, mép phải nút lớp là 1.
+    static func trackFraction(x: CGFloat, leadWidth: CGFloat, rowWidth: CGFloat) -> Double {
+        let track = max(1, rowWidth - leadWidth)
+        return min(max(Double((x - leadWidth) / track), 0), 1)
+    }
+
+    /// Khe giữa dòng và hình xem trước khi tua.
+    static let peekGap: CGFloat = 6
+
+    /// Hình xem trước mở lên trên khi bên dưới không đủ chỗ trong ô Lớp (hàng cuối luôn mở lên; dòng thấp ở cửa sổ
+    /// 1180 thì Clip cũng mở lên), để giờ dưới hình không bị mép ô cắt (Mac Studio chấm PR 678).
+    private var opensPeekUp: Bool {
+        let isVideo = environment.transportInfos.first(where: { $0.layer == transportLayer })?.isVideo ?? true
+        return Self.peekOpensUp(order: order, rowHeight: height, peekHeight: isVideo ? Self.videoPeekHeight : 30)
+    }
+
+    /// Cao của hình xem trước có hình (hình 81 + giờ + lề).
+    static let videoPeekHeight: CGFloat = 112
+    /// Bên dưới dòng thứ `order` (0 là trên cùng) không đủ chỗ cho hình cao `peekHeight` thì mở lên trên.
+    static func peekOpensUp(order: Int, rowHeight: CGFloat, peekHeight: CGFloat) -> Bool {
+        let below = max(0, LayerBar.rowCount - 1 - CGFloat(order)) * (rowHeight + LayerBar.rowGap)
+        return below < peekHeight + peekGap
+    }
+
+    /// Nhãn "Quay lại", "Đã huỷ tua" nằm ngay trên dòng (dòng Âm thanh trên cùng thì ngay dưới, để không đè nút Xoá
+    /// tất cả), không che dải.
+    private func noteLift(_ noteHeight: CGFloat) -> CGFloat {
+        order == 0 ? height + 4 : -(noteHeight + 4)
     }
 
     private var isUndoShown: Bool {
@@ -828,22 +867,26 @@ struct LayerRow: View {
                     .offset(x: leadWidth - side - inset, y: inset)
             }
         }
-        .overlay(alignment: .topLeading) {
+        // Hình xem trước khi tua: mở xuống dưới dòng; hai hàng dưới cùng mở lên trên (Phuoc chọn 2026-12-31). Canh theo
+        // mép dưới hay mép trên của dòng rồi dời hẳn ra ngoài dòng, nên không bao giờ che dải đang tua.
+        .overlay(alignment: opensPeekUp ? .bottomLeading : .topLeading) {
             if let dragFraction, let playback {
                 seekPeek(dragFraction, playback: playback)
             }
         }
         .overlay(alignment: .topTrailing) {
-            // Lỡ thả tay: "Quay lại 1:23" 5 giây ngay trên dòng (Phuoc chọn A 2026-12-30).
-            if let transportLayer {
+            // Lỡ thả tay: "Quay lại 1:23" 5 giây ngay ngoài dòng (Phuoc chọn A 2026-12-30; 2026-12-31 không gì che
+            // dải): kéo tua tiếp trên dòng vẫn ăn ngay. Dời hẳn ra ngoài bằng `offset` (``noteLift``).
+            // Đang kéo lần mới: ẩn nhãn của lần trước, không đè ô giờ (Mac Studio chấm PR 678).
+            if let transportLayer, dragFraction == nil {
                 SeekUndoButton(source: .layerRow, layer: transportLayer)
-                    .alignmentGuide(.top) { $0[.bottom] + 4 }
+                    .offset(y: noteLift(SeekUndoButton.height))
             }
         }
         .overlay(alignment: .topTrailing) {
             if cancelNotice {
                 SeekCancelNotice()
-                    .alignmentGuide(.top) { $0[.bottom] + 4 }
+                    .offset(y: noteLift(SeekCancelNotice.height))
                     .allowsHitTesting(false)
             }
         }
@@ -913,7 +956,8 @@ struct LayerRow: View {
                     }
                     if let playback, !ended {
                         // Mốc tính trên nút lớp (chỗ kéo tua), phần còn lại phủ tới hết nút xoá.
-                        ProgressShade(playback: playback, override: liveDragFraction, span: rowWidth)
+                        ProgressShade(
+                            playback: playback, override: liveDragFraction, start: leadWidth, span: rowWidth)
                     }
                 }
             }
@@ -967,7 +1011,8 @@ struct LayerRow: View {
             }
         }
         .frame(width: width, height: height)
-        .clipped()
+        // Khít dải: bo hai góc trái theo góc dòng, mép phải thẳng (Phuoc 2026-12-31).
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: Self.padRadius, bottomLeadingRadius: Self.padRadius))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -1766,6 +1811,8 @@ private struct AudioThumb: View {
 private struct ProgressShade: View {
     let playback: LayerItem.Playback
     var override: Double?
+    /// Mép phải hình nhỏ: tiến độ bắt đầu từ đây.
+    var start: CGFloat = 0
     let span: CGFloat
 
     static let played = NSColor(srgbRed: 1, green: 0.62, blue: 0.39, alpha: 0.15).cgColor
@@ -1776,17 +1823,20 @@ private struct ProgressShade: View {
         let playback = playback
         let override = override
         let span = span
+        let start = start
         TickingCanvas(interval: 1) { context, size, date in
             let value = override ?? playback.progress(at: date).fraction
             let fraction = value.isFinite ? min(max(0, value), 1) : 0
-            let x = (min(span, size.width) * fraction).rounded()
+            let end = min(span, size.width)
+            let origin = min(start, end)
+            let x = (origin + (end - origin) * fraction).rounded()
             context.setFillColor(Self.played)
             context.fill(CGRect(x: 0, y: 0, width: x, height: size.height))
             context.setFillColor(Self.remaining)
             context.fill(CGRect(x: x, y: 0, width: size.width - x, height: size.height))
             // Vạch dọc cam sáng ở mốc đang phát (Phuoc 2026-12-30 21:39 "Đường dọc seeker rõ cam sáng").
             context.setFillColor(Self.mark)
-            context.fill(CGRect(x: max(0, x - 1), y: 0, width: 2, height: size.height))
+            context.fill(CGRect(x: max(origin, x - 1), y: 0, width: 2, height: size.height))
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

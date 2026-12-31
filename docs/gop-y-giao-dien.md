@@ -23,7 +23,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 663 đ
 | --- | --- | --- | --- |
 | 1 | Chưa phát hành: mọi PR giao diện 627–663 chỉ có trên `main`, Phuoc chưa thấy trên app | Chờ Phuoc gõ "Deploy" | thread Phát hành |
 | 2 | Kéo dòng bằng chuột trong khung nổi "+N" của chip thứ tự hát | Cần Phuoc thử tay (máy chưa tự thử được) | PR 647, 654 |
-| 3 | Chấm ghim cam 14 điểm che khoảng 1/3 hình nhỏ khi cửa sổ 1180 (hình còn ~26 điểm) | Thiếu (việc nhỏ: thu chấm khi hình hẹp) | `LayerRow.pinBadge`, PR 661 |
+| 3 | Chấm ghim cam 14 điểm che khoảng 1/3 hình nhỏ khi cửa sổ 1180 | Đã có: chấm 10 điểm khi hình dưới 48 | PR 665 |
 | 4 | Phiên dịch: nút Kiểm tra kết nối, ước chi phí mỗi giờ (phần còn lại của mẫu TP.4m) | Đang làm: giá Gemini lấy từ bảng giá công khai của Google (tra 30/12, ghi trong `InterpretationCostEstimate`), tiền dịch đo từ buổi gần nhất | PR "Kiểm tra kết nối và ước chi phí" (`InterpretationSettingsTab.swift`) |
 | 5 | Đèn "Đang gửi" và nhãn "Đã sửa" của bảng Phiên dịch chưa ai thấy chạy thật | Cần khoá dịch vụ thật để xem bằng mắt | PR 650 |
 | 6 | "Có ô trượt" (ghi chú trên mẫu không viền): đã hiểu là ô trượt Cỡ thẻ xám, không cam | Cần xác nhận | mục 2.1 ý 9 |
@@ -31,6 +31,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 663 đ
 | 8 | TD.9 Hành động theo mục (cue tiết mục, 15/12, chọn B): còn "Gắn vào trang đang chọn", thẻ Clip gắn vào mục | Một phần (PR 260, 262, 2b đã merge); chờ Phuoc thử tay | `plans/CHECKLIST.md` mục 4 TD.9 |
 | 9 | Chấm ảnh app thật theo bảng tiêu chí ở cả bốn cỡ 1180, 1280, 1512, 1920 sau khi mọi PR tối 30/12 vào | Đang làm (bên điều phối rà một lượt trước Deploy) | `docs/tieu-chi-kiem-giao-dien.md` |
 | 10 | Mọi nút không viền khi rê và khi bật, chỉ đổi màu nền (23:53: "Các nút giống như Khoá, Tập Dượt đang có viền khi tôi hover chuột…"); giữ vòng phím Tab | Đã có (PR 672) | PR 672, mẫu https://claude.ai/artifact/BLNKbmqi1Si8BRG9nJwmRB |
+| 11 | Dải lớp 31/12 (07:01): xoá Âm thanh rút ngay, hình nhỏ khít dải bo trái, vạch tua từ mép hình nhỏ, hình xem trước khi tua dưới dải | Phuoc duyệt mẫu Bản 5 (31/12 10:11); PR 678 | `LayerBar.swift`, `design/layer-band.html` |
 
 ### Đã xong tối 30/12 (đã merge, chưa phát hành)
 
