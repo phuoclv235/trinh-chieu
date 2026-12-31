@@ -17,6 +17,15 @@ struct LayerRowLeadTests {
         #expect(LayerRow.leadWidth(height: 48, tight: true) == 30)
     }
 
+    @Test("Đường tua bắt đầu từ mép phải hình nhỏ: kéo trên hình nhỏ là đầu bài, tới mép nút lớp là cuối")
+    func trackStartsAfterLead() {
+        #expect(LayerRow.trackFraction(x: 10, leadWidth: 68, rowWidth: 268) == 0)
+        #expect(LayerRow.trackFraction(x: 68, leadWidth: 68, rowWidth: 268) == 0)
+        #expect(LayerRow.trackFraction(x: 168, leadWidth: 68, rowWidth: 268) == 0.5)
+        #expect(LayerRow.trackFraction(x: 300, leadWidth: 68, rowWidth: 268) == 1)
+        #expect(LayerRow.trackFraction(x: 50, leadWidth: 68, rowWidth: 40) == 0)
+    }
+
     @Test("Chấm ghim: hình nhỏ hẹp (ô chật, cửa sổ 1180) thì chấm 10 điểm, hình đủ rộng thì 14")
     func pinBadgeShrinks() {
         #expect(PinBadge.fitting(leadWidth: LayerRow.leadWidth(height: 38, tight: false)) == 14)
