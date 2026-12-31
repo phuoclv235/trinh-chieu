@@ -160,7 +160,7 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 1. "Nguồn vào led rồi không gửi này là cái gì? Và nếu như không gửi lên Zoom thì là cái review nó cũng đừng có lên, đừng có hiện, hay là hiện sau đó để hiểu rằng là đang gửi hay là không gửi." (15:58); chọn "A. Mờ khung + nhãn" (16:03). **Đã có**: PR 633.
 2. "bổ sung thêm cái phần mà gửi thông báo cho người đứng ở trên bục á, thì nó sẽ có thêm cái nút nhấp nháy nữa để cho tạo sự chú ý." (11:49); chọn "A · Dải đảo màu" (11:54). **Đã có**: PR 619.
 
-3. (31/12 09:32) "Khung này chưa có padding đủ, chữ trùng, dư thừa" (ô Zoom, Nhận về); thêm 09:36–09:37 "chưa có đồng nhất về cái vị trí layout cố định" giữa Nhận về và Gửi đi, "cân lại hết tất cả các cái nút của hai tab" (lưới chung khung 264, cột nút 120, ba hàng cố định). **Đang làm**: mẫu `design/zoom-cell-trim.html`, PR sửa `MonitorBand.swift` chờ duyệt mẫu.
+3. (31/12 09:32) "Khung này chưa có padding đủ, chữ trùng, dư thừa" (ô Zoom, Nhận về); thêm 09:36–09:37 "chưa có đồng nhất về cái vị trí layout cố định" giữa Nhận về và Gửi đi, "cân lại hết tất cả các cái nút của hai tab" (lưới chung khung 264, cột nút 120, ba hàng cố định). **Đang làm**: mẫu `design/zoom-cell-trim.html`, Phuoc duyệt mẫu 09:50; PR 685 chờ Mac Studio kiểm.
 
 ### 2.10 Cửa sổ Soạn thảo
 
