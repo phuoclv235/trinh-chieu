@@ -35,6 +35,8 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
     private struct State: @unchecked Sendable {
         var transition: StageTransition?
         var names: [StageTileID: String] = [:]
+        /// Người dự đã tắt camera: vẽ thẻ tên dù Cầu nối còn giữ khung cuối (``StageVideoLevels``).
+        var cameraOff: Set<StageTileID> = []
         /// Bo góc ô (Bảng Sân khấu › Chuyển động).
         var cornerFraction = StageRenderer.Style.standard.cornerFraction
         /// Chỗ xếp người (``setArea(_:)``): ngoài vùng này không vẽ.
@@ -60,6 +62,7 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
     private var gpu: GPUContext?
     private var renderer: StageRenderer?
     private var timer: (any DispatchSourceTimer)?
+    private var videoLevels = StageVideoLevels()
 
     init(feeds: ZoomFeedHub) {
         self.feeds = feeds
@@ -70,11 +73,14 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
         ContinuousClock.now - origin
     }
 
-    /// Lần chuyển mới và tên hiện của người dự (luồng chính gọi). `nil`: rời phòng, thôi dựng, bỏ khung cuối.
-    func publish(_ transition: StageTransition?, names: [StageTileID: String]) {
+    /// Lần chuyển mới, tên hiện và người đã tắt camera (luồng chính gọi). `nil`: rời phòng, thôi dựng, bỏ khung cuối.
+    func publish(
+        _ transition: StageTransition?, names: [StageTileID: String], cameraOff: Set<StageTileID> = []
+    ) {
         state.withLock { state in
             state.transition = transition
             state.names = names
+            state.cameraOff = cameraOff
             if transition == nil {
                 state.latest = nil
             }
@@ -169,7 +175,8 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
 
     private func tick() {
         let time = CACurrentMediaTime()
-        let job = state.withLock { state -> (StageTransition, [StageTileID: String], Int, Double, PixelRect)? in
+        let job = state.withLock {
+            state -> (StageTransition, [StageTileID: String], Set<StageTileID>, Int, Double, PixelRect)? in
             guard let transition = state.transition, time - state.lastDemand <= Self.idleAfter else {
                 state.running = false
                 return nil
@@ -185,7 +192,7 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
             guard let index = free else { return nil }
             state.inFlight.insert(index)
             state.lastStarted = index
-            return (transition, state.names, index, state.cornerFraction, state.area)
+            return (transition, state.names, state.cameraOff, index, state.cornerFraction, state.area)
         }
         guard let job else {
             if !state.withLock({ $0.running }) {
@@ -193,15 +200,23 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
             }
             return
         }
-        let (transition, names, index, corner, area) = job
+        let (transition, names, cameraOff, index, corner, area) = job
         guard let gpu, let renderer, let buffer = gpu.commandQueue.makeCommandBuffer() else {
             state.withLock { _ = $0.inFlight.remove(index) }
             return
         }
         let visuals = transition.sample(at: now())
-        let tiles = visuals.map { visual in
+        let frames = visuals.map { feeds.latestFrame(forTarget: $0.id) }
+        // Một khung có thể có hai đường (mờ chéo): độ rõ tính theo người, không theo đường.
+        var seen = Set<StageTileID>()
+        let entries = zip(visuals, frames).compactMap { visual, frame in
+            seen.insert(visual.id).inserted
+                ? (id: visual.id, wantsVideo: !cameraOff.contains(visual.id), hasFrame: frame != nil) : nil
+        }
+        let levels = videoLevels.advance(entries, now: time)
+        let tiles = zip(visuals, frames).map { visual, frame in
             StageRenderer.Tile(
-                visual: visual, frame: feeds.latestFrame(forTarget: visual.id), name: names[visual.id] ?? "")
+                visual: visual, frame: frame, name: names[visual.id] ?? "", videoLevel: levels[visual.id] ?? 1)
         }
         let slot = state.withLock { $0.slots[index] }
         if renderer.style.cornerFraction != corner {

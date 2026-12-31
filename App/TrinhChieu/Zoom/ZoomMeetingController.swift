@@ -448,9 +448,11 @@ import os
                 names[id] = name
             }
         }
-        stage.publish(director.transition, names: names)
+        // Tắt camera thì thẻ tên ngay, dù Cầu nối còn giữ khung cuối (Phuoc 2026-12-31 "tôi muốn chuyển liền").
+        let cameraOff = Set(roster.participants.filter { !$0.hasVideo }.map { StageTileID.participant($0.id) })
+        stage.publish(director.transition, names: names, cameraOff: cameraOff)
         let tiles = ribbonTiles
-        ribbon.publish(tiles: tiles, speaker: ribbonSpeaker(in: tiles), names: names)
+        ribbon.publish(tiles: tiles, speaker: ribbonSpeaker(in: tiles), names: names, cameraOff: cameraOff)
     }
 
     // MARK: Dải Zoom (TB.6)
@@ -511,6 +513,10 @@ import os
         client = bridge
         bridge.onLinkChange = { [weak self] back in self?.onBridgeLink?(back) }
         bridge.onSendAudioStall = { [weak self] in self?.onSendAudioStall?() }
+        // Tắt, bật camera: xếp lại Sân khấu ngay khi Cầu nối báo, không chờ nhịp chọn luồng 250 ms kế tiếp.
+        bridge.onRosterChange = { [weak self] in
+            Task { @MainActor [weak self] in self?.pickStreams() }
+        }
         currentRoom = room
         bridge.join(meeting: room.meetingNumber, passcode: passcode)
         logger.info("Vào phòng Zoom \(room.formattedNumber, privacy: .private)")
