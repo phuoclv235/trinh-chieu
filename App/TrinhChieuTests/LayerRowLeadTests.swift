@@ -128,4 +128,27 @@ struct LayerRowLeadTests {
         #expect(LiveVideoThumb.downscaled(image, width: 800) == nil)
         #expect(LiveVideoThumb.downscaled(image, width: 0) == nil)
     }
+
+    @Test("Gỡ lớp một mép quét: nút xoá đi trước, hình nhỏ chỉ bị đẩy khi mép tới ô đầu dòng, kết thúc cùng lúc")
+    func sweepEdgeOrder() {
+        let span: CGFloat = 420
+        let lead: CGFloat = 68
+        // Bắt đầu: cả dòng đặc, hình đứng yên, biểu tượng ẩn.
+        let full = RowDeparture.solidEdge(reveal: 1, span: span)
+        #expect(full == span)
+        #expect(RowDeparture.pictureOffset(solid: full, lead: lead) == 0)
+        #expect(RowDeparture.iconOpacity(solid: full, lead: lead) == 0)
+        // Mép còn trên phần dải: hình chưa nhúc nhích.
+        let mid = RowDeparture.solidEdge(reveal: 0.5, span: span)
+        #expect(mid > lead)
+        #expect(RowDeparture.pictureOffset(solid: mid, lead: lead) == 0)
+        // Mép vào ô đầu dòng: mép phải hình trùng mép, biểu tượng hiện dần.
+        #expect(RowDeparture.pictureOffset(solid: 34, lead: lead) == -34)
+        #expect(RowDeparture.iconOpacity(solid: 34, lead: lead) == 0.5)
+        // Kết thúc: mép mềm đã qua mép trái, hình ra hẳn, biểu tượng rõ hẳn.
+        let gone = RowDeparture.solidEdge(reveal: 0, span: span)
+        #expect(gone == -RowDeparture.feather)
+        #expect(RowDeparture.pictureOffset(solid: gone, lead: lead) <= -lead)
+        #expect(RowDeparture.iconOpacity(solid: gone, lead: lead) == 1)
+    }
 }
