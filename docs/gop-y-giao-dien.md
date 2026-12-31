@@ -189,6 +189,10 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 6. "Ok, lập một cái bảng tiêu chí chung đi. Rồi bổ sung các tiêu chí của tôi vào... giao diện không có bị bể, không có bị lỗi viền, không có những cái ừm, giống như là bị xô lệch, hoặc là nó quá rối mắt, nó bị thừa thông tin hoặc là bố cục nằm chưa có hợp lý, chưa có theo cái thói quen US của người dùng." (21:16, nói qua cuộc gọi) / "Đồng ý bảng tiêu chí" (21:46). **Đã có**: PR 655 (`docs/tieu-chi-kiem-giao-dien.md`).
 7. "Thay đổi cửa sổ của Kiểm tra thành bảng nổi để hiện đúng chỗ ngay dưới nút" (23:49); chọn "A. Giữ mở khi làm việc" (23:52, mẫu `design/status-popover.html`). **Đang làm**: PR 670.
 
+## 2b. Ngày 31/12/2026
+
+1. "Title của cái khung lớp đăng lên bàn đầu ra chính, rồi media thì lại chưa có in hoa, tab phiên dịch nữa để Trần cũng cho nó in hoa. Rồi những cái indicator của những cái tab nào mà nó đang online thì để màu xanh lá thay vì màu cam." (09:38 VN, giọng nói). **Đang làm**: PR "In hoa tên khung, đèn online xanh lá" (`blockTitleStyle()` cho LỚP ĐANG LÊN MÀN, ĐẦU RA CHÍNH, MEDIA, PHIÊN DỊCH, thẻ ô đầu và thanh gập; đèn Màn hình nhắc, Đầu ra chính, Lớp, đèn "Đang gửi" Phiên dịch sang `--ok`).
+
 ## 3. Các ngày trước 30/12
 
 Ở tệp riêng `docs/gop-y-giao-dien-truoc-30-12.md`: đầu tệp là các quyết định cũ dễ bị giao diện mới làm mất (màu nguồn, in hoa chỉ cho tên khối, ba ô Zoom/Dịch/Nhắc từ 1700, Về đang chiếu luôn hiện...), sau đó là 150 dòng góp ý lọc từ `plans/CHECKLIST.md` mục 1, xếp theo ngày, kèm việc đã làm. Trạng thái ở đó theo CHECKLIST, chưa kiểm lại trên app.
