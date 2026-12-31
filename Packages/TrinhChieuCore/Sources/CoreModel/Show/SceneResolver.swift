@@ -72,7 +72,8 @@ import Foundation
             look: programLook, area: programArea, state: state, live: live, theme: theme,
             provider: provider, now: now, gate: .all)
         let ribbon = Self.ribbonPlacement(
-            state: state, canvas: programLook.canvasSize, area: provider.viewingArea(for: .program))
+            state: state, canvas: programLook.canvasSize, area: provider.viewingArea(for: .program),
+            look: programLook.id)
         if let ribbon {
             Self.placeZoomRibbon(ribbon, in: &base, state: state, look: programLook, provider: provider)
         }
@@ -87,7 +88,7 @@ import Foundation
         }
         var program = base
         if ribbon == nil {
-            // Dải Zoom (TB.6) không phủ chữ: nền và chữ giữ rõ.
+            // Dải Zoom (TB.6) không làm tối nền: nền và chữ giữ rõ.
             Self.applyZoomBackdrop(to: &program, settings: state.settings)
         }
         // TB.5: khối đếm ngược trên Lớp phủ, dưới phụ đề; không lên màn hình nhắc.
@@ -852,27 +853,36 @@ import Foundation
 
     // MARK: - Dải Zoom (TB.6)
 
-    /// Vùng xem chính của `target` để đặt chữ, phụ đề, đếm ngược: Màn LED có Dải Zoom thì chữ nhường chỗ cho dải
-    /// (``ZoomRibbonPlacement/textArea``); còn lại đúng vùng xem chính của đầu ra.
+    /// Vùng xem chính của `target` để đặt chữ, phụ đề, đếm ngược. Dải Zoom nằm đè nên không thu vùng này (Phuoc
+    /// 2026-12-31 "khi bật thì không bóp lớp khác").
     func effectiveArea(
         for target: OutputTarget, look: OutputLook, state: ShowState, provider: any ShowContentProvider
     ) -> ViewingArea {
-        let area = provider.viewingArea(for: target)
-        guard target == .program, let ribbon = Self.ribbonPlacement(state: state, canvas: look.canvasSize, area: area)
-        else {
-            return area
-        }
-        return ribbon.textArea
+        provider.viewingArea(for: target)
     }
 
-    /// Chỗ của Dải Zoom trên Màn LED; `nil` khi lớp Zoom không ở kiểu Dải hay không mang luồng Zoom qua Cầu nối.
-    nonisolated static func ribbonPlacement(state: ShowState, canvas: PixelSize, area: ViewingArea)
+    /// Chỗ của Dải Zoom trên Màn LED ở Cảnh `look` (Vị trí trực tiếp của khối ``PlacedLayer/ribbon`` nếu đã chỉnh);
+    /// `nil` khi lớp Zoom không ở kiểu Dải hay không mang luồng Zoom qua Cầu nối.
+    nonisolated static func ribbonPlacement(state: ShowState, canvas: PixelSize, area: ViewingArea, look: UUID)
         -> ZoomRibbonPlacement?
     {
         guard state.zoomRibbon, case .input(let ref)? = state.layers[.zoom], ref.id.zoomFeed != nil else {
             return nil
         }
-        return ZoomRibbonPlacement.make(canvas: canvas, area: area, style: state.settings.zoomRibbonStyle)
+        return ZoomRibbonPlacement.make(
+            canvas: canvas, area: area, style: state.settings.zoomRibbonStyle,
+            placement: state.settings.livePlacements.placement(look: look, layer: .ribbon))
+    }
+
+    /// Khung Dải Zoom trên Màn LED ở Cảnh đang dùng, kể cả khi dải chưa lên (bộ dựng dải ở App sẵn cỡ trước).
+    public func zoomRibbonBand(state: ShowState, provider: any ShowContentProvider) -> PixelRect {
+        let live = LiveContext(state: state, provider: provider)
+        let theme = provider.theme(live.sequence?.themeID)
+        let look = storedLook(for: .program, state: state, provider: provider, theme: theme)
+        return ZoomRibbonPlacement.make(
+            canvas: look.canvasSize, area: provider.viewingArea(for: .program), style: state.settings.zoomRibbonStyle,
+            placement: state.settings.livePlacements.placement(look: look.id, layer: .ribbon)
+        ).band
     }
 
     /// Thay hình Zoom đang ghim bằng nguồn Dải Zoom (`zoom-ribbon`) ở khung dải, ngay trên lớp chữ như lớp Zoom. Bố cục
