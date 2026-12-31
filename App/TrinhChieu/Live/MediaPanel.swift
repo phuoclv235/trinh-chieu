@@ -464,8 +464,11 @@ struct MediaPanel: View {
             } else {
                 Text(verbatim: UIText.s("Đã chọn %@ tệp", "\(count)"))
                     .font(Typography.controlStrong).foregroundStyle(Palette.text)
+                    .lineLimit(1).fixedSize()
+                // Khay hẹp (cửa sổ 1180, bản English) thì dung lượng nhường chỗ cho nút, không đẩy tên xuống dòng.
                 Text(verbatim: "· " + MediaSelectionRules.size(chosen))
                     .font(Typography.caption).foregroundStyle(Palette.text3)
+                    .lineLimit(1).layoutPriority(-1)
             }
             Spacer(minLength: 8)
             if count > 0 {
