@@ -333,6 +333,7 @@ private struct ThemeBackgroundFields: View {
             }
             .menuStyle(.button)
             .buttonStyle(ControlButtonStyle(small: true))
+            .menuHover()
         }
         if current?.kind == .video {
             InspectorGroup(spacing: 0) {

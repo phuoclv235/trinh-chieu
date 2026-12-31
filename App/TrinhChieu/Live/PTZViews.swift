@@ -73,6 +73,7 @@ private struct PTZPresetRow: View {
                             Text(verbatim: UIText.s("Thêm… %@", "\(presets.count - Self.shown)"))
                         }
                         .menuStyle(.borderlessButton).fixedSize()
+                        .menuHover()
                     }
                     Spacer(minLength: 0)
                 }

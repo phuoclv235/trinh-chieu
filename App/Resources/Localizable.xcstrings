@@ -52476,6 +52476,17 @@
         }
       }
     },
+    "hiện %@/%@ camera": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "showing %@/%@ cameras"
+          }
+        }
+      }
+    },
     "%@ bật camera": {
       "extractionState": "manual",
       "localizations": {

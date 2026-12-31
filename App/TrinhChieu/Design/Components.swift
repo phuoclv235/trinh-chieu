@@ -106,6 +106,34 @@ extension ButtonStyle where Self == HoverPlainButtonStyle {
     static var hoverPlain: HoverPlainButtonStyle { HoverPlainButtonStyle() }
 }
 
+/// Màu rê cho `Menu` hiện như nút (Phuoc 2026-12-31 "Tất cả các nút bấm phải có chuyển màu hover"). Trên macOS `Menu`
+/// không chạy thân `ButtonStyle` tự viết khi rê, nên phủ `Palette.hoverLift` từ bên ngoài. Đặt ngay sau `.fixedSize()`
+/// của menu để lớp phủ ôm đúng khối nút; `scripts/kiem-nut-re.py` chặn `.menuStyle` thiếu dòng này.
+struct MenuHoverModifier: ViewModifier {
+    var radius: CGFloat
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if isEnabled && isHovered {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(Palette.hoverLift)
+                        .allowsHitTesting(false)
+                }
+            }
+            .onHover { isHovered = $0 }
+    }
+}
+
+extension View {
+    /// Xem `MenuHoverModifier`.
+    func menuHover(radius: CGFloat = Metrics.radiusControl) -> some View {
+        modifier(MenuHoverModifier(radius: radius))
+    }
+}
+
 /// Nút biểu tượng vuông 30 px (`.ibtn`): nền xám không viền, bật thì nền cam nhạt. Luôn có chú giải kèm phím tắt
 /// và nhãn trợ năng.
 struct IconButton: View {

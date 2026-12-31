@@ -107,6 +107,7 @@ struct LookStrip: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
+        .menuHover()
         .font(Typography.control)
         .foregroundStyle(Palette.text2)
         .help(Text("Tick các cảnh hiện trên dải này"))

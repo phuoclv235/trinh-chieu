@@ -507,6 +507,7 @@ private struct BackgroundFields: View {
             }
             .menuStyle(.button)
             .buttonStyle(ControlButtonStyle(small: true))
+            .menuHover()
         }
         if current?.kind == .video {
             VStack(spacing: 0) {

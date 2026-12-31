@@ -88,6 +88,7 @@ struct ArrangementBar: View {
         }
         .menuStyle(.button)
         .fixedSize()
+        .menuHover()
         .help(Text("Add a section to the arrangement"))
         .accessibilityLabel(Text("Add a section to the arrangement"))
     }
@@ -132,6 +133,7 @@ struct ArrangementBar: View {
         .menuStyle(.button)
         .buttonStyle(ControlButtonStyle(small: true))
         .fixedSize()
+        .menuHover()
         .help(Text("Choose arrangement"))
         .accessibilityLabel(Text("Choose arrangement"))
     }

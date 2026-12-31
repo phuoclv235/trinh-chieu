@@ -85,6 +85,8 @@ struct TimersPanel: View {
     /// Khe đang mở bảng Kiểu đếm ngược.
     @State private var styling: Int?
     @State private var renaming: Int?
+    /// Khe đang rê chuột: dòng sáng lên như mọi nút (Phuoc 2026-12-31).
+    @State private var hoveredSlot: Int?
     @State private var draftName = ""
     @FocusState private var nameFocused: Bool
 
@@ -227,9 +229,11 @@ struct TimersPanel: View {
         .padding(.horizontal, 6)
         .padding(.vertical, 5)
         .background(
-            RoundedRectangle(cornerRadius: Metrics.radius).fill(selected == slot ? Palette.bgHover : Color.clear)
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .fill(selected == slot ? Palette.bgHover : (hoveredSlot == slot ? Palette.hoverLift : Color.clear))
         )
         .contentShape(Rectangle())
+        .onHover { hoveredSlot = $0 ? slot : (hoveredSlot == slot ? nil : hoveredSlot) }
         .onTapGesture { selected = slot }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: TimerNames.title(slot)))

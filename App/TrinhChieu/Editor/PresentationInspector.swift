@@ -125,6 +125,7 @@ private struct PresentationFields: View {
                 TextTemplateMenu(presentationID: presentation.id)
                     .buttonStyle(ControlButtonStyle(small: true))
                     .fixedSize()
+                    .menuHover()
             }
             // Nhịp trang (TA.6 PR 3): chỉ cho bộ đã lưu vào thư viện (nhịp gắn với mã bộ trình chiếu).
             if environment.library?.presentations[presentation.id] != nil {

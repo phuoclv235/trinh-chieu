@@ -274,10 +274,9 @@ struct OutputPreviewCard: View {
 
     private func headerRow(menus: LiveHeaderMenuFit, status: StatusFit) -> some View {
         HStack(spacing: menus == .full ? 8 : 6) {
-            Lamp(style: isReceiving ? .breathing(Palette.accent) : .idle)
+            Lamp(style: isReceiving ? .breathing(Palette.ok) : .idle)
             Text(verbatim: role.localizedName)
-                .font(Typography.bodyStrong)
-                .foregroundStyle(Palette.text)
+                .blockTitleStyle()
                 .lineLimit(1)
                 .fixedSize()
             Spacer(minLength: 8)

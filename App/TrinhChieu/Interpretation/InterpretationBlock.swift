@@ -89,7 +89,7 @@ struct InterpretationBlock: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 8) {
                 Lamp(style: controller.isRunning || controller.listensOnly ? .breathing(Palette.ok) : .off)
-                Text("Phiên dịch").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
+                Text("Phiên dịch").blockTitleStyle()
                 Text(verbatim: controller.status).font(Typography.caption).foregroundStyle(statusColor)
                     .lineLimit(1)
                 Spacer(minLength: 8)
@@ -191,6 +191,8 @@ struct InterpretationBlock: View {
 /// nút mở bảng đầy đủ (``InterpretationBlock`` trong bảng nổi); dòng trạng thái; nút Bật dịch hoặc Tắt dịch rộng hết
 /// ô; menu Chiều dịch; ba nút phụ đề lên LED, Zoom, Màn nhắc; nút Người nói mới.
 struct InterpretationCompactBlock: View {
+    /// Tắt khi nằm trong thẻ của ô đầu (cửa sổ hẹp): tên thẻ đã ghi PHIÊN DỊCH kèm đèn, không lặp lại (2026-12-31).
+    var showsTitle = true
     @Environment(AppEnvironment.self) private var environment
     @Environment(InterpretationController.self) private var controller
     @State private var showsFull = false
@@ -199,8 +201,10 @@ struct InterpretationCompactBlock: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 BandFoldButton()
-                Lamp(style: controller.isRunning || controller.listensOnly ? .breathing(Palette.ok) : .off)
-                Text("Phiên dịch").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                if showsTitle {
+                    Lamp(style: controller.isRunning || controller.listensOnly ? .breathing(Palette.ok) : .off)
+                    Text("Phiên dịch").blockTitleStyle()
+                }
                 Spacer(minLength: 0)
                 // Thu gọn thì đèn gửi tiếng chỉ còn chấm (TP.4m mục 5).
                 AudioSendIndicator(
@@ -384,7 +388,7 @@ struct ListenForSuggestionsToggle: View {
     }
 }
 
-/// Đèn gửi tiếng (TP.4m mục 5, Phuoc duyệt 2026-12-02): chấm cam đất thở kèm chữ "Đang gửi" chỉ khi tiếng thật sự rời
+/// Đèn gửi tiếng (TP.4m mục 5, Phuoc duyệt 2026-12-02): chấm xanh lá thở kèm chữ "Đang gửi" (đổi từ cam 2026-12-31: Phuoc "indicator ... đang online thì để màu xanh lá") chỉ khi tiếng thật sự rời
 /// máy; mọi lúc khác là vòng rỗng "Không gửi". Bản gọn chỉ có chấm, chú giải khi rê chuột.
 struct AudioSendIndicator: View {
     let sending: Bool
@@ -394,7 +398,7 @@ struct AudioSendIndicator: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Lamp(style: sending ? .breathing(Palette.accent) : .idle)
+            Lamp(style: sending ? .breathing(Palette.ok) : .idle)
             if !compact {
                 Text(verbatim: sending ? String(localized: "Đang gửi") : String(localized: "Không gửi"))
                     .font(Typography.small)

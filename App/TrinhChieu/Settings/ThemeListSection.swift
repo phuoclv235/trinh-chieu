@@ -127,6 +127,7 @@ struct ThemeListSection: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
+            .menuHover()
             .accessibilityLabel(Text(verbatim: UIText.s("Thao tác với mẫu %@", "\(theme.name)")))
         }
         .padding(.horizontal, 16)

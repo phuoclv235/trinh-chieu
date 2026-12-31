@@ -192,6 +192,7 @@ private struct PageGridHeader: View {
             .buttonStyle(EditorPlateStyle(small: true, isQuiet: true))
             .menuIndicator(.hidden)
             .fixedSize()
+            .menuHover()
             .help(Text("Đổi tên, màu, xoá đoạn"))
             .accessibilityLabel(Text("Đổi tên, màu, xoá đoạn"))
             Spacer(minLength: 0)

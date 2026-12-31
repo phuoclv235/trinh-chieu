@@ -90,6 +90,7 @@ struct EditorToolbarItems: View {
             .buttonStyle(EditorPlateStyle())
             .menuIndicator(.hidden)
             .fixedSize()
+            .menuHover()
             .help(Text("Tạo mới (⌘N) hoặc nhập tệp (⌘I)"))
             PaneToggles()
             Button {
@@ -322,6 +323,7 @@ private struct AddElementButtons: View {
         .buttonStyle(EditorPlateStyle())
         .menuIndicator(.hidden)
         .fixedSize()
+        .menuHover()
         .help(Text(help))
     }
 

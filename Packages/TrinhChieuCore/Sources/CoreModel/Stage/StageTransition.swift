@@ -50,6 +50,8 @@ public struct StageTiming: Sendable, Hashable {
     public var bounces = false
     /// Cỡ lúc bắt đầu tụ lại khi nảy.
     public static let bounceScale = 0.88
+    /// Khung người tắt camera thu về thẻ tên (hay thẻ phóng ra khi bật lại) trong chừng này, không quá nhịp chung.
+    public static let cardSwapSeconds = 0.25
 
     public init(
         pace: StagePace = .smooth, leaveSeconds: Double = 0.2, enterSeconds: Double = 0.3, staggerStep: Double = 0.04,
@@ -482,6 +484,7 @@ struct StageTransitionBuilder {
         var focus: [StageTarget] = []
         var candidates: [StageTarget] = []
         var entering: [StageTarget] = []
+        var cardSwaps: [StageTarget] = []
         for target in frame.targets {
             guard let start = starts[target.id] else {
                 entering.append(target)
@@ -489,6 +492,8 @@ struct StageTransitionBuilder {
             }
             if start.pose.base.isClose(to: target.rect) {
                 statics.append(target)
+            } else if (start.role == .nameCard) != (target.role == .nameCard) {
+                cardSwaps.append(target)
             } else if (start.role == .main) != (target.role == .main) {
                 focus.append(target)
             } else {
@@ -498,9 +503,17 @@ struct StageTransitionBuilder {
         var (movers, faders) = resolveCrossings(candidates: candidates, statics: statics)
         if timing.crossfades {
             // Mờ chéo: không khung nào trôi, kể cả khung đổi vai tiêu điểm.
-            faders += movers + focus
+            faders += movers + focus + cardSwaps
             movers = []
             focus = []
+            cardSwaps = []
+        }
+        // Tắt camera (hình thu về thẻ tên) hay bật lại (thẻ phóng ra thành khung): đi ngay, không chờ pha ra, nhanh hơn
+        // nhịp chung và trên cùng như khung tiêu điểm (được đi qua khung khác). Phuoc 2026-12-31: "tôi muốn chuyển liền,
+        // animation thu nhỏ nhanh màn thành thẻ".
+        let swapSeconds = min(pace, StageTiming.cardSwapSeconds)
+        for target in cardSwaps {
+            appendSettling(target, moveStart: 0, moveSeconds: swapSeconds, isFocus: true)
         }
         let moves = !(focus.isEmpty && movers.isEmpty && faders.isEmpty)
         let moveSeconds = moves ? pace : 0
