@@ -416,27 +416,22 @@ private struct ShelfTab: View {
     let count: Int
     let isSelected: Bool
     let action: () -> Void
-    @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 5) {
                 Text(verbatim: title)
                     .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(isSelected || isHovered ? Palette.text : Palette.text2)
+                    .foregroundStyle(isSelected ? Palette.text : Palette.text2)
                 Text(verbatim: "\(count)")
                     .font(Typography.numberSmall)
                     .foregroundStyle(Palette.text3)
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: Metrics.radius).fill(isHovered ? Palette.hoverLift : .clear)
-            )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
+        .buttonStyle(.hoverPlain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
@@ -447,7 +442,6 @@ private struct CategoryChip: View {
     let count: Int?
     let isSelected: Bool
     let action: () -> Void
-    @State private var isHovered = false
 
     var body: some View {
         Button(action: action) {
@@ -459,18 +453,17 @@ private struct CategoryChip: View {
                 }
             }
             .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
-            .foregroundStyle(isSelected || isHovered ? Palette.text : Palette.text2)
+            .foregroundStyle(isSelected ? Palette.text : Palette.text2)
             .lineLimit(1)
             .padding(.horizontal, 7)
             .frame(height: 22)
             .background(
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(isSelected ? Palette.sourceLibrarySoft : (isHovered ? Palette.bgHover : .clear))
+                    .fill(isSelected ? Palette.sourceLibrarySoft : .clear)
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
+        .buttonStyle(.hoverPlain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

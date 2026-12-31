@@ -128,7 +128,7 @@ struct PTZPresetTile: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityLabel(Text(verbatim: preset.name))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }

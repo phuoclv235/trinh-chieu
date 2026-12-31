@@ -113,7 +113,7 @@ struct CameraSetupSheet: View {
                     )
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .disabled((added && isNew) || editingNode)
                 .accessibilityAddTraits(selected == device.uniqueID ? .isSelected : [])
             }
@@ -175,7 +175,7 @@ struct CameraSetupSheet: View {
                 )
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .disabled((added && isNew) || (!isNew && !editingNode))
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             .help(Text(verbatim: "\(choice.name) · \(choice.nodeName) · \(NodeHostText.nodeCameraDelayLabel)"))

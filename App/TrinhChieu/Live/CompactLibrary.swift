@@ -345,7 +345,7 @@ struct CompactLibrary: View {
                 } label: {
                     Text("Dọn…").underline()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Palette.text2)
                 .help(Text("Xoá nội dung cũ vào thùng rác"))
@@ -734,7 +734,7 @@ struct LibraryFilterBar: View {
                         )
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
@@ -786,7 +786,7 @@ struct LibraryTabs: View {
                     .tabIndicatorAnchor(tab)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .help(Text(tab.title))
                 .accessibilityLabel(Text(tab.title))
                 .accessibilityAddTraits(selected ? .isSelected : [])
@@ -819,7 +819,7 @@ private struct LibraryFoldButton: View {
                 .frame(width: 30, height: 34)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .overlay(alignment: .leading) { Rectangle().fill(Palette.line).frame(width: 1) }
         .overlay(alignment: .bottom) { Hairline() }
@@ -858,7 +858,7 @@ struct LibraryFoldBar: View {
             .background(isHovered ? Palette.bgHover : Color.clear)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text("Mở lại Thư viện: bài hát, nội dung, Kinh Thánh (⌥⌘B)"))
         .accessibilityLabel(Text("Mở Thư viện"))
@@ -892,7 +892,7 @@ struct MediaFoldRail: View {
             .background(isHovered ? Palette.bgHover : Palette.bgWindow)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .overlay(alignment: .leading) { Rectangle().fill(Palette.line).frame(width: 1) }
         .help(Text("Hiện khung Media (⌥⌘M)"))

@@ -163,7 +163,7 @@ private struct ArrangementChip: View {
                     .frame(width: 14, height: 14)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .opacity(isHovered && count > 1 ? 1 : 0)
             .disabled(count < 2)
             .help(Text("Remove from arrangement"))

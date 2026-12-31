@@ -193,7 +193,7 @@ struct DeviceCommandSheet: View {
                                     RoundedRectangle(cornerRadius: Metrics.radius)
                                         .strokeBorder(pjlink == option.0 ? Palette.accent : Palette.lineStrong))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.hoverPlain)
                     }
                 }
             }
@@ -302,7 +302,7 @@ struct DeviceCommandSheet: View {
                                     RoundedRectangle(cornerRadius: Metrics.radius)
                                         .strokeBorder(ma2Kind == kind ? Palette.accent : Palette.lineStrong))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.hoverPlain)
                     }
                 }
             }

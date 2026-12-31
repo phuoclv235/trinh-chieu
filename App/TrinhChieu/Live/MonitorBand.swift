@@ -258,7 +258,7 @@ struct BandFoldButton: View {
                     .frame(width: 16, height: 16)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Gập ô này"))
             .accessibilityLabel(Text("Gập ô"))
         }
@@ -291,7 +291,7 @@ private struct FoldedBar: View {
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: UIText.s("Mở ô %@", "\(title)")))
         .accessibilityLabel(Text(verbatim: UIText.s("Mở ô %@", "\(title)")))
     }
@@ -354,7 +354,7 @@ struct StageCell: View {
                 .frame(minWidth: 56, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Đặt thời gian đếm ngược"))
             Spacer(minLength: 0)
             Button {
@@ -1171,7 +1171,7 @@ private struct SegmentPair: View {
                 .background(selected ? Palette.bgPressed : Color.clear)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -1247,7 +1247,7 @@ private struct BandTabs: View {
                         .tabIndicatorAnchor(item)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.hoverPlain)
                     .help(Text(verbatim: item.title))
                     .accessibilityLabel(Text(verbatim: item.title))
                     .accessibilityAddTraits(selected ? .isSelected : [])

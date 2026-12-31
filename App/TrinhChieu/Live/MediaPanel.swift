@@ -847,7 +847,7 @@ struct MediaPanel: View {
             } label: {
                 Image(systemName: "photo").font(.system(size: 9))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Thẻ nhỏ hơn"))
             Slider(
                 value: Binding(get: { cardWidth }, set: { setCardWidth($0) }), in: MediaCardZoom.range
@@ -862,7 +862,7 @@ struct MediaPanel: View {
             } label: {
                 Image(systemName: "photo").font(.system(size: 13))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Thẻ lớn hơn"))
         }
         .foregroundStyle(Palette.text3)
@@ -1112,7 +1112,10 @@ private struct RoleTabs: View {
         }
         .layoutPriority(1)
         // Vạch xám trượt giữa các ngăn (mẫu `design/khong-vien/`: tab gạch chân xám, không vạch cam dưới mục chọn).
-        .slidingTabIndicator(selected: inputsOpen ? nil : tab, color: Palette.text2, inset: 6)
+        // Ngăn Nguồn vào mở cũng có vạch như các ngăn khác (Phuoc 2026-12-31 "Nút Nguồn vào đang không có indicator").
+        .slidingTabIndicator(
+            selected: inputsOpen ? AnyHashable(Self.inputsAnchor) : AnyHashable(tab), color: Palette.text2, inset: 6
+        )
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Ngăn media"))
     }
@@ -1127,6 +1130,9 @@ private struct RoleTabs: View {
         }
     }
 
+    /// Khoá vạch trượt của ngăn Nguồn vào (khác mọi `MediaRoleTab`).
+    private static let inputsAnchor = "inputs"
+
     /// Ngăn thứ năm "Nguồn vào" (phương án B): Zoom, camera, bắt hình. Chấm cam khi có nguồn đang lên lớp Zoom, Nền
     /// hay Lớp phủ (T1.27).
     private var inputsSegment: some View {
@@ -1140,8 +1146,9 @@ private struct RoleTabs: View {
                     return false
                 }
             )
+            .tabIndicatorAnchor(Self.inputsAnchor)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text("Nguồn vào: Zoom, camera, cửa sổ, màn hình"))
         .accessibilityLabel(Text("Nguồn vào"))
         .accessibilityAddTraits(inputsOpen ? .isSelected : [])
@@ -1157,7 +1164,7 @@ private struct RoleTabs: View {
             label(tag: value.layerTag, title: value.title, selected: selected, targeted: targeted, live: isLive(value))
                 .tabIndicatorAnchor(value)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: UIText.s("%@ · phím %@", helpHint(value, selected: selected), "\(value.key)")))
         .accessibilityLabel(Text(verbatim: value.title))
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -1299,7 +1306,7 @@ private struct PlaylistColumn: View {
                 .frame(width: 20, height: 20)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(folded ? "Mở cột danh sách phát" : "Thu gọn cột danh sách phát"))
         .accessibilityLabel(Text(folded ? "Mở cột danh sách phát" : "Thu gọn cột danh sách phát"))
     }
@@ -1446,7 +1453,7 @@ private struct PlaylistRowView: View {
             .padding(.horizontal, 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text(verbatim: [title, meta].compactMap { $0 }.joined(separator: " · ")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -1485,7 +1492,7 @@ private struct PlaylistAddButton: View {
             .padding(.horizontal, 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text("Danh sách mới (thả media để thêm)"))
         .accessibilityLabel(Text("Danh sách mới"))
@@ -2174,7 +2181,7 @@ private struct NowPlayingBar: View {
             } label: {
                 Image(systemName: playing.isPaused ? "play.fill" : "pause.fill").frame(width: 24, height: 24)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text(playing.isPaused ? "Resume" : "Pause") + Text(verbatim: " (⌥Space)"))
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: name).font(Typography.controlStrong).lineLimit(1).truncationMode(.middle)
@@ -2200,7 +2207,7 @@ private struct NowPlayingBar: View {
                 .frame(height: 24)
                 .padding(.horizontal, 4)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Fade out the music") + Text(verbatim: " (F7, ⇧F7)"))
         }
         .foregroundStyle(Palette.text)

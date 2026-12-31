@@ -61,6 +61,7 @@ step "Định dạng (swift format lint)" lint_swift
 # TR.1: cấm try!, fatalError, ép mở `!` trong mã chạy thật; kèm test tự kiểm của chính kịch bản.
 step "Cấm mã tự sập (lint-do-ben)" scripts/lint-do-ben.sh
 step "Test tự kiểm lint-do-ben" scripts/tests/lint-do-ben-test.sh
+step "Mọi nút có màu rê (kiem-nut-re)" scripts/kiem-nut-re.py
 # Bản đồ mã (docs/ban-do-ma.md mục 5): mỗi tệp mã có dòng trong CLAUDE.md của module, đường dẫn và kiểu chính còn đúng.
 step "Bản đồ mã khớp với mã" scripts/ban-do.py --check
 step "Test tự kiểm ban-do" scripts/tests/ban-do-test.sh

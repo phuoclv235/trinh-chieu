@@ -1,4 +1,3 @@
-import CoreModel
 import SwiftUI
 
 // Nút và thanh kéo riêng của Soạn thảo (mẫu `design/editor-lean.html`, Phuoc duyệt 2026-12-31): không viền, không vạch;

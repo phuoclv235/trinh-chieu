@@ -30,7 +30,9 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 663 đ
 | 7 | Góp ý trước 30/12 cần xem bằng mắt trên app mới: chữ màn nhắc to, hiệu ứng khung dịch trên LED, tên người trên Sân khấu Zoom | Cần xem bằng mắt | `docs/gop-y-giao-dien-truoc-30-12.md` |
 | 8 | TD.9 Hành động theo mục (cue tiết mục, 15/12, chọn B): còn "Gắn vào trang đang chọn", thẻ Clip gắn vào mục | Một phần (PR 260, 262, 2b đã merge); chờ Phuoc thử tay | `plans/CHECKLIST.md` mục 4 TD.9 |
 | 9 | Chấm ảnh app thật theo bảng tiêu chí ở cả bốn cỡ 1180, 1280, 1512, 1920 sau khi mọi PR tối 30/12 vào | Đang làm (bên điều phối rà một lượt trước Deploy) | `docs/tieu-chi-kiem-giao-dien.md` |
-| 10 | Mọi nút không viền khi rê và khi bật, chỉ đổi màu nền (23:53: "Các nút giống như Khoá, Tập Dượt đang có viền khi tôi hover chuột…"); giữ vòng phím Tab | Đang làm (Phuoc duyệt mẫu 23:57) | PR nút không viền, mẫu https://claude.ai/artifact/BLNKbmqi1Si8BRG9nJwmRB |
+| 10 | Mọi nút không viền khi rê và khi bật, chỉ đổi màu nền (23:53: "Các nút giống như Khoá, Tập Dượt đang có viền khi tôi hover chuột…"); giữ vòng phím Tab | Đã có (PR 672) | PR nút không viền, mẫu https://claude.ai/artifact/BLNKbmqi1Si8BRG9nJwmRB |
+| 11 | "Tất cả các nút bấm phải có chuyển màu hover" và "Nút Nguồn vào đang không có indicator" (07:11 31/12) | Đang làm | PR màu rê mọi nút: `.hoverPlain` cho 131 nút tự vẽ, kiểm `scripts/kiem-nut-re.py`; vạch trượt dưới ngăn Nguồn vào |
+| 12 | "Giao diện soạn thảo cũng theo nguyên tắc thiết kế gọn, nút không viền, có hover, cho phép thay đổi size slide" (07:11 31/12) | Có trong PR, chờ Phuoc thử tay | mẫu `design/editor-lean.html` duyệt 07:18 31/12; thanh cỡ slide ở đáy lưới trang và đáy cột Trang |
 
 ### Đã xong tối 30/12 (đã merge, chưa phát hành)
 

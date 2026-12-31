@@ -252,12 +252,9 @@ struct ThemeEditorWindow: View {
             .padding(.vertical, 8)
             .padding(.leading, 16)
             .background(selected ? Palette.bgRaised : Color.clear)
-            .overlay(alignment: .leading) {
-                if selected { Rectangle().fill(Palette.text).frame(width: 2) }
-            }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 

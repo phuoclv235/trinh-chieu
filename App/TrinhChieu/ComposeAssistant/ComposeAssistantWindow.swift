@@ -495,7 +495,7 @@ private struct IssueList: View {
                         verbatim: expanded
                             ? String(localized: "Thu gọn") : UIText.s("Xem thêm %@ điều", "\(issues.count - 2)"))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .font(Typography.caption)
                 .foregroundStyle(Palette.text3)
             }
@@ -548,7 +548,7 @@ private struct DraftPageView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Button(action: action) { screen }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .help(Text("Bấm để sửa trang này"))
                 .accessibilityLabel(Text(verbatim: "Trang \(page.number): \(page.main)"))
             HStack(spacing: 6) {
@@ -1010,7 +1010,7 @@ private struct PlanRowView: View {
                                 .frame(height: 30)
                                 .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.hoverPlain)
                         }
                         Button {
                             toggle()
@@ -1023,7 +1023,7 @@ private struct PlanRowView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.hoverPlain)
                     }
                     .padding(.leading, 74)
                 }

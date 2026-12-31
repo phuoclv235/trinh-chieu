@@ -12,7 +12,7 @@ struct AddWebPageCard: View {
         } label: {
             AddWebPageTile(isHovered: isHovered)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text("Trò chơi đố vui, bảng điểm, đồng hồ, trang thông báo: trang chạy ngay trong Hệ thống"))
         .accessibilityLabel(Text("Thêm trang web"))

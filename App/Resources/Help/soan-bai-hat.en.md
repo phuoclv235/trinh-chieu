@@ -23,6 +23,7 @@ The system remembers the mode you choose for next time.
 - Double-click a slide to open it in Design.
 - Press ⌃⌘S to show or hide the Library and ⌃⌘I to show or hide Properties.
 - Click the song title in the toolbar to rename it.
+- Drag the slider below the slide grid, or press ⌘− and ⌘+, to change the slide size. In Design, the slider is below the slide column.
 
 ## How to type lyrics
 
@@ -55,7 +56,7 @@ If you forget the format, press the **?** button at the top of the lyrics column
 
 1. In **Lyrics** mode, find the **Arrangement** row above the slide grid.
 2. Press the plus button to add a section to the arrangement; add it again for a repeated section.
-3. Drag to reorder the sections. Right-click a section to duplicate or remove it.
+3. Drag to reorder the sections. Right-click a section to duplicate or remove it. For long songs, press **+N** at the end of the row to see every section.
 4. For another way to sing it, open the arrangement menu and choose **New arrangement…**.
 
 ## Put it on screen

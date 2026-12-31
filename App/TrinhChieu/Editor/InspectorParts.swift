@@ -65,7 +65,7 @@ struct SwitchRow: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .accessibilityRepresentation { Toggle(title, isOn: $isOn) }
         .hangingOverrideDot(reset)
@@ -84,7 +84,7 @@ struct OverrideDot: View {
                 .padding(3)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text("Differs from theme. Click to reset to theme"))
         .accessibilityLabel(Text("Reset to theme"))
     }
@@ -147,7 +147,7 @@ struct InspectorSection<Content: View>: View {
                 .frame(height: 20)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.plain)  // tự đổi màu khi rê
             .onHover { isHovered = $0 }
             .accessibilityAddTraits(.isHeader)
             .accessibilityValue(isCollapsed ? Text("Đang gập") : Text("Expanded"))

@@ -275,7 +275,7 @@ struct StageBlockInspector: View {
                 )
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
         }
         .contextMenu {
             if !look.builtIn {
@@ -307,7 +307,7 @@ struct StageBlockInspector: View {
             .frame(height: 24)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .disabled(look.builtIn)
         .help(Text(verbatim: UIText.s("Thêm khối %@", "\(StageBlockText.name(kind))")))
     }

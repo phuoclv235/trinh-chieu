@@ -306,7 +306,7 @@ private struct LightSceneEditor: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 IconButton(systemImage: "xmark", label: "Bỏ sửa riêng", small: true) {
                     if selectedFixture == id { selectedFixture = nil }
                     edit { $0 = SceneEditing.clearOverride(fixture: id, in: $0) }

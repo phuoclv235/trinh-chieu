@@ -138,7 +138,7 @@ struct SuggestionCardView: View {
                         .frame(width: 20, height: 20)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.plain)  // tự đổi màu khi rê
                 .help(Text("Bỏ, không gợi ý lại câu này trong 10 phút"))
                 .accessibilityLabel(Text(verbatim: UIText.s("Bỏ gợi ý %@", "\(card.suggestion.reference.canonical)")))
             }

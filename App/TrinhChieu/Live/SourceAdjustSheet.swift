@@ -310,7 +310,7 @@ struct SourceAdjustSheet: View {
                         .foregroundStyle(Palette.text2)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.hoverPlain)
                     .accessibilityValue(
                         Text(showsAdjust ? String(localized: "đang mở") : String(localized: "đang gập")))
                     Spacer()

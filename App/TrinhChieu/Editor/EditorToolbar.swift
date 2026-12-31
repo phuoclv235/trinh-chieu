@@ -179,7 +179,7 @@ private struct EditorTitleField: View {
                     )
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.plain)  // tự đổi màu khi rê
             .onHover { isHovered = $0 }
             .frame(minWidth: 40)
             .help(Text(verbatim: presentation.title + "\n") + Text("Bấm để sửa tên"))

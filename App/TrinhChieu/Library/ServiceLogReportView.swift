@@ -144,7 +144,7 @@ struct ServiceLogReportView: View {
                     .padding(.vertical, 6)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .disabled(segment.presentationID == nil)
                 .help(segment.presentationID == nil ? "" : "Bấm để mở bộ trình chiếu trong Soạn thảo")
                 Hairline()
@@ -195,7 +195,7 @@ struct ServiceLogReportView: View {
                     .padding(.vertical, 6)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 Hairline()
             }
             Text("Chỉ đếm bài lên màn từ 20 giây trở lên. Xuất CSV để nộp báo cáo CCLI.")
@@ -300,7 +300,7 @@ struct ServiceLogExportSheet: View {
                     )
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .accessibilityAddTraits(kind == option ? .isSelected : [])
                 if option == .transcript, kind == .transcript {
                     transcriptForm

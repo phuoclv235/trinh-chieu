@@ -272,7 +272,7 @@ private struct RecentRow: View {
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isHovered ? Palette.bgHover : .clear))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
     }
 }

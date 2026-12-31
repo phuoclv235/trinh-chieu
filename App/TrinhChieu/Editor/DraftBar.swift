@@ -122,7 +122,6 @@ struct DraftBar: View {
 private struct LiveSwitch: View {
     let isOn: Bool
     let onChange: (Bool) -> Void
-    @State private var isHovered = false
 
     var body: some View {
         Button {
@@ -134,14 +133,10 @@ private struct LiveSwitch: View {
             }
             .padding(.horizontal, 6)
             .frame(height: 24)
-            .background(
-                RoundedRectangle(cornerRadius: Metrics.radius).fill(isHovered ? Palette.hoverLift : .clear)
-            )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
-        .foregroundStyle(isOn || isHovered ? Palette.text : Palette.text2)
+        .buttonStyle(.hoverPlain)
+        .foregroundStyle(isOn ? Palette.text : Palette.text2)
         .accessibilityValue(Text(verbatim: isOn ? String(localized: "Bật") : String(localized: "Tắt")))
         .help(
             isOn
