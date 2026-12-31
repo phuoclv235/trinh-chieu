@@ -1322,7 +1322,8 @@ struct SweepEdge: ViewModifier, Animatable {
     var active = true
     var idle: Double = 1
 
-    var animatableData: AnimatablePair<CGFloat, Double> {
+    /// `nonisolated`: `Animatable` không thuộc main actor, còn `ViewModifier` kéo cả struct vào main actor (CI-83).
+    nonisolated var animatableData: AnimatablePair<CGFloat, Double> {
         get { AnimatablePair(reveal, idle) }
         set {
             reveal = newValue.first
