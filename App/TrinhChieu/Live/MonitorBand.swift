@@ -302,6 +302,8 @@ private struct FoldedBar: View {
 /// Thông báo kèm nút Gửi. Mỗi nút làm đúng việc của mục cùng tên trong menu Đồng hồ (TD.5).
 struct StageCell: View {
     var role: OutputRole = .stage
+    /// Tắt khi nằm trong thẻ của ô đầu: tên thẻ đã ghi tên ô kèm đèn (2026-12-31).
+    var showsTitle = true
     var onSwap: (() -> Void)?
     @Environment(AppEnvironment.self) private var environment
     @State private var message = ""
@@ -313,9 +315,11 @@ struct StageCell: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 BandFoldButton()
-                Lamp(style: environment.outputs.attached[role] != nil ? .breathing(Palette.ok) : .idle)
-                Text(verbatim: role.localizedName).blockTitleStyle()
-                    .lineLimit(1)
+                if showsTitle {
+                    Lamp(style: environment.outputs.attached[role] != nil ? .breathing(Palette.ok) : .idle)
+                    Text(verbatim: role.localizedName).blockTitleStyle()
+                        .lineLimit(1)
+                }
                 Spacer(minLength: 0)
                 if role == .stage {
                     StageLookMenu()
@@ -1484,7 +1488,7 @@ private struct BandTabs: View {
                 case .interpretation:
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12) {
-                            InterpretationCompactBlock()
+                            InterpretationCompactBlock(showsTitle: false)
                             AudienceMessagesBlock()
                         }
                         .padding(12)
@@ -1493,7 +1497,7 @@ private struct BandTabs: View {
                 case .lighting:
                     ScrollView { LightingLiveBlock().padding(12) }.scrollIndicators(.never)
                 case .stage:
-                    ScrollView { StageCell().padding(12) }.scrollIndicators(.never)
+                    ScrollView { StageCell(showsTitle: false).padding(12) }.scrollIndicators(.never)
                 case .zoom:
                     GeometryReader { proxy in
                         ScrollView {
@@ -1518,8 +1522,9 @@ private struct BandTabs: View {
         case .lighting:
             return LightingLiveText.route(environment.lighting.session?.link).lamp
         case .stage:
-            return environment.show?.state.timers[StageLayout.countdownSlot]?.isRunning == true
-                ? .breathing(Palette.accent) : .off
+            // Như đèn của ô Màn hình nhắc: xanh lá thở khi màn nhắc đang gắn (Phuoc 2026-12-31 "đang online thì để màu
+            // xanh lá thay vì màu cam"); trước đây đèn cam theo đếm ngược.
+            return environment.outputs.attached[.stage] != nil ? .breathing(Palette.ok) : .idle
         case .zoom:
             if case .lost = environment.zoomSource.phase { return .steady(Palette.late) }
             return environment.zoomSource.isReady ? .steady(Palette.ok) : .off
