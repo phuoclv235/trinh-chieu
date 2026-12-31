@@ -40,5 +40,6 @@ rm -rf "$dest.moi"
 ditto "$built" "$dest.moi"
 rm -rf "$dest"
 mv "$dest.moi" "$dest"
+"$repo/scripts/don-tep-dung.sh" --tu-dong || true
 open "$dest"
 echo "Đã mở $dest. Cài camera ảo ở Cài đặt, Đầu ra."
