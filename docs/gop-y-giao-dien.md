@@ -196,7 +196,8 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 ## 2b. Ngày 31/12/2026
 
 1. "Title của cái khung lớp đăng lên bàn đầu ra chính, rồi media thì lại chưa có in hoa, tab phiên dịch nữa để Trần cũng cho nó in hoa. Rồi những cái indicator của những cái tab nào mà nó đang online thì để màu xanh lá thay vì màu cam." (09:38 VN, giọng nói). **Đã có**: PR 684 (`blockTitleStyle()` cho LỚP ĐANG LÊN MÀN, ĐẦU RA CHÍNH, MEDIA, PHIÊN DỊCH, thẻ ô đầu và thanh gập; đèn Màn hình nhắc, Đầu ra chính, Lớp, đèn "Đang gửi" Phiên dịch sang `--ok`).
-2. Chữ PHIÊN DỊCH lặp hai lần trong thẻ Phiên dịch ở cửa sổ 1180 (tên thẻ và tên khối), Mac Studio thấy khi chấm PR 684; coordinator chọn thay "bỏ tên khối trùng" theo góp ý "chữ trùng, dư thừa" cùng sáng. **Đang làm**: PR "Bỏ tên trùng trong thẻ ô đầu" (cả thẻ Màn nhắc; đèn thẻ Màn nhắc xanh khi gắn).
+2. Chữ PHIÊN DỊCH lặp hai lần trong thẻ Phiên dịch ở cửa sổ 1180 (tên thẻ và tên khối), Mac Studio thấy khi chấm PR 684; coordinator chọn thay "bỏ tên khối trùng" theo góp ý "chữ trùng, dư thừa" cùng sáng. **Đã có**: PR 688 (cả thẻ Màn nhắc; đèn thẻ Màn nhắc xanh khi gắn).
+3. Mac Studio thấy khi chấm PR 688: thẻ Màn nhắc ở 1280 cắt hàng lời nhắn ở đáy; ở 1180 nút "Bắt đầ…" cắt chữ, ô lời nhắn chỉ còn "Thông báo cho ng". **Đang làm**: PR "Ô Màn nhắc không cắt ở cửa sổ hẹp" (`StageCell(availableHeight:)`, nút chỉ ▶ khi hẹp).
 
 ## 3. Các ngày trước 30/12
 
