@@ -36,7 +36,9 @@ private struct InspectorTabs: View {
             options: InspectorTab.allCases.map { .init(value: $0, title: title($0)) }, selection: $selection,
             accessibilityTitle: Text("Property groups"), fills: true
         )
-        .padding(.horizontal, InspectorMetrics.margin)
+        // Thẳng mép với các ô bên dưới (thân bảng chừa thêm lề chấm khác mẫu ở bên trái).
+        .padding(.leading, InspectorMetrics.bodyInsets.leading)
+        .padding(.trailing, InspectorMetrics.bodyInsets.trailing)
         .frame(height: InspectorMetrics.columnHeader)
     }
 

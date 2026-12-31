@@ -155,13 +155,13 @@ private struct ArrangementChip: View {
             .font(.system(size: 12, weight: .semibold))
             .foregroundStyle(color)
             .lineLimit(1)
-            .padding(.horizontal, 9)
+            // Chừa hai bên bằng nhau: nút gỡ hiện khi rê nằm trọn trong lề phải, không đè chữ, chip không đổi bề rộng.
+            .padding(.horizontal, 18)
             .frame(height: 24)
             .background(
                 RoundedRectangle(cornerRadius: Metrics.radius)
                     .fill(color.opacity(isHovered || isTargeted ? 0.3 : 0.16))
             )
-            // Nút gỡ nổi lên mép phải khi rê, không chừa chỗ sẵn nên chữ luôn cân giữa chip.
             .overlay(alignment: .trailing) { removeButton }
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
@@ -192,12 +192,11 @@ private struct ArrangementChip: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 8, weight: .bold))
                     .foregroundStyle(Palette.text)
-                    .frame(width: 16, height: 16)
-                    .background(RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(Palette.bgPressed))
+                    .frame(width: 14, height: 14)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.hoverPlain)
-            .padding(.trailing, 4)
+            .padding(.trailing, 2)
             .help(Text("Remove from arrangement"))
             .accessibilityLabel(Text("Remove from arrangement"))
         }

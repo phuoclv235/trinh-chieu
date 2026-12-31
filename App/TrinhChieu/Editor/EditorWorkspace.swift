@@ -114,15 +114,18 @@ struct EditorWorkspace: View {
         .overlay(alignment: .leading) {
             if libraryOpen, isDrawer {
                 // Che mờ phần bên dưới để thấy rõ ngăn đang nổi; bấm ra ngoài là đóng.
-                Color.black.opacity(0.55)
-                    .contentShape(Rectangle())
-                    .onTapGesture { layout.closeDrawer() }
-                    .accessibilityHidden(true)
-                EditorLibraryPane(onPicked: { layout.closeDrawer() })
-                    .frame(width: EditorLibraryPane.drawerWidth)
-                    .liveTray()
-                    .shadow(color: .black.opacity(0.6), radius: 18, x: 6)
-                    .transition(.move(edge: .leading))
+                // `ZStack` riêng: lớp che lấp kín khung nên lề của `overlay` không còn kéo ngăn về mép trái.
+                ZStack(alignment: .leading) {
+                    Color.black.opacity(0.55)
+                        .contentShape(Rectangle())
+                        .onTapGesture { layout.closeDrawer() }
+                        .accessibilityHidden(true)
+                    EditorLibraryPane(onPicked: { layout.closeDrawer() })
+                        .frame(width: EditorLibraryPane.drawerWidth)
+                        .liveTray()
+                        .shadow(color: .black.opacity(0.6), radius: 18, x: 6)
+                        .transition(.move(edge: .leading))
+                }
             }
         }
         .padding([.horizontal, .bottom], LiveTray.gap)
