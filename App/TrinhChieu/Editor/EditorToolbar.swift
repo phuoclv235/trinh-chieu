@@ -95,6 +95,7 @@ struct EditorToolbarItems: View {
             }
             .menuStyle(.button)
             .fixedSize()
+            .menuHover()
             .help(Text("Tạo mới (⌘N) hoặc nhập tệp (⌘I)"))
             PaneToggles()
             Button {
@@ -186,7 +187,7 @@ private struct EditorTitleField: View {
                     .truncationMode(.tail)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .frame(minWidth: 40)
             .help(Text(verbatim: presentation.title + "\n") + Text("Bấm để sửa tên"))
             .accessibilityLabel(Text(verbatim: presentation.title))
@@ -248,7 +249,7 @@ private struct EditorModeSwitch: View {
                 .background(selected ? Palette.accentSoft : Color.clear)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -292,7 +293,7 @@ private struct PaneToggles: View {
                 .background(isOn ? Palette.accentSoft : Color.clear)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(label) + Text(verbatim: " (\(hint))"))
         .accessibilityLabel(Text(label))
         .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -368,6 +369,7 @@ private struct AddElementButtons: View {
         }
         .menuStyle(.button)
         .fixedSize()
+        .menuHover()
         .help(Text(help))
     }
 

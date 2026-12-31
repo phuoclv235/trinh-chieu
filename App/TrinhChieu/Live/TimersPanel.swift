@@ -17,33 +17,29 @@ enum TimerNames {
     }
 }
 
-/// Cửa sổ Đồng hồ đang mở hay không (chỉ trong phiên chạy; cửa sổ không tự mở lại khi khởi động).
+/// Bảng Đồng hồ đang mở hay không (chỉ trong phiên chạy; bảng không tự mở lại khi khởi động). Đổi giá trị là mở hay đóng
+/// bảng nổi dưới nút Đồng hồ (`FloatingPanelAnchor`); bảng đã kéo ra thành cửa sổ vẫn tính là đang mở.
 @MainActor @Observable
-final class TimersWindowState {
-    static let shared = TimersWindowState()
-    var isOpen = false
+final class TimersPanelState {
+    static let shared = TimersPanelState()
+    var isShown = false
 }
 
-/// Nút "Đồng hồ" trên thanh công cụ (TD.5 PR 2): mở, đóng cửa sổ Đồng hồ nổi. Đèn nhỏ sáng khi có khe đang chạy.
-/// Trước đây khối mở thành tấm nổi ngay dưới nút và che dải màn hình (khung LED, các ô xem trước); Phuoc 2026-12-20
-/// "Bố cục lại nút Đồng hồ đếm ngược vì đang bị che Preview", chọn phương án B của mẫu `design/timers-dock.html`:
-/// cửa sổ nhỏ luôn nổi trên cùng, kéo đi đâu cũng được, Hệ thống nhớ vị trí.
+/// Nút "Đồng hồ" trên thanh công cụ (TD.5 PR 2): mở, đóng bảng Đồng hồ. Đèn nhỏ sáng khi có khe đang chạy.
+/// Lịch sử: 20/12 tấm thả dưới nút che dải màn hình nên đổi thành cửa sổ nổi (mẫu `design/timers-dock.html`, B); Phuoc
+/// 2026-12-30 "Bảng nổi cho đồng hồ đếm ngược luôn", chọn A của mẫu `design/timers-popover.html`: bảng nổi neo ngay dưới
+/// nút như bảng Kiểm tra, giữ mở khi làm việc; cần thấy ô Zoom, Màn nhắc thì kéo đầu bảng ra, bảng thành cửa sổ nổi.
 struct TimersButton: View {
     @Environment(AppEnvironment.self) private var environment
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.dismissWindow) private var dismissWindow
-    private let window = TimersWindowState.shared
+    @Bindable private var panel = TimersPanelState.shared
 
     var body: some View {
         let running = environment.show?.state.timers.values.contains(where: \.isRunning) ?? false
         // TB.5: khối đếm ngược đang trên LED thì đèn cam đất (mẫu `design/countdown-led.html`).
         let onLED = environment.ledCountdownSlot != nil
-        IconButton(systemImage: "stopwatch", label: "Đồng hồ", isOn: window.isOpen) {
-            if window.isOpen {
-                dismissWindow(id: TimersPanel.windowID)
-            } else {
-                openWindow(id: TimersPanel.windowID)
-            }
+        let environment = environment
+        IconButton(systemImage: "stopwatch", label: "Đồng hồ", isOn: panel.isShown) {
+            panel.isShown.toggle()
         }
         .overlay(alignment: .topTrailing) {
             if onLED {
@@ -57,28 +53,42 @@ struct TimersButton: View {
                     .allowsHitTesting(false)
             }
         }
+        .background(
+            FloatingPanelAnchor(isPresented: $panel.isShown) {
+                TimersPanel(close: { TimersPanelState.shared.isShown = false })
+                    .environment(environment)
+            }
+        )
         .help(
             Text(
-                verbatim: window.isOpen
-                    ? String(localized: "Đóng cửa sổ Đồng hồ")
-                    : String(localized: "Mở cửa sổ Đồng hồ (nổi trên cùng, kéo để dời)"))
+                verbatim: panel.isShown
+                    ? String(localized: "Đóng bảng Đồng hồ")
+                    : String(localized: "Mở bảng Đồng hồ (kéo bảng ra để thành cửa sổ riêng)"))
         )
         .disabled(environment.show == nil)
+        // Đóng chương trình thì đóng bảng (nút bị tắt, không còn gì để đếm).
+        .onChange(of: environment.show == nil) { _, closed in
+            if closed { panel.isShown = false }
+        }
     }
 }
 
-/// Nội dung cửa sổ Đồng hồ: bốn khe một hàng (tên, giá trị, Chạy hoặc Dừng, Đặt lại, LED, Kiểu); hàng đặt nhanh cho
-/// khe đang chọn.
+/// Nội dung bảng Đồng hồ: đầu bảng (tên, gợi ý kéo, ×), bốn khe một hàng (tên, giá trị, Chạy hoặc Dừng, Đặt lại, LED,
+/// Kiểu); hàng đặt nhanh cho khe đang chọn.
 struct TimersPanel: View {
-    static let windowID = "timers"
-    /// Bề rộng cửa sổ.
+    /// Bề rộng bảng.
     static let width: CGFloat = 380
+    /// Đóng bảng (nút ×, Esc).
+    var close: () -> Void = {}
     @Environment(AppEnvironment.self) private var environment
     @State private var selected = AppEnvironment.selectedTimerSlot
     /// Khe đang mở bảng Kiểu đếm ngược.
     @State private var styling: Int?
     @State private var renaming: Int?
+    /// Khe đang rê chuột: dòng sáng lên như mọi nút (Phuoc 2026-12-31).
+    @State private var hoveredSlot: Int?
     @State private var draftName = ""
+    @FocusState private var nameFocused: Bool
 
     /// Phút của các nút đặt nhanh.
     static let quickMinutes = [5, 10, 15, 30, 45]
@@ -87,12 +97,14 @@ struct TimersPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            header
+            Hairline()
             Text("Bấm tên để đổi tên")
                 .font(Typography.small)
                 .foregroundStyle(Palette.text3)
                 .lineLimit(1)
                 .padding(.horizontal, 12)
-                .padding(.top, 8)
+                .padding(.top, 6)
                 .padding(.bottom, 2)
             TimelineView(DiagnosticSwitches.periodic(by: 1)) { context in
                 VStack(spacing: 0) {
@@ -108,8 +120,56 @@ struct TimersPanel: View {
         .fixedSize(horizontal: false, vertical: true)
         .background(Palette.bgOverlay)
         .onChange(of: selected) { _, slot in AppEnvironment.selectedTimerSlot = slot }
-        .onAppear { TimersWindowState.shared.isOpen = true }
-        .onDisappear { TimersWindowState.shared.isOpen = false }
+        // Bấm tên khe: bảng lấy phím và đặt con trỏ vào ô tên ngay, gõ được liền (Mac Studio 31/12: phải bấm thêm lần
+        // nữa); xong (Enter, Esc) thì trả phím về cửa sổ chính cho Space, mũi tên.
+        .onChange(of: renaming) { _, slot in
+            if slot != nil {
+                FloatingPanelWindow.beginTyping()
+            } else {
+                nameFocused = false
+                FloatingPanelWindow.endTyping()
+            }
+        }
+        // Esc đóng bảng khi bảng đang nhận phím. Bảng chỉ nhận phím khi gõ chữ (`FloatingPanelAnchor`, để Space, mũi tên
+        // vẫn điều khiển trình chiếu sau khi bấm bảng); đang đổi tên thì Esc chỉ huỷ đổi tên.
+        .background {
+            if renaming == nil {
+                Button("Đóng", action: close)
+                    .keyboardShortcut(.cancelAction)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// Đầu bảng như mẫu `design/timers-popover.html`: tên, gợi ý kéo để tách, nút ×.
+    private var header: some View {
+        HStack(spacing: 8) {
+            // Cả vùng tên và gợi ý là chỗ nắm để kéo bảng ra (`FloatingPanelDragArea` phủ lên, nhận cú bấm trước chữ).
+            HStack(spacing: 8) {
+                Text("Đồng hồ")
+                    .font(Typography.controlStrong)
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Label {
+                    Text("Kéo để tách")
+                } icon: {
+                    Image(systemName: "rectangle.portrait.and.arrow.right")
+                }
+                .labelStyle(.titleAndIcon)
+                .font(Typography.small)
+                .foregroundStyle(Palette.text3)
+                .lineLimit(1)
+            }
+            .frame(maxHeight: .infinity)
+            .overlay(FloatingPanelDragArea())
+            .help(Text("Kéo bảng ra khỏi nút để thành cửa sổ nổi riêng, không che dải màn hình"))
+            IconButton(systemImage: "xmark", label: "Đóng", small: true, action: close)
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 8)
+        .frame(height: 34)
     }
 
     // MARK: - Một khe
@@ -169,9 +229,11 @@ struct TimersPanel: View {
         .padding(.horizontal, 6)
         .padding(.vertical, 5)
         .background(
-            RoundedRectangle(cornerRadius: Metrics.radius).fill(selected == slot ? Palette.bgHover : Color.clear)
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .fill(selected == slot ? Palette.bgHover : (hoveredSlot == slot ? Palette.hoverLift : Color.clear))
         )
         .contentShape(Rectangle())
+        .onHover { hoveredSlot = $0 ? slot : (hoveredSlot == slot ? nil : hoveredSlot) }
         .onTapGesture { selected = slot }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: TimerNames.title(slot)))
@@ -197,7 +259,7 @@ struct TimersPanel: View {
                 )
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(
             Text(
                 verbatim: isOn
@@ -228,6 +290,13 @@ struct TimersPanel: View {
                 .textFieldStyle(.roundedBorder)
                 .font(Typography.controlStrong)
                 .frame(maxWidth: 160)
+                .focused($nameFocused)
+                // Đặt con trỏ sau khi ô đã có trong cây và bảng đã thành cửa sổ nhận phím (Mac Studio 31/12: đặt ngay
+                // lúc bấm thì ô chưa có, bảng đã nhận phím mà gõ vẫn không vào).
+                .onAppear {
+                    FloatingPanelWindow.beginTyping()
+                    DispatchQueue.main.async { nameFocused = true }
+                }
                 .onSubmit { commitName(slot) }
                 .onExitCommand { renaming = nil }
         } else {
@@ -310,7 +379,7 @@ struct TimersPanel: View {
                 .background(Capsule().fill(Palette.bgRaised))
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
     }
 
     /// "Tới giờ…": gõ giờ trong ngày, ví dụ 10:30.
@@ -322,13 +391,28 @@ struct TimersPanel: View {
             localized: "Gõ giờ và phút trong ngày, ví dụ 10:30. Giờ đã qua thì đếm âm (quá giờ).")
         alert.addButton(withTitle: String(localized: "Đặt"))
         alert.addButton(withTitle: String(localized: "Huỷ"))
-        let field = NSTextField(string: "")
+        // Điền sẵn mốc 15 phút kế tiếp và bôi đen: bấm Đặt ngay cũng có giờ (Mac Studio 31/12: ô trống chỉ có chữ mờ
+        // "10:30" nên bấm Đặt không ăn), gõ đè là thay.
+        let field = NSTextField(string: Self.suggestedTime(after: Date()))
         field.placeholderString = "10:30"
         field.frame = NSRect(x: 0, y: 0, width: 160, height: 24)
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
-        guard alert.runModal() == .alertFirstButtonReturn, let time = Self.clockTime(field.stringValue) else { return }
+        DispatchQueue.main.async { field.selectText(nil) }
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard let time = Self.clockTime(field.stringValue) else {
+            NSSound.beep()
+            return
+        }
         environment.send(.setTimer(slot, .countdownTo(hour: time.hour, minute: time.minute)))
+    }
+
+    /// Mốc tròn 15 phút kế tiếp sau `date` (giờ máy), dạng "10:45"; gần nửa đêm thì quay về "00:00".
+    static func suggestedTime(after date: Date, calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        let total = ((parts.hour ?? 0) * 60 + (parts.minute ?? 0)) / 15 * 15 + 15
+        let wrapped = total % (24 * 60)
+        return String(format: "%02ld:%02ld", wrapped / 60, wrapped % 60)
     }
 
     /// "10:30", "10.30", "9h30" thành giờ và phút; sai dạng thì `nil`.

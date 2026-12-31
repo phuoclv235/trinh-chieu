@@ -23,14 +23,16 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 663 đ
 | --- | --- | --- | --- |
 | 1 | Chưa phát hành: mọi PR giao diện 627–663 chỉ có trên `main`, Phuoc chưa thấy trên app | Chờ Phuoc gõ "Deploy" | thread Phát hành |
 | 2 | Kéo dòng bằng chuột trong khung nổi "+N" của chip thứ tự hát | Cần Phuoc thử tay (máy chưa tự thử được) | PR 647, 654 |
-| 3 | Chấm ghim cam 14 điểm che khoảng 1/3 hình nhỏ khi cửa sổ 1180 (hình còn ~26 điểm) | Thiếu (việc nhỏ: thu chấm khi hình hẹp) | `LayerRow.pinBadge`, PR 661 |
+| 3 | Chấm ghim cam 14 điểm che khoảng 1/3 hình nhỏ khi cửa sổ 1180 | Đã có: chấm 10 điểm khi hình dưới 48 | PR 665 |
 | 4 | Phiên dịch: nút Kiểm tra kết nối, ước chi phí mỗi giờ (phần còn lại của mẫu TP.4m) | Đang làm: giá Gemini lấy từ bảng giá công khai của Google (tra 30/12, ghi trong `InterpretationCostEstimate`), tiền dịch đo từ buổi gần nhất | PR "Kiểm tra kết nối và ước chi phí" (`InterpretationSettingsTab.swift`) |
 | 5 | Đèn "Đang gửi" và nhãn "Đã sửa" của bảng Phiên dịch chưa ai thấy chạy thật | Cần khoá dịch vụ thật để xem bằng mắt | PR 650 |
 | 6 | "Có ô trượt" (ghi chú trên mẫu không viền): đã hiểu là ô trượt Cỡ thẻ xám, không cam | Cần xác nhận | mục 2.1 ý 9 |
 | 7 | Góp ý trước 30/12 cần xem bằng mắt trên app mới: chữ màn nhắc to, hiệu ứng khung dịch trên LED, tên người trên Sân khấu Zoom | Cần xem bằng mắt | `docs/gop-y-giao-dien-truoc-30-12.md` |
 | 8 | TD.9 Hành động theo mục (cue tiết mục, 15/12, chọn B): còn "Gắn vào trang đang chọn", thẻ Clip gắn vào mục | Một phần (PR 260, 262, 2b đã merge); chờ Phuoc thử tay | `plans/CHECKLIST.md` mục 4 TD.9 |
 | 9 | Chấm ảnh app thật theo bảng tiêu chí ở cả bốn cỡ 1180, 1280, 1512, 1920 sau khi mọi PR tối 30/12 vào | Đang làm (bên điều phối rà một lượt trước Deploy) | `docs/tieu-chi-kiem-giao-dien.md` |
-| 10 | Mọi nút không viền khi rê và khi bật, chỉ đổi màu nền (23:53: "Các nút giống như Khoá, Tập Dượt đang có viền khi tôi hover chuột…"); giữ vòng phím Tab | Đang làm (Phuoc duyệt mẫu 23:57) | PR nút không viền, mẫu https://claude.ai/artifact/BLNKbmqi1Si8BRG9nJwmRB |
+| 10 | Mọi nút không viền khi rê và khi bật, chỉ đổi màu nền (23:53: "Các nút giống như Khoá, Tập Dượt đang có viền khi tôi hover chuột…"); giữ vòng phím Tab | Đã có (PR 672) | PR 672, mẫu https://claude.ai/artifact/BLNKbmqi1Si8BRG9nJwmRB |
+| 11 | Dải lớp 31/12 (07:01): xoá Âm thanh rút ngay, hình nhỏ khít dải bo trái, vạch tua từ mép hình nhỏ, hình xem trước khi tua dưới dải | Phuoc duyệt mẫu Bản 5 (31/12 10:11); PR 678 | `LayerBar.swift`, `design/layer-band.html` |
+| 12 | "Tất cả các nút bấm phải có chuyển màu hover" và "Nút Nguồn vào đang không có indicator" (07:11 31/12) | Đã có (PR 679) | PR màu rê mọi nút: `.hoverPlain` cho 131 nút tự vẽ, kiểm `scripts/kiem-nut-re.py`; vạch trượt dưới ngăn Nguồn vào |
 
 ### Đã xong tối 30/12 (đã merge, chưa phát hành)
 
@@ -55,6 +57,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 663 đ
 | Dòng Nền ở 1920 giữ số đếm ngược, ghim thành chấm cam trên hình nhỏ | 661 |
 | Cửa sổ Kiểm tra gộp một danh sách, bỏ dòng trùng, thấy đủ không cuộn | 662 |
 | Kiểm tra thành bảng nổi ngay dưới nút, giữ mở khi làm việc | 670 |
+| Đồng hồ thành bảng nổi dưới nút, gọn trong cửa sổ, kéo đầu bảng ra thành cửa sổ | 675 |
 | Nhãn loại mục ở cột Chương trình rút dần, ô trống chỉ còn tiêu đề | 663 |
 | Bảng tiêu chí kiểm giao diện, bộ dữ liệu thử chụp app | 655, 657 |
 
@@ -159,6 +162,8 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 1. "Nguồn vào led rồi không gửi này là cái gì? Và nếu như không gửi lên Zoom thì là cái review nó cũng đừng có lên, đừng có hiện, hay là hiện sau đó để hiểu rằng là đang gửi hay là không gửi." (15:58); chọn "A. Mờ khung + nhãn" (16:03). **Đã có**: PR 633.
 2. "bổ sung thêm cái phần mà gửi thông báo cho người đứng ở trên bục á, thì nó sẽ có thêm cái nút nhấp nháy nữa để cho tạo sự chú ý." (11:49); chọn "A · Dải đảo màu" (11:54). **Đã có**: PR 619.
 
+3. (31/12 09:32) "Khung này chưa có padding đủ, chữ trùng, dư thừa" (ô Zoom, Nhận về); thêm 09:36–09:37 "chưa có đồng nhất về cái vị trí layout cố định" giữa Nhận về và Gửi đi, "cân lại hết tất cả các cái nút của hai tab" (lưới chung khung 264, cột nút 120, ba hàng cố định). **Đang làm**: mẫu `design/zoom-cell-trim.html`, Phuoc duyệt mẫu 09:50; PR 685 chờ Mac Studio kiểm.
+
 ### 2.10 Cửa sổ Soạn thảo
 
 1. "Trong khung soạn thảo thì bố cục đang khá là nhiều, đang khá là rối. Ra lại hết cái bố cục và cái trình bày của khung soạn thảo này để đề xuất cái khung nó hợp lý hơn và nó tối ưu không gian hơn. Cũng như là những cái nút toggle mà để bật tắt thì nó cũng sẽ được canh với nhau đều đặn hơn." (11:53); chọn "C: Hai chế độ Lời / Thiết kế". **Đã có**: PR 618, 620, 622, 625 (T1.32). Chưa thử tay.
@@ -187,6 +192,12 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 5. Nhãn "Bài hát · 8 trang" ở cột Chương trình bị cắt còn một chữ "B" ở cửa sổ hẹp; chọn "A. Nhãn rút dần" (22:19, mẫu https://claude.ai/artifact/YEgF8qiGcxT4Uvfn4WX28d). **Đã có**: PR 663 (mẫu `design/nhan-loai-muc.html`), ô trống khung giữa và Soạn thảo chỉ còn tiêu đề.
 6. "Ok, lập một cái bảng tiêu chí chung đi. Rồi bổ sung các tiêu chí của tôi vào... giao diện không có bị bể, không có bị lỗi viền, không có những cái ừm, giống như là bị xô lệch, hoặc là nó quá rối mắt, nó bị thừa thông tin hoặc là bố cục nằm chưa có hợp lý, chưa có theo cái thói quen US của người dùng." (21:16, nói qua cuộc gọi) / "Đồng ý bảng tiêu chí" (21:46). **Đã có**: PR 655 (`docs/tieu-chi-kiem-giao-dien.md`).
 7. "Thay đổi cửa sổ của Kiểm tra thành bảng nổi để hiện đúng chỗ ngay dưới nút" (23:49); chọn "A. Giữ mở khi làm việc" (23:52, mẫu `design/status-popover.html`). **Đang làm**: PR 670.
+
+## 2b. Ngày 31/12/2026
+
+1. "Title của cái khung lớp đăng lên bàn đầu ra chính, rồi media thì lại chưa có in hoa, tab phiên dịch nữa để Trần cũng cho nó in hoa. Rồi những cái indicator của những cái tab nào mà nó đang online thì để màu xanh lá thay vì màu cam." (09:38 VN, giọng nói). **Đã có**: PR 684 (`blockTitleStyle()` cho LỚP ĐANG LÊN MÀN, ĐẦU RA CHÍNH, MEDIA, PHIÊN DỊCH, thẻ ô đầu và thanh gập; đèn Màn hình nhắc, Đầu ra chính, Lớp, đèn "Đang gửi" Phiên dịch sang `--ok`).
+2. Chữ PHIÊN DỊCH lặp hai lần trong thẻ Phiên dịch ở cửa sổ 1180 (tên thẻ và tên khối), Mac Studio thấy khi chấm PR 684; coordinator chọn thay "bỏ tên khối trùng" theo góp ý "chữ trùng, dư thừa" cùng sáng. **Đã có**: PR 688 (cả thẻ Màn nhắc; đèn thẻ Màn nhắc xanh khi gắn).
+3. Mac Studio thấy khi chấm PR 688: thẻ Màn nhắc ở 1280 cắt hàng lời nhắn ở đáy; ở 1180 nút "Bắt đầ…" cắt chữ, ô lời nhắn chỉ còn "Thông báo cho ng". **Đang làm**: PR "Ô Màn nhắc không cắt ở cửa sổ hẹp" (`StageCell(availableHeight:)`, nút chỉ ▶ khi hẹp).
 
 ## 3. Các ngày trước 30/12
 

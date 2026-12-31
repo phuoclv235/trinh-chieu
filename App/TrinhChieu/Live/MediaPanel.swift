@@ -479,6 +479,7 @@ struct MediaPanel: View {
                     }
                     .menuStyle(.button)
                     .fixedSize()
+                    .menuHover()
                 }
             } else {
                 Button {
@@ -700,22 +701,33 @@ struct MediaPanel: View {
     /// Một hàng: tiêu đề và năm ngăn. Nhóm nút (Tìm, tệp thiếu, Chọn, Nhập, Thùng rác, Ẩn) nằm ở thanh đáy của chính
     /// khay Media (``mediaFooter``), để đầu khung đủ chỗ cho tên ngăn (Phuoc 2026-12-30, mẫu
     /// `design/media-tools-drawer.html`; tách khỏi dải đáy chung theo việc 15 `docs/gop-y-giao-dien.md`).
-    /// Khung hẹp thì bỏ tiêu đề; hẹp nữa thì chỉ ngăn đang mở giữ tên (Phuoc 2026-12-28, cửa sổ 1180).
+    /// Tên MEDIA luôn hiện như tên các khung khác (Phuoc 2026-12-31); khung hẹp dần thì bớt chữ của ngăn: chỉ ngăn đang
+    /// mở giữ tên, rồi chỉ biểu tượng (Phuoc 2026-12-28, cửa sổ 1180). Chỉ khi biểu tượng cũng không vừa mới bỏ tên.
     private var header: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                Text("Media").font(Typography.columnTitle).foregroundStyle(Palette.text).fixedSize()
-                PaneKeyDot(active: hasKeys)
-                tabSwitch(.all)
-                Spacer(minLength: 0)
-            }
-            headerRow(.all)
-            headerRow(.selected)
+            titledRow(.all)
+            titledRow(.all, tight: true)
+            titledRow(.selected)
+            titledRow(.none)
             headerRow(.none)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .overlay(alignment: .bottom) { Hairline() }
+    }
+
+    /// `tight`: thu khe và đệm ngăn để tên MEDIA cùng đủ chữ năm ngăn ở cửa sổ 1920 (khay Media ~385 điểm); chấm nhận
+    /// phím nổi cạnh tên, không chiếm chỗ.
+    private func titledRow(_ titles: RoleTabs.Titles, tight: Bool = false) -> some View {
+        HStack(spacing: tight ? 6 : 10) {
+            Text("Media").blockTitleStyle().fixedSize()
+                .overlay(alignment: .trailing) {
+                    if tight { PaneKeyDot(active: hasKeys).offset(x: 5) }
+                }
+            if !tight { PaneKeyDot(active: hasKeys) }
+            tabSwitch(titles, tight: tight)
+            Spacer(minLength: 0)
+        }
     }
 
     private func headerRow(_ titles: RoleTabs.Titles) -> some View {
@@ -744,10 +756,10 @@ struct MediaPanel: View {
         .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
     }
 
-    private func tabSwitch(_ titles: RoleTabs.Titles) -> some View {
+    private func tabSwitch(_ titles: RoleTabs.Titles, tight: Bool = false) -> some View {
         RoleTabs(
             tab: Binding(get: { tab }, set: { tabRaw = $0.rawValue }), inputsOpen: $inputsOpen, counts: tabCounts,
-            titles: titles)
+            titles: titles, tight: tight)
     }
 
     private var tools: some View {
@@ -847,7 +859,7 @@ struct MediaPanel: View {
             } label: {
                 Image(systemName: "photo").font(.system(size: 9))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Thẻ nhỏ hơn"))
             Slider(
                 value: Binding(get: { cardWidth }, set: { setCardWidth($0) }), in: MediaCardZoom.range
@@ -862,7 +874,7 @@ struct MediaPanel: View {
             } label: {
                 Image(systemName: "photo").font(.system(size: 13))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Thẻ lớn hơn"))
         }
         .foregroundStyle(Palette.text3)
@@ -1100,6 +1112,8 @@ private struct RoleTabs: View {
     @Binding var inputsOpen: Bool
     let counts: [MediaRoleTab: Int]
     var titles: Titles = .all
+    /// Đệm ngang mỗi ngăn 4 thay 8, khe biểu tượng và chữ 4 thay 5 (đầu khay Media khi kèm tên khung).
+    var tight = false
     @Environment(AppEnvironment.self) private var environment
     @State private var dropTarget: MediaRoleTab?
 
@@ -1112,7 +1126,10 @@ private struct RoleTabs: View {
         }
         .layoutPriority(1)
         // Vạch xám trượt giữa các ngăn (mẫu `design/khong-vien/`: tab gạch chân xám, không vạch cam dưới mục chọn).
-        .slidingTabIndicator(selected: inputsOpen ? nil : tab, color: Palette.text2, inset: 6)
+        // Ngăn Nguồn vào mở cũng có vạch như các ngăn khác (Phuoc 2026-12-31 "Nút Nguồn vào đang không có indicator").
+        .slidingTabIndicator(
+            selected: inputsOpen ? AnyHashable(Self.inputsAnchor) : AnyHashable(tab), color: Palette.text2, inset: 6
+        )
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Ngăn media"))
     }
@@ -1127,6 +1144,9 @@ private struct RoleTabs: View {
         }
     }
 
+    /// Khoá vạch trượt của ngăn Nguồn vào (khác mọi `MediaRoleTab`).
+    private static let inputsAnchor = "inputs"
+
     /// Ngăn thứ năm "Nguồn vào" (phương án B): Zoom, camera, bắt hình. Chấm cam khi có nguồn đang lên lớp Zoom, Nền
     /// hay Lớp phủ (T1.27).
     private var inputsSegment: some View {
@@ -1140,8 +1160,9 @@ private struct RoleTabs: View {
                     return false
                 }
             )
+            .tabIndicatorAnchor(Self.inputsAnchor)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text("Nguồn vào: Zoom, camera, cửa sổ, màn hình"))
         .accessibilityLabel(Text("Nguồn vào"))
         .accessibilityAddTraits(inputsOpen ? .isSelected : [])
@@ -1157,7 +1178,7 @@ private struct RoleTabs: View {
             label(tag: value.layerTag, title: value.title, selected: selected, targeted: targeted, live: isLive(value))
                 .tabIndicatorAnchor(value)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: UIText.s("%@ · phím %@", helpHint(value, selected: selected), "\(value.key)")))
         .accessibilityLabel(Text(verbatim: value.title))
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -1172,7 +1193,7 @@ private struct RoleTabs: View {
 
     /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ sáng, vạch xám trượt ở hàng ngăn (`slidingTabIndicator`).
     private func label(tag: LayerTagKind, title: String, selected: Bool, targeted: Bool, live: Bool) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: tight ? 4 : 5) {
             LayerTag(kind: tag, size: 13)
             if titles == .all || (titles == .selected && selected) {
                 Text(verbatim: title)
@@ -1182,7 +1203,7 @@ private struct RoleTabs: View {
             }
         }
         .foregroundStyle(selected || targeted ? Palette.text : Palette.text2)
-        .padding(.horizontal, 8)
+        .padding(.horizontal, tight ? 4 : 8)
         .frame(height: Metrics.controlHeightSmall + 4)
         .background(
             RoundedRectangle(cornerRadius: Metrics.radius).fill(targeted ? Palette.accentSoft : Color.clear)
@@ -1299,7 +1320,7 @@ private struct PlaylistColumn: View {
                 .frame(width: 20, height: 20)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(folded ? "Mở cột danh sách phát" : "Thu gọn cột danh sách phát"))
         .accessibilityLabel(Text(folded ? "Mở cột danh sách phát" : "Thu gọn cột danh sách phát"))
     }
@@ -1446,7 +1467,7 @@ private struct PlaylistRowView: View {
             .padding(.horizontal, 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text(verbatim: [title, meta].compactMap { $0 }.joined(separator: " · ")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -1485,7 +1506,7 @@ private struct PlaylistAddButton: View {
             .padding(.horizontal, 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text("Danh sách mới (thả media để thêm)"))
         .accessibilityLabel(Text("Danh sách mới"))
@@ -2174,7 +2195,7 @@ private struct NowPlayingBar: View {
             } label: {
                 Image(systemName: playing.isPaused ? "play.fill" : "pause.fill").frame(width: 24, height: 24)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text(playing.isPaused ? "Resume" : "Pause") + Text(verbatim: " (⌥Space)"))
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: name).font(Typography.controlStrong).lineLimit(1).truncationMode(.middle)
@@ -2200,7 +2221,7 @@ private struct NowPlayingBar: View {
                 .frame(height: 24)
                 .padding(.horizontal, 4)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Fade out the music") + Text(verbatim: " (F7, ⇧F7)"))
         }
         .foregroundStyle(Palette.text)

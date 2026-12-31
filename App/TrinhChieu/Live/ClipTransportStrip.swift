@@ -83,7 +83,7 @@ struct ClipTransportStrip: View {
                         )
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .help(
                     Text(
                         verbatim: UIText.s(
@@ -213,7 +213,7 @@ private struct AddCueButton: View {
                 .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.lineStrong, lineWidth: 1))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .fixedSize()
         .disabled(!environment.canEditMediaCues)
         .help(Text("Thêm mốc ở vị trí đang chạy, rồi đặt tên và việc làm (⌘K: “Thêm mốc”)"))
@@ -241,7 +241,7 @@ private struct StripButton: View {
                 .frame(width: 24, height: 22)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: help))
         .accessibilityLabel(Text(verbatim: help))
     }
@@ -587,6 +587,7 @@ struct FramePeek: View {
 /// Nút "Quay lại 1:23" sau khi kéo chuột tua (Phuoc chọn A 2026-12-30): hiện 5 giây ở đúng chỗ vừa kéo (dòng ô Lớp
 /// hay thanh tua khung LED), giờ trên nút chạy theo, vạch cam ở đáy rút dần. Nhịp 4 lần/giây chỉ trong 5 giây đó.
 struct SeekUndoButton: View {
+    static let height: CGFloat = 28
     let source: SeekUndoOffer.Source
     let layer: TransportLayer
     @Environment(AppEnvironment.self) private var environment
@@ -607,7 +608,7 @@ struct SeekUndoButton: View {
                             .foregroundStyle(Palette.text)
                     }
                     .padding(.horizontal, 10)
-                    .frame(height: 28)
+                    .frame(height: Self.height)
                     .overlay(alignment: .bottomLeading) {
                         GeometryReader { proxy in
                             Rectangle().fill(Palette.accent)
@@ -650,12 +651,14 @@ private struct SeekUndoButtonStyle: ButtonStyle {
 
 /// "Đã huỷ tua" chừng một giây sau khi thả tay ở lần kéo đã huỷ trên dòng ô Lớp.
 struct SeekCancelNotice: View {
+    static let height: CGFloat = 26
+
     var body: some View {
         Text("Đã huỷ tua")
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(Palette.text2)
             .padding(.horizontal, 10)
-            .frame(height: 26)
+            .frame(height: Self.height)
             .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgOverlay))
             .shadow(color: .black.opacity(0.5), radius: 9, y: 4)
             .fixedSize()

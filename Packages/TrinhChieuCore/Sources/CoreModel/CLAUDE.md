@@ -227,6 +227,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Stage/StagePreset.swift` | `StagePreset`, `StagePresetBook`, `StageState` (mở rộng): Bố cục sân khấu đã lưu có tên (TZ.10): gọi lại một chạm, gắn được vào mục chương trình như "Cảnh khi vào mục". |
 | `Stage/StageState.swift` | `StageLayoutKind`, `StageStripEdge`, `StageMember`, `StageState`: Trạng thái Sân khấu: ai có mặt, thứ tự, ai ẩn, ai được tiêu điểm, bố cục, trang, khoá (TZ.10). |
 | `Stage/StageTransition.swift` | `StagePace`, `StageTiming`, `StageVisual`, `StageTransition`, `StagePose`, `StageTrack`, ...: Chuyển động giữa hai lần giải bố cục (TZ.10): hàm thuần của thời gian, kiểm được bằng đồng hồ giả. |
+| `Stage/StageVideoLevels.swift` | `StageVideoLevels`: độ rõ hình từng khung Sân khấu Zoom; tắt camera thì về thẻ tên trong 0,12 s dù còn khung cuối, mạng chập chờn thì giữ hình, bật lại thì hình rõ dần khi khung đầu tới |
 | `Stage/ZoomRibbon.swift` | `ZoomRibbonMotion`, `ZoomRibbonSpeed`, `ZoomRibbonStyle`, `ZoomRibbonPlacement`, `ZoomRibbonReel`: Dải Zoom dưới màn LED (TB.6): kiểu dải (Trôi/Tĩnh, tốc độ, cỡ khung, tràn phần khuất), chỗ dải và vùng chữ còn lại, chuyển động khung theo thời gian. |
 | `Stage/ZoomStageCanvas.swift` | `ZoomStageCanvas`, `SceneResolver` (mở rộng): Hình dáng của Sân khấu Zoom theo khối Zoom trên Màn LED (sửa lỗi "to nhỏ vùng Zoom trên LED chưa được", Phuoc 2026-12-28). |
 | `Zoom/ActiveSpeakerTracker.swift` | `ActiveSpeakerTracker`: Người đang nói có quán tính (TZ.6), cho luồng ``ZoomFeed/speaker`` và cho Sân khấu nhấn ô người nói. |

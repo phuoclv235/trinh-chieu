@@ -496,6 +496,7 @@ struct LivePlacementToolbar: View {
                 Text("Đặt sẵn")
             }
             .fixedSize()
+            .menuHover()
             .disabled(geometry == nil)
         }
     }
@@ -658,6 +659,7 @@ struct RibbonPlacementControls: View {
                 Text("Đặt sẵn")
             }
             .fixedSize()
+            .menuHover()
             percentField("Cao", style.tileHeight) { set(\.tileHeight, $0) }
             percentField(String(localized: "Nâng"), style.lift) { set(\.lift, $0) }
         }

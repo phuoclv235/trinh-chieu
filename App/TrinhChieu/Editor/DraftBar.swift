@@ -145,7 +145,7 @@ private struct LiveSwitch: View {
             .frame(height: 24)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .foregroundStyle(isOn ? Palette.text : Palette.text2)
         .accessibilityValue(Text(verbatim: isOn ? String(localized: "Bật") : String(localized: "Tắt")))
         .help(

@@ -344,6 +344,7 @@ struct SlideActionAddMenu: View {
         .menuStyle(.button)
         .controlSize(.small)
         .fixedSize()
+        .menuHover()
         .sheet(isPresented: $askingDeviceCommand) {
             DeviceCommandSheet(onAdd: onAdd) { askingDeviceCommand = false }
         }

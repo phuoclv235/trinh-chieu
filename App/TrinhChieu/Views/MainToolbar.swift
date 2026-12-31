@@ -12,7 +12,7 @@ struct MainToolbar: View {
     /// Ngưỡng thanh công cụ gọn. Từ 1400 nâng lên 1600 (Mac Studio 30/12, PR 670): ở 1512 chế độ rộng (ô tìm 220, phím
     /// in trên nút, nút Kiểm tra đủ chữ) cần khoảng 1556 điểm nên nút cuối "Ẩn hoặc hiện dải màn hình" bị ép còn 3 điểm.
     /// 1920 vẫn rộng, còn dư chỗ cho chấm Từ xa, máy con và "Gửi tiếng".
-    static let narrowBelow: CGFloat = 1600
+    nonisolated static let narrowBelow: CGFloat = 1600
 
     var body: some View {
         HStack(spacing: 8) {
@@ -122,7 +122,7 @@ struct RemoteIndicator: View {
                 .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text(verbatim: summary))
             .accessibilityLabel(Text(verbatim: summary))
         }
@@ -166,7 +166,7 @@ struct ModeSwitcher: View {
                 }
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .keyboardShortcut(key, modifiers: .command)
         .help(Text(title) + Text(verbatim: " (⌘\(key.character))"))
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -205,7 +205,7 @@ struct ToolbarClock: View {
             .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text("Giờ thật; bấm để xem giờ của mục đang chiếu"))
         .accessibilityLabel(Text("Giờ thật"))
         .popover(isPresented: $showsDetails, arrowEdge: .bottom) {
@@ -257,7 +257,7 @@ struct PaletteLauncher: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text("Open command palette") + Text(verbatim: " (⌘K)"))
         .accessibilityLabel(Text("Open command palette"))
@@ -331,7 +331,7 @@ struct LiveOutputToggle: View {
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.accent : Palette.bgStage))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         // Không có phím tắt (Phuoc 2026-12-23 "Bật tắt nút Live, không phím tắt"): lỡ tay bấm phím giữa buổi nhóm là
         // gỡ màn LED, lộ màn nền máy lên LED. Chỉ bấm nút, công tắc ở bảng ⚙ khung LED hay Bảng lệnh ⌘K.
         .help(
@@ -363,7 +363,7 @@ struct RehearsalToggle: View {
                 title: isOn ? "Rehearsing" : "Rehearsal", keys: "⌘R", isOn: isOn, tint: Palette.warn,
                 soft: Palette.warnSoft, breathes: true)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .keyboardShortcut("r", modifiers: .command)
         .disabled(environment.show == nil)
         .help(Text("Run the show while the main output stays unchanged") + Text(verbatim: " (⌘R)"))
@@ -387,7 +387,7 @@ struct FreezeToggle: View {
                 title: "Freeze", keys: "⌘⇧F", isOn: isOn, tint: Palette.freeze, soft: Palette.freezeSoft,
                 breathes: false)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .keyboardShortcut("f", modifiers: [.command, .shift])
         .disabled(environment.show == nil)
         .help(Text("Hold the picture currently shown") + Text(verbatim: " (⌘⇧F)"))
@@ -433,7 +433,7 @@ struct LockToggle: View {
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .modifier(ShakeEffect(amount: shake))
         .keyboardShortcut("l", modifiers: .command)
         .disabled(environment.show == nil)
@@ -498,7 +498,7 @@ struct FrameMeter: View {
             .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: summary(health)))
         .accessibilityLabel(Text("Frame rate"))
         .accessibilityValue(Text(verbatim: summary(health)))
@@ -577,7 +577,7 @@ private struct FrameDetails: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .font(Typography.control)
             .foregroundStyle(Palette.text)
         }

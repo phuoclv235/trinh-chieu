@@ -245,7 +245,7 @@ struct OutputLookEditorWindow: View {
                 RoundedRectangle(cornerRadius: Metrics.radius)
                     .fill(item.id == look?.id ? Palette.accentSoft : Color.clear))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
     }
 
     // MARK: - Thanh trên khung vẽ
@@ -404,7 +404,7 @@ struct OutputLookEditorWindow: View {
                     )
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             Button {
                 var updated = look
                 updated.setLocked(!region.locked, of: region.id)
@@ -413,7 +413,7 @@ struct OutputLookEditorWindow: View {
                 Image(systemName: region.locked ? "lock.fill" : "lock.open")
                     .foregroundStyle(region.locked ? Palette.text : Palette.text3)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .disabled(look.builtIn)
             .help(
                 Text(
@@ -679,6 +679,7 @@ struct OutputLookEditorWindow: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
+            .menuHover()
             .font(Typography.control)
             .disabled(full && target != .stage)
             if full {
@@ -821,7 +822,7 @@ struct OutputLookEditorWindow: View {
             }
             .keyboardShortcut("[", modifiers: .command)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .frame(width: 0, height: 0)
         .opacity(0)
         .accessibilityHidden(true)
@@ -1160,7 +1161,7 @@ struct OutputLookEditorWindow: View {
                     .foregroundStyle(output == target ? Palette.text : Palette.text2)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .help(
                     Text(verbatim: output == .stage ? "Soạn Cảnh cho màn hình nhắc, thêm trang kế, ghi chú, giờ" : ""))
             }

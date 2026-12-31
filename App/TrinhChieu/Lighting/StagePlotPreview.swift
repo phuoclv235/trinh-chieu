@@ -59,7 +59,7 @@ struct StagePlotPreview: View {
                 .padding(3)
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: name))
         .accessibilityLabel(Text(verbatim: UIText.s("Sửa riêng %@", "\(name)")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])

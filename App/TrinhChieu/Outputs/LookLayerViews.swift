@@ -134,7 +134,7 @@ struct LookImagePickerSheet: View {
                             }
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.hoverPlain)
                         .help(Text(verbatim: info.originalName))
                     }
                 }

@@ -21,9 +21,18 @@ enum AudioLevelTap {
             version: kMTAudioProcessingTapCallbacksVersion_0,
             clientInfo: info,
             init: tapInit, finalize: tapFinalize, prepare: tapPrepare, unprepare: nil, process: tapProcess)
-        var tap: MTAudioProcessingTap?
-        let status = MTAudioProcessingTapCreate(
-            kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PostEffects, &tap)
+        // CI-82: SDK macOS 15 (Xcode 16.4, Swift 6.1, máy GitHub) trả tap qua `Unmanaged` (+1); SDK mới (Swift 6.2 trở
+        // lên, Mac Studio) trả thẳng `MTAudioProcessingTap?`.
+        #if compiler(>=6.2)
+            var tap: MTAudioProcessingTap?
+            let status = MTAudioProcessingTapCreate(
+                kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PostEffects, &tap)
+        #else
+            var unmanagedTap: Unmanaged<MTAudioProcessingTap>?
+            let status = MTAudioProcessingTapCreate(
+                kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PostEffects, &unmanagedTap)
+            let tap = unmanagedTap?.takeRetainedValue()
+        #endif
         guard status == noErr, let tap else {
             // Tap không thành: tự trả phần giữ đã trao cho `clientInfo`.
             Unmanaged<TapStorage>.fromOpaque(info).release()

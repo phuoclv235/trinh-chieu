@@ -294,7 +294,7 @@ struct LookEffectsPanel: View {
                 .frame(width: 16, height: 16)
                 .overlay(Circle().strokeBorder(selected ? Palette.accent : Palette.lineStrong, lineWidth: 2))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: name))
     }
 

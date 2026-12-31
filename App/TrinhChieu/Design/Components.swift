@@ -41,7 +41,7 @@ private struct ControlButtonBody: View {
             .environment(\.keyCapInk, hasFill && isEnabled ? foreground : nil)
             .background(RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(background))
             .contentShape(RoundedRectangle(cornerRadius: Metrics.radiusControl))
-            .brightness(isHovered && (kind == .primary || kind == .danger) ? 0.04 : 0)
+            .brightness(hasFill && isEnabled ? (configuration.isPressed ? -0.04 : (isHovered ? 0.08 : 0)) : 0)
             .onHover { isHovered = $0 }
     }
 
@@ -70,6 +70,70 @@ private struct ControlButtonBody: View {
     }
 }
 
+/// Nút tự vẽ (thay `.plain`): rê chuột thì phủ lớp sáng `Palette.hoverLift` lên đúng khối nút, bấm thì mờ như `.plain`
+/// (Phuoc 2026-12-31: "Tất cả các nút bấm phải có chuyển màu hover"). Nút nào đã tự đổi màu khi rê thì giữ `.plain`;
+/// `scripts/kiem-nut-re.py` chặn `.plain` mới không có xử lý rê.
+struct HoverPlainButtonStyle: ButtonStyle {
+    var radius: CGFloat = Metrics.radiusControl
+
+    func makeBody(configuration: Configuration) -> some View {
+        HoverPlainBody(configuration: configuration, radius: radius)
+    }
+}
+
+private struct HoverPlainBody: View {
+    let configuration: ButtonStyleConfiguration
+    let radius: CGFloat
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    var body: some View {
+        configuration.label
+            .overlay {
+                if isEnabled && isHovered {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(Palette.hoverLift)
+                        .allowsHitTesting(false)
+                }
+            }
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .onHover { isHovered = $0 }
+    }
+}
+
+extension ButtonStyle where Self == HoverPlainButtonStyle {
+    /// Như `.plain` nhưng đổi màu khi rê.
+    static var hoverPlain: HoverPlainButtonStyle { HoverPlainButtonStyle() }
+}
+
+/// Màu rê cho `Menu` hiện như nút (Phuoc 2026-12-31 "Tất cả các nút bấm phải có chuyển màu hover"). Trên macOS `Menu`
+/// không chạy thân `ButtonStyle` tự viết khi rê, nên phủ `Palette.hoverLift` từ bên ngoài. Đặt ngay sau `.fixedSize()`
+/// của menu để lớp phủ ôm đúng khối nút; `scripts/kiem-nut-re.py` chặn `.menuStyle` thiếu dòng này.
+struct MenuHoverModifier: ViewModifier {
+    var radius: CGFloat
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if isEnabled && isHovered {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(Palette.hoverLift)
+                        .allowsHitTesting(false)
+                }
+            }
+            .onHover { isHovered = $0 }
+    }
+}
+
+extension View {
+    /// Xem `MenuHoverModifier`.
+    func menuHover(radius: CGFloat = Metrics.radiusControl) -> some View {
+        modifier(MenuHoverModifier(radius: radius))
+    }
+}
+
 /// Nút biểu tượng vuông 30 px (`.ibtn`): nền xám không viền, bật thì nền cam nhạt. Luôn có chú giải kèm phím tắt
 /// và nhãn trợ năng.
 struct IconButton: View {
@@ -94,9 +158,14 @@ struct IconButton: View {
                     RoundedRectangle(cornerRadius: Metrics.radiusControl)
                         .fill(isOn ? Palette.accentSoft : (isHovered ? Palette.bgHover : Palette.bgRaised))
                 )
+                .overlay {
+                    if isOn && isHovered {
+                        RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(Palette.hoverLift)
+                    }
+                }
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(helpText)
         .accessibilityLabel(Text(label))
@@ -285,7 +354,7 @@ struct SegmentedChoice<Value: Hashable>: View {
                     .frame(maxWidth: fills ? .infinity : nil, maxHeight: .infinity)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .disabled(isDisabled)
                 .opacity(isDisabled ? 0.4 : 1)
                 .help(isDisabled ? (disabledHelp ?? "") : "")

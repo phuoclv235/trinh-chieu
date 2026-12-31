@@ -670,7 +670,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-79. Hằng `static let` của View dùng trong closure `onGeometryChange`: main actor trong closure Sendable
 
 - **Dấu hiệu:** `main actor-isolated static property '\w+' can not be referenced from a (Sendable closure|nonisolated autoclosure)`
-- **Lần gặp:** 1 (30/12, PR 643 `CompactLibrary.swift:796` `narrowWidth`, `SlideStage.swift:192` `compactWidth`, `MonitorBand.swift` `narrowWidth`; lộ ở CI macOS trên GitHub, `check.sh --full` trên Mac Studio Swift 6.4 lại đạt; sửa trong PR 652). Gặp lại 30/12 dạng khác: `LayerBar.swift` `LiveVideoThumb.staleAfter` (PR 645) đọc trong hàm `nonisolated static func shows` (toán tử `<=` dùng autoclosure nonisolated); Mac Studio chỉ cảnh báo, sửa trước khi lên máy phát hành.
+- **Lần gặp:** 1 (30/12, PR 643 `CompactLibrary.swift:796` `narrowWidth`, `SlideStage.swift:192` `compactWidth`, `MonitorBand.swift` `narrowWidth`; lộ ở CI macOS trên GitHub, `check.sh --full` trên Mac Studio Swift 6.4 lại đạt; sửa trong PR 652). Gặp lại 30/12 dạng khác: `LayerBar.swift` `LiveVideoThumb.staleAfter` (PR 645) đọc trong hàm `nonisolated static func shows` (toán tử `<=` dùng autoclosure nonisolated); Mac Studio chỉ cảnh báo, sửa trước khi lên máy phát hành. Gặp lần 3 ngày 31/12: `MainToolbar.swift:38` `narrowBelow` (PR 670), lộ ở job macos của PR 681; sửa trong PR 681.
 - **Nguyên nhân:** closure đầu của `.onGeometryChange(for:of:action:)` là `@Sendable`, nên không đọc được `Self.narrowWidth` (hằng của View thuộc main actor). Trình biên dịch của máy CI chặt hơn bản trên Mac Studio.
 - **Cách sửa:** khai báo `nonisolated static let narrowWidth: CGFloat = …` (hằng giá trị Sendable).
 - **Phòng:** hằng của View dùng trong `onGeometryChange`, `GeometryReader` chạy nền, `Task.detached` hay hàm `nonisolated` thì ghi `nonisolated static let`; cảnh báo kiểu này trên Mac Studio cũng phải sửa; Mac Studio đạt chưa chắc CI macOS đạt (mục 3).
@@ -690,6 +690,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Nguyên nhân:** vế phải của `||`, `&&`, `??` là `@autoclosure` đồng bộ, nên không chứa được `await`, kể cả khi có ngoặc.
 - **Cách sửa:** tách ra biến: `var ok = a(); if !ok { ok = await b() }`.
 - **Phòng:** không viết `x || await y`, `x && await y`, `x ?? await y`; `grep -rn '|| await\||| (await\|&& await\|?? await' App Packages` trước khi đẩy.
+
+### CI-82. `MTAudioProcessingTapCreate` đổi kiểu tham số ra giữa SDK macOS 15 và SDK mới
+
+- **Dấu hiệu:** `cannot convert value of type 'UnsafeMutablePointer<MTAudioProcessingTap\?>' to expected argument type 'UnsafeMutablePointer<Unmanaged<MTAudioProcessingTap>\?>'`
+- **Lần gặp:** 1 (30/12, PR 645 `App/TrinhChieu/Live/AudioLevelTap.swift`, lộ ở job macos của main và PR 677; `check.sh --full` trên Mac Studio và phát hành 0.9.50–0.9.52 đạt vì Xcode mới hơn).
+- **Nguyên nhân:** SDK macOS 15.5 (Xcode 16.4 của runner GitHub) khai báo tham số ra `tapOut` là `UnsafeMutablePointer<Unmanaged<MTAudioProcessingTap>?>` (đối tượng trả về đã giữ +1); SDK mới đánh dấu lại để Swift quản lý nên nhận thẳng `MTAudioProcessingTap?`. Cùng họ CI-72, CI-74: Mac Studio và runner GitHub khác bản Xcode.
+- **Cách sửa:** `#if compiler(>=6.2)` dùng `var tap: MTAudioProcessingTap?`; nhánh `#else` dùng `var unmanagedTap: Unmanaged<MTAudioProcessingTap>?` rồi `takeRetainedValue()` (không `takeUnretainedValue`, kẻo rò một tap mỗi lần mở tệp).
+- **Phòng:** API C của MediaToolbox, CoreMedia, AudioToolbox có tham số ra kiểu đối tượng CF có thể đổi giữa hai SDK; PR đụng chúng phải chờ cả job macos của GitHub lẫn `check.sh --full` local.
 
 ## 5. Mẫu thêm mục mới
 

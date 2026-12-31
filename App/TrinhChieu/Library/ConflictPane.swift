@@ -91,7 +91,7 @@ struct ConflictPane: View {
                             )
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.hoverPlain)
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
                     }
                 }
@@ -315,7 +315,7 @@ struct ConflictPane: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 

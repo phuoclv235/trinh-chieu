@@ -422,7 +422,7 @@ struct NodePlayoutControl: View {
                 )
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .fixedSize()
         .help(Text(verbatim: NodeHostText.playoutAutoHelp))
         .accessibilityAddTraits(playout.isAuto ? .isSelected : [])

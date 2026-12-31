@@ -63,6 +63,7 @@ struct LiveTextStyleMenu: View {
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
+        .menuHover()
         .foregroundStyle(chosen == nil ? Palette.text3 : Palette.text)
         .help(Text("Mẫu chữ khi chiếu: một kiểu chữ chung cho mọi bài đang chiếu, không sửa bài"))
         .accessibilityLabel(Text("Mẫu chữ khi chiếu"))

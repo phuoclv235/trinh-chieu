@@ -148,6 +148,7 @@ struct StandbyTookBand: View {
             .menuStyle(.button)
             .buttonStyle(ControlButtonStyle(small: true))
             .fixedSize()
+            .menuHover()
         }
     }
 }

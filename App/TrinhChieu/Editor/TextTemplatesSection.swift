@@ -59,6 +59,7 @@ struct TextTemplatesMenu: View {
         }
         .menuStyle(.button)
         .fixedSize()
+        .menuHover()
         .help(Text("Áp mẫu chữ"))
     }
 
