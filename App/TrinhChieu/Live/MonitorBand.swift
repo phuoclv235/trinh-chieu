@@ -320,6 +320,8 @@ struct StageCell: View {
     /// Gửi xong thì nhả con trỏ gõ: Space, mũi tên lại sang trang ngay (thử trên Mac 2026-12-03: ô giữ con trỏ sau
     /// Enter, Space gõ vào ô thay vì sang trang).
     @FocusState private var messageFocused: Bool
+    /// Ô lời nhắn hẹp (cửa sổ 1180): chữ gợi ý ngắn "Lời nhắn" thay câu dài bị cắt cứng "Thông báo cho ng".
+    @State private var messageNarrow = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -411,10 +413,20 @@ struct StageCell: View {
         let showing = environment.show?.state.stageMessage
         return HStack(spacing: 6) {
             TextField(text: $message) {
-                Text(verbatim: showing ?? String(localized: "Thông báo cho người đứng trên bục"))
+                Text(
+                    verbatim: showing
+                        ?? (messageNarrow
+                            ? String(localized: "Lời nhắn") : String(localized: "Thông báo cho người đứng trên bục"))
+                )
             }
             .textFieldStyle(.roundedBorder)
             .controlSize(.small)
+            .onGeometryChange(for: Bool.self) { proxy in
+                proxy.size.width < 190
+            } action: { narrow in
+                messageNarrow = narrow
+            }
+            .help(Text("Thông báo cho người đứng trên bục"))
             .focused($messageFocused)
             .onSubmit(sendMessage)
             .onKeyPress(.return, phases: .down) { press in
