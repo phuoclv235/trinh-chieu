@@ -705,6 +705,7 @@ struct MediaPanel: View {
     private var header: some View {
         ViewThatFits(in: .horizontal) {
             titledRow(.all)
+            titledRow(.all, tight: true)
             titledRow(.selected)
             titledRow(.none)
             headerRow(.none)
@@ -714,11 +715,16 @@ struct MediaPanel: View {
         .overlay(alignment: .bottom) { Hairline() }
     }
 
-    private func titledRow(_ titles: RoleTabs.Titles) -> some View {
-        HStack(spacing: 10) {
+    /// `tight`: thu khe và đệm ngăn để tên MEDIA cùng đủ chữ năm ngăn ở cửa sổ 1920 (khay Media ~385 điểm); chấm nhận
+    /// phím nổi cạnh tên, không chiếm chỗ.
+    private func titledRow(_ titles: RoleTabs.Titles, tight: Bool = false) -> some View {
+        HStack(spacing: tight ? 6 : 10) {
             Text("Media").blockTitleStyle().fixedSize()
-            PaneKeyDot(active: hasKeys)
-            tabSwitch(titles)
+                .overlay(alignment: .trailing) {
+                    if tight { PaneKeyDot(active: hasKeys).offset(x: 5) }
+                }
+            if !tight { PaneKeyDot(active: hasKeys) }
+            tabSwitch(titles, tight: tight)
             Spacer(minLength: 0)
         }
     }
@@ -749,10 +755,10 @@ struct MediaPanel: View {
         .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
     }
 
-    private func tabSwitch(_ titles: RoleTabs.Titles) -> some View {
+    private func tabSwitch(_ titles: RoleTabs.Titles, tight: Bool = false) -> some View {
         RoleTabs(
             tab: Binding(get: { tab }, set: { tabRaw = $0.rawValue }), inputsOpen: $inputsOpen, counts: tabCounts,
-            titles: titles)
+            titles: titles, tight: tight)
     }
 
     private var tools: some View {
@@ -1105,6 +1111,8 @@ private struct RoleTabs: View {
     @Binding var inputsOpen: Bool
     let counts: [MediaRoleTab: Int]
     var titles: Titles = .all
+    /// Đệm ngang mỗi ngăn 4 thay 8, khe biểu tượng và chữ 4 thay 5 (đầu khay Media khi kèm tên khung).
+    var tight = false
     @Environment(AppEnvironment.self) private var environment
     @State private var dropTarget: MediaRoleTab?
 
@@ -1177,7 +1185,7 @@ private struct RoleTabs: View {
 
     /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ sáng, vạch xám trượt ở hàng ngăn (`slidingTabIndicator`).
     private func label(tag: LayerTagKind, title: String, selected: Bool, targeted: Bool, live: Bool) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: tight ? 4 : 5) {
             LayerTag(kind: tag, size: 13)
             if titles == .all || (titles == .selected && selected) {
                 Text(verbatim: title)
@@ -1187,7 +1195,7 @@ private struct RoleTabs: View {
             }
         }
         .foregroundStyle(selected || targeted ? Palette.text : Palette.text2)
-        .padding(.horizontal, 8)
+        .padding(.horizontal, tight ? 4 : 8)
         .frame(height: Metrics.controlHeightSmall + 4)
         .background(
             RoundedRectangle(cornerRadius: Metrics.radius).fill(targeted ? Palette.accentSoft : Color.clear)
