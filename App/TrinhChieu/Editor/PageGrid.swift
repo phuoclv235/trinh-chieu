@@ -239,7 +239,7 @@ private struct PageCard: View {
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .overlay { SlideHoverLift(isHovered: isHovered) }
             .opacity(slide.enabled ? 1 : 0.45)
-            .overlay(alignment: .topLeading) { SlideNumberBadge(number: number) }
+            .overlay(alignment: .topLeading) { PageNumberTag(number: number) }
             .overlay { SlideSelectionRing(isSelected: isSelected, isTargeted: isTargeted) }
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
@@ -281,7 +281,7 @@ struct SlideHoverLift: View {
 }
 
 /// Số trang ở góc thẻ (lưới trang và cột Trang).
-struct SlideNumberBadge: View {
+struct PageNumberTag: View {
     let number: Int
 
     var body: some View {

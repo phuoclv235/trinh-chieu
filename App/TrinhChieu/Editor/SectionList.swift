@@ -247,7 +247,7 @@ private struct SlideRow: View {
             .clipShape(RoundedRectangle(cornerRadius: 4))
             .overlay { SlideHoverLift(isHovered: isHovered) }
             .opacity(slide.enabled ? 1 : 0.45)
-            .overlay(alignment: .topLeading) { SlideNumberBadge(number: number) }
+            .overlay(alignment: .topLeading) { PageNumberTag(number: number) }
             .overlay { SlideSelectionRing(isSelected: isSelected) }
             .padding(.horizontal, Self.margin)
             .padding(.vertical, Self.gap)

@@ -77042,6 +77042,50 @@
         }
       }
     },
+    "Kéo bảng ra khỏi nút để thành cửa sổ nổi riêng, không che dải màn hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag the panel away from the button to make it a separate floating window that doesn't cover the screen strip"
+          }
+        }
+      }
+    },
+    "Kéo để tách": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to detach"
+          }
+        }
+      }
+    },
+    "Mở bảng Đồng hồ (kéo bảng ra để thành cửa sổ riêng)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the Timers panel (drag it away to make it a separate window)"
+          }
+        }
+      }
+    },
+    "Đóng bảng Đồng hồ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close the Timers panel"
+          }
+        }
+      }
+    },
     "Bài này vừa được sửa ở nơi khác": {
       "extractionState": "manual",
       "localizations": {
