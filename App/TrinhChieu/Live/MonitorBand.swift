@@ -1048,7 +1048,7 @@ private struct ZoomOutputRail: View {
     }
 }
 
-/// Một nút của ray ô Zoom: biểu tượng trên, tên dưới. Đang bật thì nền vẫn xám, biểu tượng và chữ cam, chấm đèn cam
+/// Một nút của ray ô Zoom: biểu tượng trên, tên dưới. Đang bật thì nền vẫn xám, biểu tượng và chữ cam, chấm đèn xanh lá
 /// nhỏ góc trên phải (Phuoc 2027-01-01 "Nút to mà màu cam cả nút thì nhìn hơi nặng", chọn kiểu A ở mẫu
 /// `design/zoom-cell-rail.html`), không tô cam đặc.
 private struct RailButton: View {
