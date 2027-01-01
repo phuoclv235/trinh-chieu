@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soạn thảo gọn, đổi cỡ slide</title>
+<meta name="claude:search" content="Mẫu giao diện tối của cửa sổ Soạn thảo trong một phần mềm trình chiếu trên Mac, so trước và sau: nút không viền đổi màu khi rê, bớt chữ mô tả, các khung tách khối trên nền đen, thanh kéo đổi cỡ slide. Bấm Lời hay Thiết kế, kéo cỡ slide, đổi bề rộng cửa sổ 1180 đến 1920, xem vừa màn hoặc 100%.">
+<style>
+:root{color-scheme:dark;
+  --desk:#000;--tray:#17181d;--well:#0a0b0d;--raised:#2a2c33;--hover:#33363e;--pressed:#3a3d46;--line:#060709;
+  --text:#ecebe9;--text-2:#a7a6aa;--text-3:#9a999f;
+  --accent:#f0814a;--on-accent:#1e0d03;--soft:rgb(240 129 74/.13);--aline:rgb(240 129 74/.5);--lib:#a99cf0;--ok:#6fcf86;
+  --g-verse:#7f9ed9;--g-chorus:#d88ea2;--g-ending:#98ad6c;
+  --slide:radial-gradient(130% 110% at 0% 100%,#3a2116 0%,#1a1414 45%,#0e1014 80%);
+  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#0b0c0f;color:var(--text);font:15px/1.5 var(--ui);-webkit-font-smoothing:antialiased}
+.page{max-width:1960px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:24px;line-height:1.2;font-weight:650;margin:0 0 12px}
+h2{font-size:18px;margin:36px 0 10px}
+.bar{position:sticky;top:0;z-index:20;background:#0b0c0f;padding:8px 0;display:flex;flex-wrap:wrap;gap:8px 12px}
+.sg{display:inline-flex;border-radius:8px;background:var(--tray);padding:3px}
+.sg button{font:500 14px var(--ui);color:var(--text-2);background:none;border:0;border-radius:6px;min-height:40px;padding:0 13px;cursor:pointer;white-space:nowrap}
+.sg button:hover{background:var(--raised)}
+.sg button[aria-pressed=true]{background:var(--pressed);color:var(--text)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#say{color:var(--text-2);margin:8px 0 10px;min-height:23px}
+.viewport{border-radius:10px;background:#000;overflow:auto;-webkit-overflow-scrolling:touch}
+.scaler{transform-origin:0 0}
+.doc{max-width:900px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--raised);color:var(--text-2)}
+th{color:var(--text)}td:first-child{color:var(--text);font-weight:600}
+.sample{color:var(--text-3);font-size:13px}
+
+/* ===== cửa sổ ===== */
+.win{position:relative;display:flex;flex-direction:column;color:var(--text);font:13px/1.45 var(--ui);overflow:hidden;background:var(--desk);user-select:none}
+.win *{min-width:0}
+.win button,.win input{font:inherit}
+svg.i{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.sp{flex:1 1 0}.n{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:11px;color:var(--text-3);flex:none}
+.el{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.car{width:7px;height:7px;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-2px) rotate(45deg) scale(.75);opacity:.7;flex:none}
+.b{color:var(--text);background:var(--raised);border:0;border-radius:3px;height:30px;padding:0 11px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;flex:none;font-weight:500!important;cursor:pointer}
+.b.s{height:24px;font-size:12px!important;padding:0 8px;gap:5px}
+.b.q{width:30px;padding:0;color:var(--text-2)}.b.q.s{width:24px}
+.b.p{background:var(--accent);color:var(--on-accent);font-weight:600!important}
+.b .k{font:11px var(--mono);opacity:.75}
+.lamp{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.lamp.a{background:var(--accent);box-shadow:0 0 0 3px rgb(240 129 74/.2)}
+.tb{height:52px;display:flex;align-items:center;gap:8px;padding-right:12px;flex:none}
+.tl{display:flex;gap:8px;padding:0 12px 0 20px;flex:none}.tl i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.tl i+i{background:#febc2e}.tl i+i+i{background:#28c840}
+.g{display:flex;gap:8px;align-items:center;flex:none}
+.mid{display:flex;align-items:center;gap:9px;flex:0 1 auto}
+.ttl{background:none;border:0;color:var(--text);font-size:14px!important;font-weight:600!important;padding:0;height:26px;cursor:text}
+.chip{font-size:11px;font-weight:600;color:var(--text-2);background:var(--raised);border-radius:4px;height:20px;padding:0 8px;display:inline-flex;align-items:center;flex:none}
+.saved{display:inline-flex;align-items:center;gap:7px;color:var(--text-2);font:12px var(--mono);flex:none}
+.cols{flex:1;display:flex;min-height:0;position:relative}
+.col{display:flex;flex-direction:column;background:var(--tray);flex:none;min-height:0;overflow:hidden}
+.cen{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.hd{height:40px;display:flex;align-items:center;gap:8px;padding:0 10px 0 14px;flex:none}
+.scroll{flex:1;overflow:auto;min-height:0;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+.song{height:30px;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:12.5px;cursor:pointer}
+.song .n:first-child{width:22px}.song .kd{font-size:11px;color:var(--text-3);flex:none}
+.find{height:28px;margin:8px 10px;border-radius:3px;background:var(--raised);display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--text-3);font-size:12px;flex:none;cursor:text}
+.fc{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 8px;flex:none}
+.fc button{font-size:11px;color:var(--text-2);background:var(--raised);border:0;height:22px;padding:0 8px;cursor:pointer}
+.big{flex:1;min-height:0;background:var(--well);padding:14px 18px;font-size:15px;line-height:1.8;overflow:auto;white-space:pre-line;scrollbar-width:none;user-select:text}
+.big .lb{font-family:var(--mono);font-size:13px}
+.big .cur{background:var(--soft);display:block;margin:0 -18px;padding:0 18px}
+.arr{height:40px;display:flex;align-items:center;gap:6px;padding:0 14px;flex:none;background:var(--tray);position:relative}
+.ach{font-size:11.5px!important;font-weight:600!important;height:24px;padding:0 9px;border:0;border-radius:3px;flex:none;white-space:nowrap;cursor:grab}
+.grid{flex:1;min-height:0;overflow:auto;padding:12px 14px;scrollbar-width:none;background:var(--well)}
+.gh{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;height:24px;margin:8px 0 6px}.gh:first-child{margin-top:0}
+.gh i{width:8px;height:8px;border-radius:2px}
+.row{display:grid;gap:10px}
+.pc{position:relative;cursor:pointer;container-type:inline-size}
+.th{background:var(--slide);border-radius:4px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:600;line-height:1.3;overflow:hidden;white-space:pre-line;aspect-ratio:16/9;width:100%;font-size:5.4cqw}
+.no{position:absolute;left:5px;top:4px;font:10.5px/15px var(--mono);color:#ddd;background:rgb(0 0 0/.5);border-radius:3px;padding:0 4px}
+.pc.sel .th{outline:2px solid var(--accent);outline-offset:1px}
+.pc:hover .th{filter:brightness(1.35)}
+.ft{height:36px;display:flex;align-items:center;gap:8px;padding:0 14px;flex:none;background:var(--tray)}
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size;margin:16px}
+.cv{width:min(100cqw,100cqh*16/9);aspect-ratio:16/9;background:var(--slide);position:relative;container-type:inline-size;flex:none}
+.cv .bx{position:absolute;left:10%;right:10%;top:34%;height:32%;box-shadow:0 0 0 1px var(--accent);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:600;font-size:3.75cqw;line-height:1.3;white-space:pre-line}
+.cv .bx i{position:absolute;width:7px;height:7px;background:#fff;box-shadow:0 0 0 1px var(--accent)}
+.cv .cr{position:absolute;left:0;right:0;bottom:6%;text-align:center;font-size:1.3cqw;color:#cfcac4}
+.ib{padding:12px 16px;display:flex;flex-direction:column;gap:12px;overflow:auto;flex:1;min-height:0;scrollbar-width:none}
+.fl{font-size:12px;color:var(--text-2);display:flex;margin-bottom:5px}
+.in{height:28px;border-radius:3px;background:var(--raised);display:flex;align-items:center;padding:0 9px;gap:6px;cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sl{height:3px;border-radius:2px;background:var(--pressed);position:relative;margin:9px 0 7px}
+.sl::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);border-radius:2px;background:var(--fill)}
+.sl::after{content:"";position:absolute;left:var(--p);top:-5px;width:13px;height:13px;border-radius:50%;background:#e9e7e3;transform:translateX(-6px)}
+.sr{display:flex;align-items:center;height:28px;cursor:pointer}
+.sw{width:26px;height:15px;border-radius:8px;background:var(--pressed);position:relative;flex:none}.sw::after{content:"";position:absolute;left:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#d6d4d0}
+.sw.on{background:var(--accent)}.sw.on::after{left:13px;background:#fff}
+.sec{font-size:11px;font-weight:700;color:var(--text-2);text-transform:uppercase}
+input[type=range]{appearance:none;-webkit-appearance:none;width:120px;height:18px;background:none;margin:0;cursor:pointer;flex:0 1 auto}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--text-3) var(--p),var(--pressed) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#e9e7e3;margin-top:-5px}
+input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:var(--pressed)}
+input[type=range]::-moz-range-progress{height:3px;border-radius:2px;background:var(--text-3)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:#e9e7e3}
+
+/* ===== trước: đúng như bản đang chạy ===== */
+.now .tb{background:var(--tray)}
+.now .join{display:flex;height:30px;background:var(--raised);border-radius:3px;overflow:hidden}
+.now .join button{border:0;background:none;color:var(--text);padding:0 11px;font-weight:600!important;display:flex;align-items:center;cursor:pointer}
+.now .join button+button{border-left:1px solid var(--line)}
+.now .join button.on{background:var(--soft);color:var(--accent)}
+.now .sep{width:1px;height:18px;background:var(--raised);margin:0 2px;flex:none}
+.now .dr{height:36px;display:flex;align-items:center;gap:12px;background:var(--tray);border-left:2px solid var(--accent);border-top:1px solid var(--line);padding:0 16px 0 14px;font-size:12px;flex:none}
+.now .col{border-right:1px solid var(--line)}
+.now .hd,.now .arr{border-bottom:1px solid var(--line)}
+.now .hd b{font-size:15px;font-weight:600}
+.now .tabs{display:flex;height:34px;flex:none;border-bottom:1px solid var(--line)}
+.now .tabs div{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px;color:var(--text-2)}
+.now .tabs div.on{color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}.now .tabs div.on svg{color:var(--accent)}
+.now .tabs div+div{border-left:1px solid var(--line)}
+.now .fc button{border-radius:11px}
+.now .song.sel,.now .pr.sel{background:var(--soft);box-shadow:inset 2px 0 0 var(--accent)}
+.now .ach{border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent);color:var(--text)}
+.now .aplus{width:24px;height:22px;border:1px dashed var(--pressed);border-radius:3px;display:flex;align-items:center;justify-content:center;color:var(--text-2);flex:none}
+.now .pc .th{box-shadow:inset 0 0 0 1px var(--raised)}
+.now .ft{height:28px;border-top:1px solid var(--line)}
+.now .cv{box-shadow:0 0 0 1px var(--raised)}
+.now .seg{display:flex;height:28px;background:var(--raised);border-radius:3px;overflow:hidden}
+.now .seg button{flex:1;border:0;border-left:1px solid var(--line);background:none;color:var(--text-2);display:flex;align-items:center;justify-content:center}
+.now .seg button.on{background:var(--hover);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.now .sl{--fill:var(--accent)}
+.now .cen{background:var(--well)}
+.pr{display:flex;align-items:center;gap:8px;padding:5px 12px;cursor:pointer}.pr .n{width:12px}.pr .pc{flex:1}
+
+/* ===== sau ===== */
+.lean .cols{padding:0 8px 8px;gap:8px}
+.lean .col,.lean .cen{border-radius:10px;background:var(--tray)}
+.lean .hd b{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;color:var(--text)}
+.lean .b,.lean .in,.lean .find,.lean .fc button,.lean .ttl,.lean .ach,.lean .song,.lean .sr,.lean .tabs button,.lean .seg button{transition:background .12s,color .12s}
+.lean .b:hover,.lean .in:hover,.lean .find:hover,.lean .fc button:hover{background:var(--hover);color:var(--text)}
+.lean .b:active{background:var(--pressed)}
+.lean .b.p:hover{background:#f5946a;color:var(--on-accent)}
+.lean .b.off{opacity:.4;pointer-events:none}
+.lean .b.on{background:var(--pressed);color:var(--text)}.lean .b.on:hover{background:#464a55}
+.lean .ttl{padding:0 8px;border-radius:3px}.lean .ttl:hover{background:var(--raised)}
+.lean .fc button{border-radius:3px}.lean .fc button.on{background:var(--pressed);color:var(--text)}
+.lean .song{margin:0 6px;padding:0 8px;border-radius:3px}.lean .song:hover{background:var(--raised)}.lean .song.sel{background:rgb(169 156 240/.16)}.lean .song.sel:hover{background:rgb(169 156 240/.24)}
+.lean .seg{position:relative;display:flex;height:30px;background:var(--well);border-radius:3px;padding:2px;flex:none}
+.lean .seg.s{height:28px}
+.lean .seg button{position:relative;z-index:1;flex:1 0 auto;border:0;background:none;color:var(--text-2);padding:0 12px;font-weight:600!important;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:2px}
+.lean .seg button:hover{color:var(--text);background:rgb(255 255 255/.06)}
+.lean .seg button.on{color:var(--text)}
+.lean .seg u{position:absolute;top:2px;bottom:2px;background:var(--pressed);border-radius:2px;transition:left .23s cubic-bezier(.22,.9,.24,1),right .43s cubic-bezier(.22,.9,.24,1)}
+.lean .seg.r u{transition:left .43s cubic-bezier(.22,.9,.24,1),right .23s cubic-bezier(.22,.9,.24,1)}
+.lean .tb .seg{background:var(--tray)}
+.lean .tabs{display:flex;height:32px;flex:none;padding:0 6px}
+.lean .tabs button{flex:1;border:0;background:none;color:var(--text-2);display:flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px!important;position:relative;border-radius:3px;cursor:pointer}
+.lean .tabs button:hover{background:var(--raised);color:var(--text)}
+.lean .tabs button.on{color:var(--text);font-weight:600!important}.lean .tabs button.on::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:2.5px;border-radius:2px;background:var(--lib)}
+.lean .dr{height:36px;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:12px;flex:none;margin:0 8px 8px;background:var(--soft);border-radius:10px}
+.lean .ach{background:color-mix(in srgb,var(--c) 17%,var(--tray));color:var(--c)}.lean .ach:hover{background:color-mix(in srgb,var(--c) 30%,var(--tray))}
+.lean .sl{--fill:var(--text-3)}
+.lean .sr{border-radius:3px}.lean .sr:hover{background:var(--raised)}
+.lean .pr{padding:4px 12px}.lean .pr .pc{flex:1}
+.lean .big{border-radius:0 0 10px 10px}
+/* ===== kết hợp: khối và thanh kéo của bản mới, tín hiệu cam và nền nút của bản cũ ===== */
+.mix .seg{background:var(--raised);padding:0;overflow:hidden}
+.mix .tb .seg{background:var(--raised)}
+.mix .seg button{border-radius:0;box-shadow:inset 1px 0 0 var(--tray)}.mix .seg button:first-of-type{box-shadow:none}
+.mix .seg u{top:0;bottom:0;border-radius:0;background:var(--pressed);box-shadow:inset 0 -2px 0 var(--accent)}
+.mix .tb .seg u{background:#4b3029;box-shadow:none}.mix .tb .seg button.on{color:#f5946a}
+.mix .b.on{background:#4b3029;color:#f5946a}.mix .b.on:hover{background:#5a382d;color:#f5946a}
+.mix .sl{--fill:var(--accent)}
+.mix input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--accent) var(--p),var(--pressed) var(--p))}
+.mix input[type=range]::-moz-range-progress{background:var(--accent)}
+.mix .th,.mix .cv{box-shadow:inset 0 0 0 1px var(--raised)}
+.mix .pr.sel{background:var(--soft)}
+.pop{position:absolute;right:14px;top:38px;z-index:6;width:220px;background:#22242b;border-radius:8px;padding:6px;box-shadow:0 10px 30px rgb(0 0 0/.6)}
+.pop div{height:28px;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:3px;font-size:12.5px;cursor:grab}.pop div:hover{background:var(--hover)}.pop .n{width:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Soạn thảo gọn, đổi cỡ slide</h1>
+  <div class="bar">
+    <div class="sg" id="segV" role="group" aria-label="So sánh"><button data-v="now">Cũ</button><button data-v="mix">Kết hợp</button><button data-v="lean">Mới</button></div>
+    <div class="sg" id="segM" role="group" aria-label="Chế độ"><button data-v="loi">Lời</button><button data-v="tk">Thiết kế</button></div>
+    <div class="sg" id="segW" role="group" aria-label="Bề rộng cửa sổ"><button data-v="1180">1180</button><button data-v="1280">1280</button><button data-v="1512">1512</button><button data-v="1920">1920</button></div>
+    <div class="sg" id="segZ" role="group" aria-label="Cỡ xem"><button data-v="fit">Vừa màn</button><button data-v="full">100%</button></div>
+    <div class="sg" id="segS" role="group" aria-label="Cỡ slide"><button data-v="-1" aria-label="Slide nhỏ hơn">Slide −</button><button data-v="1" aria-label="Slide lớn hơn">Slide +</button></div>
+  </div>
+  <p id="say"></p>
+  <div class="viewport" id="vp"><div class="scaler" id="sc"><div id="win"></div></div></div>
+  <p class="sample">Tên bài và lời là dữ liệu mẫu.</p>
+
+  <div class="doc">
+    <h2>Ba bản khác nhau ở đâu</h2>
+    <table>
+      <tr><th>Chỗ</th><th>Cũ</th><th>Kết hợp</th><th>Mới</th></tr>
+      <tr><td>Thanh kéo</td><td>Cam</td><td>Cam</td><td>Xám</td></tr>
+      <tr><td>Nút đang chọn</td><td>Vạch cam, chữ cam</td><td>Vạch cam, chữ cam</td><td>Nền xám đậm</td></tr>
+      <tr><td>Nhóm nút</td><td>Nền xám sáng</td><td>Nền xám sáng</td><td>Nền đen chìm</td></tr>
+      <tr><td>Nút Chữ, Ảnh, Video, Hình</td><td>Có chữ</td><td>Có chữ khi cửa sổ đủ rộng</td><td>Chỉ biểu tượng</td></tr>
+      <tr><td>Khung</td><td>Dính liền</td><td>Khối tách nhau</td><td>Khối tách nhau</td></tr>
+      <tr><td>Đổi màu khi rê, thanh cỡ slide</td><td>Chưa có</td><td>Có</td><td>Có</td></tr>
+    </table>
+  </div>
+</div>
+<script>
+{
+const IC={
+ left:'<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/>',
+ right:'<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M10 3v10"/>',
+ bottom:'<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 9.5h12"/>',
+ undo:'<path d="M5 4 2.5 6.5 5 9"/><path d="M3 6.5h6.5a3 3 0 0 1 0 6H7"/>',
+ redo:'<path d="M11 4l2.5 2.5L11 9"/><path d="M13 6.5H6.5a3 3 0 0 0 0 6H9"/>',
+ plus:'<path d="M8 3.5v9M3.5 8h9"/>',
+ text:'<path d="M3.5 4.5v-1h9v1M8 3.5v9M6.5 12.5h3"/>',
+ img:'<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="5.6" cy="6.4" r="1"/><path d="m3 12 3.5-3.5 2.5 2 2-1.5 2 2"/>',
+ film:'<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="m7 6.3 2.8 1.7L7 9.7z"/>',
+ rect:'<rect x="3" y="4" width="10" height="8" rx="1"/>',
+ imp:'<path d="M8 2.5v7M5.5 7 8 9.5 10.5 7M3 11.5v1.5h10v-1.5"/>',
+ back:'<path d="M9.5 3.5 5 8l4.5 4.5"/>',
+ note:'<path d="M6 11.5V4l6-1.2v7.2"/><circle cx="4.6" cy="11.6" r="1.5"/><circle cx="10.6" cy="10.2" r="1.5"/>',
+ scr:'<rect x="2" y="3" width="12" height="8" rx="1"/><path d="M6 13.5h4"/>',
+ find:'<circle cx="7" cy="7" r="3.8"/><path d="m10 10 3 3"/>',
+ clip:'<rect x="4" y="3.5" width="8" height="10" rx="1"/><path d="M6.5 3.5v-1h3v1"/>',
+ split:'<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 8h11"/>',
+ wide:'<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M8 3v10"/>',
+ down:'<path d="m4 6 4 4 4-4"/>',
+ al:'<path d="M3 4h10M3 7h6M3 10h10M3 13h6"/>',ac:'<path d="M3 4h10M5 7h6M3 10h10M5 13h6"/>',ar:'<path d="M3 4h10M7 7h6M3 10h10M7 13h6"/>',
+ vt:'<path d="M3 3h10M8 6v7M6 8l2-2 2 2"/>',vm:'<path d="M3 8h10M8 2.5v3M8 10.5v3"/>',vb:'<path d="M3 13h10M8 3v7M6 8l2 2 2-2"/>',
+ star:'<path d="M3 4h7M3 7h5M3 10h4"/><path d="m11.5 8 .8 1.7 1.7.3-1.3 1.2.3 1.8-1.5-.9-1.5.9.3-1.8L9 10l1.7-.3z"/>'
+};
+const ic=n=>`<svg class="i" viewBox="0 0 16 16" aria-hidden="true">${IC[n]}</svg>`;
+const G={v:'var(--g-verse)',c:'var(--g-chorus)',e:'var(--g-ending)'};
+const SONG=[
+ {name:'Câu 1',g:'v',s:['Ngài là Đấng chăn giữ tôi\nTôi chẳng thiếu thốn gì','Đồng cỏ xanh, dòng nước êm\nLinh hồn tôi được yên']},
+ {name:'Điệp khúc',g:'c',s:['Dù qua trũng bóng tối tăm\nTôi chẳng sợ điều chi','Vì Chúa luôn ở cùng tôi\nCây gậy Ngài an ủi']},
+ {name:'Câu 2',g:'v',s:['Ngài dọn bàn trước mặt tôi\nXức dầu cho đầu tôi','Chén tôi đầy tràn phước ân\nƠn thương xót theo tôi']},
+ {name:'Kết',g:'e',s:['Trọn đời tôi sẽ ở trong\nNhà Chúa đến đời đời']}
+];
+const ARR=[0,1,2,1,3];
+const LIB=[['1','Thánh! Thánh! Thánh!','Thánh ca'],['15','Lớn Bấy Duy Ngài','Thánh ca'],['·','Đấng Chăn Giữ Tôi','Tôn vinh',1],['302','Ân Điển Lạ Lùng','Thánh ca'],['47','Bình An Như Dòng Sông','Thánh ca'],['205','Vầng Đá Muôn Đời','Thánh ca'],['361','Đứng Trên Lời Hứa','Thánh ca'],['120','Cây Thập Tự Xưa','Thánh ca'],['244','Ngày Vui Vẻ','Thánh ca'],['411','Chúa Giê-xu Yêu Tôi','Thánh ca'],['86','Đêm Thánh Vô Cùng','Thánh ca'],['·','Tôn Vinh Chúa Giê-xu','Tôn vinh'],['·','Hội Thánh Hiệp Một','Tôn vinh'],['173','Lời Chúa Là Đèn','Thánh ca'],['25','Phước Cho Nhân Loại','Thánh ca'],['59','Giê-xu Là Bạn Thật','Thánh ca'],['332','Tôi Nguyện Theo Chúa','Thánh ca'],['·','Chúa Là Nguồn Vui','Tôn vinh'],['140','Kìa Chúa Đến','Thánh ca'],['277','Gần Bên Chúa','Thánh ca'],['·','Tạ Ơn Cha','Tôn vinh'],['98','Ngợi Khen Danh Ngài','Thánh ca']];
+
+const st={V:'mix',M:'tk',W:'1512',Z:'fit',S:0};
+let cardW=176,pageW=148,TAB=0,LIBON={loi:true,tk:false},INSON={loi:false,tk:true},SEL=3,POP=false,prevSeg={};
+const $=i=>document.getElementById(i);
+const W=()=>+st.W,H=()=>W()>=1900?1040:W()<1400?800:920,narrow=()=>W()<1400,L=()=>st.V!=='now',X=()=>st.V==='mix';
+const b=(c,h,t='',x='')=>`<button class="b ${c}" ${t?`title="${t}" aria-label="${t}"`:''} ${x}>${h}</button>`;
+const seg=(id,names,on,small='')=>{const p=prevSeg[id];prevSeg[id]=on;return `<div class="seg ${small} ${p!=null&&p<on?'':'r'}" data-seg="${id}" data-on="${on}">${L()?'<u></u>':''}${names.map((n,i)=>`<button class="${i===on?'on':''}" data-i="${i}">${n}</button>`).join('')}</div>`};
+const numbered=()=>{let k=0;return SONG.map(g=>({...g,p:g.s.map(t=>[++k,t])}))};
+const pc=([k,t],no=1)=>`<div class="pc ${k===SEL?'sel':''}" data-p="${k}"><span class="th">${t}</span>${no?`<span class="no">${k}</span>`:''}</div>`;
+
+function toolbar(){
+  const d=st.M==='tk',ins=[['text','Chữ'],['img','Ảnh'],['film','Video'],['rect','Hình']];
+  const lib=LIBON[st.M],insp=INSON[st.M];
+  if(!L())return `<div class="tb"><div class="tl"><i></i><i></i><i></i></div><div class="g">${b('',ic('back')+'Điều khiển')}<span class="sep"></span>${b('q',ic('undo'))}${b('q',ic('redo'))}${d?'<span class="sep"></span>'+ins.map(([i,n])=>b(narrow()?'q':'',ic(i)+(narrow()?'':n))).join(''):''}</div><span class="sp"></span>
+   <div class="mid"><button class="ttl el">Đấng Chăn Giữ Tôi</button><span class="chip">Bài hát</span><span class="saved"><i class="lamp"></i>${narrow()?'':'Đã lưu 9:41'}</span><span class="sep"></span><div class="join"><button class="${d?'':'on'}" data-m="loi">Lời</button><button class="${d?'on':''}" data-m="tk">Thiết kế</button></div></div><span class="sp"></span>
+   <div class="g">${b('',ic('plus')+'Mới<i class="car"></i>')}<div class="join"><button class="${lib?'on':''}" data-pane="lib">${ic('left')}</button><button class="${insp?'on':''}" data-pane="ins">${ic('right')}</button></div>${b('p','Lên màn <span class="k">⇧⌘↩</span>')}</div></div>`;
+  return `<div class="tb"><div class="tl"><i></i><i></i><i></i></div><div class="g">${b('',ic('back')+'Điều khiển','Về màn Điều khiển')}<div class="g" style="gap:4px">${b('q',ic('undo'),'Hoàn tác ⌘Z')}${b('q off',ic('redo'),'Làm lại ⇧⌘Z')}</div>${d?`<div class="g" style="gap:4px;margin-left:8px">${ins.map(([i,n])=>X()&&!narrow()?b('',ic(i)+n,'Thêm '+n.toLowerCase()):b('q',ic(i),'Thêm '+n.toLowerCase())).join('')}</div>`:''}</div><span class="sp"></span>
+   <div class="mid"><button class="ttl el" title="Sửa tên">Đấng Chăn Giữ Tôi</button><span class="saved" title="Đã lưu 9:41"><i class="lamp"></i></span>${seg('mode',['Lời','Thiết kế'],d?1:0)}</div><span class="sp"></span>
+   <div class="g">${b('q',ic('plus'),'Tạo mới, nhập tệp')}<div class="g" style="gap:4px">${b('q '+(lib?'on':''),ic('left'),'Thư viện ⌃⌘S','data-pane="lib"')}${b('q '+(insp?'on':''),ic('right'),'Thuộc tính ⌃⌘I','data-pane="ins"')}</div>${b('p','Lên màn <span class="k">⇧⌘↩</span>')}</div></div>`;
+}
+const draft=()=>L()?`<div class="dr"><i class="lamp a"></i><b>Đang lên màn</b><span class="sp"></span><span style="color:var(--text-2)" title="Bật: gõ tới đâu lên màn tới đó">Live</span><span class="sw"></span></div>`
+ :`<div class="dr"><i class="lamp a"></i><b>Đang lên màn</b><span class="sep"></span><span class="el" style="color:var(--text-2)">Thay đổi của bạn nằm ở bản nháp cho tới khi bấm Áp dụng.</span><span class="sp"></span><span>Live</span><span class="sw"></span></div>`;
+function library(){
+  const w=W()>=1680?272:236,l=L();
+  return `<div class="col" style="width:${w}px"><div class="hd"><b>Thư viện</b><span class="sp"></span>${l?'':'<span class="n">424</span>'}</div>
+  <div class="tabs">${l?`<button class="on">Bài hát <span class="n">412</span></button><button>Nội dung <span class="n">12</span></button>`:`<div class="on">${ic('note')}Bài hát <span class="n">412</span></div><div>${ic('scr')}Nội dung <span class="n">12</span></div>`}</div>
+  <div class="find">${ic('find')}<span class="el">${l?'Tìm bài, lời':'Tìm không dấu: tên, số, lời'}</span><span class="sp"></span><span class="n">/</span></div>
+  <div class="fc"><button class="on">Tất cả</button><button>Hôm nay 4</button><button>Gần đây</button><button>Thánh ca</button><button>Tôn vinh</button></div>
+  <div class="scroll">${LIB.map(r=>`<div class="song ${r[3]?'sel':''}"><span class="n">${r[0]==='·'?'':r[0]}</span><span class="el" style="flex:1">${r[1]}</span>${l?'':`<span class="kd">${r[2]}</span>`}</div>`).join('')}</div>${l?'':'<div class="ft"><span class="n">412 bài · 4 trong chương trình hôm nay</span></div>'}</div>`;
+}
+const LYR=()=>numbered().map(g=>`<span class="lb" style="color:${G[g.g]}">[${g.name}]</span>\n`+g.p.map(([k,t])=>k===SEL?`<span class="cur">${t}</span>`:t+'\n').join('\n')).join('\n');
+function lyrics(w){
+  return `<div class="col" style="width:${w}px"><div class="hd">${L()?'':ic('note')}<b>${L()?'Lời':'Lời bài hát'}</b><span class="sp"></span>${b('s',ic('clip')+'Dán lời…')}${b('q s',ic('split'),L()?'Chia trang theo mẫu':'')}${b('q s','?',L()?'Cách gõ đoạn và trang':'')}</div><div class="big">${LYR()}</div></div>`;
+}
+function order(avail){
+  const names=[0,1,2,1,3],chip=i=>`<button class="ach" style="--c:${G[SONG[i].g]}">${SONG[i].name}</button>`;
+  if(!L())return `<div class="arr"><span style="font-size:12px;color:var(--text-3);flex:none">Thứ tự hát</span>${b('s','Mặc định<i class="car"></i>')}<div style="display:flex;gap:6px;overflow:auto;flex:0 1 auto;scrollbar-width:none">${names.map(chip).join('')}</div><span class="aplus">${ic('plus')}</span></div>`;
+  const wd=names.map(i=>SONG[i].name.length*7.2+24);let room=avail-28-110-34-46,n=0;while(n<names.length&&room-wd[n]>=0){room-=wd[n];n++}
+  return `<div class="arr">${b('s','Mặc định<i class="car"></i>','Thứ tự hát')}${names.slice(0,n).map(chip).join('')}${b('s '+(POP?'on':''),n<names.length?'+'+(names.length-n):'≡','Mở cả thứ tự','data-pop')}${b('q s',ic('plus'),'Thêm đoạn')}${POP?`<div class="pop">${names.map((i,k)=>`<div><span class="n">${k+1}</span><span style="color:${G[SONG[i].g]}">${SONG[i].name}</span><span class="sp"></span><span class="n">⋮⋮</span></div>`).join('')}</div>`:''}</div>`;
+}
+const GAP=10,MIN=112;
+const colsAt=(inner,w)=>Math.max(1,Math.floor((inner+GAP)/(w+GAP)));
+function gridInfo(avail){const inner=avail-28,max=colsAt(inner,MIN),min=Math.min(2,max),c=Math.min(max,Math.max(min,colsAt(inner,cardW)));return{inner,max,min,c}}
+const slider=(id,min,max,v,step=1)=>`<input type="range" data-r="${id}" min="${min}" max="${max}" step="${step}" value="${v}" style="--p:${max>min?(v-min)/(max-min)*100:0}%" aria-label="Cỡ slide" title="Cỡ slide">`;
+let GI=null;
+function grid(avail){
+  GI=gridInfo(avail);const c=L()?GI.c:colsAt(avail-28,176);
+  return `<div class="cen">${order(avail)}<div class="grid">${numbered().map(g=>`<div class="gh"><i style="background:${G[g.g]}"></i>${g.name}</div><div class="row" style="grid-template-columns:repeat(${c},minmax(0,1fr))">${g.p.map(p=>pc(p)).join('')}</div>`).join('')}</div>
+  <div class="ft"><span class="n">7 trang</span><span class="sp"></span>${L()?b('q s','−','Slide nhỏ hơn ⌘−','data-step="-1"')+slider('grid',0,GI.max-GI.min,GI.max-GI.c)+b('q s','+','Slide lớn hơn ⌘+','data-step="1"'):''}</div></div>`;
+}
+function pages(){
+  const w=L()?pageW:148;
+  return `<div class="col" style="width:${w}px"><div class="hd" style="padding-left:12px"><b>Trang</b><span class="sp"></span><span class="n">7</span>${b('q s',ic('plus'),L()?'Thêm trang ⌘↩':'')}</div><div class="scroll">${numbered().map(g=>`<div class="gh" style="padding:0 12px;margin:4px 0 0">${`<i style="background:${G[g.g]}"></i>`}${g.name}</div>`+g.p.map(p=>L()?`<div class="pr ${p[0]===SEL?'sel':''}">${pc(p)}</div>`:`<div class="pr ${p[0]===SEL?'sel':''}"><span class="n">${p[0]}</span><div class="pc"><span class="th">${p[1]}</span></div></div>`).join('')).join('')}</div>
+  ${L()?`<div class="ft" style="padding:0 12px;gap:4px">${b('q s','−','Slide nhỏ hơn ⌘−','data-step="-1"')}${slider('page',132,320,pageW,4)}${b('q s','+','Slide lớn hơn ⌘+','data-step="1"')}</div>`:''}</div>`;
+}
+const canvas=()=>`<div class="cen" style="${L()?'background:var(--well)':''}"><div class="stage"><div class="cv"><div class="bx">${numbered().flatMap(g=>g.p)[SEL-1][1]}<i style="left:-4px;top:-4px"></i><i style="right:-4px;top:-4px"></i><i style="left:-4px;bottom:-4px"></i><i style="right:-4px;bottom:-4px"></i></div><div class="cr">Đấng Chăn Giữ Tôi</div></div></div></div>`;
+function inspector(){
+  const l=L(),names=['Phần tử','Trang','Bài'],f=(t,h)=>`<div><div class="fl">${t}</div>${h}</div>`,inp=(t,c=1)=>`<div class="in"><span class="el">${t}</span><span class="sp"></span>${c?'<i class="car"></i>':''}</div>`;
+  const sl=(t,v,p)=>`<div><div class="fl">${t}<span class="sp"></span><span class="n">${v}</span></div><div class="sl" style="--p:${p}%"></div></div>`,sw=(t,o)=>`<div class="sr"><span class="sp" style="flex:1">${t}</span><span class="sw ${o?'on':''}"></span></div>`;
+  const body=[()=>`<div class="g">${b('s','Mẫu chữ<i class="car"></i>')}${b('s','Chèn giá trị<i class="car"></i>')}</div>${f('Phông chữ',inp('Hệ thống'))}
+   <div class="two">${f('Độ đậm',inp('Đậm vừa'))}${f('Cỡ chữ',inp('<span style="font-family:var(--mono)">72</span>',0))}</div>
+   <div class="two">${f('Căn ngang',seg('h',[ic('al'),ic('ac'),ic('ar')],1,'s'))}${f('Căn dọc',seg('v',[ic('vt'),ic('vm'),ic('vb')],1,'s'))}</div>
+   ${f('Màu chữ',`<div class="in"><span style="width:16px;height:16px;border-radius:3px;background:#fff"></span><span style="font-family:var(--mono)">#FFFFFF</span></div>`)}
+   <div class="two">${sl('Khoảng dòng','1,30',40)}${sl('Khoảng chữ','0',50)}</div><div>${sw('Chữ hoa')}${sw('Viền chữ')}${sw('Bóng chữ',1)}${sw('Hộp nền sau chữ')}${sw('Co chữ cho vừa khung',1)}</div>
+   <div class="g"><span style="flex:1;color:var(--text-2);font-size:12px">2 chỗ khác mẫu</span>${b('s','Tách')}${b('s',ic('undo')+'Về mẫu')}</div>`,
+   ()=>`<div class="sec">Nền trang</div>${seg('bg',['Theo mẫu','Màu','Media'],0,'s')}${l?'':'<div style="color:var(--text-3);font-size:12px">Trang này dùng nền của mẫu.</div>'}<div class="sec">Khi trang lên màn</div>${b('s',ic('plus')+(l?'':'Thêm hành động'),'Thêm hành động','style="align-self:flex-start"')}<div>${sw('Tự sang trang',1)}${sw('Chờ video phát hết')}</div>`,
+   ()=>`<div class="sec">Thông tin</div>${f('Tên bài',inp('Đấng Chăn Giữ Tôi',0))}<div class="two">${f('Số',inp('&nbsp;',0))}${f('Tông',inp('D',0))}</div><div class="sec">Mẫu trình bày</div>${inp('Đêm sâu')}<div class="two">${b('s','Sửa mẫu…')}${b('s','Mẫu mới…')}</div><div style="color:var(--text-3);font-size:12px">${l?'38 bài dùng mẫu này':'Sửa mẫu đổi cho cả 38 bài đang dùng mẫu này.'}</div>`][TAB]();
+  return `<div class="col" style="width:320px"><div class="hd" style="padding:0 16px">${l?`<div style="flex:1">${seg('ins',names,TAB,'s')}</div>`:`<div style="flex:1">${seg('ins',names,TAB)}</div>`}</div><div class="ib">${body}</div></div>`;
+}
+function build(){
+  const l=L(),M=st.M,lib=LIBON[M],ins=INSON[M],gap=l?8:0,win=$('win');
+  const lw=W()>=1680?272:236,rest=W()-(l?16:0)-(lib&&!narrow()?lw+gap:0)-(ins?320+gap:0);
+  const dock=lib&&!narrow()?library():'',drawer=lib&&narrow()?`<div style="position:absolute;left:${l?8:0}px;top:0;bottom:${l?8:0}px;z-index:5;display:flex;box-shadow:8px 0 28px rgb(0 0 0/.7);border-radius:10px">${library()}</div>`:'';
+  let mid;
+  if(M==='loi'){const tw=Math.round(Math.max(380,Math.min(640,rest*.38)));mid=lyrics(tw)+grid(rest-tw-gap)}else mid=pages()+canvas();
+  const keep=[...win.querySelectorAll('.scroll,.grid,.big')].map(e=>e.scrollTop);
+  win.className='win '+(X()?'lean mix':st.V);win.style.width=W()+'px';win.style.height=H()+'px';
+  win.innerHTML=toolbar()+draft()+`<div class="cols">${dock}${mid}${ins?inspector():''}${drawer}</div>`;
+  win.querySelectorAll('.scroll,.grid,.big').forEach((e,i)=>e.scrollTop=keep[i]||0);
+  slide();fit();
+  for(const k of ['V','M','W','Z'])document.querySelectorAll(`#seg${k} button`).forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===st[k]));
+  $('segS').hidden=!l;$('segS').style.display=l?'':'none';
+  $('say').textContent=!l?'Bản đang chạy.':M==='loi'?`Kéo thanh ở đáy lưới để đổi cỡ slide. Đang ${GI.c} slide một hàng.`:'Kéo thanh ở đáy cột Trang để đổi cỡ slide.';
+}
+const segPos={};
+function slide(){if(!L())return;document.querySelectorAll('#win .seg').forEach(s=>{const u=s.querySelector('u'),o=s.children[+s.dataset.on+1],id=s.dataset.seg;const to=[o.offsetLeft,s.clientWidth-o.offsetLeft-o.offsetWidth];const from=segPos[id]||to;u.style.left=from[0]+'px';u.style.right=from[1]+'px';u.getBoundingClientRect();u.style.left=to[0]+'px';u.style.right=to[1]+'px';segPos[id]=to})}
+function fit(){const s=st.Z==='fit'?Math.min(1,$('vp').clientWidth/W()):1;$('sc').style.transform=`scale(${s})`;$('sc').style.width=W()+'px';$('vp').style.height=st.Z==='fit'?Math.ceil(H()*s)+'px':Math.min(H(),innerHeight*.8)+'px';$('vp').style.overflow=st.Z==='fit'?'hidden':'auto'}
+function setCols(c){c=Math.min(GI.max,Math.max(GI.min,c));cardW=(GI.inner+GAP)/c-GAP-.01}
+function step(d){if(st.M==='loi')setCols(GI.c-d);else pageW=Math.min(320,Math.max(132,pageW+d*24));build()}
+for(const k of ['V','M','W','Z'])$('seg'+k).addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;st[k]=x.dataset.v;POP=false;if(k==='W'&&narrow())LIBON.loi=false;else if(k==='W')LIBON.loi=true;build()});
+$('segS').addEventListener('click',e=>{const x=e.target.closest('button');if(x)step(+x.dataset.v)});
+$('win').addEventListener('click',e=>{const q=s=>e.target.closest(s);let x;
+  if(x=q('[data-step]'))return step(+x.dataset.step);
+  if(x=q('[data-m]')){st.M=x.dataset.m;return build()}
+  if(x=q('[data-pane]')){const o=x.dataset.pane==='lib'?LIBON:INSON;o[st.M]=!o[st.M];return build()}
+  if(q('[data-pop]')){POP=!POP;return build()}
+  if((x=q('.seg button'))){const id=x.closest('.seg').dataset.seg,i=+x.dataset.i;if(id==='mode')st.M=i?'tk':'loi';else if(id==='ins')TAB=i;else return;return build()}
+  if(x=q('[data-p]')){SEL=+x.dataset.p;return build()}
+  if(x=q('.sr')||q('.dr .sw')){(x.querySelector('.sw')||x).classList.toggle('on');return}
+  if(POP){POP=false;build()}});
+$('win').addEventListener('dblclick',e=>{if(e.target.closest('.grid [data-p]')){st.M='tk';build()}});
+$('win').addEventListener('input',e=>{const r=e.target.dataset.r;if(!r)return;const v=+e.target.value;
+  if(r==='grid'){setCols(GI.max-v);e.target.style.setProperty('--p',v/(GI.max-GI.min)*100+'%');GI.c=GI.max-v;document.querySelectorAll('#win .row').forEach(g=>g.style.gridTemplateColumns=`repeat(${GI.c},minmax(0,1fr))`);$('say').textContent=`Kéo thanh ở đáy lưới để đổi cỡ slide. Đang ${GI.c} slide một hàng.`}
+  else{pageW=v;e.target.style.setProperty('--p',(v-132)/188*100+'%');e.target.closest('.col').style.width=v+'px'}});
+addEventListener('resize',fit);
+build();
+}
+</script></body></html>

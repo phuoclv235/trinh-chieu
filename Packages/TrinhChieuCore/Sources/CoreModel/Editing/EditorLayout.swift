@@ -65,15 +65,44 @@ public enum EditorLayout {
         return max(min(wanted, limit), lyricsColumnRange.lowerBound).rounded()
     }
 
+    /// Bề rộng thẻ tối thiểu khi người dùng chưa chọn cỡ slide.
     public static let gridMinimumCard: Double = 176
     public static let gridSpacing: Double = 10
     public static let gridMargin: Double = 16
+    /// Thẻ nhỏ nhất ở nấc nhỏ nhất của thanh kéo cỡ slide.
+    static let gridSmallestCard: Double = 112
+    /// Lưới còn xếp được hai thẻ rộng chừng này thì nấc lớn nhất là hai cột, hẹp hơn thì là một cột.
+    static let gridLargePair: Double = 240
 
-    /// Số cột thẻ của lưới trang rộng `width` (gồm lề hai bên); luôn ít nhất một.
-    public static func gridColumns(width: Double) -> Int {
+    private static func columns(inner: Double, card: Double) -> Int {
+        guard inner.isFinite, inner > card else { return 1 }
+        return max(1, Int((inner + gridSpacing) / (card + gridSpacing)))
+    }
+
+    /// Các số cột thanh kéo cỡ slide đi qua trên lưới rộng `width` (gồm lề): mỗi nấc thêm hay bớt đúng một cột.
+    public static func gridColumnRange(width: Double) -> ClosedRange<Int> {
         let inner = width - 2 * gridMargin
-        guard inner.isFinite, inner > gridMinimumCard else { return 1 }
-        return max(1, Int((inner + gridSpacing) / (gridMinimumCard + gridSpacing)))
+        let most = columns(inner: inner, card: gridSmallestCard)
+        return min(most, columns(inner: inner, card: gridLargePair) >= 2 ? 2 : 1)...most
+    }
+
+    /// Số cột thẻ của lưới trang rộng `width` (gồm lề hai bên); luôn ít nhất một. `card` là bề rộng thẻ người dùng đã
+    /// chọn (0 hay lạ là chưa chọn), nên kéo rộng cửa sổ thì thêm cột chứ slide giữ cỡ.
+    public static func gridColumns(width: Double, card: Double = 0) -> Int {
+        let wanted = card.isFinite && card > 0 ? card : gridMinimumCard
+        let range = gridColumnRange(width: width)
+        let count = columns(inner: width - 2 * gridMargin, card: wanted)
+        return min(max(count, range.lowerBound), range.upperBound)
+    }
+
+    /// Bề rộng thẻ để nhớ khi người dùng chọn `columns` cột trên lưới rộng `width`; ``gridColumns(width:card:)`` với
+    /// giá trị này trả lại đúng số cột đó.
+    public static func gridCard(columns: Int, width: Double) -> Double {
+        let range = gridColumnRange(width: width)
+        let count = Double(min(max(columns, range.lowerBound), range.upperBound))
+        let card = (width - 2 * gridMargin - gridSpacing * (count - 1)) / count
+        // Làm tròn xuống để phép chia ngược không hụt một cột; thẻ một cột thì nhỏ hơn cả vùng.
+        return max(1, (card * 10).rounded(.down) / 10 - 0.1)
     }
 
     /// Trang cách trang `index` `rows` hàng trên lưới có `columns` cột, các đoạn có `groupSizes` trang; mỗi đoạn bắt đầu
@@ -97,7 +126,8 @@ public enum EditorLayout {
 
     public static let pageColumnRange: ClosedRange<Double> = 132...320
     public static let pageColumnDefault: Double = 148
-    static let pageColumnTextThreshold: Double = 220
+    /// Một nấc của nút − và + cỡ slide dưới cột Trang.
+    public static let pageColumnStep: Double = 24
 
     /// Bề rộng cột Trang đã kẹp.
     public static func pageColumnWidth(stored: Double = 0) -> Double {
@@ -105,8 +135,4 @@ public enum EditorLayout {
         return min(max(stored, pageColumnRange.lowerBound), pageColumnRange.upperBound).rounded()
     }
 
-    /// Cột Trang đủ rộng để hiện dòng chữ cạnh hình thu nhỏ.
-    public static func pageColumnShowsText(width: Double) -> Bool {
-        width >= pageColumnTextThreshold
-    }
 }

@@ -72,6 +72,8 @@ public struct YouTubePlayback: Sendable, Equatable {
         case play
         case pause
         case seek(Double)
+        /// Tắt (`true`), mở tiếng trình phát: khi mồi khung đầu và khi chạy trước lúc phát (``warmupSeconds``).
+        case mute(Bool)
         case hold
         case release
     }
@@ -100,6 +102,50 @@ public struct YouTubePlayback: Sendable, Equatable {
     private var bufferingSince: Double?
     /// Người điều khiển (hay luật lên màn) muốn đang phát; dùng để biết khi nào thả Giữ hình.
     private var wantsPlaying = false
+    /// Đang mồi khung đầu: phát tắt tiếng một thoáng rồi dừng, để trình phát không còn ảnh bìa có tiêu đề và nút phát
+    /// lớn của YouTube (thử tay PR 676: ảnh bìa đó lên cả màn chiếu trước lần phát đầu).
+    private var priming = false
+    /// Mồi tới giây này thì dừng (đặt ở lần báo đang phát đầu tiên).
+    private var primeUntil: Double?
+    /// Tua lúc đang phát: thả Giữ hình khi trình phát chạy tới giây này (vòng chờ, dấu tua của YouTube không lên LED).
+    private var releaseAt: Double?
+    /// Đang chạy trước khi phát (xem ``warmupSeconds``).
+    private var warmup: Warmup?
+    /// Đã gửi lệnh tắt tiếng trình phát và chưa mở lại.
+    private var muted = false
+
+    /// Chạy trước khi phát: LED giữ khung, trình phát tắt tiếng chạy từ `target - warmupSeconds` (hay từ `target` rồi tua
+    /// về `target` khi không đủ chỗ lùi), thả hình và mở tiếng khi chạy tới đúng khung đang giữ.
+    private struct Warmup: Sendable, Equatable {
+        /// Khung đang giữ trên LED; phát thật bắt đầu từ đây.
+        var target: Double
+        /// Chưa tua về `target` (cách lùi không được vì `target` gần đầu video).
+        var seekBackPending: Bool
+        /// Thời gian video phải xuống dưới mức này (đã thấy cú tua có hiệu lực) mới được thả, để tin `time` cũ gửi trước
+        /// lệnh tua không thả hình sớm.
+        var armBelow: Double
+        var armed = false
+        /// Đã nghe trình phát báo đang phát; tin "dừng" trước đó là tiếng vọng của lệnh tua lúc đang dừng, bỏ qua.
+        var sawPlaying = false
+        /// Thả hình khi thời gian video tới đây.
+        var releasePoint: Double
+        /// Giờ máy của tin đầu tiên sau khi bắt đầu; dùng cho ``warmupTimeout``.
+        var startedAt: Double?
+    }
+
+    /// Giây trình phát chạy ngầm (LED giữ khung, tắt tiếng) mỗi lần bắt đầu phát, để dấu phát/dừng tròn giữa hình của
+    /// YouTube tắt hẳn trước khi LED đổi theo trang. YouTube tự vẽ dấu này vài giây sau mỗi lần chuyển sang phát,
+    /// `controls=0` không tắt được, và điều khoản không cho che (thử tay PR 676 @722a2da: dấu hiện khoảng 2,5–3,5 giây).
+    /// Đổi độ dài chờ thì sửa một chỗ này.
+    public static let warmupSeconds = 3.5
+    /// Cách lùi không được: sau khi tua về, chạy thêm bấy nhiêu giây rồi mới thả (qua vòng chờ ngắn sau cú tua).
+    public static let seekBackSettle = 0.5
+    /// Chạy trước quá bấy nhiêu giây (giờ máy) mà chưa xong (mất tin, mạng chậm) thì thả hình và mở tiếng.
+    public static let warmupTimeout = 15.0
+    /// Giây phát trước khi thả Giữ hình sau khi tua lúc đang phát.
+    public static let settleSeconds = 0.8
+    /// Giây phát khi mồi khung đầu.
+    public static let primeSeconds = 1.5
 
     public init(options: VideoOnlyOptions) {
         self.options = options
@@ -108,6 +154,12 @@ public struct YouTubePlayback: Sendable, Equatable {
     public mutating func update(options next: VideoOnlyOptions) {
         options = next
     }
+
+    /// Đang chạy trước khi phát: LED còn giữ khung, video chưa hiện (thẻ nguồn ghi "Đang chuẩn bị").
+    public var isPreparing: Bool { warmup != nil }
+
+    /// Giây hiện ở thẻ và thanh tua: lúc chạy trước là khung LED đang giữ (trình phát đang chạy ngầm ở chỗ lùi).
+    public var shownTime: Double { warmup?.target ?? time }
 
     /// Thời lượng 0 sau khi sẵn sàng: video trực tiếp.
     public var isLive: Bool { phase != .loading && duration <= 0 }
@@ -129,6 +181,10 @@ public struct YouTubePlayback: Sendable, Equatable {
     // MARK: - Tin từ trang
 
     public mutating func handle(_ message: YouTubePlayerMessage, now: Double) -> [Command] {
+        if warmup != nil, warmup?.startedAt == nil { warmup?.startedAt = now }
+        if let since = warmup?.startedAt, now - since >= Self.warmupTimeout {
+            return finishWarmup() + handle(message, now: now)
+        }
         switch message {
         case .ready(let total):
             duration = total
@@ -136,7 +192,13 @@ public struct YouTubePlayback: Sendable, Equatable {
                 phase = .ready
                 time = Double(options.start)
             }
-            return wantsPlaying ? [.play] : []
+            if wantsPlaying {
+                return warmup == nil ? beginWarmup(from: Double(options.start)) : []
+            }
+            guard !priming, !isLive else { return [] }
+            priming = true
+            muted = true
+            return [.mute(true), .play]
         case .error(let code):
             return fail(YouTubePlayerError(code: code))
         case .apiFailed:
@@ -144,7 +206,7 @@ public struct YouTubePlayback: Sendable, Equatable {
         case .time(let current, let total):
             time = current
             if total > 0 { duration = total }
-            return checkStop()
+            return checkPrime() + checkWarmup() + checkRelease() + checkStop()
         case .state(let state, let current, let total):
             time = current
             if total > 0 { duration = total }
@@ -157,27 +219,40 @@ public struct YouTubePlayback: Sendable, Equatable {
         if state != .buffering { bufferingSince = nil }
         switch state {
         case .playing:
+            if priming {
+                if primeUntil == nil { primeUntil = time + Self.primeSeconds }
+                return checkPrime()
+            }
             if phase == .ended && !wantsPlaying {
                 // Trình phát còn chạy sau khi đã tới chỗ dừng (lệnh dừng chưa kịp): dừng lại.
                 return [.pause]
             }
             phase = .playing
-            var commands: [Command] = []
-            if isHolding && wantsPlaying {
-                isHolding = false
-                commands.append(.release)
+            if warmup != nil {
+                warmup?.sawPlaying = true
+                return checkWarmup() + checkStop()
             }
-            return commands + checkStop()
+            if isHolding && wantsPlaying && releaseAt == nil { releaseAt = time + Self.settleSeconds }
+            return checkRelease() + checkStop()
         case .paused:
             if phase == .ended { return [] }
+            if let pending = warmup, !pending.sawPlaying { return [] }
             phase = .paused
             // Trình phát tự dừng (bấm vào video, quảng cáo, hết dữ liệu): giữ hình để lớp phủ không lên LED; phát lại
-            // thì thả.
+            // thì chạy trước rồi mới thả.
+            releaseAt = nil
+            var commands: [Command] = []
+            if let pending = warmup {
+                // Dừng giữa lúc chạy trước: LED vẫn ở khung `target`, lần phát sau bắt đầu lại từ đó.
+                warmup = nil
+                time = pending.target
+                commands += unmute()
+            }
             if !isHolding {
                 isHolding = true
-                return [.hold]
+                commands.append(.hold)
             }
-            return []
+            return commands
         case .buffering:
             if phase != .ended {
                 if phase != .buffering { bufferingSince = now }
@@ -193,13 +268,116 @@ public struct YouTubePlayback: Sendable, Equatable {
         }
     }
 
+    /// Mồi khung đầu: đủ giây thì dừng ở khung video và giữ hình; người điều khiển đã bấm phát giữa chừng thì chuyển
+    /// sang chạy trước (vẫn tắt tiếng, tua về chỗ bắt đầu rồi mới thả).
+    private mutating func checkPrime() -> [Command] {
+        guard priming else { return [] }
+        if wantsPlaying {
+            priming = false
+            primeUntil = nil
+            phase = .playing
+            let start = Double(options.start)
+            var commands: [Command] = []
+            if !isHolding {
+                isHolding = true
+                commands.append(.hold)
+            }
+            warmup = Warmup(
+                target: start, seekBackPending: true, armBelow: start + Self.warmupSeconds / 2,
+                releasePoint: start + Self.seekBackSettle)
+            return commands
+        }
+        guard let until = primeUntil, time >= until else { return [] }
+        priming = false
+        primeUntil = nil
+        phase = .paused
+        isHolding = true
+        // Tua về chỗ bắt đầu để lần phát thật không mất 1,5 giây đầu; LED vẫn giữ khung vừa mồi.
+        time = Double(options.start)
+        return [.hold, .pause, .seek(Double(options.start))] + unmute()
+    }
+
+    /// Bắt đầu phát từ khung `target` (khung LED đang giữ): giữ hình, tắt tiếng, lùi ``warmupSeconds`` rồi phát; không
+    /// đủ chỗ lùi thì phát luôn, đủ giây thì tua về `target`. Thả hình ở ``checkWarmup()``.
+    private mutating func beginWarmup(from target: Double) -> [Command] {
+        releaseAt = nil
+        var commands: [Command] = []
+        if !isHolding {
+            isHolding = true
+            commands.append(.hold)
+        }
+        if !muted {
+            muted = true
+            commands.append(.mute(true))
+        }
+        let lead = Self.warmupSeconds
+        if target >= lead {
+            warmup = Warmup(target: target, seekBackPending: false, armBelow: target - lead / 2, releasePoint: target)
+            commands.append(.seek(target - lead))
+        } else {
+            warmup = Warmup(
+                target: target, seekBackPending: true, armBelow: target + lead / 2,
+                releasePoint: target + Self.seekBackSettle)
+            commands.append(.seek(target))
+        }
+        time = target
+        phase = .buffering
+        return commands + [.play]
+    }
+
+    /// Chạy trước: tua về khi cần, thả hình và mở tiếng khi video chạy tới khung đang giữ.
+    private mutating func checkWarmup() -> [Command] {
+        guard var pending = warmup else { return [] }
+        defer { if warmup != nil { warmup = pending } }
+        guard phase == .playing else { return [] }
+        if pending.seekBackPending {
+            guard time >= pending.target + Self.warmupSeconds else { return [] }
+            pending.seekBackPending = false
+            return [.seek(pending.target)]
+        }
+        if !pending.armed {
+            guard time < pending.armBelow else { return [] }
+            pending.armed = true
+        }
+        guard time >= pending.releasePoint else { return [] }
+        return finishWarmup()
+    }
+
+    private mutating func finishWarmup() -> [Command] {
+        warmup = nil
+        var commands = unmute()
+        if isHolding {
+            isHolding = false
+            commands.append(.release)
+        }
+        return commands
+    }
+
+    private mutating func unmute() -> [Command] {
+        guard muted else { return [] }
+        muted = false
+        return [.mute(false)]
+    }
+
+    private mutating func checkRelease() -> [Command] {
+        guard isHolding, wantsPlaying, phase == .playing, let at = releaseAt, time >= at else { return [] }
+        isHolding = false
+        releaseAt = nil
+        return [.release]
+    }
+
     private mutating func checkStop() -> [Command] {
         guard phase == .playing, let stop = stopPoint, time >= stop else { return [] }
         return reachEnd()
     }
 
     private mutating func reachEnd() -> [Command] {
+        releaseAt = nil
         var commands: [Command] = []
+        if warmup != nil {
+            warmup = nil
+            commands += unmute()
+        }
         if !isHolding {
             isHolding = true
             commands.append(.hold)
@@ -219,29 +397,39 @@ public struct YouTubePlayback: Sendable, Equatable {
         phase = .failed(error)
         wantsPlaying = false
         bufferingSince = nil
-        return []
+        warmup = nil
+        priming = false
+        primeUntil = nil
+        return unmute()
     }
 
     // MARK: - Ý người điều khiển
 
-    /// Phát (nút Phát, phím cách, lên màn). Đã hết thì phát lại từ chỗ bắt đầu.
+    /// Phát (nút Phát, phím cách, lên màn). Đã hết thì phát lại từ chỗ bắt đầu. Từ lúc dừng hay sẵn sàng thì chạy trước
+    /// ``warmupSeconds`` (LED giữ khung) rồi mới hiện; video trực tiếp không lùi được nên phát luôn.
     public mutating func requestPlay() -> [Command] {
         if case .failed = phase { return [] }
         wantsPlaying = true
+        if warmup != nil || priming { return checkPrime() }
         switch phase {
-        case .loading: return []
-        case .ended:
-            time = Double(options.start)
-            phase = .buffering
-            return [.seek(Double(options.start)), .play]
-        case .playing: return []
-        default: return [.play]
+        case .loading, .playing: return []
+        case .ended: return beginWarmup(from: Double(options.start))
+        case .ready, .paused:
+            if isLive {
+                var commands = unmute()
+                commands.append(.play)
+                if isHolding { releaseAt = nil }
+                return commands
+            }
+            return beginWarmup(from: time)
+        case .buffering, .failed: return [.play]
         }
     }
 
     /// Dừng: giữ hình trước rồi mới dừng, để lớp phủ "Video khác" không lên LED.
     public mutating func requestPause() -> [Command] {
         wantsPlaying = false
+        releaseAt = nil
         switch phase {
         case .playing, .buffering:
             var commands: [Command] = []
@@ -250,7 +438,15 @@ public struct YouTubePlayback: Sendable, Equatable {
                 commands.append(.hold)
             }
             phase = .paused
-            return commands + [.pause]
+            commands.append(.pause)
+            if let pending = warmup {
+                // Dừng giữa lúc chạy trước: về lại khung LED đang giữ.
+                warmup = nil
+                time = pending.target
+                commands.append(.seek(pending.target))
+                commands += unmute()
+            }
+            return commands
         default: return []
         }
     }
@@ -269,9 +465,23 @@ public struct YouTubePlayback: Sendable, Equatable {
         guard seconds.isFinite else { return [] }
         let upper = duration > 0 ? (stopPoint ?? duration) : Double.greatestFiniteMagnitude
         let target = min(max(seconds, 0), upper)
+        if warmup != nil, wantsPlaying {
+            // Tua giữa lúc chạy trước: chạy trước lại từ chỗ mới.
+            warmup = nil
+            return beginWarmup(from: target)
+        }
         time = target
         if phase == .ended { phase = .paused }
-        return [.seek(target)]
+        // Tua lúc đang phát: giữ hình tới khi chạy ổn ở chỗ mới (vòng chờ, dấu tua của YouTube không lên LED).
+        var commands: [Command] = []
+        if wantsPlaying, phase == .playing || phase == .buffering {
+            if !isHolding {
+                isHolding = true
+                commands.append(.hold)
+            }
+            releaseAt = target + Self.settleSeconds
+        }
+        return commands + [.seek(target)]
     }
 
     /// Về chỗ bắt đầu.
@@ -294,6 +504,7 @@ public struct YouTubePlayback: Sendable, Equatable {
     /// Dòng trạng thái ở thẻ nguồn (mẫu `design/youtube-video-only.html` mục 2).
     public func statusText(now: Double) -> String {
         let clock = isLive ? UIText.t("Trực tiếp") : "\(Self.clock(time)) / \(Self.clock(duration))"
+        if isPreparing { return UIText.t("Đang chuẩn bị · LED giữ hình") }
         switch phase {
         case .loading: return UIText.t("Đang tải trình phát")
         case .ready, .paused: return UIText.s("Sẵn sàng · %@", clock)

@@ -23,6 +23,7 @@ struct ChannelTestPanel: View {
                         .font(Typography.control).foregroundStyle(Palette.text2).lineLimit(1)
                         .frame(width: 170, alignment: .leading)
                     Slider(value: levelBinding(part), in: 0...255)
+                        .tint(Palette.accent)
                         .accessibilityLabel(Text(verbatim: ChannelTestText.label(name: name, part: part)))
                     Text(verbatim: "\(test.level(part))").font(Typography.number).foregroundStyle(Palette.text)
                         .frame(width: 32, alignment: .trailing)

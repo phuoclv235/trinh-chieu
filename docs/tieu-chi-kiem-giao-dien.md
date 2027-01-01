@@ -59,7 +59,7 @@ Mỗi dòng chấm **Đạt**, **Không đạt** (ghi ảnh và chỗ) hoặc **
 | --- | --- | --- | --- |
 | TH-04a | Đúng mẫu Phuoc duyệt | Đặt ảnh app cạnh mẫu đã duyệt cùng cỡ, liệt kê mọi chỗ khác. Chỗ khác không có lý do ghi trong PR là Chặn. Giao diện mới chưa có mẫu duyệt thì chưa được code (`CLAUDE.md` mục 1) | Chặn |
 | UI-02a | Quy tắc hình khối | Không viền ở nút và ô nhập, không gạch hay vạch màu ở đầu nút, đầu dòng, đầu chip; bo đúng thang 3, 6, 8, 10; bóng chỉ ở lớp nổi (`docs/ui-rules.md` mục Hình khối) | Chặn |
-| UX-15a | Một màu một nghĩa | Cam đất chỉ ở thứ đang lên màn, đang hoạt động, hoặc nút chính duy nhất của màn. Thứ đang lên màn ở mọi khay cùng màu và nhịp thở với dòng đang chạy ở Chương trình | Chặn |
+| UX-15a | Một màu một nghĩa | Cam đất chỉ ở thứ đang lên màn, đang hoạt động, mục đang chọn trong nhóm nút và tab, phần đã kéo của thanh kéo (Phuoc chọn "Cam hết" 2027-01-01), hoặc nút chính duy nhất của màn. Thứ đang lên màn ở mọi khay cùng màu và nhịp thở với dòng đang chạy ở Chương trình | Chặn |
 | UI-09a | Đủ hai thứ tiếng | Chữ mới có bản Anh; ảnh 1180 English đạt UI-13a đến UI-13c | Chặn |
 
 ### C. Gọn, không rối mắt

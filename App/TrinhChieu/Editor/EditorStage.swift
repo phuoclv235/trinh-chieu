@@ -37,7 +37,8 @@ struct EditorStage: View {
                 }
             }
             .frame(width: size.width, height: size.height)
-            .overlay(Rectangle().strokeBorder(Palette.lineStrong, lineWidth: 1).allowsHitTesting(false))
+            // Nền trang hay trùng màu quanh khung vẽ: viền mảnh cho thấy mép trang.
+            .overlay(Rectangle().strokeBorder(Palette.bgRaised, lineWidth: 1).allowsHitTesting(false))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onChange(of: editing.selectedSlideID) {
                 // Đổi trang giữa lúc kéo hay sửa: bỏ khung tạm và việc giấu chữ của trang cũ.

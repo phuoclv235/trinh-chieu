@@ -93,6 +93,7 @@ struct ZoomRibbonPanel: View {
                 field(String(localized: "Mỗi trang")) {
                     HStack(spacing: 8) {
                         Slider(value: binding(\.pageSeconds), in: ZoomRibbonStyle.pageSecondsRange, step: 1)
+                            .tint(Palette.accent)
                         Text(verbatim: UIText.s("%@ giây", "\(Int(style.pageSeconds.rounded()))"))
                             .font(Typography.number).foregroundStyle(Palette.text2)
                             .frame(width: 56, alignment: .trailing)
@@ -102,6 +103,7 @@ struct ZoomRibbonPanel: View {
             field(String(localized: "Cỡ khung")) {
                 HStack(spacing: 8) {
                     Slider(value: binding(\.tileHeight), in: ZoomRibbonStyle.tileHeightRange, step: 0.005)
+                        .tint(Palette.accent)
                     Text(verbatim: Self.percent(style.tileHeight))
                         .font(Typography.number).foregroundStyle(Palette.text2)
                         .frame(width: 56, alignment: .trailing)
@@ -110,6 +112,7 @@ struct ZoomRibbonPanel: View {
             field(String(localized: "Nâng lên")) {
                 HStack(spacing: 8) {
                     Slider(value: binding(\.lift), in: ZoomRibbonStyle.liftRange, step: 0.005)
+                        .tint(Palette.accent)
                     Text(verbatim: Self.percent(style.lift))
                         .font(Typography.number).foregroundStyle(Palette.text2)
                         .frame(width: 56, alignment: .trailing)

@@ -384,6 +384,7 @@ struct NodePlayoutControl: View {
                     if !isEditing { commit() }
                 }
             )
+            .tint(Palette.accent)
             .controlSize(.small)
             .frame(width: 148)
             .accessibilityLabel(Text(verbatim: UIText.s("Độ trễ phát của %@, giây", "\(name)")))

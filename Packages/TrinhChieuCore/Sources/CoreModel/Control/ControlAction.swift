@@ -38,7 +38,8 @@ public enum ControlAction: Sendable, Hashable, Codable {
     case nudgeTransport(seconds: Double)
     /// Tạm dừng hoặc phát tiếp lớp ở dải tua (`K`).
     case toggleTransportPause
-    /// Ô thứ mấy của Bảng bấm nhanh, 0 là ô đầu (`⌃1` đến `⌃9`).
+    /// Ô thứ mấy của trang Bảng bấm nhanh đang mở, 0 là ô đầu (`⌃1` đến `⌃9`; Phuoc 2027-01-01 "Ở trang nào thì bấm
+    /// phím tắt ứng với trang đó"). Số từ 9 trở lên là vị trí tuyệt đối trên bảng 4 trang (tệp gán phím cũ).
     case quickSlot(Int)
     /// Cảnh thứ mấy của dải nút Cảnh, 0 là cảnh đầu (`⌃⌥1` đến `⌃⌥9`).
     case look(Int)
@@ -93,6 +94,8 @@ public enum ControlAction: Sendable, Hashable, Codable {
     /// Bật, tắt làm mờ, tối nền khi bật Zoom (Phuoc 2026-12-31 "Đưa nút on/off mờ nền khi bật Zoom ra ngoài bảng điều
     /// khiển", nút Mờ nền ở ô Zoom). Mặc định không gán phím; không cho remote.
     case toggleZoomBackdrop
+    /// Mở trang thứ mấy của Bảng bấm nhanh, 0 là trang 1 (`⌃⇧1` đến `⌃⇧4`).
+    case quickPage(Int)
 
     /// Thông báo màn hình nhắc dài nhất remote được gửi.
     public static let maximumMessageLength = 200
@@ -117,6 +120,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
     public var isRemoteSafe: Bool {
         switch self {
         case .next, .previous, .firstSlide, .goToSlide, .goToPlanItem, .goToGroup, .clearAll, .quickSlot, .runMacro,
+            .quickPage, .runQuickItem,
             .look, .toggleAudioPause, .toggleLayerMediaPause, .toggleTimer, .toggleAutoAdvancePause, .toggleFreeze,
             .toggleRecording, .resumePageTiming, .toggleLedCountdown, .toggleZoomRibbon,
             .toggleProgramAudio:
@@ -196,6 +200,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case addMediaCue
         case goToGroup
         case toggleZoomBackdrop
+        case quickPage
     }
 
     private var kind: Kind {
@@ -242,6 +247,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .addMediaCue: return .addMediaCue
         case .goToGroup: return .goToGroup
         case .toggleZoomBackdrop: return .toggleZoomBackdrop
+        case .quickPage: return .quickPage
         }
     }
 
@@ -297,6 +303,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .addMediaCue: self = .addMediaCue
         case .goToGroup: self = .goToGroup(try container.decode(GroupLabelKind.self, forKey: .group))
         case .toggleZoomBackdrop: self = .toggleZoomBackdrop
+        case .quickPage: self = .quickPage(try container.decode(Int.self, forKey: .index))
         }
     }
 
@@ -305,7 +312,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         try container.encode(kind, forKey: .type)
         switch self {
         case .goToSlide(let index), .quickSlot(let index), .look(let index), .stageLayout(let index),
-            .stagePreset(let index), .stagePage(let index), .lightScene(let index):
+            .stagePreset(let index), .stagePage(let index), .lightScene(let index), .quickPage(let index):
             try container.encode(index, forKey: .index)
         case .goToPlanItem(let id), .runMacro(let id), .runQuickItem(let id):
             try container.encode(id, forKey: .id)

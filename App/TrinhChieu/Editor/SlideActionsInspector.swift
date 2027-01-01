@@ -100,7 +100,7 @@ struct SlideActionsSection: View {
                     "", value: Binding(get: { Int(parts.after.rounded()) }, set: { setAuto(after: Double($0)) }),
                     format: .number
                 )
-                .textFieldStyle(.roundedBorder)
+                .editorField()
                 .frame(width: 56)
                 .multilineTextAlignment(.trailing)
                 Stepper(
@@ -190,7 +190,7 @@ struct RecordingMinutesAccessory: View {
         if case .startRecording(let minutes) = action {
             HStack(spacing: 4) {
                 TextField("", value: Binding(get: { minutes }, set: onChange), format: .number)
-                    .textFieldStyle(.roundedBorder)
+                    .editorField()
                     .multilineTextAlignment(.trailing)
                     .frame(width: 52)
                     .accessibilityLabel(Text("Tối đa bao nhiêu phút"))
@@ -342,7 +342,7 @@ struct SlideActionAddMenu: View {
             }
         }
         .menuStyle(.button)
-        .controlSize(.small)
+        .buttonStyle(ControlButtonStyle(small: true))
         .fixedSize()
         .menuHover()
         .sheet(isPresented: $askingDeviceCommand) {

@@ -94,7 +94,8 @@ public enum WebPagePark {
             pageY = visible.maxY - barHeight - page.height
         }
         let pageFrame = CGRect(x: x, y: pageY, width: page.width, height: page.height)
-        let bar = CGRect(x: x, y: pageFrame.maxY, width: page.width, height: barHeight)
+        // Trang rộng hơn màn: thanh chỉ rộng bằng vùng dùng được, để nút cuối hàng (Giữ hình, thanh tua) không ra ngoài.
+        let bar = CGRect(x: x, y: pageFrame.maxY, width: min(page.width, visible.width), height: barHeight)
         return (pageFrame, bar)
     }
 

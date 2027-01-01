@@ -419,10 +419,10 @@ public struct InputSourceList: Sendable, Hashable, Codable {
         return ordered
     }
 
-    /// Mã các Nguồn trang web "Luôn chạy sẵn" (TH.1), theo thứ tự danh sách.
+    /// Mã các Nguồn trang web chạy sẵn (TH.1 "Luôn chạy sẵn", TH.2 Chỉ video: ``WebPageRef/runsAhead``), theo thứ tự danh sách.
     public var keepAliveWebPages: [InputSourceID] {
         sources.compactMap { source in
-            if case .webPage(let page) = source.kind, page.keepAlive { return source.id }
+            if case .webPage(let page) = source.kind, page.runsAhead { return source.id }
             return nil
         }
     }

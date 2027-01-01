@@ -23,6 +23,7 @@ Hệ thống nhớ chế độ bạn chọn cho lần sau.
 - Bấm đúp một trang để sang Thiết kế.
 - Bấm ⌃⌘S để gập, mở Thư viện và ⌃⌘I để gập, mở Thuộc tính.
 - Bấm vào tên bài trên thanh công cụ để đổi tên.
+- Kéo thanh ở đáy lưới trang, hoặc bấm ⌘− và ⌘+, để đổi cỡ slide. Ở Thiết kế, thanh nằm ở đáy cột trang.
 
 ## Cách gõ lời
 
@@ -55,7 +56,7 @@ Quên cách gõ thì bấm nút **?** ở đầu cột lời.
 
 1. Ở chế độ **Lời**, tìm dòng **Thứ tự hát** trên lưới trang.
 2. Bấm dấu cộng để thêm một đoạn vào thứ tự, đoạn hát lại thì thêm lần nữa.
-3. Kéo để đổi chỗ các đoạn. Chuột phải một đoạn để nhân đôi hoặc gỡ.
+3. Kéo để đổi chỗ các đoạn. Chuột phải một đoạn để nhân đôi hoặc gỡ. Bài dài thì bấm **+N** ở cuối hàng để thấy đủ các đoạn.
 4. Cần một cách hát khác thì mở menu thứ tự và chọn **Thứ tự hát mới…**.
 
 ## Đưa lên màn

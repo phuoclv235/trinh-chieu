@@ -161,7 +161,7 @@ struct LiveMonitorBand: View {
                 .frame(width: 322)
         case .zoom:
             // Ô Zoom rộng 420 (Phuoc 2026-12-20 "Cho không gian chỗ Zoom rộng chiều ngang hơn"), đệm 12 như mọi ô.
-            ZoomCell(availableHeight: height - 24)
+            ZoomCell(availableHeight: height - 24).environment(\.choiceIndicator, .plate)
                 .padding(12)
                 .frame(width: 420)
         case .interpretation:
@@ -1145,28 +1145,35 @@ private struct ZoomReceiveBottomRow: View {
     let inMeeting: Bool
     @Environment(AppEnvironment.self) private var environment
 
+    static let stageIcons: [ZoomMeetingController.StageMode: String] = [
+        .grid: "square.grid.2x2", .spotlight: "rectangle.inset.topleft.filled", .speaker: "person.wave.2",
+    ]
+    static let audioIcons: [ZoomAudioMode: String] = [
+        .withVideo: "speaker.wave.1", .on: "speaker.wave.3", .off: "speaker.slash",
+    ]
+
     var body: some View {
         @Bindable var environment = environment
         let meeting = environment.zoomMeeting
         HStack(spacing: 8) {
             SegmentedChoice(
-                options: ZoomMeetingController.StageMode.allCases.map { .init(value: $0, title: $0.title) },
+                options: ZoomMeetingController.StageMode.allCases.map {
+                    .init(value: $0, title: $0.title, systemImage: Self.stageIcons[$0])
+                },
                 selection: Binding(get: { meeting.stageMode }, set: { meeting.setStageMode($0) }),
                 accessibilityTitle: Text("Bố cục Sân khấu"),
-                small: true, fills: true,
-                icons: [
-                    .grid: "square.grid.2x2", .spotlight: "rectangle.inset.topleft.filled", .speaker: "person.wave.2",
-                ]
+                small: true, fills: true
             )
             .frame(width: 96)
             .disabled(meeting.status != .receiving)
             .opacity(inMeeting ? 1 : 0.4)
             SegmentedChoice(
-                options: ZoomAudioMode.allCases.map { .init(value: $0, title: $0.title) },
+                options: ZoomAudioMode.allCases.map {
+                    .init(value: $0, title: $0.title, systemImage: Self.audioIcons[$0])
+                },
                 selection: $environment.zoomAudioMode,
                 accessibilityTitle: Text("Tiếng Zoom ra hội trường"),
-                small: true, fills: true,
-                icons: [.withVideo: "speaker.wave.1", .on: "speaker.wave.3", .off: "speaker.slash"]
+                small: true, fills: true
             )
             .frame(width: 96)
             .help(Text("Tiếng người dự ra loa hội trường: theo hình Zoom trên LED, luôn bật hoặc tắt"))
@@ -1380,16 +1387,19 @@ private struct SendLookChoice: View {
         ]
     }
 
+    private var options: [SegmentedChoice<UUID>.Option] {
+        Self.quick.map { .init(value: $0.value, title: $0.title, systemImage: iconOnly ? Self.icons[$0.value] : nil) }
+    }
+
     var body: some View {
         let current = environment.currentLookID(for: .broadcast)
         SegmentedChoice(
-            options: Self.quick,
+            options: options,
             selection: Binding(
                 get: { current },
                 set: { environment.setOutputLook(.broadcast, lookID: $0) }),
             accessibilityTitle: Text("Hình gửi lên Zoom"),
-            small: true, fills: true,
-            icons: iconOnly ? Self.icons : [:]
+            small: true, fills: true
         )
     }
 }
@@ -1695,6 +1705,7 @@ private struct BandTabs: View {
                     GeometryReader { proxy in
                         ScrollView {
                             ZoomCell(compact: true, availableHeight: proxy.size.height - 24).padding(12)
+                                .environment(\.choiceIndicator, .plate)
                         }
                         .scrollIndicators(.never)
                     }

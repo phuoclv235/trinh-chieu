@@ -18,6 +18,16 @@ final class WebPageControlModel {
     var addressError: String?
     /// Lúc bật Giữ hình (để nhắc khi quá 2 phút, không tự thả).
     var heldSince: Date?
+    /// Chỉ video (TH.2): trạng thái phát; có thì thanh trên là hàng phát thay cho ô địa chỉ.
+    var video: YouTubePlayback?
+}
+
+/// Lệnh từ hàng phát của cửa sổ điều khiển (TH.2 mục 8).
+enum WebPageVideoAction {
+    case toggle
+    case restart
+    case skip(Double)
+    case seek(Double)
 }
 
 /// Cửa sổ điều khiển trang (TH.1 mục 8.3, mẫu `design/web-source.html` phương án A): kéo chính cửa sổ trang vào màn
@@ -38,6 +48,9 @@ final class WebPageControlWindow: NSObject, NSWindowDelegate {
     var onHold: ((Bool) -> Void)?
     var onZoom: ((Double) -> Void)?
     var isLive: () -> Bool = { false }
+    /// Chỉ video: trạng thái phát hiện tại (`nil` khi trang thường).
+    var video: () -> YouTubePlayback? = { nil }
+    var onVideo: ((WebPageVideoAction) -> Void)?
 
     init(host: WebPageHost) {
         self.host = host
@@ -50,6 +63,9 @@ final class WebPageControlWindow: NSObject, NSWindowDelegate {
         bar.isReleasedWhenClosed = false
         bar.titlebarAppearsTransparent = true
         bar.titleVisibility = .hidden
+        // Hàng nút nằm trong vùng thanh tiêu đề: kéo thanh tua không được kéo luôn cửa sổ (thử tay PR 676). Cửa sổ do
+        // Hệ thống đặt chỗ, không cần kéo.
+        bar.isMovable = false
         bar.delegate = self
         border.isReleasedWhenClosed = false
         border.ignoresMouseEvents = true
@@ -64,7 +80,8 @@ final class WebPageControlWindow: NSObject, NSWindowDelegate {
                 reload: { [weak self] in self?.host.reload() },
                 go: { [weak self] text in self?.go(text) },
                 zoom: { [weak self] value in self?.zoom(value) },
-                hold: { [weak self] in self?.toggleHold() }))
+                hold: { [weak self] in self?.toggleHold() },
+                video: { [weak self] action in self?.onVideo?(action) }))
         bar.contentView = NSHostingView(rootView: view)
         border.contentView = NSHostingView(rootView: WebPageControlBorder(model: model))
     }
@@ -83,10 +100,19 @@ final class WebPageControlWindow: NSObject, NSWindowDelegate {
         border.setFrame(
             layout.page.union(layout.bar).insetBy(dx: -Self.borderWidth, dy: -Self.borderWidth), display: false)
         bar.makeKeyAndOrderFront(nil)
-        bar.addChildWindow(host.window, ordered: .above)
+        // Trang cao hơn màn (1920 × 1080 trên màn 1080, thử tay PR 676): trang nằm dưới thanh để không đè hàng phát.
+        // Khung chụp là chụp riêng cửa sổ trang nên bị che vẫn không ảnh hưởng LED.
+        bar.addChildWindow(host.window, ordered: .below)
         bar.addChildWindow(border, ordered: .below)
+        // Chỉ video: bấm vào hình không tới trình phát YouTube (bấm là YouTube tự phát, dừng, lệch với hàng phát).
+        host.window.blocksPointer = { [weak host] in host?.videoLink != nil }
         // ⌘. khi trang đang nhận phím: phím tắt của thanh trên không tới cửa sổ trang (thử tay 25/12).
         host.window.onHoldShortcut = { [weak self] in self?.toggleHold() }
+        host.window.onSpace = { [weak self] isRepeat in
+            guard let self, self.host.videoLink != nil else { return false }
+            if !isRepeat { self.onVideo?(.toggle) }
+            return true
+        }
         host.window.makeKey()
         update()
         refresh?.cancel()
@@ -107,6 +133,8 @@ final class WebPageControlWindow: NSObject, NSWindowDelegate {
     func detach() {
         refresh?.cancel()
         host.window.onHoldShortcut = nil
+        host.window.onSpace = nil
+        host.window.blocksPointer = { false }
         bar.removeChildWindow(host.window)
         bar.removeChildWindow(border)
         border.orderOut(nil)
@@ -123,8 +151,14 @@ final class WebPageControlWindow: NSObject, NSWindowDelegate {
         model.heldSince = held ? (model.heldSince ?? Date()) : nil
     }
 
+    /// Trạng thái phát đổi: làm mới hàng phát ngay, không chờ nhịp 500 ms.
+    func refreshVideo() {
+        model.video = video()
+    }
+
     private func update() {
         let webView = host.webView
+        model.video = video()
         model.title = webView.title ?? ""
         if let url = webView.url?.absoluteString, model.addressError == nil { model.address = url }
         model.canGoBack = webView.canGoBack
@@ -175,6 +209,7 @@ struct WebPageControlBar: View {
         let go: (String) -> Void
         let zoom: (Double) -> Void
         let hold: () -> Void
+        let video: (WebPageVideoAction) -> Void
     }
 
     @Bindable var model: WebPageControlModel
@@ -186,52 +221,74 @@ struct WebPageControlBar: View {
         HStack(spacing: 8) {
             // Chừa chỗ cho ba nút đèn của cửa sổ.
             Spacer().frame(width: 62)
-            iconButton("chevron.left", label: "Lùi", enabled: model.canGoBack, action: actions.back)
-            iconButton("chevron.right", label: "Tới", enabled: model.canGoForward, action: actions.forward)
-            iconButton("arrow.clockwise", label: "Tải lại", enabled: true, action: actions.reload)
-            VStack(alignment: .leading, spacing: 1) {
-                TextField(String(localized: "Địa chỉ trang"), text: $typing)
-                    .onSubmit { actions.go(typing) }
-                    .textFieldStyle(.roundedBorder).font(.system(size: 12))
-                    .focused($addressFocused)
-                if let error = model.addressError {
-                    Text(verbatim: error).font(.system(size: 10)).foregroundStyle(Palette.late).lineLimit(1)
-                } else if let alert = model.alert {
-                    Text(verbatim: UIText.s("Trang báo: %@", "\(alert)")).font(.system(size: 10))
-                        .foregroundStyle(Palette.text3).lineLimit(1)
-                }
-            }
-            .frame(minWidth: 120)
-            iconButton("minus.magnifyingglass", label: "Chữ nhỏ hơn", enabled: true) {
-                actions.zoom(model.pageZoom - 0.1)
-            }
-            Text(verbatim: "\(Int((model.pageZoom * 100).rounded()))%").font(.system(size: 11).monospacedDigit())
-                .foregroundStyle(Palette.text2).frame(width: 38)
-            iconButton("plus.magnifyingglass", label: "Chữ to hơn", enabled: true) {
-                actions.zoom(model.pageZoom + 0.1)
+            if let video = model.video {
+                WebPageVideoTransport(video: video, act: actions.video)
+            } else {
+                browserControls
             }
             status
-            Button(action: actions.hold) {
-                Label(
-                    model.isHeld ? String(localized: "Thả hình") : String(localized: "Giữ hình"),
-                    systemImage: model.isHeld ? "play.fill" : "pause.fill")
-            }
-            .keyboardShortcut(".", modifiers: .command)
-            .tint(Palette.freeze)
-            .help(
-                model.isHeld
-                    ? Text("Thả hình: màn chiếu đổi theo trang lại (⌘.)")
-                    : Text("Giữ hình: màn chiếu đứng ở khung hiện tại để bạn thao tác riêng (⌘.)"))
+            holdButton
         }
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.bgPanel)
+        // Cửa sổ có thanh tiêu đề trong suốt: bỏ vùng an toàn để hàng nút nằm cùng hàng ba nút đèn, không bị đẩy
+        // xuống sát mép trang (thử tay PR 676: hàng phát bị trang che nửa dưới).
+        .ignoresSafeArea()
         .onAppear { typing = model.address }
         .onChange(of: model.address) { _, next in if !addressFocused { typing = next } }
     }
 
+    @ViewBuilder private var browserControls: some View {
+        iconButton("chevron.left", label: "Lùi", enabled: model.canGoBack, action: actions.back)
+        iconButton("chevron.right", label: "Tới", enabled: model.canGoForward, action: actions.forward)
+        iconButton("arrow.clockwise", label: "Tải lại", enabled: true, action: actions.reload)
+        VStack(alignment: .leading, spacing: 1) {
+            TextField(String(localized: "Địa chỉ trang"), text: $typing)
+                .onSubmit { actions.go(typing) }
+                .textFieldStyle(.roundedBorder).font(.system(size: 12))
+                .focused($addressFocused)
+            if let error = model.addressError {
+                Text(verbatim: error).font(.system(size: 10)).foregroundStyle(Palette.late).lineLimit(1)
+            } else if let alert = model.alert {
+                Text(verbatim: UIText.s("Trang báo: %@", "\(alert)")).font(.system(size: 10))
+                    .foregroundStyle(Palette.text3).lineLimit(1)
+            }
+        }
+        .frame(minWidth: 120)
+        iconButton("minus.magnifyingglass", label: "Chữ nhỏ hơn", enabled: true) {
+            actions.zoom(model.pageZoom - 0.1)
+        }
+        Text(verbatim: "\(Int((model.pageZoom * 100).rounded()))%").font(.system(size: 11).monospacedDigit())
+            .foregroundStyle(Palette.text2).frame(width: 38)
+        iconButton("plus.magnifyingglass", label: "Chữ to hơn", enabled: true) {
+            actions.zoom(model.pageZoom + 0.1)
+        }
+    }
+
+    private var holdButton: some View {
+        Button(action: actions.hold) {
+            Label(
+                model.isHeld ? String(localized: "Thả hình") : String(localized: "Giữ hình"),
+                systemImage: model.isHeld ? "play.fill" : "pause.fill")
+        }
+        .keyboardShortcut(".", modifiers: .command)
+        .tint(Palette.freeze)
+        .help(
+            model.isHeld
+                ? Text("Thả hình: màn chiếu đổi theo trang lại (⌘.)")
+                : Text("Giữ hình: màn chiếu đứng ở khung hiện tại để bạn thao tác riêng (⌘.)"))
+    }
+
     @ViewBuilder private var status: some View {
-        if model.isHeld {
+        if model.video != nil {
+            // Hàng phát đã có chữ trạng thái; chỉ báo khi đang lên màn.
+            if model.isLive, !model.isHeld {
+                Pill(
+                    text: String(localized: "Đang lên màn LED"), foreground: Palette.onAccent,
+                    background: Palette.accent)
+            }
+        } else if model.isHeld {
             Pill(
                 text: String(localized: "Đang giữ hình · LED đứng ở khung trước"), foreground: Palette.freeze,
                 background: Palette.freezeSoft)
@@ -248,6 +305,98 @@ struct WebPageControlBar: View {
         }
         .buttonStyle(.borderless)
         .disabled(!enabled)
+        .help(Text(label))
+        .accessibilityLabel(Text(label))
+    }
+}
+
+/// Hàng phát của nguồn Chỉ video (mẫu `design/youtube-video-only.html` mục 3): về đầu, lùi 10 giây, phát hay dừng
+/// (phím cách), tới 10 giây, thời gian, thanh tua có vạch Dừng sớm.
+struct WebPageVideoTransport: View {
+    let video: YouTubePlayback
+    let act: (WebPageVideoAction) -> Void
+    @State private var scrub: Double?
+
+    private var isPlaying: Bool {
+        video.phase == .playing || video.phase == .buffering
+    }
+
+    private var usable: Bool {
+        switch video.phase {
+        case .loading, .failed: false
+        default: true
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            button("backward.end.fill", label: "Về đầu") { act(.restart) }
+            button("gobackward.10", label: "Lùi 10 giây") { act(.skip(-10)) }
+            Button {
+                act(.toggle)
+            } label: {
+                Image(systemName: isPlaying ? "pause.fill" : "play.fill").frame(width: 22, height: 22)
+            }
+            .keyboardShortcut(.space, modifiers: [])
+            .disabled(!usable)
+            .help(isPlaying ? Text("Dừng (phím cách)") : Text("Phát (phím cách)"))
+            .accessibilityLabel(isPlaying ? Text("Dừng") : Text("Phát"))
+            button("goforward.10", label: "Tới 10 giây") { act(.skip(10)) }
+            if video.isLive {
+                Text("Trực tiếp").font(.system(size: 11)).foregroundStyle(Palette.text2)
+                Spacer(minLength: 0)
+            } else {
+                Text(verbatim: YouTubePlayback.clock(scrub ?? video.shownTime))
+                    .font(.system(size: 11).monospacedDigit()).foregroundStyle(Palette.text2)
+                bar
+                Text(verbatim: YouTubePlayback.clock(video.duration))
+                    .font(.system(size: 11).monospacedDigit()).foregroundStyle(Palette.text3)
+            }
+            Text(verbatim: video.statusText(now: ProcessInfo.processInfo.systemUptime))
+                .font(.system(size: 11)).foregroundStyle(statusColor).lineLimit(1)
+                .frame(maxWidth: 190, alignment: .leading)
+        }
+    }
+
+    private var statusColor: Color {
+        if case .failed = video.phase { return Palette.warn }
+        return Palette.text3
+    }
+
+    /// Thanh tua; vạch vàng là chỗ Dừng sớm (LED giữ khung từ đó, không lên thẻ cuối của YouTube).
+    private var bar: some View {
+        let total = max(video.duration, 1)
+        return Slider(
+            value: Binding(get: { scrub ?? video.shownTime }, set: { scrub = $0 }), in: 0...total,
+            onEditingChanged: { editing in
+                if !editing, let target = scrub {
+                    act(.seek(target))
+                    scrub = nil
+                }
+            }
+        )
+        .controlSize(.small)
+        .disabled(!usable)
+        .frame(minWidth: 120)
+        .overlay(alignment: .leading) {
+            if let stop = video.stopPoint, video.duration > 0 {
+                GeometryReader { proxy in
+                    Rectangle().fill(Palette.late).frame(width: 2, height: 10)
+                        .offset(x: proxy.size.width * stop / total - 1, y: (proxy.size.height - 10) / 2)
+                }
+                .allowsHitTesting(false)
+            }
+        }
+        .help(Text("Vạch vàng: chỗ Dừng sớm, màn chiếu giữ khung từ đây"))
+        .accessibilityLabel(Text("Vị trí phát"))
+    }
+
+    private func button(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).frame(width: 18, height: 18)
+        }
+        .buttonStyle(.borderless)
+        .disabled(!usable)
         .help(Text(label))
         .accessibilityLabel(Text(label))
     }
