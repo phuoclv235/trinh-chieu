@@ -47,6 +47,7 @@ extension AppEnvironment {
         case .clearAll: done = send(.clearAll) == .applied
         case .clearLayer(let layer): done = clearLayerByAction(layer)
         case .quickSlot(let index): done = runQuickSlot(index)
+        case .quickPage(let page): done = showQuickBoardPage(page)
         case .look(let index): done = switchLook(at: index)
         case .runMacro(let id): done = runMacroByAction(id)
         case .toggleAudioPause: done = toggleAudioPause()

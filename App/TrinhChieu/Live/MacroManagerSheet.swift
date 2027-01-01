@@ -320,7 +320,11 @@ struct MacroManagerSheet: View {
             } label: {
                 Label {
                     Text(
-                        verbatim: slot.map { UIText.s("Đã ghim vào Bảng bấm nhanh · ô %@", "\($0 + 1)") }
+                        verbatim: slot.map {
+                            UIText.s(
+                                "Đã ghim vào Bảng bấm nhanh · trang %@ ô %@", "\($0 / QuickBoard.pageSize + 1)",
+                                "\($0 % QuickBoard.pageSize + 1)")
+                        }
                             ?? String(localized: "Ghim vào Bảng bấm nhanh"))
                 } icon: {
                     Image(systemName: slot == nil ? "pin" : "pin.fill")

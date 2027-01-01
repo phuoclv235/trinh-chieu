@@ -5,7 +5,7 @@ import LibraryStore
 /// Bảng bấm nhanh (TD.7 PR 2): ghim, gỡ, đổi tên, đổi lớp đích, sắp lại, bấm từ `⌘K`. Mọi thay đổi bảng bị chặn khi
 /// đang Khoá (TD.2); bấm ô thì vẫn chạy.
 extension AppEnvironment {
-    /// Mọi ô của bảng khi mở rộng (tối đa ``QuickBoard/maxPinned``): ô ghim rồi ô tự lấp.
+    /// Mọi ô của cả 4 trang (tối đa ``QuickBoard/slotCount``), xếp theo vị trí.
     var quickBoardAllSlots: [QuickBoardResolver.Slot] {
         quickBoardSlots(limit: QuickBoard.maxPinned)
     }
@@ -32,10 +32,11 @@ extension AppEnvironment {
         guard let board = library?.quickBoard else { return }
         if let item = board.pinned.first(where: { QuickBoardEdit.sameTarget($0.target, target) }) {
             unpinQuickItem(item.id)
-        } else if board.pinned.count >= QuickBoard.maxPinned {
-            noteQuickBoardFull()
+        } else if let position = board.firstFreePosition(preferringPage: quickBoardPage) {
+            // Ô mới vào cuối trang đang mở; trang đầy thì sang trang còn chỗ kế tiếp.
+            editQuickBoard { _ = $0.place(QuickItem(target: target), at: position) }
         } else {
-            editQuickBoard { $0.append(QuickItem(target: target)) }
+            noteQuickBoardFull()
         }
     }
 
@@ -52,8 +53,9 @@ extension AppEnvironment {
             canUndo: false)
     }
 
+    /// Gỡ ô: các ô sau của trang dồn lên (không có ô trống ở giữa).
     func unpinQuickItem(_ id: UUID) {
-        editQuickBoard { $0.removeAll { $0.id == id } }
+        editQuickBoard { board in _ = board.setPinned(board.pinned.filter { $0.id != id }) }
     }
 
     /// Ô tự lấp từ chương trình (Phuoc 2026-12-20 "cho phép bỏ ghim"): ẩn media này khỏi phần tự lấp. Media vẫn ở
@@ -75,28 +77,42 @@ extension AppEnvironment {
     /// Đổi tên ô; chuỗi rỗng trở về tên của đích.
     func renameQuickItem(_ id: UUID, to title: String) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        editQuickBoard { items in
-            guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-            items[index].title = trimmed.isEmpty ? nil : String(trimmed.prefix(80))
+        editQuickBoard { board in
+            _ = board.update(id) { $0.title = trimmed.isEmpty ? nil : String(trimmed.prefix(80)) }
         }
     }
 
     /// Đổi lớp đích của ô media (Nền, Lớp phủ; ô âm thanh giữ lớp Âm thanh).
     func setQuickLayer(_ id: UUID, layer: QuickMediaLayer) {
-        editQuickBoard { items in
-            guard let index = items.firstIndex(where: { $0.id == id }),
-                case .media(let media, let old) = items[index].target, old != .audio, layer != .audio
-            else { return }
-            items[index].target = .media(media, layer: layer)
+        editQuickBoard { board in
+            _ = board.update(id) { item in
+                guard case .media(let media, let old) = item.target, old != .audio, layer != .audio else { return }
+                item.target = .media(media, layer: layer)
+            }
         }
     }
 
-    /// Dời ô ghim sang vị trí `index` (tính trên các ô ghim; quá cuối thì về cuối).
-    func moveQuickItem(_ id: UUID, to index: Int) {
-        editQuickBoard { items in items = QuickBoardEdit.moving(items, id: id, to: index) }
+    /// Đổi hình ô (màu, biểu tượng, ảnh riêng; mẫu `design/quick-board-pages.html`). Hình rỗng: về hình của đích.
+    func setQuickAppearance(_ id: UUID, _ appearance: QuickAppearance?) {
+        editQuickBoard { board in
+            _ = board.update(id) { $0.appearance = appearance?.isEmpty == false ? appearance : nil }
+        }
     }
 
-    /// Thả lên ô thứ `index` của bảng: chuỗi `quick:<mã>` là một ô đang có (sắp lại); chuỗi khác là mã media kéo từ
+    /// Bật, tắt tự lấp ô trống của trang 1 bằng media của chương trình.
+    func setQuickAutoFill(_ on: Bool) {
+        editWholeQuickBoard { $0.autoFill = on }
+    }
+
+    /// Dời ô ghim tới vị trí tuyệt đối `position` (kéo thả, menu): các ô dồn lại, không chừa ô trống.
+    func moveQuickItem(_ id: UUID, to position: Int) {
+        guard library?.quickBoard.pinned.contains(where: { $0.id == id }) == true else { return }
+        var refused = false
+        editQuickBoard { board in refused = !board.move(id, to: position) }
+        if refused { noteQuickPageFull() }
+    }
+
+    /// Thả lên vị trí tuyệt đối `index` của bảng: chuỗi `quick:<mã>` là một ô đang có (sắp lại); chuỗi khác là mã media kéo từ
     /// lưới media (ô ghim sẵn thì dời, chưa có thì ghim vào chỗ đó, lớp Nền hoặc Âm thanh theo loại tệp).
     @discardableResult func dropOnQuickBoard(_ value: String, at index: Int) -> Bool {
         guard canEditQuickBoard, let library else { return false }
@@ -128,22 +144,30 @@ extension AppEnvironment {
         return pinQuickTarget(.media(media, layer: layer), at: index)
     }
 
-    /// Ghim một đích vào vị trí `index` (đã có thì dời tới đó). Bảng đầy: `false`.
+    /// Ghim một đích vào vị trí tuyệt đối `index` (đã có thì dời tới đó). Trang đó đầy thì vào trang còn chỗ kế tiếp;
+    /// bảng đầy: `false`.
     @discardableResult func pinQuickTarget(_ target: QuickTarget, at index: Int) -> Bool {
         guard canEditQuickBoard, let board = library?.quickBoard else { return false }
         if let existing = board.pinned.first(where: { QuickBoardEdit.sameTarget($0.target, target) }) {
             moveQuickItem(existing.id, to: index)
             return true
         }
-        guard board.pinned.count < QuickBoard.maxPinned else {
+        let page = QuickBoard.page(of: index) ?? quickBoardPage
+        let position =
+            board.items(onPage: page).count < QuickBoard.pageSize
+            ? index : board.firstFreePosition(preferringPage: page)
+        guard let position else {
             noteQuickBoardFull()
             return false
         }
-        let item = QuickItem(target: target)
-        editQuickBoard { items in
-            items.insert(item, at: min(max(index, 0), items.count))
-        }
+        editQuickBoard { _ = $0.place(QuickItem(target: target), at: position) }
         return true
+    }
+
+    /// Trang đích đã đủ 9 ô khi kéo ô sang.
+    private func noteQuickPageFull() {
+        slideAttachNotice = SlideAttachNotice(
+            text: String(localized: "Trang này đã đủ 9 ô. Gỡ bớt một ô rồi kéo lại."), canUndo: false)
     }
 
     /// Thao tác nhanh của thư viện theo tên, để ghim.
@@ -154,14 +178,15 @@ extension AppEnvironment {
 
     // MARK: - Bảng lệnh
 
-    /// "Bảng bấm nhanh: <tên ô>" cho `⌘K`, mỗi ô đang hiện một dòng; 9 ô đầu kèm phím.
+    /// "Bảng bấm nhanh: <tên ô>" cho `⌘K`, mỗi ô của cả 4 trang một dòng; ô của trang đang mở kèm phím.
     func paletteQuickBoardCommands() -> [PaletteCommand] {
         quickBoardAllSlots.filter(\.isAvailable).map { slot in
             let title = QuickBoardEdit.title(for: slot, environment: self)
             return PaletteCommand(
                 id: .runQuickItem, title: UIText.s("Bảng bấm nhanh: %@", "\(title)"),
                 keywords: ["bang bam nhanh", "quick board \(title)"],
-                shortcut: keyLabel(.quickSlot(slot.index)),
+                shortcut: QuickBoard.page(of: slot.index) == quickBoardPage
+                    ? keyLabel(.quickSlot(slot.index % QuickBoard.pageSize)) : nil,
                 quickItemID: slot.item.id)
         }
     }
@@ -169,15 +194,14 @@ extension AppEnvironment {
     /// Bấm ô theo mã ô (từ `⌘K`). Ô không còn hoặc mất đích: `false`.
     @discardableResult func runQuickItem(_ id: UUID) -> Bool {
         guard let slot = quickBoardAllSlots.first(where: { $0.item.id == id }) else { return false }
-        return runQuickSlot(slot.index)
+        return runQuickPosition(slot.index)
     }
 
-    /// Sửa các ô ghim. Media vừa được ghim thì bỏ khỏi danh sách ẩn (ghim tay thắng ẩn).
-    private func editQuickBoard(_ change: (inout [QuickItem]) -> Void) {
+    /// Sửa các ô ghim (qua ``QuickBoard/place(_:at:)``, ``QuickBoard/move(_:to:)``, ``QuickBoard/update(_:_:)``:
+    /// trang luôn dồn về đầu). Media vừa được ghim thì bỏ khỏi danh sách ẩn (ghim tay thắng ẩn).
+    private func editQuickBoard(_ change: (inout QuickBoard) -> Void) {
         editWholeQuickBoard { board in
-            var pinned = board.pinned
-            change(&pinned)
-            board.setPinned(pinned)
+            change(&board)
             let pinnedMedia = Set(
                 board.pinned.compactMap { item -> MediaID? in
                     if case .media(let media, _) = item.target { return media }
@@ -219,24 +243,12 @@ enum QuickBoardEdit {
         return lhs == rhs
     }
 
-    /// Dời ô `id` tới vị trí `index` (kẹp vào danh sách). Không có ô đó: giữ nguyên.
-    static func moving(_ items: [QuickItem], id: UUID, to index: Int) -> [QuickItem] {
-        guard let from = items.firstIndex(where: { $0.id == id }) else { return items }
-        var result = items
-        let item = result.remove(at: from)
-        result.insert(item, at: min(max(index, 0), result.count))
-        return result
-    }
-
-    /// "Mở rộng · 18 ô" / "Thu gọn về một hàng".
-    static func expandTitle(expanded: Bool, count: Int) -> String {
-        expanded ? String(localized: "Thu gọn về một hàng") : UIText.s("Mở rộng · %@ ô", "\(count)")
-    }
-
-    /// Chia các ô thành hàng chín ô.
-    static func rows<T>(_ items: [T], size: Int = QuickBoardResolver.rowSize) -> [[T]] {
-        guard size > 0 else { return [items] }
-        return stride(from: 0, to: items.count, by: size).map { Array(items[$0..<min($0 + size, items.count)]) }
+    /// Vị trí tuyệt đối của phím `⌃(keyIndex + 1)` khi đang mở trang `page`. Số từ 9 trở lên đã là vị trí tuyệt đối
+    /// (gán phím cũ, `⌘K`) nên giữ nguyên.
+    static func position(forKeyIndex keyIndex: Int, page: Int) -> Int {
+        guard (0..<QuickBoard.pageSize).contains(keyIndex) else { return keyIndex }
+        let clamped = min(max(page, 0), QuickBoard.pageCount - 1)
+        return clamped * QuickBoard.pageSize + keyIndex
     }
 
     /// Tên của ô: tên đặt riêng, không có thì tên của đích.

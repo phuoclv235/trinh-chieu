@@ -68,24 +68,39 @@ extension AppEnvironment {
         return send(.setLayerMedia(.background, nil)) == .applied
     }
 
-    /// Ô của Bảng bấm nhanh trên đầu khung Media (TD.7 gộp vào hàng "Hay dùng" của T1.17).
+    /// Ô của trang Bảng bấm nhanh đang mở (4 trang, 2027-01-01). `Slot.index` là vị trí tuyệt đối (trang 2 bắt đầu
+    /// từ 9); phím `⌃(index % 9 + 1)`.
     var quickSlots: [QuickBoardResolver.Slot] {
         guard let library, let content, let state = show?.state else { return [] }
         let plan = state.activePlanID.flatMap { library.plans[$0] }
-        return QuickBoardResolver.slots(board: library.quickBoard, plan: plan, provider: content, state: state)
+        return QuickBoardResolver.slots(
+            board: library.quickBoard, plan: plan, provider: content, state: state, page: quickBoardPage)
     }
 
-    /// `⌃1` đến `⌃9` (và ô 10 trở đi khi mở rộng): bấm ô thứ `index` (0 là `⌃1`) của Bảng bấm nhanh. Ô không có
-    /// hoặc mất đích: không làm gì.
+    /// `⌃1` đến `⌃9`: bấm ô thứ `index` (0 là `⌃1`) của trang đang mở. Số từ 9 trở lên là vị trí tuyệt đối (gán phím
+    /// cũ, `⌘K`). Ô không có hoặc mất đích: không làm gì.
     @discardableResult func runQuickSlot(_ index: Int) -> Bool {
-        let slots = index < QuickBoardResolver.rowSize ? quickSlots : quickBoardAllSlots
-        guard let content, let state = show?.state, let slot = slots.first(where: { $0.index == index })
+        let position = QuickBoardEdit.position(forKeyIndex: index, page: quickBoardPage)
+        return runQuickPosition(position)
+    }
+
+    /// Bấm ô ở vị trí tuyệt đối `position` (0 đến 35).
+    @discardableResult func runQuickPosition(_ position: Int) -> Bool {
+        guard let content, let state = show?.state,
+            let slot = quickBoardAllSlots.first(where: { $0.index == position })
         else { return false }
         let commands = QuickBoardResolver.commands(for: slot, state: state, provider: content)
         for command in commands {
             send(command)
         }
         return !commands.isEmpty
+    }
+
+    /// `⌃⇧1` đến `⌃⇧4`: mở trang Bảng bấm nhanh. Trang ngoài 0...3: không làm gì.
+    @discardableResult func showQuickBoardPage(_ page: Int) -> Bool {
+        guard (0..<QuickBoard.pageCount).contains(page) else { return false }
+        quickBoardPage = page
+        return true
     }
 
     /// Media đã ghim vào Bảng bấm nhanh (ô ghim lên lớp `layer`).

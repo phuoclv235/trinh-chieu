@@ -851,6 +851,21 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         return result
     }
 
+    /// Trang Bảng bấm nhanh đang mở (0 đến 3; Phuoc 2027-01-01 "Ở trang nào thì bấm phím tắt ứng với trang đó"): `⌃1`
+    /// đến `⌃9` bấm ô của trang này. Nhớ theo máy.
+    var quickBoardPage: Int =
+        min(max(UserDefaults.standard.integer(forKey: "live.quickBoard.page"), 0), QuickBoard.pageCount - 1)
+    {
+        didSet {
+            let clamped = min(max(quickBoardPage, 0), QuickBoard.pageCount - 1)
+            if clamped != quickBoardPage {
+                quickBoardPage = clamped
+                return
+            }
+            UserDefaults.standard.set(quickBoardPage, forKey: "live.quickBoard.page")
+        }
+    }
+
     /// Tiếng Zoom ra hội trường: "Theo hình" (Zoom trên LED), "Bật", "Tắt", chọn ở ô Zoom.
     var zoomAudioMode: ZoomAudioMode =
         ZoomAudioMode(rawValue: UserDefaults.standard.string(forKey: ZoomAudioMode.key) ?? "") ?? .withVideo
