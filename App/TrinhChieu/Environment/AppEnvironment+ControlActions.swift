@@ -67,6 +67,9 @@ extension AppEnvironment {
         case .toggleZoomRibbon: done = toggleZoomRibbon()
         case .toggleProgramAudio: done = nodes.toggleProgramAudio(self)
         case .addMediaCue: done = addMediaCueByKey()
+        case .toggleZoomBackdrop:
+            setZoomBackdrop(!settings.value.zoomBackdrop)
+            done = true
         case .lightScene(let index):
             // Đang Khoá vẫn chạy như các phím chiếu; Tập dượt không đụng đèn (TL.8 mục 6.2).
             done = show?.state.isRehearsal == true ? false : lighting.pressScene(at: index)

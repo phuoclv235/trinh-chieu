@@ -91,6 +91,9 @@ public enum ControlAction: Sendable, Hashable, Codable {
     /// Thêm mốc ở vị trí đang chạy của clip trên dải tua và mở bảng Mốc của clip (N3b, phím `M`; G7). Không có clip
     /// video nào để tua thì phím đi tiếp. Không cho remote; không chạy khi đang gõ (phím trần sinh chữ).
     case addMediaCue
+    /// Bật, tắt làm mờ, tối nền khi bật Zoom (Phuoc 2026-12-31 "Đưa nút on/off mờ nền khi bật Zoom ra ngoài bảng điều
+    /// khiển", nút Mờ nền ở ô Zoom). Mặc định không gán phím; không cho remote.
+    case toggleZoomBackdrop
     /// Mở trang thứ mấy của Bảng bấm nhanh, 0 là trang 1 (`⌃⇧1` đến `⌃⇧4`).
     case quickPage(Int)
 
@@ -196,6 +199,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case toggleProgramAudio
         case addMediaCue
         case goToGroup
+        case toggleZoomBackdrop
         case quickPage
     }
 
@@ -242,6 +246,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .toggleProgramAudio: return .toggleProgramAudio
         case .addMediaCue: return .addMediaCue
         case .goToGroup: return .goToGroup
+        case .toggleZoomBackdrop: return .toggleZoomBackdrop
         case .quickPage: return .quickPage
         }
     }
@@ -297,6 +302,7 @@ public enum ControlAction: Sendable, Hashable, Codable {
         case .toggleProgramAudio: self = .toggleProgramAudio
         case .addMediaCue: self = .addMediaCue
         case .goToGroup: self = .goToGroup(try container.decode(GroupLabelKind.self, forKey: .group))
+        case .toggleZoomBackdrop: self = .toggleZoomBackdrop
         case .quickPage: self = .quickPage(try container.decode(Int.self, forKey: .index))
         }
     }
