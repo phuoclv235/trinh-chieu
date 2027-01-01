@@ -1094,9 +1094,10 @@ private struct RailButton: View {
             .background(RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(background))
             .overlay(alignment: .topTrailing) {
                 if isOn && !blursIconWhenOn && !drawsRibbon {
-                    Circle().fill(isEnabled ? Palette.accent : Palette.textDisabled)
+                    // Đèn trạng thái xanh lá như mọi đèn "đang lên" (Phuoc 2027-01-01 "Chấm đèn xanh lá").
+                    Circle().fill(isEnabled ? Palette.ok : Palette.textDisabled)
                         .frame(width: 5, height: 5)
-                        .shadow(color: Palette.accent.opacity(isEnabled ? 0.8 : 0), radius: 3)
+                        .shadow(color: Palette.ok.opacity(isEnabled ? 0.8 : 0), radius: 3)
                         .padding(4)
                         .allowsHitTesting(false)
                 }
@@ -1120,23 +1121,24 @@ private struct RailButton: View {
     }
 }
 
-/// Biểu tượng nút Dải: khung màn 14 × 11 nét 1.2, dải cao 3 ở đáy; `filled` thì dải tô đặc màu chữ, không thì nét viền.
+/// Biểu tượng nút Dải: khung màn 16 × 12 nét 1.2, dải ở đáy cách khung 2 điểm mọi phía (Phuoc 2027-01-01 "Icon dải bị
+/// nét dính nhau"); `filled` thì dải tô đặc màu chữ, không thì nét viền mảnh 1.
 private struct RibbonGlyph: View {
     let filled: Bool
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            RoundedRectangle(cornerRadius: 1.5).strokeBorder(lineWidth: 1.2)
+            RoundedRectangle(cornerRadius: 2).strokeBorder(lineWidth: 1.2)
             Group {
                 if filled {
-                    Rectangle().frame(height: 3.5)
+                    RoundedRectangle(cornerRadius: 0.5).frame(height: 3)
                 } else {
-                    Rectangle().stroke(lineWidth: 1).frame(height: 3.5)
+                    RoundedRectangle(cornerRadius: 0.5).strokeBorder(lineWidth: 1).frame(height: 3)
                 }
             }
-            .padding(.horizontal, 2.2).padding(.bottom, 2.2)
+            .padding(.horizontal, 3.2).padding(.bottom, 3.2)
         }
-        .frame(width: 14, height: 11)
+        .frame(width: 16, height: 12)
         .accessibilityHidden(true)
     }
 }
