@@ -244,9 +244,7 @@
     // Thử thật 1/1/2027: không có delegate thì SDK tự vẽ bảng nhắc của nó ("Trạng thái hoạt động của bạn đang được chia
     // sẻ với chủ phòng…", nút Rời khỏi phòng) ngay cả khi tự dựng giao diện; bảng loại chặn giữ Cầu nối ở phòng phụ
     // không quyền người dự, không hình. Cầu nối tự nhận (`onReminderNotify`).
-    ZoomSDK.sharedSDK.getReminderHelper.delegate = self;
-    // Quyền người dự phòng phụ đến qua delegate này; chưa gán thì `getBOMeetingAttendee` có thể trả nil mãi.
-    ms.getNewBreakoutRoomController.delegate = self;
+    [self attachSessionDelegates:@"vào phòng"];
     if (![self sdkIsOutOfMeeting:ms]) {
         // Sự cố 31/12/2026: bị xếp vào phòng phụ, Rời rồi Vào lại thì không vào được. SDK còn ở phiên cũ (đang ra,
         // đang đổi phòng) thì lệnh vào phòng bị từ chối: ra hẳn phiên cũ, kết thúc xong mới vào (`finishPendingJoin`).
@@ -462,9 +460,10 @@
     [self reattachMicAfter:3.0 reason:@"roomChange"];
     if (raw == 14) {
         // Phuoc chọn 31/12/2026: Oneway Studio là hình và tiếng hội trường cho phòng chính, bị xếp vào phòng phụ thì tự
-        // về phòng chính. SDK chỉ cho rời phòng phụ khi đã vào hẳn phiên mới: thử sau 2, 6 và 15 giây.
+        // về phòng chính. SDK chỉ cho rời phòng phụ khi đã vào hẳn phiên mới và có quyền người dự: thử tới 60 giây,
+        // và tự đóng bảng "trạng thái hoạt động" của SDK (thử thật 1/1/2027) nếu nó hiện.
         _returnAttempts = 0;
-        for (NSNumber *delay in @[@2, @6, @15]) {
+        for (NSNumber *delay in @[@2, @6, @15, @25, @40, @60]) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)),
                 dispatch_get_main_queue(), ^{ [self returnToMainSession]; });
         }
@@ -480,7 +479,8 @@
 /// `isCanReturnMainSession`, `leaveBO`). Gọi qua bộ chọn để bản SDK thiếu API này vẫn dựng được và chỉ bỏ qua. Chủ phòng
 /// không cho quay về thì ở lại phòng phụ, vẫn nhận hình ở đó (`roomSwitched`) và báo Hệ thống `stuckInBreakout`.
 - (void)returnToMainSession {
-    if (!_inBreakout || _leaving || _returnAttempts >= 3) return;
+    if (!_inBreakout || _leaving || _returnAttempts >= 6) return;
+    [self dismissBreakoutNotice];
     _returnAttempts++;
     id ms = ZoomSDK.sharedSDK.getMeetingService;
     SEL controllerSel = NSSelectorFromString(@"getNewBreakoutRoomController");
@@ -492,22 +492,71 @@
         ? ((id (*)(id, SEL))objc_msgSend)(controller, attendeeSel) : nil;
     if (![attendee respondsToSelector:leaveSel]) {
         NSLog(@"Cầu nối Zoom: chưa có quyền người dự phòng phụ (lần %d), chờ thử lại", _returnAttempts);
-        if (_returnAttempts >= 3) [self emit:@{@"ev": @"room", @"state": @"stuckInBreakout", @"code": @(-1)}];
+        NSLog(@"Cầu nối Zoom: bộ điều khiển phòng phụ %@, người dự %@", controller ? @"có" : @"nil", attendee ? @"có" : @"nil");
+        if (_returnAttempts >= 6) [self emit:@{@"ev": @"room", @"state": @"stuckInBreakout", @"code": @(-1)}];
         return;
     }
     BOOL canReturn = [attendee respondsToSelector:canSel] ? ((BOOL (*)(id, SEL))objc_msgSend)(attendee, canSel) : YES;
     if (!canReturn) {
         NSLog(@"Cầu nối Zoom: chủ phòng không cho về phòng chính, ở lại phòng phụ");
-        _returnAttempts = 3;
+        _returnAttempts = 6;
         [self emit:@{@"ev": @"room", @"state": @"stuckInBreakout", @"code": @0}];
         return;
     }
     int e = ((int (*)(id, SEL))objc_msgSend)(attendee, leaveSel);
     NSLog(@"Cầu nối Zoom: tự về phòng chính = %d", e);
-    if (e == ZoomSDKError_Success) _returnAttempts = 3;
+    if (e == ZoomSDKError_Success) _returnAttempts = 6;
 }
 
 // MARK: Bảng nhắc của SDK, quyền phòng phụ
+
+/// Gán delegate bảng nhắc và phòng phụ, ghi nhật ký từng bộ có hay nil (thử thật 1/1/2027: không delegate nào được gọi).
+- (void)attachSessionDelegates:(NSString *)when {
+    ZoomSDKReminderController *reminder = ZoomSDK.sharedSDK.getReminderHelper;
+    ZoomSDKNewBreakoutRoomController *bo = ZoomSDK.sharedSDK.getMeetingService.getNewBreakoutRoomController;
+    reminder.delegate = self;
+    bo.delegate = self;
+    NSLog(@"Cầu nối Zoom: gán delegate (%@): bảng nhắc %@, phòng phụ %@ %p, người dự %@", when,
+        reminder ? @"có" : @"nil", bo ? @"có" : @"nil", bo, bo.getBOMeetingAttendee ? @"có" : @"nil");
+}
+
+/// Bảng "Trạng thái hoạt động của bạn đang được chia sẻ với người chủ trì" (nút "Rời khỏi phòng", "Đã hiểu") là cửa sổ
+/// riêng của phần phòng phụ trong SDK, không đi qua bảng nhắc. Cầu nối không có người bấm: tìm cửa sổ hiện của chính
+/// tiến trình có đúng chữ của bảng này, bấm nút "Đã hiểu" ("Got it"). Không bấm bảng nào khác của Zoom (đồng ý ghi hình…),
+/// không bao giờ bấm nút rời.
+- (void)dismissBreakoutNotice {
+    for (NSWindow *window in NSApp.windows) {
+        if (!window.isVisible) continue;
+        NSMutableArray<NSButton *> *buttons = [NSMutableArray array];
+        NSMutableString *text = [NSMutableString stringWithString:window.title ?: @""];
+        [self collectButtons:window.contentView into:buttons text:text];
+        NSString *lower = text.lowercaseString;
+        NSLog(@"Cầu nối Zoom: cửa sổ đang hiện %@ %.0fx%.0f, %lu nút, chữ: %@", window.className, window.frame.size.width,
+            window.frame.size.height, (unsigned long)buttons.count, [lower substringToIndex:MIN(lower.length, 120)]);
+        if (![lower containsString:@"trạng thái hoạt động"] && ![lower containsString:@"activity status"]) continue;
+        if (buttons.count == 0) continue;
+        NSButton *pick = nil;
+        for (NSButton *b in buttons) {
+            NSString *t = b.title.lowercaseString;
+            if (!b.isEnabled || t.length == 0) continue;
+            if ([t containsString:@"rời"] || [t containsString:@"leave"] || [t containsString:@"thoát"]) continue;
+            BOOL ack = [t containsString:@"đã hiểu"] || [t containsString:@"got it"];
+            if (ack) { pick = b; break; }
+        }
+        if (!pick) continue;
+        NSLog(@"Cầu nối Zoom: tự đóng bảng của Zoom \"%@\" (nút \"%@\")", window.title, pick.title);
+        [self emit:@{@"ev": @"reminder", @"state": @"dismissed", @"code": @(-2)}];
+        [pick performClick:nil];
+    }
+}
+
+- (void)collectButtons:(NSView *)view into:(NSMutableArray<NSButton *> *)out text:(NSMutableString *)text {
+    if (!view) return;
+    if ([view isKindOfClass:NSButton.class]) [out addObject:(NSButton *)view];
+    else if ([view isKindOfClass:NSTextField.class]) [text appendFormat:@" %@", ((NSTextField *)view).stringValue ?: @""];
+    for (NSView *sub in view.subviews) [self collectButtons:sub into:out text:text];
+}
+
 
 /// Cầu nối không có người ngồi trước máy để bấm: nhận mọi bảng nhắc (chia sẻ trạng thái hoạt động, ghi hình, phụ đề, AI
 /// Companion…) để không bảng nào chặn hình và tiếng. Bảng đòi đăng nhập hay đổi tài khoản thì bỏ qua, không làm theo.
@@ -609,6 +658,8 @@
 
 - (void)inMeeting {
     _inMeeting = YES;
+    // Vào phòng phụ hay về phòng chính là phiên mới: SDK có thể dựng bộ điều khiển phòng phụ mới, gán lại delegate.
+    if (_inBreakout || _roomSwitchUntil != 0) [self attachSessionDelegates:@"phiên mới"];
     _zakJoin = nil;
     _roomSwitchUntil = 0;
     _roomSwitchRejoined = NO;
