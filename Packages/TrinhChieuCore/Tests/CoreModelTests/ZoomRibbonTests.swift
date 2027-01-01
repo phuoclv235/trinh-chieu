@@ -268,6 +268,40 @@ struct ZoomRibbonSceneTests {
                 .ribbon, state: harness.controller.state, provider: harness.library.provider) == nil)
     }
 
+    @Test("Dải tràn xuống phần khuất: khối Chỉnh vị trí vẫn trong vùng xem chính, mép dưới ở đáy vùng")
+    func bleedGeometryStaysInArea() throws {
+        let harness = Self.live()
+        harness.controller.send(.setZoomRibbon(true))
+        var settings = harness.controller.state.settings
+        var placements = settings.livePlacements
+        placements.set(
+            LivePlacement(frame: UnitRect(x: 0.2, y: 0.85, width: 0.5, height: 0.15), bleed: true),
+            look: OutputLook.fullScreenID, layer: .ribbon)
+        settings.livePlacements = placements
+        harness.controller.updateSettings(settings)
+        harness.controller.tick()
+        let band = harness.resolver.zoomRibbonBand(
+            state: harness.controller.state, provider: harness.library.provider)
+        let geometry = try #require(
+            harness.resolver.livePlacementGeometry(
+                .ribbon, state: harness.controller.state, provider: harness.library.provider))
+        // Dải thật xuống quá vùng xem chính (tràn), khối vẽ thì dừng ở đáy vùng, cùng cao với dải.
+        #expect(band.y + band.height > geometry.area.y + geometry.area.height)
+        #expect(abs(geometry.frame.y + geometry.frame.height - 1) < 1e-9)
+        #expect(abs(geometry.frame.height * geometry.area.height - band.height) < 0.5)
+        // Kéo góc trên trái từ khối đó (mép dưới giữ ở đáy vùng) thì dải vẫn sát đáy màn, mép dưới đứng yên.
+        var dragged = geometry.frame
+        dragged.y += 0.05
+        dragged.height -= 0.05
+        let moved = ZoomRibbonPlacement.make(
+            canvas: harness.program.canvasSize, area: .hallLED,
+            style: harness.controller.state.settings.zoomRibbonStyle,
+            placement: LivePlacement(frame: dragged, bleed: true)
+        ).band
+        #expect(abs((moved.y + moved.height) - (band.y + band.height)) < 0.5)
+        #expect(moved.y < harness.program.canvasSize.height)
+    }
+
     @Test("Bật Zoom toàn màn thì thôi dải; tắt dải gỡ lớp Zoom")
     func sharesZoomLayer() {
         let harness = Self.live()

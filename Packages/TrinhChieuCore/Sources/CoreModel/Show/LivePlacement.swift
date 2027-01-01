@@ -320,7 +320,14 @@ extension SceneResolver {
                 frame: .full, bleed: placed?.bleed ?? state.settings.zoomRibbonStyle.entersBlindZone,
                 isPlaced: placed != nil)
             // Khung theo dải thật (đã kẹp cỡ khung người dự), không theo số đã lưu: khối vẽ đúng chỗ dải trên LED.
-            geometry.frame = geometry.unitFrame(ribbon.band)
+            var frame = geometry.unitFrame(ribbon.band)
+            // Dải tràn xuống phần khuất: khối vẫn nằm trong vùng xem chính, mép dưới ở đáy vùng (như khối Zoom cho tràn),
+            // để kéo góc trên giữ mép dưới đứng yên và khối không rơi hẳn ra dưới đáy (thử tay PR 700).
+            if frame.y + frame.height > 1 {
+                frame.height = min(frame.height, 1)
+                frame.y = max(1 - frame.height, 0)
+            }
+            geometry.frame = frame
             return geometry
         }
     }
