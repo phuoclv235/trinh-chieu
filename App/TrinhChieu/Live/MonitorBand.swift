@@ -925,9 +925,11 @@ private struct ZoomBackdropToggle: View {
     }
 }
 
-/// Ray 5 nút lên màn bên phải khung ô rộng (phương án 3, Phuoc chọn 2027-01-01, mẫu `design/zoom-cell-rail.html`):
-/// LED F4 → Mờ nền → Dải → Nhắc → Bảng, chia đều chiều cao khung, biểu tượng trên tên (khung thấp thì chỉ biểu tượng,
-/// tên ở chú giải). Chung cho hai tab. Chưa vào phòng thì Dải và Bảng mờ, không ẩn, để nút không nhảy chỗ.
+/// Ray nút lên màn bên phải khung ô rộng (phương án 3, Phuoc chọn 2027-01-01, mẫu `design/zoom-cell-rail.html`). Trên
+/// cùng là khối LED: nút cha LED F4 to, hai nút con "Mờ" (Mờ nền) và "Dải" cạnh nhau bên dưới (Phuoc 2027-01-01 "2 nút
+/// Mờ nền và Dải là con của nút LED nên để theo kiểu parent child", "Theo kiểu con cạnh nhau mà có chữ, Mờ & Dải").
+/// Hai nút con chỉ hiện trên LED khi lớp Zoom đang lên: LED tắt thì chúng mờ đi nhưng vẫn bấm được để đặt trước. Dưới
+/// khối là Nhắc và Bảng đứng riêng. Chung cho hai tab. Chưa vào phòng thì Dải và Bảng mờ, không ẩn, để nút không nhảy.
 private struct ZoomOutputRail: View {
     let height: CGFloat
     let inMeeting: Bool
@@ -935,65 +937,56 @@ private struct ZoomOutputRail: View {
     @AppStorage(LiveCenterPane.storageKey) private var showsStageBoard = false
     @State private var showsRibbonStyle = false
 
+    /// Đệm trong và khe giữa các nút trong khối LED.
+    private static let groupInset: CGFloat = 3
+
     var body: some View {
-        let spacing: CGFloat = 4
-        let buttonHeight = ((height - spacing * 4) / 5).rounded(.down)
-        let labeled = buttonHeight >= 30
+        let inset = Self.groupInset
+        let groupHeight = (height * 0.53).rounded(.down)
+        let childHeight = ((groupHeight - inset * 3) * 0.42).rounded(.down)
+        let ledHeight = groupHeight - inset * 3 - childHeight
+        let restHeight = ((height - groupHeight - 6 - 4) / 2).rounded(.down)
+        let labeled = restHeight >= 30
         let stage = environment.show?.state.stageInput ?? .off
         let backdrop = environment.settings.value.zoomBackdrop
         let ribbonLive = environment.isZoomRibbonLive
-        VStack(spacing: spacing) {
-            RailButton(
-                icon: "display", title: "LED", isOn: environment.isZoomSourceLive, labeled: labeled,
-                height: buttonHeight
-            ) {
-                Task { await environment.toggleZoomSource() }
+        let zoomLive = environment.isZoomSourceLive
+        VStack(spacing: 4) {
+            VStack(spacing: inset) {
+                RailButton(
+                    icon: "display", title: "LED", isOn: zoomLive, labeled: ledHeight >= 30, height: ledHeight
+                ) {
+                    Task { await environment.toggleZoomSource() }
+                }
+                .help(Text("Đưa hoặc gỡ lớp Zoom trên LED (F4)"))
+                .disabled(environment.show == nil)
+                HStack(spacing: inset) {
+                    RailButton(
+                        icon: "circle.lefthalf.filled", title: UIText.isEnglish ? "Dim" : "Mờ", isOn: backdrop,
+                        labeled: childHeight >= 28, height: childHeight, blursIconWhenOn: true,
+                        accessibilityTitle: String(localized: "Mờ nền")
+                    ) {
+                        environment.setZoomBackdrop(!backdrop)
+                    }
+                    .opacity(zoomLive ? 1 : 0.55)
+                    .help(Text(verbatim: ZoomBackdropToggle.help(keys: environment.keyLabel(.toggleZoomBackdrop))))
+                    ribbonButton(isOn: ribbonLive, height: childHeight, dimmed: !zoomLive)
+                }
             }
-            .help(Text("Đưa hoặc gỡ lớp Zoom trên LED (F4)"))
-            .disabled(environment.show == nil)
-            RailButton(
-                icon: "circle.lefthalf.filled", title: String(localized: "Mờ nền"), isOn: backdrop, labeled: labeled,
-                height: buttonHeight, blursIconWhenOn: true
-            ) {
-                environment.setZoomBackdrop(!backdrop)
-            }
-            .help(Text(verbatim: ZoomBackdropToggle.help(keys: environment.keyLabel(.toggleZoomBackdrop))))
-            RailButton(
-                icon: "rectangle.bottomthird.inset.filled", title: String(localized: "Dải"), isOn: ribbonLive,
-                labeled: labeled, height: buttonHeight
-            ) {
-                environment.toggleZoomRibbon()
-            }
-            .disabled(environment.show == nil || !environment.canShowZoomRibbon)
-            .opacity(inMeeting ? 1 : 0.4)
-            .help(
-                Text(
-                    verbatim: inMeeting
-                        ? String(localized: "Dải Zoom dưới màn LED (⌃⌘U). Chuột phải: kiểu dải, ghim Bảng bấm nhanh")
-                        : String(localized: "Dùng được khi vào phòng"))
+            .padding(inset)
+            .frame(height: groupHeight, alignment: .top)
+            .background(
+                RoundedRectangle(cornerRadius: Metrics.radiusControl + inset)
+                    .fill(Palette.bgRaised.opacity(0.45))
             )
-            .contextMenu {
-                Button {
-                    showsRibbonStyle = true
-                } label: {
-                    Text("Kiểu Dải Zoom…")
-                }
-                Button {
-                    environment.toggleQuickPin(.zoomRibbon)
-                } label: {
-                    Text(
-                        verbatim: environment.isQuickPinned(.zoomRibbon)
-                            ? String(localized: "Gỡ khỏi Bảng bấm nhanh")
-                            : String(localized: "Ghim vào Bảng bấm nhanh"))
-                }
-                .disabled(!environment.canEditQuickBoard)
-            }
-            .popover(isPresented: $showsRibbonStyle, arrowEdge: .leading) {
-                ZoomRibbonPanel().environment(environment)
-            }
+            .overlay(
+                RoundedRectangle(cornerRadius: Metrics.radiusControl + inset)
+                    .strokeBorder(Palette.line, lineWidth: 1)
+            )
+            Color.clear.frame(height: 2)
             RailButton(
                 icon: "text.below.photo", title: String(localized: "Nhắc"), isOn: stage != .off, labeled: labeled,
-                height: buttonHeight
+                height: restHeight
             ) {
                 Task { await environment.cycleStageZoom() }
             }
@@ -1001,7 +994,7 @@ private struct ZoomOutputRail: View {
             .disabled(environment.show == nil)
             RailButton(
                 icon: "rectangle.leadinghalf.inset.filled", title: String(localized: "Bảng"), isOn: showsStageBoard,
-                labeled: labeled, height: buttonHeight
+                labeled: labeled, height: restHeight
             ) {
                 LiveCenterPane.set(boardOpen: !showsStageBoard)
             }
@@ -1014,6 +1007,43 @@ private struct ZoomOutputRail: View {
             .accessibilityLabel(Text("Bảng Sân khấu"))
         }
         .frame(height: height, alignment: .top)
+    }
+
+    /// Nút con "Dải": chuột phải mở kiểu dải, ghim Bảng bấm nhanh.
+    private func ribbonButton(isOn: Bool, height: CGFloat, dimmed: Bool) -> some View {
+        RailButton(
+            icon: "rectangle.bottomthird.inset.filled", title: String(localized: "Dải"), isOn: isOn,
+            labeled: height >= 28, height: height, accessibilityTitle: String(localized: "Dải Zoom")
+        ) {
+            environment.toggleZoomRibbon()
+        }
+        .disabled(environment.show == nil || !environment.canShowZoomRibbon)
+        .opacity(inMeeting ? (dimmed ? 0.55 : 1) : 0.4)
+        .help(
+            Text(
+                verbatim: inMeeting
+                    ? String(localized: "Dải Zoom dưới màn LED (⌃⌘U). Chuột phải: kiểu dải, ghim Bảng bấm nhanh")
+                    : String(localized: "Dùng được khi vào phòng"))
+        )
+        .contextMenu {
+            Button {
+                showsRibbonStyle = true
+            } label: {
+                Text("Kiểu Dải Zoom…")
+            }
+            Button {
+                environment.toggleQuickPin(.zoomRibbon)
+            } label: {
+                Text(
+                    verbatim: environment.isQuickPinned(.zoomRibbon)
+                        ? String(localized: "Gỡ khỏi Bảng bấm nhanh")
+                        : String(localized: "Ghim vào Bảng bấm nhanh"))
+            }
+            .disabled(!environment.canEditQuickBoard)
+        }
+        .popover(isPresented: $showsRibbonStyle, arrowEdge: .leading) {
+            ZoomRibbonPanel().environment(environment)
+        }
     }
 }
 
@@ -1029,6 +1059,8 @@ private struct RailButton: View {
     /// Nút Mờ nền (Phuoc 2027-01-01 "Nút mờ nền không có chấm đèn / Bấm vào thì hình tròn trên cũng blur"): không chấm
     /// đèn, bật thì biểu tượng nhoè đi như nền trên LED.
     var blursIconWhenOn = false
+    /// Tên đầy đủ cho trợ năng khi chữ trên nút là tên ngắn ("Mờ" của Mờ nền).
+    var accessibilityTitle: String?
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1062,7 +1094,7 @@ private struct RailButton: View {
         }
         .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
-        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityLabel(Text(verbatim: accessibilityTitle ?? title))
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
