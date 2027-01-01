@@ -17,6 +17,7 @@ struct MacroManagerUITests {
     func subtitle() {
         #expect(AppEnvironment.macroSubtitle(steps: 4, slot: 2, missing: 0) == "4 bước · ⌃3")
         #expect(AppEnvironment.macroSubtitle(steps: 5, slot: nil, missing: 1) == "5 bước · 1 bước mất đích")
-        #expect(AppEnvironment.macroSubtitle(steps: 2, slot: 12, missing: 0) == "2 bước")
+        #expect(AppEnvironment.macroSubtitle(steps: 2, slot: 12, missing: 0) == "2 bước · Trang 2 · ⌃4")
+        #expect(AppEnvironment.macroSubtitle(steps: 2, slot: 36, missing: 0) == "2 bước")
     }
 }

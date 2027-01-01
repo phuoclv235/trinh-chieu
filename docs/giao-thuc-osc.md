@@ -23,7 +23,8 @@ Hợp đồng công khai cho phần mềm khác trong mạng nội bộ (QLab, B
 | `/trinhchieu/clear/all` | | Xoá tất cả |
 | `/trinhchieu/clear/<lớp>` | lớp: `background`, `slide`, `zoom`, `clip`, `overlay` | Xoá một lớp |
 | `/trinhchieu/look` | `i` số Cảnh, đếm từ 1 | Đổi Cảnh đầu ra theo dải nút Cảnh |
-| `/trinhchieu/quick` | `i` số ô, đếm từ 1 | Bấm ô của Bảng bấm nhanh |
+| `/trinhchieu/quick` | `i` số ô, đếm từ 1 | Bấm ô của trang Bảng bấm nhanh đang mở (1 đến 9 như `⌃1` đến `⌃9`) |
+| `/trinhchieu/quick/page` | `i` số trang, 1 đến 4 | Mở trang của Bảng bấm nhanh (như `⌃⇧1` đến `⌃⇧4`) |
 | `/trinhchieu/macro` | `s` tên hoặc mã Thao tác nhanh | Chạy Thao tác nhanh (tên không phân biệt hoa thường, dấu; trùng tên thì lấy mục đầu và cảnh báo) |
 | `/trinhchieu/timer/<1 đến 4>/toggle` | | Chạy hoặc dừng đồng hồ ở khe đó |
 | `/trinhchieu/message` | `s` lời nhắn (tối đa 200 ký tự); rỗng hoặc không tham số là xoá | Thông báo lên màn hình nhắc |

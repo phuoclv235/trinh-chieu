@@ -32,6 +32,10 @@ struct KeyBindingParityTests {
         }
         // TM.15 PR 3: ⌃⌘G bật tắt gửi tiếng chương trình tới máy con (phím mới).
         if relevant == [.control, .command], keyCode == KeyCode.g { return .action(.toggleProgramAudio) }
+        // Bảng bấm nhanh 4 trang (2027-01-01): ⌃⇧1 đến ⌃⇧4 đổi trang (phím mới).
+        if relevant == [.control, .shift], let index = K.digits.firstIndex(of: keyCode), index < QuickBoard.pageCount {
+            return .action(.quickPage(index))
+        }
         if relevant == [.control, .option], let index = K.digits.firstIndex(of: keyCode) { return .look(index) }
         if relevant == .control, let index = K.digits.firstIndex(of: keyCode) { return .quickSlot(index) }
         if relevant == .option {

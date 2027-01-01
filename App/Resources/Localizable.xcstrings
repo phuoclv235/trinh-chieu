@@ -77096,6 +77096,215 @@
           }
         }
       }
+    },
+    "Biểu tượng": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icon"
+          }
+        }
+      }
+    },
+    "Chiều cao ô Bảng bấm nhanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick board cell height"
+          }
+        }
+      }
+    },
+    "Chiều cao ô: %@. Ô cao thì hình cắt bớt hai bên.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cell height: %@. Taller cells crop the picture at the sides."
+          }
+        }
+      }
+    },
+    "Chuyển sang trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to page"
+          }
+        }
+      }
+    },
+    "Hình ô": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cell look"
+          }
+        }
+      }
+    },
+    "Hình ô ⌃%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cell look ⌃%@"
+          }
+        }
+      }
+    },
+    "Hình ô…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cell look…"
+          }
+        }
+      }
+    },
+    "Thêm ô": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add cell"
+          }
+        }
+      }
+    },
+    "Thêm ô ⌃%@: kéo media, trang, bài hát vào đây, hoặc bấm để ghim Thao tác nhanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add cell ⌃%@: drag media, a slide or a song here, or click to pin a Quick action"
+          }
+        }
+      }
+    },
+    "Thư viện chưa có ảnh nào.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The library has no images yet."
+          }
+        }
+      }
+    },
+    "Trang %@ · %@ ô · ⌃⇧%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page %@ · %@ cells · ⌃⇧%@"
+          }
+        }
+      }
+    },
+    "Trang Bảng bấm nhanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick board pages"
+          }
+        }
+      }
+    },
+    "Trang bấm nhanh %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick board page %@"
+          }
+        }
+      }
+    },
+    "Trang này đã đủ 9 ô. Gỡ bớt một ô rồi kéo lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page already has 9 cells. Remove one, then drag again."
+          }
+        }
+      }
+    },
+    "Tự lấp ô trống trang 1 bằng media của chương trình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill empty cells on page 1 with the service plan's media"
+          }
+        }
+      }
+    },
+    "Ô cao hơn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taller cells"
+          }
+        }
+      }
+    },
+    "Ô dùng hình của media, trang hay bài đã ghim.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cell shows the pinned media, slide or song."
+          }
+        }
+      }
+    },
+    "Ô thấp hơn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shorter cells"
+          }
+        }
+      }
+    },
+    "Đã ghim vào Bảng bấm nhanh · trang %@ ô %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned to the Quick board · page %@ cell %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

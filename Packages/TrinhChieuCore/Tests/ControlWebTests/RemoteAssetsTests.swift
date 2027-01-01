@@ -42,7 +42,8 @@ struct RemoteAssetsTests {
         let script = Self.text(RemoteAssets.bundled.script)
         for name in [
             "/remote/pair", "/remote/events", "/remote/do", "/remote/state", "\"next\"", "\"previous\"", "goToSlide",
-            "goToPlanItem", "quickSlot", "clearLayer", "clearAll", "toggleAudioPause", "resync", "revoked", "lastSeq",
+            "goToPlanItem", "quickSlot", "runQuickItem", "clearLayer", "clearAll", "toggleAudioPause", "resync",
+            "revoked", "lastSeq",
         ] {
             #expect(script.contains(name), "\(name)")
         }
