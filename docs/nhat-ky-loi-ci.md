@@ -588,7 +588,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-69. Biểu thức số học dài gán cho `CGFloat`: trình biên dịch macOS hết giờ suy kiểu
 
 - **Dấu hiệu:** `error: the compiler is unable to type-check this expression in reasonable time`
-- **Lần gặp:** 1 (28/12, CI macOS của PR 588 trên main sau #584, `App/TrinhChieu/Live/MonitorBand.swift:606`; Mac Studio dựng qua được nên lỗi tuỳ máy).
+- **Lần gặp:** 2 (28/12, CI macOS của PR 588 trên main sau #584, `App/TrinhChieu/Live/MonitorBand.swift:606`; Mac Studio dựng qua được nên lỗi tuỳ máy. 31/12, PR 696 `CoreModel/Editing/SongOrderFit.swift`: `8.0 + 16 + 14 + 4 + 8 + (editable ? 18 + 30 : 0)` hỏng trên Mac Studio, Linux qua).
 - **Nguyên nhân:** `var reserved: CGFloat = 24 + 24 + 8 * 3 + (hasRows ? 24 * 2 + 1 + 8 * 2 : 0)`: nhiều hằng số nguyên, toán tử và `?:` trên một dòng, mỗi hằng có thể là nhiều kiểu số, nên số cách suy kiểu tăng vọt. Mã App không biên dịch trên Linux nên `--quick` không bắt.
 - **Cách sửa:** tách thành vài `let` có ghi kiểu (`let baseRows: CGFloat = …`, `let controlRows: CGFloat = hasRows ? … : 0`) rồi cộng lại.
 - **Phòng:** trong mã App, phép tính cỡ giao diện có trên ba toán tử hay có `?:` thì tách ra từng `let` có kiểu `CGFloat`.
@@ -710,6 +710,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ## 5. Mẫu thêm mục mới
 
 ```
+### CI-83. Modifier `Animatable` tự viết: conformance chạm vào main actor
+
+- **Dấu hiệu:** `conformance of '\w+' to protocol 'Animatable' crosses into main actor-isolated code`
+- **Lần gặp:** 1 (31/12, PR 693 `LayerBar.swift` `SweepEdge`; `check.sh --full` trên Mac Studio báo lỗi build; sửa trong cùng PR).
+- **Nguyên nhân:** struct theo `ViewModifier` (hay `View`) được suy ra thuộc main actor, nên `animatableData` cũng thuộc main actor; `Animatable` là giao thức không cô lập nên conformance vượt ranh giới. Linux không có SwiftUI nên `check.sh --quick` không bắt được.
+- **Cách sửa:** khai báo `nonisolated var animatableData` (chỉ đọc, ghi thuộc tính lưu kiểu giá trị Sendable).
+- **Phòng:** mọi `Animatable` tự viết trong app ghi `nonisolated var animatableData` ngay từ đầu.
+
 ### CI-56. `Self.` trong giá trị đầu của thuộc tính lưu ở lớp không `final`: Linux không biên dịch tới, macOS báo lỗi
 
 - **Dấu hiệu:** `covariant 'Self' type cannot be referenced from a stored property initializer`

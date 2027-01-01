@@ -460,6 +460,9 @@ private struct ArrangementControls: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            // Bề rộng theo tên đoạn dài nhất (Phuoc 2026-12-31: "Thu chiều ngang bảng nổi của chip thứ tự"); nút bên
+            // dưới rộng hơn thì danh sách giãn theo.
+            .frame(idealWidth: panelListWidth(occurrences, editable: editable), maxWidth: .infinity)
             .frame(height: min(CGFloat(occurrences.count) * 30 + 8, 360))
             .help(Text("Kéo ⋮⋮ để đổi chỗ, chuột phải để nhân đôi hay thêm đoạn sau"))
             HStack(spacing: 8) {
@@ -475,7 +478,17 @@ private struct ArrangementControls: View {
             }
         }
         .padding(12)
-        .frame(width: 340, alignment: .leading)
+        // Khung lấy bề rộng lý tưởng: danh sách hay hàng nút, cái nào rộng hơn.
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private func panelListWidth(_ occurrences: [Occurrence], editable: Bool) -> CGFloat {
+        let font = NSFont.systemFont(ofSize: 12, weight: .semibold)
+        let longest =
+            occurrences.map {
+                NSAttributedString(string: $0.group.label.displayName, attributes: [.font: font]).size().width
+            }.max() ?? 0
+        return CGFloat(SongOrderFit.panelListWidth(longestLabel: Double(longest), editable: editable))
     }
 
     /// "+ Thêm đoạn" trong khung nổi: cùng danh sách với nút "+" trên hàng.
@@ -659,7 +672,7 @@ private struct SongOrderListRow: View {
             }
             Text(verbatim: group.label.displayName)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(isLive ? Palette.text : GroupChip.tint(group.color, kind: group.label.kind))
+                .foregroundStyle(isLive ? Palette.text : GroupChip.textTint(group.color, kind: group.label.kind))
                 .lineLimit(1)
             Spacer(minLength: 4)
             if isLive {
@@ -854,7 +867,7 @@ private struct SongOrderChip: View {
             // Phuoc duyệt 2026-12-30).
             Text(verbatim: group.label.displayName)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(isLive ? Palette.text : GroupChip.tint(group.color, kind: group.label.kind))
+                .foregroundStyle(isLive ? Palette.text : GroupChip.textTint(group.color, kind: group.label.kind))
                 .lineLimit(1)
             if editable {
                 Button {
@@ -1030,6 +1043,13 @@ private struct GroupChip: View {
         case .intro: return Palette.groupIntro
         case .custom: return .clear
         }
+    }
+
+    /// Màu chữ tên đoạn trên chip thứ tự hát và dòng khung nổi. Đoạn tự đặt tên chưa chọn màu có `tint` trong suốt
+    /// (để thẻ không có dải màu), nên chữ dùng màu chữ phụ: trước đây dòng đoạn tự đặt tên hiện trống (Mac Studio
+    /// 2027-01-01, "[Điệp khúc cuối hát hai lần thật chậm]").
+    static func textTint(_ color: RGBA?, kind: GroupLabelKind) -> Color {
+        color == nil && kind == .custom ? Palette.text2 : tint(color, kind: kind)
     }
 }
 

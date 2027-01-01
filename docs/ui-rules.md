@@ -9,6 +9,7 @@ Chốt theo mẫu T0.3, hướng **Bàn trộn** (Phuoc tạm chọn 2026-11-27,
 | Đang hoạt động, đang lên màn (màu chủ đạo) | `--accent` | #F0814A | #9E4317 |
 | Tập dượt | `--warn` | #E6699D | #B3326B |
 | Đóng băng | `--freeze` | #8FD4F4 | #1B78A3 |
+| Đang khoá khi đang nhóm | `--lock` | #B9A5FF | #5B43C9 |
 | Trễ giờ, mục thiếu tệp | `--late` | #E8CF55 | #8A6D00 |
 | Đúng giờ, khung hình đều | `--ok` | #6FCF86 | #1D7F45 |
 | Xoá | `--danger-fill` | #C93A3A | #C22F2F |
