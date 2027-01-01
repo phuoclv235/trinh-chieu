@@ -227,3 +227,234 @@ struct QuickAddPanel: View {
     /// Bề ngang nội dung bảng nổi (mẫu `design/quick-cell-editor.html`, kiểu A rộng 316 kể cả lề).
     static let contentWidth: CGFloat = 292
 }
+
+/// Bảng nổi "Sửa ô ⌃n" (kiểu A, mẫu `design/quick-cell-editor.html`, Phuoc chọn 2027-01-01): tên nhãn, đổi nội
+/// dung, hình ô, cách chạy khi bấm (lớp đích, Khi phát hết của media), trang, gỡ. Mọi thay đổi áp ngay, `⌘Z` hoàn tác;
+/// Đang khoá thì xem được mà không sửa. Mở bằng chuột phải › Sửa ô… (không dùng nhấp đúp: nhận nhấp đúp làm bấm đơn
+/// lên màn chậm đi).
+struct QuickCellEditor: View {
+    let itemID: UUID
+    let onClose: () -> Void
+    @Environment(AppEnvironment.self) private var environment
+    @State private var draftTitle = ""
+    @State private var isChangingContent = false
+    @State private var isPickingCue = false
+
+    private var item: QuickItem? {
+        environment.library?.quickBoard.pinned.first { $0.id == itemID }
+    }
+
+    var body: some View {
+        let editable = environment.canEditQuickBoard
+        VStack(alignment: .leading, spacing: 10) {
+            header
+            if !editable {
+                Text("Đang khoá: mở khoá để sửa ô.")
+                    .font(Typography.caption)
+                    .foregroundStyle(Palette.lock)
+            }
+            if let item {
+                VStack(alignment: .leading, spacing: 10) {
+                    field(String(localized: "Tên nhãn")) {
+                        TextField(text: $draftTitle, prompt: Text(verbatim: targetTitle(item))) {
+                            Text("Tên nhãn")
+                        }
+                        .textFieldStyle(.roundedBorder)
+                        .onSubmit(commitTitle)
+                    }
+                    field(String(localized: "Nội dung")) {
+                        contentRow(item)
+                    }
+                    if isChangingContent {
+                        QuickContentPicker(current: item.target) { target in
+                            if environment.replaceQuickTarget(itemID, with: target) { isChangingContent = false }
+                        }
+                    }
+                    Divider()
+                    sectionTitle(String(localized: "Hình ô"))
+                    QuickAppearanceSection(itemID: itemID)
+                    pressSection(item)
+                }
+                .disabled(!editable)
+                Divider()
+                footer(item, editable: editable)
+            }
+        }
+        .frame(width: QuickAddPanel.contentWidth, alignment: .leading)
+        .padding(12)
+        .onAppear { draftTitle = item?.title ?? "" }
+        .onDisappear(perform: commitTitle)
+        .onChange(of: item == nil) { _, gone in
+            if gone { onClose() }
+        }
+        .sheet(isPresented: $isPickingCue) {
+            if let info = mediaInfo {
+                CuePickerSheet(sourceID: info.id, title: UIText.s("Hết “%@” thì phát tiếp", "\(info.originalName)")) {
+                    target in
+                    environment.setEndAction(info, .cue(target))
+                }
+            }
+        }
+    }
+
+    private var header: some View {
+        let position = item?.position ?? 0
+        let page = position / QuickBoard.pageSize
+        return HStack(alignment: .firstTextBaseline) {
+            Text(verbatim: UIText.s("Sửa ô ⌃%@", "\(position % QuickBoard.pageSize + 1)"))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Palette.text)
+            Spacer(minLength: 4)
+            Text(verbatim: UIText.s("Trang %@", "\(page + 1)"))
+                .font(Typography.caption)
+                .foregroundStyle(Palette.text3)
+        }
+    }
+
+    private func contentRow(_ item: QuickItem) -> some View {
+        HStack(spacing: 6) {
+            Text(verbatim: targetTitle(item))
+                .font(Typography.control)
+                .foregroundStyle(Palette.text)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 4)
+            Button {
+                isChangingContent.toggle()
+            } label: {
+                if isChangingContent { Text("Xong") } else { Text("Đổi…") }
+            }
+            .buttonStyle(.hoverPlain)
+            .font(Typography.control)
+            .foregroundStyle(Palette.text2)
+            .help(Text("Đổi nội dung, giữ tên, hình, vị trí và phím tắt của ô"))
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, 4)
+        .frame(height: 24)
+        .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgStage))
+    }
+
+    /// Khi bấm: chỉ ô media hình hay video có lớp đích và Khi phát hết (theo media).
+    @ViewBuilder private func pressSection(_ item: QuickItem) -> some View {
+        if case .media(_, let layer) = item.target, layer != .audio, let info = mediaInfo {
+            Divider()
+            sectionTitle(String(localized: "Khi bấm"))
+            let followsRole = info.role != nil
+            field(String(localized: "Lên lớp")) {
+                SegmentedChoice(
+                    options: [
+                        .init(value: QuickMediaLayer.background, title: UIText.s("Nền")),
+                        .init(value: QuickMediaLayer.overlay, title: UIText.s("Lớp phủ")),
+                    ],
+                    selection: Binding(
+                        get: { layer }, set: { environment.setQuickLayer(itemID, layer: $0) }),
+                    accessibilityTitle: Text("Lên lớp"),
+                    small: true,
+                    fills: true,
+                    disabled: followsRole ? [.background, .overlay] : [],
+                    disabledHelp: String(localized: "Đang theo ngăn của media")
+                )
+            }
+            if info.kind == .video {
+                field(String(localized: "Khi phát hết")) {
+                    Menu {
+                        EndActionMenuItems(info: info) { isPickingCue = true }
+                    } label: {
+                        Text(verbatim: endActionLabel(info))
+                            .font(Typography.control)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuHover()
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    private func footer(_ item: QuickItem, editable: Bool) -> some View {
+        let page = (item.position ?? 0) / QuickBoard.pageSize
+        return HStack(spacing: 4) {
+            Text("Trang")
+                .font(Typography.control)
+                .foregroundStyle(Palette.text2)
+                .padding(.trailing, 2)
+            ForEach(0..<QuickBoard.pageCount, id: \.self) { target in
+                let count = environment.library?.quickBoard.items(onPage: target).count ?? 0
+                let full = target != page && count >= QuickBoard.pageSize
+                Button {
+                    environment.moveQuickItem(itemID, to: target * QuickBoard.pageSize + count)
+                } label: {
+                    Text(verbatim: "\(target + 1)")
+                        .font(Typography.controlStrong)
+                        .foregroundStyle(target == page ? Palette.accent : Palette.text2)
+                        .frame(width: 24, height: 22)
+                        .background(
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(target == page ? Palette.accentSoft : Palette.bgRaised))
+                }
+                .buttonStyle(.hoverPlain)
+                .disabled(!editable || target == page || full)
+                .opacity(full ? 0.4 : 1)
+                .help(
+                    Text(
+                        verbatim: full
+                            ? String(localized: "Trang này đã đủ 9 ô")
+                            : UIText.s("Chuyển sang trang %@", "\(target + 1)")))
+            }
+            Spacer(minLength: 4)
+            Button {
+                onClose()
+                environment.unpinQuickItem(itemID)
+            } label: {
+                Text("Gỡ ô")
+                    .font(Typography.control)
+                    .foregroundStyle(Palette.danger)
+            }
+            .buttonStyle(.hoverPlain)
+            .disabled(!editable)
+        }
+    }
+
+    private func field<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 8) {
+            Text(verbatim: label)
+                .font(Typography.control)
+                .foregroundStyle(Palette.text2)
+                .frame(width: 84, alignment: .leading)
+            content()
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func sectionTitle(_ text: String) -> some View {
+        Text(verbatim: text.uppercased())
+            .font(.system(size: 10, weight: .bold))
+            .kerning(0.4)
+            .foregroundStyle(Palette.text3)
+    }
+
+    private var mediaInfo: MediaAssetInfo? {
+        guard case .media(let id, _) = item?.target else { return nil }
+        return environment.library?.media[id]
+    }
+
+    private func targetTitle(_ item: QuickItem) -> String {
+        var copy = item
+        copy.title = nil
+        return QuickBoardEdit.title(
+            for: QuickBoardResolver.Slot(
+                index: item.position ?? 0, item: copy, isPinned: true, isAvailable: true, isActive: false),
+            environment: environment)
+    }
+
+    private func endActionLabel(_ info: MediaAssetInfo) -> String {
+        let title = EndActionText.title(info.effectiveEndAction)
+        return info.endAction == nil ? title + String(localized: " · tự chọn") : title
+    }
+
+    private func commitTitle() {
+        guard let item, (item.title ?? "") != draftTitle else { return }
+        environment.renameQuickItem(itemID, to: draftTitle)
+    }
+}

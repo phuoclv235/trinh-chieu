@@ -355,9 +355,7 @@ struct QuickSlotCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
     @State private var isTargeted = false
-    @State private var isRenaming = false
-    @State private var isStyling = false
-    @State private var draftTitle = ""
+    @State private var isEditing = false
 
     /// Ô thấp hơn mức này thì không in nhãn (nhãn đè số).
     static let labelMinHeight: CGFloat = 34
@@ -433,23 +431,8 @@ struct QuickSlotCard: View {
         }
         .contextMenu { menu }
         .help(Text(verbatim: helpText(title)))
-        .popover(isPresented: $isStyling, arrowEdge: .bottom) {
-            QuickAppearanceEditor(itemID: slot.item.id, keyNumber: keyNumber)
-        }
-        .alert(Text("Đổi tên ô"), isPresented: $isRenaming) {
-            TextField(text: $draftTitle) { Text("Tên ô") }
-            Button {
-                environment.renameQuickItem(slot.item.id, to: draftTitle)
-            } label: {
-                Text("Đổi tên")
-            }
-            Button(role: .cancel) {
-                isRenaming = false
-            } label: {
-                Text("Huỷ")
-            }
-        } message: {
-            Text("Để trống thì dùng lại tên của đích.")
+        .popover(isPresented: $isEditing, arrowEdge: .bottom) {
+            QuickCellEditor(itemID: slot.item.id) { isEditing = false }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "⌃\(keyNumber) \(title)"))
@@ -640,16 +623,9 @@ struct QuickSlotCard: View {
         let editable = environment.canEditQuickBoard
         if slot.isPinned {
             Button {
-                draftTitle = slot.item.title ?? ""
-                isRenaming = true
+                isEditing = true
             } label: {
-                Text("Đổi tên…")
-            }
-            .disabled(!editable)
-            Button {
-                isStyling = true
-            } label: {
-                Text("Hình ô…")
+                Text("Sửa ô…")
             }
             .disabled(!editable)
             if case .media(let id, let layer) = slot.item.target, layer != .audio {
@@ -782,9 +758,8 @@ struct QuickTones {
 
 /// Bảng "Hình ô" (chuột phải ô › Hình ô…): Media (hình của đích), Biểu tượng (màu + biểu tượng), Ảnh (ảnh trong thư
 /// viện). Đổi là lưu ngay.
-private struct QuickAppearanceEditor: View {
+struct QuickAppearanceSection: View {
     let itemID: UUID
-    let keyNumber: Int
     @Environment(AppEnvironment.self) private var environment
     /// Chế độ vừa chọn ở thanh phân đoạn (thư viện chưa có ảnh thì chọn Ảnh chưa lưu gì).
     @State private var picked: Mode?
@@ -815,9 +790,6 @@ private struct QuickAppearanceEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: UIText.s("Hình ô ⌃%@", "\(keyNumber)"))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Palette.text)
             // Thanh phân đoạn của app (vạch cam), giãn đúng bề ngang bảng. `Picker(.segmented)` của hệ thống đòi bề
             // ngang riêng lớn hơn bảng nổi nên đẩy cả bảng tràn, cắt mép trái, và tô xanh dương hệ thống (ảnh Phuoc 01/01).
             SegmentedChoice(
@@ -844,13 +816,7 @@ private struct QuickAppearanceEditor: View {
                 imagePicker
             }
         }
-        // Nội dung đóng đúng 228 điểm rồi mới thêm lề: con nào đòi rộng hơn cũng không đẩy bảng nổi tràn mép.
-        .frame(width: Self.contentWidth, alignment: .leading)
-        .padding(12)
     }
-
-    /// Bề ngang nội dung bảng: vừa lưới ảnh 3 × 72 + 2 khe 6.
-    static let contentWidth: CGFloat = 228
 
     private var symbolPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
