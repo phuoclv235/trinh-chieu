@@ -44,6 +44,9 @@ struct BundleBackupTests {
         #expect(policy.targetPlan(in: plans, today: Self.at(18, 10))?.id == sunday.id)
         #expect(policy.targetPlan(in: plans, today: Self.at(20, 23))?.id == sunday.id)
         #expect(policy.targetPlan(in: [past], today: Self.at(18, 10)) == nil)
+        // Bảng Kiểm tra chỉ báo cho chương trình mà "Sao lưu ngay" sẽ sao lưu (Phuoc 31/12).
+        #expect(policy.isBackupTarget(sunday, in: plans, today: Self.at(18, 10)))
+        #expect(!policy.isBackupTarget(past, in: plans, today: Self.at(18, 10)))
     }
 
     @Test("Một tuần mô phỏng mỗi 5 phút: đúng một lần chạy theo lịch lúc 20:00 thứ Bảy")
