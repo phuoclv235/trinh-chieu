@@ -140,7 +140,7 @@ struct SlideSizeControl: View {
 }
 
 /// Dùng `ViewModifier` thay vì `TextFieldStyle`: `_body` của giao thức đó không gắn luồng chính nên Swift 6 từ chối
-/// chuyển nội dung sang View (CI-83).
+/// chuyển nội dung sang View (CI-84).
 private struct EditorFieldPlate: ViewModifier {
     @FocusState private var isFocused: Bool
     @State private var isHovered = false

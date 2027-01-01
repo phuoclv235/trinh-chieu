@@ -22,7 +22,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
-| Build và test App (macOS) | 30 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57, CI-59, CI-79, CI-83 |
+| Build và test App (macOS) | 30 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57, CI-59, CI-79, CI-83, CI-84 |
 | Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22, CI-58 |
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
 | Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09, CI-72 |
@@ -699,13 +699,19 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** `#if compiler(>=6.2)` dùng `var tap: MTAudioProcessingTap?`; nhánh `#else` dùng `var unmanagedTap: Unmanaged<MTAudioProcessingTap>?` rồi `takeRetainedValue()` (không `takeUnretainedValue`, kẻo rò một tap mỗi lần mở tệp).
 - **Phòng:** API C của MediaToolbox, CoreMedia, AudioToolbox có tham số ra kiểu đối tượng CF có thể đổi giữa hai SDK; PR đụng chúng phải chờ cả job macos của GitHub lẫn `check.sh --full` local.
 
-### CI-83. `TextFieldStyle._body` chuyển closure sang View: closure không Sendable
+
+
+### CI-84. `TextFieldStyle._body` chuyển closure sang View: closure không Sendable
 
 - **Dấu hiệu:** `sending value of non-Sendable type '\(\) -> some View' risks causing data races`
 - **Lần gặp:** 1 (31/12, PR 680 `EditorControls.swift`, `check.sh --full` trên Mac Studio).
 - **Nguyên nhân:** `_body(configuration:)` của `TextFieldStyle` không gắn main actor (khác `ButtonStyle.makeBody`), còn `init` của View con thì có; closure bắt `configuration` nên không chuyển sang được.
 - **Cách sửa:** đổi kiểu riêng của ô nhập thành `ViewModifier` và một hàm mở rộng của `View` (`.editorField()`).
 - **Phòng:** không viết `TextFieldStyle` riêng; kiểu ô nhập mới làm bằng `ViewModifier`.
+
+## 5. Mẫu thêm mục mới
+
+```
 
 ## 5. Mẫu thêm mục mới
 
