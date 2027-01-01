@@ -71,6 +71,9 @@ public enum StageVideoFade {
     public static let firstFrameSeconds = 0.2
     /// Hoà tan khi đổi sang luồng nét hơn.
     public static let upgradeSeconds = 0.15
+    /// Người dự tắt camera: hình mờ hẳn về thẻ tên trong chừng này, cùng lúc khung thu về thẻ (Phuoc 2026-12-31
+    /// "tôi muốn chuyển liền"; ``StageVideoLevels``).
+    public static let cameraOffSeconds = 0.12
 
     /// Độ rõ của hình (0: chỉ thẻ tên, 1: chỉ hình) lúc `now`, khi khung hình đầu tiên tới lúc `firstFrame` (`nil`:
     /// chưa tới). Đồng hồ lùi thì coi như chưa trôi.

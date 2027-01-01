@@ -12,6 +12,18 @@ public enum YouTubePlayerPage {
     /// (thiếu thì lỗi 153). Chốt ở bản thử PR 0 (đặc tả mục 3, mục 12).
     public static let defaultBaseURL = "https://phuoclv235.github.io/trinh-chieu/player/"
 
+    /// Khung chính của nguồn Chỉ video chỉ được ở `about:blank` hay trang trình phát (cùng lược đồ, máy chủ, nằm dưới
+    /// đường dẫn của `base`); mọi nơi khác, kể cả trang khác cùng máy chủ, bị chặn.
+    public static func allowsMainFrame(_ url: URL?, base: URL?) -> Bool {
+        guard let url else { return false }
+        if url.absoluteString == "about:blank" { return true }
+        guard let base, let host = url.host?.lowercased(), host == base.host?.lowercased(),
+            url.scheme?.lowercased() == "https", url.scheme?.lowercased() == base.scheme?.lowercased(),
+            url.user == nil, url.password == nil, url.port == base.port
+        else { return false }
+        return url.path.hasPrefix(base.path)
+    }
+
     /// Tham số trình phát (tài liệu `developers.google.com/youtube/player_parameters`): không thanh điều khiển, không
     /// nút toàn màn, không phím, không chú thích, gợi ý chỉ cùng kênh, không tự phát (Hệ thống ra lệnh phát).
     public static func playerVars(start: Int) -> [(String, String)] {
@@ -75,6 +87,7 @@ public enum YouTubePlayerPage {
         case .pause: "window.tc&&tc.pause()"
         case .seek(let seconds):
             seconds.isFinite ? "window.tc&&tc.seek(\(String(format: "%.2f", max(seconds, 0))))" : nil
+        case .mute(let on): on ? "window.tc&&tc.mute(true)" : "window.tc&&tc.mute(false)"
         case .hold, .release: nil
         }
     }

@@ -73,6 +73,7 @@ private struct PTZPresetRow: View {
                             Text(verbatim: UIText.s("Thêm… %@", "\(presets.count - Self.shown)"))
                         }
                         .menuStyle(.borderlessButton).fixedSize()
+                        .menuHover()
                     }
                     Spacer(minLength: 0)
                 }
@@ -128,7 +129,7 @@ struct PTZPresetTile: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityLabel(Text(verbatim: preset.name))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
@@ -308,7 +309,7 @@ struct PTZControlSheet: View {
                 holdLabel(String(localized: "＋ Phóng"), Text("Phóng (giữ để chạy)")) { zoom(1) }
             }
             VStack(alignment: .leading, spacing: 2) {
-                Slider(value: $speed, in: 0.1...1).controlSize(.small)
+                Slider(value: $speed, in: 0.1...1).tint(Palette.accent).controlSize(.small)
                     .accessibilityLabel(Text("Tốc độ quay"))
                 HStack {
                     Text("Chậm")

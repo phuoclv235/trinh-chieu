@@ -6,7 +6,7 @@ import Metal
 
 /// Vẽ Sân khấu Zoom (TZ.8 + TZ.12 đợt 1b, phần lõi của TZ.11): một mẫu ``StageVisual`` của ``StageTransition`` thành
 /// một texture. Mỗi khung là hình của người dự phủ kín ô bo góc; người nói có viền sáng; khung khác tối theo
-/// `brightness`; người tắt camera hoặc chưa có hình là thẻ tên. Nhãn tên nhỏ ở góc dưới trái khi khung đủ lớn.
+/// `brightness`; người tắt camera hoặc chưa có hình là thẻ tên (tắt camera thì hình mờ hẳn về thẻ ngay, không chờ khung cuối hết hạn). Nhãn tên nhỏ ở góc dưới trái khi khung đủ lớn.
 ///
 /// Dùng lại các pipeline của ``Compositor`` và đệm chữ ``TextTextureCache`` (chữ dựng ở nền, chưa xong thì khung chưa
 /// có nhãn, không bao giờ chờ). Không cấp phát gì lớn mỗi khung. Chỉ vẽ trong `clip` (vùng xem chính): phần khuất 1/6
@@ -17,11 +17,15 @@ public final class StageRenderer: @unchecked Sendable {
         public var visual: StageVisual
         public var frame: InputFrame?
         public var name: String
+        /// Độ rõ hình trên thẻ tên (``StageVideoLevels``): 1 chỉ hình, 0 chỉ thẻ tên (dù còn khung cuối, khi người dự
+        /// đã tắt camera), giữa là hình mờ dần trên thẻ.
+        public var videoLevel: Double
 
-        public init(visual: StageVisual, frame: InputFrame?, name: String) {
+        public init(visual: StageVisual, frame: InputFrame?, name: String, videoLevel: Double = 1) {
             self.visual = visual
             self.frame = frame
             self.name = name
+            self.videoLevel = videoLevel.isFinite ? min(max(videoLevel, 0), 1) : 1
         }
     }
 
@@ -109,20 +113,25 @@ public final class StageRenderer: @unchecked Sendable {
         let dim = Float(min(max(visual.brightness, 0), 1)) - 1
         let adjust: SIMD3<Float>? = dim < -0.002 ? SIMD3(dim, 1, 1) : nil
 
-        if let frame = tile.frame, frame.texture.width > 0, frame.texture.height > 0 {
-            let mask = MaskParams(rect: rect, radius: radius, opacity: 1, adjust: adjust)
-            compositor.drawQuad(
-                encoder, texture: frame.texture, rect: rect, targetSize: targetSize, fit: .fill, opacity: opacity,
-                mask: mask)
-            if rect.height >= style.minLabelHeight {
-                drawLabel(tile.name, in: rect, opacity: opacity, encoder: encoder, targetSize: targetSize)
-            }
-        } else {
+        let frame = tile.frame.flatMap { $0.texture.width > 0 && $0.texture.height > 0 ? $0 : nil }
+        let level = frame == nil ? 0 : Float(tile.videoLevel)
+        if level < 0.998 {
+            // Thẻ tên nằm dưới; hình đang mờ dần (tắt camera) hay rõ dần (khung đầu tiên tới) thì phủ lên trên.
             let light = Float(min(max(visual.brightness, 0), 1))
             var card = style.cardColor
             card = SIMD4(card.x * light, card.y * light, card.z * light, card.w)
             fill(rect, color: card, opacity: opacity, radius: radius, encoder: encoder, targetSize: targetSize)
-            drawCardName(tile.name, in: rect, opacity: opacity * light, encoder: encoder, targetSize: targetSize)
+            drawCardName(
+                tile.name, in: rect, opacity: opacity * light * (1 - level), encoder: encoder, targetSize: targetSize)
+        }
+        if let frame, level > 0.002 {
+            let mask = MaskParams(rect: rect, radius: radius, opacity: 1, adjust: adjust)
+            compositor.drawQuad(
+                encoder, texture: frame.texture, rect: rect, targetSize: targetSize, fit: .fill,
+                opacity: opacity * level, mask: mask)
+            if rect.height >= style.minLabelHeight {
+                drawLabel(tile.name, in: rect, opacity: opacity * level, encoder: encoder, targetSize: targetSize)
+            }
         }
 
         if visual.emphasis > 0.002 {

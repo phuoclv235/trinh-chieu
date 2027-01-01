@@ -174,6 +174,30 @@ struct YouTubeVideoOnlyTests {
     }
 }
 
+@Suite("Khung chính của trang trình phát (TH.2 mục 7)")
+struct YouTubePlayerNavigationTests {
+    @Test("Chỉ cho about:blank và trang dưới đường dẫn trình phát; trang khác cùng máy chủ bị chặn")
+    func mainFrameOnlyPlayer() {
+        let base = URL(string: YouTubePlayerPage.defaultBaseURL)
+        #expect(YouTubePlayerPage.allowsMainFrame(URL(string: "about:blank"), base: base))
+        #expect(YouTubePlayerPage.allowsMainFrame(base, base: base))
+        #expect(
+            YouTubePlayerPage.allowsMainFrame(URL(string: YouTubePlayerPage.defaultBaseURL + "index.html"), base: base))
+        #expect(
+            !YouTubePlayerPage.allowsMainFrame(
+                URL(string: "https://phuoclv235.github.io/trinh-chieu/zoom/callback.html"), base: base))
+        #expect(
+            !YouTubePlayerPage.allowsMainFrame(
+                URL(string: "http://phuoclv235.github.io/trinh-chieu/player/"), base: base))
+        #expect(
+            !YouTubePlayerPage.allowsMainFrame(URL(string: "https://www.youtube.com/watch?v=aBcD3fG7hJk"), base: base))
+        #expect(
+            !YouTubePlayerPage.allowsMainFrame(
+                URL(string: "https://x@phuoclv235.github.io/trinh-chieu/player/"), base: base))
+        #expect(!YouTubePlayerPage.allowsMainFrame(nil, base: base))
+    }
+}
+
 @Suite("Máy trạng thái phát YouTube (TH.2 mục 5)")
 struct YouTubePlaybackTests {
     func ready(_ options: VideoOnlyOptions = VideoOnlyOptions(), duration: Double = 252) -> YouTubePlayback {
@@ -182,63 +206,199 @@ struct YouTubePlaybackTests {
         return playback
     }
 
-    @Test("Phát chờ trình phát sẵn sàng; sẵn sàng rồi thì phát ngay")
+    /// Đã mồi khung đầu xong: đang dừng ở chỗ bắt đầu, LED giữ khung.
+    func primed(_ options: VideoOnlyOptions = VideoOnlyOptions(), duration: Double = 252) -> YouTubePlayback {
+        var playback = ready(options, duration: duration)
+        let start = Double(options.start)
+        _ = playback.handle(.state(.playing, time: start + 0.1, duration: duration), now: 0.5)
+        _ = playback.handle(.time(start + 2, duration: duration), now: 1)
+        return playback
+    }
+
+    /// Cho trình phát chạy hết đoạn chạy trước (cả hai cách: lùi trước hay tua về sau).
+    func finishWarmup(_ playback: inout YouTubePlayback, duration: Double = 252) {
+        let target = playback.time
+        let lead = YouTubePlayback.warmupSeconds
+        _ = playback.handle(.state(.playing, time: target, duration: duration), now: 2)
+        _ = playback.handle(.time(target + lead, duration: duration), now: 3)
+        _ = playback.handle(.time(target, duration: duration), now: 4)
+        _ = playback.handle(.time(max(target - lead, 0), duration: duration), now: 5)
+        _ = playback.handle(.time(target + 0.6, duration: duration), now: 6)
+    }
+
+    /// Đang phát thật (đã mồi, đã chạy trước, LED đã thả).
+    func playing(_ options: VideoOnlyOptions = VideoOnlyOptions(), duration: Double = 252) -> YouTubePlayback {
+        var playback = primed(options, duration: duration)
+        _ = playback.requestPlay()
+        finishWarmup(&playback, duration: duration)
+        return playback
+    }
+
+    @Test("Sẵn sàng mà chưa cần phát: mồi khung đầu tắt tiếng 1,5 giây rồi dừng, giữ hình (không lên ảnh bìa YouTube)")
+    func primeFirstFrame() {
+        var playback = YouTubePlayback(options: VideoOnlyOptions())
+        let r1 = playback.handle(.ready(duration: 100), now: 0)
+        #expect(r1 == [.mute(true), .play])
+        let r2 = playback.handle(.state(.playing, time: 0.2, duration: 100), now: 1)
+        #expect(r2.isEmpty)
+        let r3 = playback.handle(.time(1.0, duration: 100), now: 2)
+        #expect(r3.isEmpty)
+        let r4 = playback.handle(.time(1.8, duration: 100), now: 3)
+        #expect(r4 == [.hold, .pause, .seek(0), .mute(false)])
+        #expect(playback.phase == .paused)
+        #expect(playback.isHolding)
+        #expect(YouTubePlayerPage.command(.mute(true)) == "window.tc&&tc.mute(true)")
+    }
+
+    @Test("Phát từ chỗ bắt đầu (không đủ chỗ lùi): chạy tắt tiếng đủ giây, tua về đầu rồi mới thả hình và mở tiếng")
+    func warmupSeekBack() {
+        var playback = primed(duration: 100)
+        let r1 = playback.requestPlay()
+        #expect(r1 == [.mute(true), .seek(0), .play])
+        #expect(playback.isPreparing)
+        #expect(playback.statusText(now: 2) == "Đang chuẩn bị · LED giữ hình")
+        // Tiếng vọng "dừng" của lệnh tua (trước khi trình phát báo đang phát): bỏ qua.
+        let echo = playback.handle(.state(.paused, time: 0, duration: 100), now: 2)
+        #expect(echo.isEmpty)
+        #expect(playback.isPreparing)
+        let r2 = playback.handle(.state(.playing, time: 0, duration: 100), now: 2.1)
+        #expect(r2.isEmpty)
+        let r3 = playback.handle(.time(3.4, duration: 100), now: 5.5)
+        #expect(r3.isEmpty)
+        let r4 = playback.handle(.time(3.6, duration: 100), now: 5.7)
+        #expect(r4 == [.seek(0)])
+        // Tin thời gian cũ gửi trước cú tua: chưa thả.
+        let stale = playback.handle(.time(3.8, duration: 100), now: 5.8)
+        #expect(stale.isEmpty)
+        let r5 = playback.handle(.time(0.2, duration: 100), now: 6)
+        #expect(r5.isEmpty)
+        let r6 = playback.handle(.time(0.6, duration: 100), now: 6.4)
+        #expect(r6 == [.mute(false), .release])
+        #expect(!playback.isPreparing)
+        #expect(!playback.isHolding)
+    }
+
+    @Test("Phát giữa video: lùi trước 3,5 giây tắt tiếng, thả hình và mở tiếng đúng ở khung LED đang giữ")
+    func warmupPreroll() {
+        var playback = playing()
+        _ = playback.handle(.state(.playing, time: 5, duration: 252), now: 7)
+        let r1 = playback.requestPause()
+        #expect(r1 == [.hold, .pause])
+        let r2 = playback.requestPlay()
+        #expect(r2 == [.mute(true), .seek(5 - YouTubePlayback.warmupSeconds), .play])
+        #expect(playback.isHolding)
+        // Tin cũ còn ở khung đang giữ: chưa thả.
+        let stale = playback.handle(.state(.playing, time: 5, duration: 252), now: 8)
+        #expect(stale.isEmpty)
+        let r3 = playback.handle(.time(1.6, duration: 252), now: 8.2)
+        #expect(r3.isEmpty)
+        let r4 = playback.handle(.time(4.9, duration: 252), now: 11.5)
+        #expect(r4.isEmpty)
+        let r5 = playback.handle(.time(5.0, duration: 252), now: 11.6)
+        #expect(r5 == [.mute(false), .release])
+        #expect(!playback.isHolding)
+    }
+
+    @Test("Bấm phát lúc đang mồi: chuyển sang chạy trước, giữ hình, tua về đầu rồi mới thả")
+    func playWhilePriming() {
+        var playback = ready()
+        _ = playback.handle(.state(.playing, time: 0.2, duration: 252), now: 1)
+        let r1 = playback.requestPlay()
+        #expect(r1 == [.hold])
+        #expect(playback.isPreparing)
+        let r2 = playback.handle(.time(0.4, duration: 252), now: 2)
+        #expect(r2.isEmpty)
+        let r3 = playback.handle(.time(3.6, duration: 252), now: 5)
+        #expect(r3 == [.seek(0)])
+        _ = playback.handle(.time(0.1, duration: 252), now: 5.2)
+        let r4 = playback.handle(.time(0.6, duration: 252), now: 5.7)
+        #expect(r4 == [.mute(false), .release])
+        #expect(playback.phase == .playing)
+    }
+
+    @Test("Dừng hay tua giữa lúc chạy trước: về lại khung đang giữ, tua thì chạy trước lại từ chỗ mới")
+    func interruptWarmup() {
+        var playback = playing()
+        _ = playback.handle(.state(.playing, time: 50, duration: 252), now: 7)
+        _ = playback.requestPause()
+        _ = playback.requestPlay()
+        _ = playback.handle(.state(.playing, time: 46.5, duration: 252), now: 8)
+        let paused = playback.requestPause()
+        #expect(paused == [.pause, .seek(50), .mute(false)])
+        #expect(!playback.isPreparing)
+        #expect(playback.time == 50)
+        #expect(playback.isHolding)
+        _ = playback.requestPlay()
+        _ = playback.handle(.state(.playing, time: 46.5, duration: 252), now: 9)
+        let sought = playback.requestSeek(to: 120)
+        #expect(sought == [.seek(120 - YouTubePlayback.warmupSeconds), .play])
+        #expect(playback.isPreparing)
+    }
+
+    @Test("Chạy trước quá lâu (mất tin, mạng chậm): thả hình và mở tiếng")
+    func warmupTimeout() {
+        var playback = primed()
+        _ = playback.requestPlay()
+        _ = playback.handle(.state(.buffering, time: 0, duration: 252), now: 2)
+        let r1 = playback.handle(.time(0, duration: 252), now: 2 + YouTubePlayback.warmupTimeout)
+        #expect(r1 == [.mute(false), .release])
+        #expect(!playback.isPreparing)
+    }
+
+    @Test("Tua lúc đang phát: giữ hình tới khi chạy ổn ở chỗ mới")
+    func holdWhileSeeking() {
+        var playback = playing()
+        _ = playback.handle(.state(.playing, time: 10, duration: 252), now: 7)
+        let r1 = playback.requestSeek(to: 100)
+        #expect(r1 == [.hold, .seek(100)])
+        let r2 = playback.handle(.state(.buffering, time: 100, duration: 252), now: 8)
+        #expect(r2.isEmpty)
+        let r3 = playback.handle(.state(.playing, time: 100.1, duration: 252), now: 9)
+        #expect(r3.isEmpty)
+        let r4 = playback.handle(.time(100.9, duration: 252), now: 10)
+        #expect(r4 == [.release])
+        #expect(!playback.isHolding)
+    }
+
+    @Test("Phát chờ trình phát sẵn sàng; sẵn sàng rồi thì chạy trước rồi mới hiện")
     func playBeforeReady() {
         var playback = YouTubePlayback(options: VideoOnlyOptions())
         let r1 = playback.requestPlay()
         #expect(r1.isEmpty)
         let r2 = playback.handle(.ready(duration: 100), now: 0)
-        #expect(r2 == [.play])
-        var other = ready()
-        let r3 = other.requestPlay()
-        #expect(r3 == [.play])
-    }
-
-    @Test("Dừng: giữ hình trước rồi mới dừng; phát lại thì thả khi trình phát báo đang phát")
-    func pauseHoldsFirst() {
-        var playback = ready()
-        _ = playback.requestPlay()
-        _ = playback.handle(.state(.playing, time: 5, duration: 252), now: 1)
-        let r4 = playback.requestPause()
-        #expect(r4 == [.hold, .pause])
-        #expect(playback.isHolding)
-        let r5 = playback.requestPlay()
-        #expect(r5 == [.play])
-        #expect(playback.isHolding)
-        let r6 = playback.handle(.state(.playing, time: 6, duration: 252), now: 2)
-        #expect(r6 == [.release])
-        #expect(!playback.isHolding)
+        #expect(r2 == [.hold, .mute(true), .seek(0), .play])
+        #expect(playback.isPreparing)
     }
 
     @Test("Dừng sớm 20 giây: tới chỗ dừng thì giữ khung cuối, không chạm màn kết")
     func stopEarly() {
-        var playback = ready()
-        _ = playback.requestPlay()
-        _ = playback.handle(.state(.playing, time: 200, duration: 252), now: 1)
+        var playback = playing()
+        _ = playback.handle(.state(.playing, time: 200, duration: 252), now: 7)
         #expect(playback.stopPoint == 232)
-        let r7 = playback.handle(.time(231.9, duration: 252), now: 2)
+        let r7 = playback.handle(.time(231.9, duration: 252), now: 8)
         #expect(r7.isEmpty)
-        let r8 = playback.handle(.time(232.1, duration: 252), now: 3)
+        let r8 = playback.handle(.time(232.1, duration: 252), now: 9)
         #expect(r8 == [.hold, .pause])
         #expect(playback.phase == .ended)
-        #expect(playback.statusText(now: 3) == "Đã hết · giữ khung cuối")
+        #expect(playback.statusText(now: 9) == "Đã hết · giữ khung cuối")
         // Lệnh dừng tới muộn, trình phát còn báo đang phát: dừng lại, không thả hình.
-        let r9 = playback.handle(.state(.playing, time: 232.3, duration: 252), now: 3.1)
+        let r9 = playback.handle(.state(.playing, time: 232.3, duration: 252), now: 9.1)
         #expect(r9 == [.pause])
         #expect(playback.isHolding)
     }
 
-    @Test("Trình phát tự dừng: giữ hình ngay, phát lại thì thả")
+    @Test("Trình phát tự dừng: giữ hình ngay, tự chạy lại thì thả")
     func playerPausedItself() {
-        var playback = ready()
-        _ = playback.requestPlay()
-        _ = playback.handle(.state(.playing, time: 5, duration: 252), now: 1)
-        let paused = playback.handle(.state(.paused, time: 6, duration: 252), now: 2)
+        var playback = playing()
+        _ = playback.handle(.state(.playing, time: 5, duration: 252), now: 7)
+        let paused = playback.handle(.state(.paused, time: 6, duration: 252), now: 8)
         #expect(paused == [.hold])
-        let again = playback.handle(.state(.paused, time: 6, duration: 252), now: 2.5)
+        let again = playback.handle(.state(.paused, time: 6, duration: 252), now: 8.5)
         #expect(again.isEmpty)
-        let resumed = playback.handle(.state(.playing, time: 6, duration: 252), now: 3)
-        #expect(resumed == [.release])
+        let resumed = playback.handle(.state(.playing, time: 6, duration: 252), now: 9)
+        #expect(resumed.isEmpty)
+        let settled = playback.handle(.time(6.8, duration: 252), now: 10)
+        #expect(settled == [.release])
     }
 
     @Test("Dừng sớm 0 vẫn chừa nửa giây để không lên lưới gợi ý")
@@ -255,23 +415,24 @@ struct YouTubePlaybackTests {
 
     @Test("Lặp lại: tới chỗ dừng thì tua về chỗ bắt đầu và phát tiếp, LED giữ hình tới khi chạy lại")
     func loop() {
-        var playback = ready(VideoOnlyOptions(start: 12, atEnd: .loop))
-        _ = playback.requestPlay()
-        _ = playback.handle(.state(.playing, time: 100, duration: 252), now: 1)
-        let r10 = playback.handle(.time(240, duration: 252), now: 2)
+        var playback = playing(VideoOnlyOptions(start: 12, atEnd: .loop))
+        _ = playback.handle(.state(.playing, time: 100, duration: 252), now: 7)
+        let r10 = playback.handle(.time(240, duration: 252), now: 8)
         #expect(r10 == [.hold, .seek(12), .play])
-        let r11 = playback.handle(.state(.playing, time: 12.1, duration: 252), now: 3)
-        #expect(r11 == [.release])
+        let r11 = playback.handle(.state(.playing, time: 12.1, duration: 252), now: 9)
+        #expect(r11.isEmpty)
+        let r11b = playback.handle(.time(13, duration: 252), now: 10)
+        #expect(r11b == [.release])
     }
 
     @Test("Đã hết rồi phát lại: về chỗ bắt đầu")
     func replayAfterEnd() {
-        var playback = ready(VideoOnlyOptions(start: 30))
-        _ = playback.requestPlay()
-        _ = playback.handle(.state(.playing, time: 240, duration: 252), now: 1)
+        var playback = playing(VideoOnlyOptions(start: 30))
+        _ = playback.handle(.state(.playing, time: 240, duration: 252), now: 7)
         #expect(playback.phase == .ended)
         let r12 = playback.requestPlay()
-        #expect(r12 == [.seek(30), .play])
+        #expect(r12 == [.mute(true), .seek(30 - YouTubePlayback.warmupSeconds), .play])
+        #expect(playback.isPreparing)
     }
 
     @Test("Video trực tiếp: không dừng sớm, không lặp")
@@ -287,9 +448,8 @@ struct YouTubePlaybackTests {
 
     @Test("Chờ mạng quá 3 giây thì báo; chạy lại thì hết báo")
     func buffering() {
-        var playback = ready()
-        _ = playback.requestPlay()
-        _ = playback.handle(.state(.playing, time: 50, duration: 252), now: 1)
+        var playback = playing()
+        _ = playback.handle(.state(.playing, time: 50, duration: 252), now: 7)
         _ = playback.handle(.state(.buffering, time: 51, duration: 252), now: 10)
         #expect(!playback.isWaitingForNetwork(now: 12))
         #expect(playback.isWaitingForNetwork(now: 13.5))
@@ -300,10 +460,11 @@ struct YouTubePlaybackTests {
 
     @Test("Lên màn tự phát, gỡ khỏi màn thì dừng; tắt tuỳ chọn thì không")
     func onAir() {
-        var playback = ready()
+        var playback = primed()
         let r14 = playback.airChanged(onAir: true)
-        #expect(r14 == [.play])
-        _ = playback.handle(.state(.playing, time: 1, duration: 252), now: 1)
+        #expect(r14 == [.mute(true), .seek(0), .play])
+        finishWarmup(&playback)
+        _ = playback.handle(.state(.playing, time: 1, duration: 252), now: 7)
         let r15 = playback.airChanged(onAir: false)
         #expect(r15 == [.hold, .pause])
         var manual = ready(VideoOnlyOptions(autoplayOnAir: false, pauseOffAir: false))

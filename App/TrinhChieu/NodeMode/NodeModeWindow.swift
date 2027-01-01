@@ -422,7 +422,7 @@ struct NodeModeWindow: View {
                 .foregroundStyle(Palette.text2)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .accessibilityValue(Text(verbatim: open ? String(localized: "Đang mở") : String(localized: "Đang đóng")))
             if open {
                 Text(verbatim: NodeManualAddress.hint)
@@ -765,7 +765,7 @@ struct AppModeChooser: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 }

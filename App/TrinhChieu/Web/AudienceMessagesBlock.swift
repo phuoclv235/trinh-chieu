@@ -75,7 +75,7 @@ struct AudienceMessagesBlock: View {
                     .frame(width: 16, height: 16)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text(verbatim: folded ? String(localized: "Mở rộng") : String(localized: "Thu gọn")))
             Lamp(style: bridge.receivingMessages ? .steady(Palette.ok) : .off)
             Text("Lời nhắn hội chúng").font(.system(size: 12, weight: .semibold))
@@ -166,7 +166,7 @@ struct AudienceMessagesBlock: View {
                 .background(RoundedRectangle(cornerRadius: 11).fill(on ? Palette.bgPressed : Color.clear))
                 .background(RoundedRectangle(cornerRadius: 11).fill(Palette.bgRaised))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 

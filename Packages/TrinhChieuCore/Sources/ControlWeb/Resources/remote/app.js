@@ -40,6 +40,7 @@
       "Trang trống": "Blank slide",
       "Chưa có chương trình buổi nhóm.": "No service plan yet.",
       "Bảng bấm nhanh đang trống.": "The Quick board is empty.",
+      "Trang bảng": "Page",
       "Không tìm thấy": "Not found",
       "Trống": "Empty",
       "Xoá": "Clear",
@@ -464,20 +465,36 @@
     return list;
   }
 
+  // Bảng bấm nhanh 4 trang (2027-01-01): hiện mọi ô, chia theo trang; bấm gửi mã ô nên không lệch khi màn điều khiển
+  // đổi trang. Bản app cũ chưa gửi mã ô thì gửi số ô như trước.
   function quickPane(s, disabled) {
     var slots = (content && content.quickSlots) || [];
     if (!slots.length) return empty(t("Bảng bấm nhanh đang trống."));
     var active = s.activeQuickSlots || [];
-    var grid = el("div", "rm-grid");
+    var box = el("div");
+    var pages = [];
     slots.forEach(function (slot) {
-      var button = el("button", "rm-tile" + (active.indexOf(slot.index) >= 0 ? " is-live" : ""));
-      button.appendChild(el("span", "", slot.title));
-      button.appendChild(el("small", "", slot.available ? slot.kind : t("Không tìm thấy")));
-      button.disabled = disabled || !slot.available;
-      button.addEventListener("click", function () { send({ type: "quickSlot", index: slot.index }); });
-      grid.appendChild(button);
+      var page = Math.floor(slot.index / 9);
+      if (pages.indexOf(page) < 0) pages.push(page);
     });
-    return grid;
+    pages.forEach(function (page) {
+      if (pages.length > 1) box.appendChild(el("h3", "rm-quick-page", t("Trang bảng") + " " + (page + 1)));
+      var grid = el("div", "rm-grid");
+      slots.forEach(function (slot) {
+        if (Math.floor(slot.index / 9) !== page) return;
+        var button = el("button", "rm-tile" + (active.indexOf(slot.index) >= 0 ? " is-live" : ""));
+        button.appendChild(el("span", "", slot.title));
+        button.appendChild(el("small", "", slot.available ? slot.kind : t("Không tìm thấy")));
+        button.disabled = disabled || !slot.available;
+        button.addEventListener("click", function () {
+          if (slot.id) send({ type: "runQuickItem", id: slot.id });
+          else send({ type: "quickSlot", index: slot.index });
+        });
+        grid.appendChild(button);
+      });
+      box.appendChild(grid);
+    });
+    return box;
   }
 
   function layersPane(s, disabled) {

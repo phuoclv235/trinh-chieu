@@ -44,6 +44,8 @@ struct ControlBindingTests {
         for (index, digit) in K.digits.enumerated() {
             rows.append((digit, .control, false, .quickSlot(index)))
             rows.append((digit, [.control, .option], false, .look(index)))
+            // Trang Bảng bấm nhanh (2027-01-01): ⌃⇧1 đến ⌃⇧4; ⌃⇧5 trở đi không gán.
+            rows.append((digit, [.control, .shift], false, index < QuickBoard.pageCount ? .quickPage(index) : nil))
         }
         return rows
     }()
@@ -171,6 +173,9 @@ struct ControlBindingTests {
         #expect(ControlAction.clearLayer(.slide).isRemoteSafe)
         #expect(!ControlAction.clearLayer(.mask).isRemoteSafe)
         #expect(!ControlAction.toggleLock.isRemoteSafe)
+        // Remote bấm ô theo mã ô (không lệch khi màn điều khiển đổi trang) và đổi trang Bảng bấm nhanh.
+        #expect(ControlAction.runQuickItem(UUID(hashing: "test:quick")).isRemoteSafe)
+        #expect(ControlAction.quickPage(1).isRemoteSafe)
         #expect(!ControlAction.toggleRehearsal.isRemoteSafe)
         #expect(!ControlAction.cutLayer(.slide).isRemoteSafe)
         #expect(!ControlAction.nudgeTransport(seconds: 10).isRemoteSafe)
@@ -190,6 +195,7 @@ struct ControlBindingTests {
         .runQuickItem(UUID(hashing: "test:quick")), .toggleFreeze, .toggleLock, .toggleRehearsal,
         .toggleTimer(slot: 1), .toggleAutoAdvancePause, .setStageMessage("Hết giờ"), .setStageMessage(nil),
         .toggleStageBoard, .stageLayout(1), .stageLock, .stagePreset(5), .stagePage(-1), .palette("preflight"),
+        .quickPage(2),
     ]
 
     @Test("Mã hoá khứ hồi mọi hành động và bảng phím")
@@ -243,5 +249,17 @@ struct ControlBindingTests {
         for variant in CorruptCorpus.all(for: sample, kind: .json) {
             _ = try? JSONDecoder().decode(KeyBindingSet.self, from: variant.data)
         }
+    }
+
+    @Test("Mờ nền khi bật Zoom (31/12): mã hoá đi về, mặc định không gán phím, không cho remote, có dòng ở bảng phím")
+    func zoomBackdropAction() throws {
+        let data = try JSONEncoder().encode(ControlAction.toggleZoomBackdrop)
+        #expect(String(decoding: data, as: UTF8.self) == #"{"type":"toggleZoomBackdrop"}"#)
+        #expect(try JSONDecoder().decode(ControlAction.self, from: data) == .toggleZoomBackdrop)
+        #expect(!ControlAction.toggleZoomBackdrop.isRemoteSafe)
+        #expect(!ControlAction.toggleZoomBackdrop.isSafeWhileTyping)
+        #expect(KeyBindingResolver.label(for: .toggleZoomBackdrop, in: KeyBindingDefaults.table) == nil)
+        let rows = KeyBindingCatalog.groups(macros: [], bindings: KeyBindingDefaults.table).flatMap(\.rows)
+        #expect(rows.contains { $0.action == .toggleZoomBackdrop })
     }
 }

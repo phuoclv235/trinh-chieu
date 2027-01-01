@@ -238,6 +238,11 @@ struct CaptureSourceCard: View {
                     .help(Text("Mọi thứ trên màn này sẽ lên màn chiếu, kể cả thông báo"))
                 }
             }
+            .overlay(alignment: .top) {
+                if case .webPage(let page) = source.kind, page.videoOnlyLink != nil {
+                    VideoOnlyMarks(video: sources.webPages.videos[source.id])
+                }
+            }
             HStack(spacing: 6) {
                 Image(systemName: Self.icon(source.kind)).font(.system(size: 11))
                     .foregroundStyle(isLive ? Palette.accent : Palette.text3).accessibilityHidden(true)
@@ -298,6 +303,17 @@ struct CaptureSourceCard: View {
                 Button("Thiết lập: tên, cắt, tần số…") { sources.edit(source) }
             }
             Button("Chỉnh hình: sáng, màu, xoay…") { sources.openAdjust(source.id) }
+            if let video = sources.webPages.videos[source.id] {
+                let playing = video.phase == .playing || video.phase == .buffering
+                Button(playing ? String(localized: "Dừng video") : String(localized: "Phát video")) {
+                    sources.webPages.togglePlayback(source.id)
+                }
+                Button("Về đầu video") { sources.webPages.restart(source.id) }
+                if case .failed(let error) = video.phase, error.offersWatchPage {
+                    Button("Mở trang xem YouTube") { sources.webPages.openWatchPage(source.id) }
+                }
+                Divider()
+            }
             if source.kind.isWebPage {
                 Button("Mở cửa sổ điều khiển trang") { sources.webPages.openControls(source.id) }
                 Button("Tải lại") { sources.webPages.reload(source.id) }
@@ -395,6 +411,15 @@ struct CaptureSourceCard: View {
         if !sources.hasPermission {
             return CardState(text: String(localized: "Chưa được phép"), lamp: .steady(Palette.late), isWaiting: true)
         }
+        if sources.webPagesWaiting.contains(source.id), pages.statuses[source.id] == nil {
+            var isVideo = false
+            if case .webPage(let page) = source.kind { isVideo = page.videoOnlyLink != nil }
+            return Self.waitingState(isVideo: isVideo)
+        }
+        if let video = pages.videos[source.id], !pages.held.contains(source.id), !sources.denied.contains(source.id) {
+            _ = pages.bufferingTick
+            return Self.videoState(video, now: ProcessInfo.processInfo.systemUptime)
+        }
         return Self.webState(
             source, status: pages.statuses[source.id], denied: sources.denied.contains(source.id),
             liveLayer: environment.show?.state.layer(holdingInput: source.id), held: pages.held.contains(source.id),
@@ -415,6 +440,45 @@ struct CaptureSourceCard: View {
         case .ready: return CardState(text: state.text, lamp: .steady(Palette.ok), isWaiting: false)
         case .waiting: return CardState(text: state.text, lamp: .steady(Palette.late), isWaiting: true)
         }
+    }
+
+    /// Thẻ nguồn Chỉ video (TH.2, mẫu `design/youtube-video-only.html` mục 2).
+    static func videoState(_ video: YouTubePlayback, now: Double) -> CardState {
+        let text = video.statusText(now: now)
+        if video.isPreparing {
+            return CardState(
+                text: text, lamp: .breathing(Palette.freeze), isWaiting: false,
+                hint: String(localized: "Video chạy ngầm vài giây để dấu phát của YouTube không lên LED"))
+        }
+        switch video.phase {
+        case .failed(let error):
+            return CardState(text: text, lamp: .steady(Palette.late), isWaiting: true, hint: error.advice)
+        case .playing:
+            return CardState(text: text, lamp: .breathing(Palette.accent), isWaiting: false)
+        case .buffering where video.isWaitingForNetwork(now: now):
+            return CardState(text: text, lamp: .steady(Palette.late), isWaiting: true)
+        case .buffering:
+            return CardState(text: text, lamp: .breathing(Palette.accent), isWaiting: false)
+        case .loading:
+            return CardState(text: text, lamp: .steady(Palette.late), isWaiting: false)
+        case .ready, .paused, .ended:
+            return CardState(text: text, lamp: .steady(Palette.ok), isWaiting: false)
+        }
+    }
+
+    /// Trang chạy sẵn (Luôn chạy sẵn, Chỉ video) chưa mở vì đã đủ 2 trang web.
+    static func waitingState(isVideo: Bool) -> CardState {
+        CardState(
+            text: String(localized: "Chưa chạy sẵn · đã đủ 2 trang web"), lamp: .steady(Palette.late),
+            isWaiting: true,
+            hint: isVideo ? waitingVideoHint : waitingPageHint)
+    }
+
+    private static var waitingVideoHint: String {
+        String(localized: "Lên màn lúc này LED sẽ đen vài giây. Tắt \"Luôn chạy sẵn\" ở trang khác để chuẩn bị video.")
+    }
+    private static var waitingPageHint: String {
+        String(localized: "Trang chỉ mở khi lên màn. Gỡ một trang khỏi màn hoặc tắt \"Luôn chạy sẵn\" ở trang khác.")
     }
 
     struct CardState: Equatable {
@@ -538,7 +602,7 @@ private struct SetMainButton: View {
                 .background(RoundedRectangle(cornerRadius: 3).fill(Color.black.opacity(0.66)))
                 .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Color.white.opacity(0.55), lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: NodeHostText.setMainHelp))
     }
 }
@@ -616,7 +680,7 @@ private struct AddCameraCard: View {
         } label: {
             AddTileBox(symbol: "video.badge.plus", title: String(localized: "Thêm camera"), isHovered: isHovered)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text("Camera cắm USB, card thu HDMI, camera của máy hoặc iPhone qua Camera Liền mạch"))
         .accessibilityLabel(Text("Thêm camera"))
@@ -639,7 +703,7 @@ private struct AddSourceCard: View {
             AddTileBox(symbol: "plus", title: String(localized: "Thêm nguồn"), isHovered: isHovered)
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .menuIndicator(.hidden)
         .onHover { isHovered = $0 }
         // Lời hướng dẫn cũ dưới lưới đã bỏ (Phuoc 2026-12-16 "Bỏ cụm text này"); giữ ý chính ở chú giải.
@@ -799,5 +863,34 @@ struct CaptureSourceSheet: View {
     private func fact(_ label: String, _ value: String) -> some View {
         (Text(verbatim: label + " ") + Text(verbatim: value).foregroundColor(Palette.text2))
             .font(.system(size: 11)).foregroundStyle(Palette.text3)
+    }
+}
+
+/// Nhãn "Chỉ video" và vạch tiến độ mảnh trên hình thẻ nguồn (TH.2, mẫu mục 2).
+private struct VideoOnlyMarks: View {
+    /// `nil` khi trang chưa mở: chỉ có nhãn, chưa có vạch tiến độ.
+    let video: YouTubePlayback?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Chỉ video").font(.system(size: 9, weight: .semibold)).foregroundStyle(.white)
+                    .padding(.horizontal, 5).padding(.vertical, 2)
+                    .background(Capsule().fill(Color.black.opacity(0.55)))
+                Spacer(minLength: 0)
+            }
+            .padding(6)
+            Spacer(minLength: 0)
+            if let video, video.duration > 0 {
+                GeometryReader { proxy in
+                    Rectangle().fill(Palette.accent)
+                        .frame(width: proxy.size.width * min(max(video.shownTime / video.duration, 0), 1), height: 2)
+                }
+                .frame(height: 2)
+                .accessibilityHidden(true)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+        .allowsHitTesting(false)
     }
 }

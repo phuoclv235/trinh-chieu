@@ -464,7 +464,7 @@ private struct StandbyStepRemoveButton: View {
                 .frame(width: Metrics.controlHeightSmall, height: Metrics.controlHeightSmall)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text(verbatim: StandbyText.stepsRemove))
         .accessibilityLabel(Text(verbatim: StandbyText.stepsRemove))
@@ -550,7 +550,7 @@ private struct StandbyStepMenuRow: View {
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isLit ? Palette.accent : Color.clear))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
     }
 }

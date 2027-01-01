@@ -31,6 +31,10 @@ struct LookStrip: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 BandFoldButton()
                 Text("Cảnh").blockTitleStyle()
+                    // Không gãy chữ (English 1180: "LOO / K"); nút bên cạnh co lại trước.
+                    .lineLimit(1)
+                    .fixedSize()
+                    .layoutPriority(1)
                 Spacer(minLength: 8)
                 visibilityMenu(all)
                 Button {
@@ -107,6 +111,7 @@ struct LookStrip: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
+        .menuHover()
         .font(Typography.control)
         .foregroundStyle(Palette.text2)
         .help(Text("Tick các cảnh hiện trên dải này"))

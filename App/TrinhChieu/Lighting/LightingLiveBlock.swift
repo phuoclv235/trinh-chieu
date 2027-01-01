@@ -101,7 +101,7 @@ private struct LightingLiveFull: View {
                     } label: {
                         Image(systemName: "xmark").font(.system(size: 9, weight: .semibold))
                     }
-                    .buttonStyle(.plain).foregroundStyle(Palette.text3)
+                    .buttonStyle(.hoverPlain).foregroundStyle(Palette.text3)
                     .accessibilityLabel(Text("Ẩn lời báo"))
                 }
             }
@@ -339,6 +339,7 @@ private struct GrandMasterRow: View {
                     dragging = nil
                 }
             }
+            .tint(Palette.accent)
             .controlSize(.small)
             .accessibilityLabel(Text("Cần tổng"))
             Text(verbatim: LightingLiveText.percent(shown)).font(Typography.number).foregroundStyle(Palette.text)

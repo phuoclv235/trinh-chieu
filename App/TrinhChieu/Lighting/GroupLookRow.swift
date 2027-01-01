@@ -66,6 +66,7 @@ struct LookControls: View {
         VStack(alignment: .leading, spacing: 8) {
             line(String(localized: "Độ sáng"), value: LightSceneEditing.percent(look.intensity ?? 1)) {
                 Slider(value: binding(\.intensityValue), in: 0...1)
+                    .tint(Palette.accent)
                     .accessibilityLabel(Text(verbatim: UIText.s("Độ sáng %@", "\(subject)")))
             }
             switch kind {
@@ -109,7 +110,7 @@ struct LookControls: View {
                         .frame(width: 20, height: 20)
                         .overlay(Circle().strokeBorder(selected ? Palette.text : Palette.lineStrong, lineWidth: 1.5))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .accessibilityLabel(
                     Text(
                         verbatim: UIText.s(

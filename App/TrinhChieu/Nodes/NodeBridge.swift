@@ -1879,7 +1879,7 @@ import os
             liveItemID = itemID
         }
         var extra: [MediaID] = []
-        for slot in environment.quickSlots {
+        for slot in environment.quickBoardAllSlots {
             switch slot.item.target {
             case .media(let id, _):
                 extra.append(id)

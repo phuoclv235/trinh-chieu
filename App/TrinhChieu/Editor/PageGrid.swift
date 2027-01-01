@@ -3,20 +3,24 @@ import SwiftUI
 
 /// Lưới trang của chế độ Lời (mẫu `design/editor-modes.html`, T1.32 mục 3.3): mọi trang theo đoạn, thứ tự gốc. Bấm thẻ
 /// thì cột lời cuộn tới khối lời của trang, bấm đúp thì sang Thiết kế. Kéo thả, menu và phím như cột Trang
-/// (``SectionList``), thêm mũi tên trái phải.
+/// (``SectionList``), thêm mũi tên trái phải. Thanh kéo ở đáy đổi cỡ slide, mỗi nấc thêm hay bớt đúng một cột (mẫu
+/// `design/editor-lean.html`, Phuoc 2026-12-31 "cho phép thay đổi size slide").
 struct PageGrid: View {
     let presentation: Presentation
     @Environment(AppEnvironment.self) private var environment
     @FocusState private var isFocused: Bool
     @State private var relabeling: SlideGroup?
+    /// Bề rộng thẻ đã chọn (0 là mặc định): nhớ bề rộng chứ không nhớ số cột, để kéo rộng cửa sổ thì slide giữ cỡ.
+    @AppStorage(EditorLayoutState.gridCardKey) private var cardWidth: Double = 0
 
     var body: some View {
         let cards = environment.editorCards()
         let cardByID = Dictionary(
             (cards?.cards ?? []).map { ($0.slideID, $0) }, uniquingKeysWith: { first, _ in first })
-        VStack(spacing: 0) {
-            GeometryReader { proxy in
-                let columns = EditorLayout.gridColumns(width: proxy.size.width)
+        GeometryReader { proxy in
+            let width = Double(proxy.size.width)
+            let columns = EditorLayout.gridColumns(width: width, card: cardWidth)
+            VStack(spacing: 0) {
                 grid(columns: columns, cards: cardByID)
                     .focusable()
                     .focusEffectDisabled()
@@ -30,10 +34,9 @@ struct PageGrid: View {
                     .onKeyPress(.rightArrow) { move { $0 + 1 } }
                     .onKeyPress(.upArrow) { move { row(from: $0, by: -1, columns: columns) } }
                     .onKeyPress(.downArrow) { move { row(from: $0, by: 1, columns: columns) } }
+                footer(width: width, columns: columns)
             }
-            footer
         }
-        .background(Palette.bgStage)
         .background { shortcuts }
         .sheet(item: $relabeling) { group in
             GroupLabelSheet(group: group) { label in
@@ -84,27 +87,40 @@ struct PageGrid: View {
                         SlideActions.dropAtEnd(items, in: presentation, environment: environment)
                     }
             }
+            .thinScrollers()
             .onAppear {
                 if let selected { proxy.scrollTo(selected) }
             }
             .onChange(of: selected) { _, id in
                 if let id { proxy.scrollTo(id) }
             }
+            // Đổi cỡ slide thì trang đang chọn vẫn nằm trong khung nhìn.
+            .onChange(of: columns) {
+                if let selected { proxy.scrollTo(selected) }
+            }
         }
     }
 
-    private var footer: some View {
-        HStack {
+    private func footer(width: Double, columns: Int) -> some View {
+        let range = EditorLayout.gridColumnRange(width: width)
+        return HStack(spacing: 8) {
             Text(verbatim: String(format: String(localized: "%lld slides"), presentation.slideCount))
                 .font(Typography.numberSmall)
                 .foregroundStyle(Palette.text3)
                 .lineLimit(1)
             Spacer(minLength: 0)
+            // Thanh đi từ nhiều cột (slide nhỏ) sang ít cột (slide lớn).
+            SlideSizeControl(
+                value: Binding(
+                    get: { Double(range.upperBound - columns) },
+                    set: { value in
+                        let wanted = range.upperBound - Int(saturating: value.rounded())
+                        if wanted != columns { cardWidth = EditorLayout.gridCard(columns: wanted, width: width) }
+                    }),
+                range: 0...Double(range.count - 1), step: 1, sliderWidth: 120)
         }
         .padding(.horizontal, InspectorMetrics.margin)
-        .frame(height: 28)
-        .background(Palette.bgPanel)
-        .overlay(alignment: .top) { Hairline() }
+        .frame(height: 36)
     }
 
     /// `⌘↩` thêm trang sau trang đang chọn, `⌘D` nhân đôi.
@@ -171,20 +187,17 @@ private struct PageGridHeader: View {
                 GroupMenu(group: group, onRelabel: onRelabel)
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Palette.text3)
-                    .frame(width: 22, height: 20)
-                    .contentShape(Rectangle())
             }
             .menuStyle(.button)
-            .buttonStyle(.plain)
+            .buttonStyle(EditorPlateStyle(small: true, isQuiet: true))
             .menuIndicator(.hidden)
             .fixedSize()
+            .menuHover()
             .help(Text("Đổi tên, màu, xoá đoạn"))
             .accessibilityLabel(Text("Đổi tên, màu, xoá đoạn"))
             Spacer(minLength: 0)
         }
-        .frame(height: 22)
+        .frame(height: 24)
         .background(isTargeted ? Palette.accentSoft : Color.clear)
         .contentShape(Rectangle())
         .draggable(DragPayload.group(group.id).string) {
@@ -203,7 +216,7 @@ private struct PageGridHeader: View {
     }
 }
 
-/// Thẻ trang 16:9, số trang ở góc trái trên; trang đang chọn viền cam đất.
+/// Thẻ trang 16:9, số trang ở góc trái trên; rê thì sáng lên, trang đang chọn viền cam đất.
 private struct PageCard: View {
     let slide: Slide
     let number: Int
@@ -225,26 +238,10 @@ private struct PageCard: View {
         SlideThumbnail(slide: slide, card: card)
             .aspectRatio(16 / 9, contentMode: .fit)
             .clipShape(RoundedRectangle(cornerRadius: 4))
-            .overlay(
-                RoundedRectangle(cornerRadius: 4)
-                    .strokeBorder(isHovered ? Palette.text3 : Palette.lineStrong, lineWidth: 1)
-            )
+            .overlay { SlideHoverLift(isHovered: isHovered) }
             .opacity(slide.enabled ? 1 : 0.45)
-            .overlay(alignment: .topLeading) {
-                Text(verbatim: "\(number)")
-                    .font(Typography.numberSmall)
-                    .foregroundStyle(.white.opacity(0.87))
-                    .padding(.horizontal, 4)
-                    .background(RoundedRectangle(cornerRadius: 3).fill(.black.opacity(0.45)))
-                    .padding(EdgeInsets(top: 4, leading: 5, bottom: 0, trailing: 0))
-            }
-            .overlay {
-                if isSelected || isTargeted {
-                    RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(isSelected ? Palette.accent : Palette.accentLine, lineWidth: 2)
-                        .padding(-3)
-                }
-            }
+            .overlay(alignment: .topLeading) { PageNumberTag(number: number) }
+            .overlay { SlideSelectionRing(isSelected: isSelected, isTargeted: isTargeted) }
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
             } action: {
@@ -270,5 +267,47 @@ private struct PageCard: View {
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { onSelect() }
             .accessibilityAction(named: Text("Thiết kế")) { onOpen() }
+    }
+}
+
+/// Rê chuột: phủ trắng nhạt lên thẻ trang, thấy được trên cả trang nền đen.
+struct SlideHoverLift: View {
+    let isHovered: Bool
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 4)
+            .fill(.white.opacity(isHovered ? 0.1 : 0))
+            .strokeBorder(Palette.bgRaised, lineWidth: 1)
+            .allowsHitTesting(false)
+    }
+}
+
+/// Số trang ở góc thẻ (lưới trang và cột Trang).
+struct PageNumberTag: View {
+    let number: Int
+
+    var body: some View {
+        Text(verbatim: "\(number)")
+            .font(Typography.numberSmall)
+            .foregroundStyle(.white.opacity(0.87))
+            .padding(.horizontal, 4)
+            .background(RoundedRectangle(cornerRadius: 3).fill(.black.opacity(0.45)))
+            .padding(EdgeInsets(top: 4, leading: 5, bottom: 0, trailing: 0))
+            .allowsHitTesting(false)
+    }
+}
+
+/// Viền cam của trang đang chọn, hoặc chỗ sắp thả.
+struct SlideSelectionRing: View {
+    let isSelected: Bool
+    var isTargeted = false
+
+    var body: some View {
+        if isSelected || isTargeted {
+            RoundedRectangle(cornerRadius: 6)
+                .strokeBorder(isSelected ? Palette.accent : Palette.accentLine, lineWidth: 2)
+                .padding(-3)
+                .allowsHitTesting(false)
+        }
     }
 }

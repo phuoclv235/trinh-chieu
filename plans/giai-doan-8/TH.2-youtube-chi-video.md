@@ -53,7 +53,9 @@ PR 0 (Mac Studio, mở rộng `Tools/web-probe`): với một video công khai c
 ## 5. Phát trên LED
 
 - Lên màn (thẻ vào một Cảnh đang chiếu): `autoplayOnAir` thì phát từ vị trí hiện tại. Rời màn: `pauseOffAir` thì dừng, giữ vị trí.
-- Dừng do người điều khiển hay do luật: Hệ thống bật Giữ hình (`InputFrameHub.setHold`) trước, rồi mới ra lệnh dừng, nên lớp phủ của trình phát không lên LED. Phát lại: ra lệnh phát, thả Giữ hình khi trình phát báo `đang phát` và đã qua 2 khung mới.
+- Dừng do người điều khiển hay do luật: Hệ thống bật Giữ hình (`InputFrameHub.setHold`) trước, rồi mới ra lệnh dừng, nên lớp phủ của trình phát không lên LED.
+- Phát (từ lúc dừng, sẵn sàng hay đã hết), đổi 01/01/2027 theo phương án A (thử tay PR 676 @722a2da: mỗi lần chuyển sang phát, YouTube tự vẽ dấu tròn giữa hình khoảng 2,5 đến 3,5 giây, `controls=0` không tắt được, điều khoản không cho che): LED giữ khung đang hiện, trình phát tắt tiếng, tua lùi `YouTubePlayback.warmupSeconds` (3,5 giây, hằng số duy nhất) rồi phát; chạy tới đúng khung đang giữ thì mở tiếng và thả Giữ hình. Không đủ chỗ lùi (gần chỗ bắt đầu): phát từ đó, đủ giây thì tua về rồi thả sau 0,5 giây. Thẻ ghi "Đang chuẩn bị · LED giữ hình". Quá 15 giây chưa xong thì thả. Video trực tiếp phát luôn.
+- Nguồn Chỉ video luôn chạy sẵn (`WebPageRef.runsAhead`): mở ngay, mồi khung đầu (phát tắt tiếng 1,5 giây rồi dừng, tua về chỗ bắt đầu), nên lên màn là có khung để giữ. Quá ngân sách 2 trang thì thẻ báo "Chưa chạy sẵn · đã có 2 trang web đang chạy" (`InputDemand.webPages(...).waiting`), không lặng lẽ đen lúc lên màn.
 - Dừng sớm: trang hỏi thời gian 4 lần mỗi giây; tới `thời lượng − stopEarly` thì Giữ hình rồi dừng; `.loop` thì tua về `start` và phát tiếp (có khoảng đen ngắn của trình phát, Giữ hình che đi).
 - Đang chờ mạng (`buffering` quá 3 giây): LED giữ khung cuối (đường TH.1 có sẵn), cảnh báo nhẹ "YouTube đang chờ mạng". Có mạng lại thì chạy tiếp, tự thả.
 - Quảng cáo: IFrame API không báo có quảng cáo. Hệ thống không dò, không chặn. Hộp thiết lập và bài Hướng dẫn ghi rõ rủi ro.
@@ -105,4 +107,15 @@ Chữ mới có bản Anh trong `Localizable.xcstrings` ngay trong PR (TQ.1). Kh
 
 ## 12. Kết quả bản thử PR 0
 
-Chưa chạy.
+Chạy trên Mac Studio 30/12 tại commit 7590ac3 (`Tools/youtube-probe`, video mẫu của Google, dài 1344 giây):
+
+| Gốc trang | Kết quả |
+| --- | --- |
+| Không gốc (`loadHTMLString` không baseURL) | Sẵn sàng 0,8 s rồi lỗi 153 ngay, origin `null`. Không dùng được |
+| `https://phuoclv235.github.io` | Sẵn sàng 0,5 s; phát, dừng, tua, hết đúng thứ tự trạng thái (1, 2, 3, 1, 0). Dùng được |
+| `http://127.0.0.1:8765` | Như GitHub từng bước. Dùng được (đường lùi) |
+
+- Chọn gốc GitHub Pages (`YouTubePlayerPage.defaultBaseURL`), không cần mở cổng trên máy.
+- Ảnh khi dừng sạch: không tiêu đề, không dải video khác, không nút phát.
+- 3 giây trước khi hết CÓ thẻ cuối ở góc phải trên: xác nhận cần Dừng sớm.
+- Lệnh tắt phụ đề: track đọc lại trước và sau lệnh đều là tiếng Anh, nhưng ảnh sau lệnh không có dòng phụ đề nào. Cần xác nhận lại với video và tài khoản đang bật phụ đề khi thử tay PR 2.

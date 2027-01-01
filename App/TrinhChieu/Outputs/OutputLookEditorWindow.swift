@@ -16,6 +16,10 @@ struct OutputLookEditorWindow: View {
     /// Cảnh đang mở trong trình soạn (UUID dạng chuỗi), chung với dải Cảnh: "Sửa trong trình soạn cảnh" đặt khoá này
     /// rồi mở cửa sổ. Trình soạn chỉ soạn, không đổi cảnh trên LED (Phuoc 2026-12-03, sau thử #122).
     static let selectionKey = "lookEditor.selectedLook"
+    /// Thẻ đầu ra đang soạn (máy nhớ); bảng Kiểm tra đặt khoá này khi mở một Cảnh của đầu ra cụ thể.
+    static let targetKey = "lookEditor.target"
+    /// Ô cần chọn sẵn khi mở (bảng Kiểm tra: ô nguồn vào thiếu); chọn xong thì xoá khoá.
+    static let regionKey = "lookEditor.requestedRegion"
 
     @Environment(AppEnvironment.self) private var environment
     @State private var look: OutputLook?
@@ -30,6 +34,7 @@ struct OutputLookEditorWindow: View {
     /// Dòng báo sau lần Áp dụng (đang đóng băng).
     @State private var applyNote: String?
     @AppStorage(OutputLookEditorWindow.selectionKey) private var requestedID = ""
+    @AppStorage(OutputLookEditorWindow.regionKey) private var requestedRegionRaw = ""
     @State private var selectedRegionID: UUID?
     /// Khối màn nhắc đang chọn ở thẻ Màn hình nhắc (TB.7); chọn khối thì bỏ chọn vùng và ngược lại.
     @State private var selectedBlockID: UUID?
@@ -43,7 +48,7 @@ struct OutputLookEditorWindow: View {
     /// Lỗi của lần xoá gần nhất; hiện thay dòng hướng dẫn ở đầu khung vẽ.
     @State private var deleteError: String?
     /// Đầu ra đang soạn (thẻ LED, Cửa sổ phát); máy nhớ.
-    @AppStorage("lookEditor.target") private var targetRaw = OutputTarget.program.rawValue
+    @AppStorage(OutputLookEditorWindow.targetKey) private var targetRaw = OutputTarget.program.rawValue
     /// Z31: thẻ đầu ra trước khi bấm sang thẻ khác lúc còn bản nháp; chọn "Ở lại cảnh này" thì trả thẻ về đây để thẻ
     /// và khung vẽ khớp nhau.
     @State private var revertTargetRaw: String?
@@ -107,6 +112,9 @@ struct OutputLookEditorWindow: View {
         .onChange(of: selectedRegionID) { _, id in
             if id != nil { selectedBlockID = nil }
         }
+        // Chọn sẵn ô được yêu cầu khi cảnh đó đã nạp, ở mọi cỡ cửa sổ (Mac Studio thử PR 687: 1180 không chọn).
+        .onChange(of: look?.id, initial: true) { selectRequestedRegion() }
+        .onChange(of: requestedRegionRaw) { selectRequestedRegion() }
         .onChange(of: selectedBlockID) { _, id in
             if id != nil { selectedRegionID = nil }
         }
@@ -245,7 +253,7 @@ struct OutputLookEditorWindow: View {
                 RoundedRectangle(cornerRadius: Metrics.radius)
                     .fill(item.id == look?.id ? Palette.accentSoft : Color.clear))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
     }
 
     // MARK: - Thanh trên khung vẽ
@@ -404,7 +412,7 @@ struct OutputLookEditorWindow: View {
                     )
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             Button {
                 var updated = look
                 updated.setLocked(!region.locked, of: region.id)
@@ -413,7 +421,7 @@ struct OutputLookEditorWindow: View {
                 Image(systemName: region.locked ? "lock.fill" : "lock.open")
                     .foregroundStyle(region.locked ? Palette.text : Palette.text3)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .disabled(look.builtIn)
             .help(
                 Text(
@@ -679,6 +687,7 @@ struct OutputLookEditorWindow: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
+            .menuHover()
             .font(Typography.control)
             .disabled(full && target != .stage)
             if full {
@@ -821,7 +830,7 @@ struct OutputLookEditorWindow: View {
             }
             .keyboardShortcut("[", modifiers: .command)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .frame(width: 0, height: 0)
         .opacity(0)
         .accessibilityHidden(true)
@@ -1160,7 +1169,7 @@ struct OutputLookEditorWindow: View {
                     .foregroundStyle(output == target ? Palette.text : Palette.text2)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .help(
                     Text(verbatim: output == .stage ? "Soạn Cảnh cho màn hình nhắc, thêm trang kế, ghi chú, giờ" : ""))
             }
@@ -1376,6 +1385,14 @@ extension OutputLookEditorWindow {
     var onAirTargets: Set<OutputTarget> {
         guard let id = look?.id, let state = environment.show?.state else { return [] }
         return state.targets(showingLook: id)
+    }
+
+    private func selectRequestedRegion() {
+        guard let id = UUID(uuidString: requestedRegionRaw), let look,
+            look.regions.contains(where: { $0.id == id })
+        else { return }
+        selectedRegionID = id
+        requestedRegionRaw = ""
     }
 
     /// Mở `stored` để soạn; còn bản nháp trong bộ nhớ của đúng cảnh này thì nạp lại (hoàn tác về bản thư viện được).

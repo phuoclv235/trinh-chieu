@@ -47,6 +47,7 @@ extension AppEnvironment {
         case .clearAll: done = send(.clearAll) == .applied
         case .clearLayer(let layer): done = clearLayerByAction(layer)
         case .quickSlot(let index): done = runQuickSlot(index)
+        case .quickPage(let page): done = showQuickBoardPage(page)
         case .look(let index): done = switchLook(at: index)
         case .runMacro(let id): done = runMacroByAction(id)
         case .toggleAudioPause: done = toggleAudioPause()
@@ -66,6 +67,9 @@ extension AppEnvironment {
         case .toggleZoomRibbon: done = toggleZoomRibbon()
         case .toggleProgramAudio: done = nodes.toggleProgramAudio(self)
         case .addMediaCue: done = addMediaCueByKey()
+        case .toggleZoomBackdrop:
+            setZoomBackdrop(!settings.value.zoomBackdrop)
+            done = true
         case .lightScene(let index):
             // Đang Khoá vẫn chạy như các phím chiếu; Tập dượt không đụng đèn (TL.8 mục 6.2).
             done = show?.state.isRehearsal == true ? false : lighting.pressScene(at: index)

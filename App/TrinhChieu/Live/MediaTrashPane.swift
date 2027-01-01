@@ -226,7 +226,7 @@ struct MediaTrashPane: View {
             } label: {
                 Text("Xoá hẳn tất cả…").font(Typography.small).foregroundStyle(Palette.danger).underline()
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .disabled(items.isEmpty)
         }
         .padding(.horizontal, 16)
@@ -517,7 +517,7 @@ private struct MediaTrashCard: View {
             }
             .frame(width: 18, height: 18)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .padding(5)
         .accessibilityLabel(Text(verbatim: UIText.s("Chọn %@", "\(item.info.originalName)")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -534,7 +534,7 @@ private struct MediaTrashCard: View {
             .frame(height: 22)
             .background(RoundedRectangle(cornerRadius: 4).fill(Color.black.opacity(0.72)))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .padding(5)
         .accessibilityLabel(Text(verbatim: UIText.s("Khôi phục %@", "\(item.info.originalName)")))
     }

@@ -41,7 +41,7 @@ private struct ControlButtonBody: View {
             .environment(\.keyCapInk, hasFill && isEnabled ? foreground : nil)
             .background(RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(background))
             .contentShape(RoundedRectangle(cornerRadius: Metrics.radiusControl))
-            .brightness(isHovered && (kind == .primary || kind == .danger) ? 0.04 : 0)
+            .brightness(hasFill && isEnabled ? (configuration.isPressed ? -0.04 : (isHovered ? 0.08 : 0)) : 0)
             .onHover { isHovered = $0 }
     }
 
@@ -70,6 +70,70 @@ private struct ControlButtonBody: View {
     }
 }
 
+/// Nút tự vẽ (thay `.plain`): rê chuột thì phủ lớp sáng `Palette.hoverLift` lên đúng khối nút, bấm thì mờ như `.plain`
+/// (Phuoc 2026-12-31: "Tất cả các nút bấm phải có chuyển màu hover"). Nút nào đã tự đổi màu khi rê thì giữ `.plain`;
+/// `scripts/kiem-nut-re.py` chặn `.plain` mới không có xử lý rê.
+struct HoverPlainButtonStyle: ButtonStyle {
+    var radius: CGFloat = Metrics.radiusControl
+
+    func makeBody(configuration: Configuration) -> some View {
+        HoverPlainBody(configuration: configuration, radius: radius)
+    }
+}
+
+private struct HoverPlainBody: View {
+    let configuration: ButtonStyleConfiguration
+    let radius: CGFloat
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    var body: some View {
+        configuration.label
+            .overlay {
+                if isEnabled && isHovered {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(Palette.hoverLift)
+                        .allowsHitTesting(false)
+                }
+            }
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .onHover { isHovered = $0 }
+    }
+}
+
+extension ButtonStyle where Self == HoverPlainButtonStyle {
+    /// Như `.plain` nhưng đổi màu khi rê.
+    static var hoverPlain: HoverPlainButtonStyle { HoverPlainButtonStyle() }
+}
+
+/// Màu rê cho `Menu` hiện như nút (Phuoc 2026-12-31 "Tất cả các nút bấm phải có chuyển màu hover"). Trên macOS `Menu`
+/// không chạy thân `ButtonStyle` tự viết khi rê, nên phủ `Palette.hoverLift` từ bên ngoài. Đặt ngay sau `.fixedSize()`
+/// của menu để lớp phủ ôm đúng khối nút; `scripts/kiem-nut-re.py` chặn `.menuStyle` thiếu dòng này.
+struct MenuHoverModifier: ViewModifier {
+    var radius: CGFloat
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if isEnabled && isHovered {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(Palette.hoverLift)
+                        .allowsHitTesting(false)
+                }
+            }
+            .onHover { isHovered = $0 }
+    }
+}
+
+extension View {
+    /// Xem `MenuHoverModifier`.
+    func menuHover(radius: CGFloat = Metrics.radiusControl) -> some View {
+        modifier(MenuHoverModifier(radius: radius))
+    }
+}
+
 /// Nút biểu tượng vuông 30 px (`.ibtn`): nền xám không viền, bật thì nền cam nhạt. Luôn có chú giải kèm phím tắt
 /// và nhãn trợ năng.
 struct IconButton: View {
@@ -94,9 +158,14 @@ struct IconButton: View {
                     RoundedRectangle(cornerRadius: Metrics.radiusControl)
                         .fill(isOn ? Palette.accentSoft : (isHovered ? Palette.bgHover : Palette.bgRaised))
                 )
+                .overlay {
+                    if isOn && isHovered {
+                        RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(Palette.hoverLift)
+                    }
+                }
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(helpText)
         .accessibilityLabel(Text(label))
@@ -232,13 +301,30 @@ struct Hairline: View {
 /// Tên vùng toạ độ của rãnh `SegmentedChoice` (hằng toàn tệp vì kiểu chung không có thuộc tính tĩnh lưu trữ).
 private let segmentedChoiceSpace = "segmented-choice"
 
-/// Điều khiển phân đoạn (`.seg`): rãnh chìm `--bg-stage`, mục đang chọn là phiến xám `--bg-pressed` trượt "kéo giãn"
+/// Cách `SegmentedChoice` báo mục đang chọn. Phuoc 2027-01-01: "Vì indicator các nút bấm có màu cam nên dễ nhìn hơn".
+enum ChoiceIndicator {
+    /// Rãnh chìm, phiến xám (ô Zoom, có kiểu riêng).
+    case plate
+    /// Nhóm nền xám nút, mục đang chọn sáng hơn và có vạch cam 2 px ở đáy. Kiểu chung của app.
+    case underline
+    /// Nhóm nền xám nút, mục đang chọn nền cam nhạt chữ cam (Lời / Thiết kế trên thanh công cụ).
+    case tinted
+}
+
+extension EnvironmentValues {
+    /// Kiểu báo mục đang chọn của mọi `SegmentedChoice` trong khung.
+    @Entry var choiceIndicator: ChoiceIndicator = .underline
+}
+
+/// Điều khiển phân đoạn (`.seg`): nhóm nền nút, mục đang chọn là phiến `--bg-pressed` có vạch cam, trượt "kéo giãn"
 /// sang mục mới như Slate (cạnh đi trước 230 ms, cạnh theo sau 430 ms; mẫu `design/khong-vien/`, Phuoc duyệt
-/// 2026-12-30). Không viền, không vạch cam. Mọi mục cùng độ đậm chữ để bề ngang không nhảy khi chọn.
+/// 2026-12-30). Kiểu có màu cam chọn bằng `choiceIndicator` của môi trường. Mọi mục cùng độ đậm chữ để bề ngang không nhảy khi chọn.
 struct SegmentedChoice<Value: Hashable>: View {
     struct Option {
         let value: Value
         let title: String
+        /// Có thì mục hiện biểu tượng này, `title` thành chú giải và nhãn trợ năng.
+        var systemImage: String?
     }
 
     let options: [Option]
@@ -255,6 +341,7 @@ struct SegmentedChoice<Value: Hashable>: View {
     var marks: [Value: Color] = [:]
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.choiceIndicator) private var style
     /// Khung từng mục trong rãnh (toạ độ `space`).
     @State private var frames: [Int: CGRect] = [:]
     /// Hai cạnh của phiến, tính từ mép trái rãnh; hoạt cảnh riêng từng cạnh để phiến kéo giãn.
@@ -262,7 +349,8 @@ struct SegmentedChoice<Value: Hashable>: View {
     @State private var trailing: CGFloat = 0
     @State private var placedIndex: Int?
 
-    private static var inset: CGFloat { 2 }
+    /// Phiến xám nằm lọt trong rãnh; hai kiểu cam lấp kín chiều cao nhóm.
+    private var inset: CGFloat { style == .plate ? 2 : 0 }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -273,10 +361,19 @@ struct SegmentedChoice<Value: Hashable>: View {
                     selection = option.value
                 } label: {
                     HStack(spacing: 5) {
-                        Text(verbatim: option.title)
-                            .font(Typography.controlStrong)
-                            .foregroundStyle(selected ? Palette.text : Palette.text2)
-                            .lineLimit(1)
+                        Group {
+                            if let systemImage = option.systemImage {
+                                Image(systemName: systemImage)
+                                    .font(.system(size: 12, weight: .medium))
+                                    .accessibilityLabel(Text(verbatim: option.title))
+                            } else {
+                                Text(verbatim: option.title)
+                                    .font(Typography.controlStrong)
+                                    .lineLimit(1)
+                            }
+                        }
+                        .foregroundStyle(
+                            selected ? (style == .tinted ? Palette.accent : Palette.text) : Palette.text2)
                         if let mark = marks[option.value] {
                             Circle().fill(mark).frame(width: 6, height: 6)
                         }
@@ -285,10 +382,15 @@ struct SegmentedChoice<Value: Hashable>: View {
                     .frame(maxWidth: fills ? .infinity : nil, maxHeight: .infinity)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
+                .overlay(alignment: .leading) {
+                    if style != .plate, index > 0 {
+                        Rectangle().fill(Palette.bgPanel).frame(width: 1).allowsHitTesting(false)
+                    }
+                }
                 .disabled(isDisabled)
                 .opacity(isDisabled ? 0.4 : 1)
-                .help(isDisabled ? (disabledHelp ?? "") : "")
+                .help(isDisabled ? (disabledHelp ?? "") : (option.systemImage == nil ? "" : option.title))
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .onGeometryChange(for: CGRect.self) { proxy in
                     proxy.frame(in: .named(segmentedChoiceSpace))
@@ -298,11 +400,11 @@ struct SegmentedChoice<Value: Hashable>: View {
                 }
             }
         }
-        .padding(Self.inset)
+        .padding(inset)
         .background(alignment: .leading) { indicator }
         .coordinateSpace(.named(segmentedChoiceSpace))
         .frame(height: small ? Metrics.controlHeightSmall : Metrics.controlHeight)
-        .background(Palette.bgStage)
+        .background(style == .plate ? Palette.bgStage : Palette.bgRaised)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusControl + 1))
         .fixedSize(horizontal: !fills, vertical: true)
         .onChange(of: selection) { place(animated: !reduceMotion) }
@@ -318,11 +420,16 @@ struct SegmentedChoice<Value: Hashable>: View {
     /// thời lượng nên phiến giãn ra ở hướng đi rồi co lại ở đuôi.
     private var indicator: some View {
         GeometryReader { proxy in
-            RoundedRectangle(cornerRadius: Metrics.radiusControl - 1)
-                .fill(Palette.bgPressed)
+            RoundedRectangle(cornerRadius: style == .plate ? Metrics.radiusControl - 1 : 0)
+                .fill(style == .tinted ? Palette.accentSoft : Palette.bgPressed)
+                .overlay(alignment: .bottom) {
+                    if style == .underline {
+                        Rectangle().fill(Palette.accent).frame(height: 2)
+                    }
+                }
                 .padding(.leading, leading)
                 .padding(.trailing, max(0, proxy.size.width - trailing))
-                .padding(.vertical, Self.inset)
+                .padding(.vertical, inset)
                 .opacity(placedIndex == nil ? 0 : 1)
         }
         .allowsHitTesting(false)

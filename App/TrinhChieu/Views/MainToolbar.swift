@@ -122,7 +122,7 @@ struct RemoteIndicator: View {
                 .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text(verbatim: summary))
             .accessibilityLabel(Text(verbatim: summary))
         }
@@ -166,7 +166,7 @@ struct ModeSwitcher: View {
                 }
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .keyboardShortcut(key, modifiers: .command)
         .help(Text(title) + Text(verbatim: " (⌘\(key.character))"))
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -205,7 +205,7 @@ struct ToolbarClock: View {
             .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text("Giờ thật; bấm để xem giờ của mục đang chiếu"))
         .accessibilityLabel(Text("Giờ thật"))
         .popover(isPresented: $showsDetails, arrowEdge: .bottom) {
@@ -257,7 +257,7 @@ struct PaletteLauncher: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text("Open command palette") + Text(verbatim: " (⌘K)"))
         .accessibilityLabel(Text("Open command palette"))
@@ -331,7 +331,7 @@ struct LiveOutputToggle: View {
             .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(isOn ? Palette.accent : Palette.bgStage))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         // Không có phím tắt (Phuoc 2026-12-23 "Bật tắt nút Live, không phím tắt"): lỡ tay bấm phím giữa buổi nhóm là
         // gỡ màn LED, lộ màn nền máy lên LED. Chỉ bấm nút, công tắc ở bảng ⚙ khung LED hay Bảng lệnh ⌘K.
         .help(
@@ -363,7 +363,7 @@ struct RehearsalToggle: View {
                 title: isOn ? "Rehearsing" : "Rehearsal", keys: "⌘R", isOn: isOn, tint: Palette.warn,
                 soft: Palette.warnSoft, breathes: true)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .keyboardShortcut("r", modifiers: .command)
         .disabled(environment.show == nil)
         .help(Text("Run the show while the main output stays unchanged") + Text(verbatim: " (⌘R)"))
@@ -387,7 +387,7 @@ struct FreezeToggle: View {
                 title: "Freeze", keys: "⌘⇧F", isOn: isOn, tint: Palette.freeze, soft: Palette.freezeSoft,
                 breathes: false)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .keyboardShortcut("f", modifiers: [.command, .shift])
         .disabled(environment.show == nil)
         .help(Text("Hold the picture currently shown") + Text(verbatim: " (⌘⇧F)"))
@@ -397,7 +397,8 @@ struct FreezeToggle: View {
 }
 
 /// Khoá khi đang nhóm (`⌘L`, TD.2): chặn xoá, kéo, sửa mục của chương trình đang chạy; chiếu vẫn như thường.
-/// Đang khoá dùng chữ sáng và gạch chân trung tính, không cam đất (cam đất chỉ nghĩa "đang lên màn"), không đỏ.
+/// Đang khoá nhuộm tím khoá `Palette.lock` như Freeze và Tập dượt (đèn, chữ, nền nhạt) để dễ thấy (Phuoc 2026-12-31);
+/// không cam đất (cam đất chỉ nghĩa "đang lên màn"), không đỏ.
 /// Thao tác bị chặn thì nút rung nhẹ.
 struct LockToggle: View {
     @Environment(AppEnvironment.self) private var environment
@@ -412,6 +413,7 @@ struct LockToggle: View {
             environment.toggleShowLock()
         } label: {
             HStack(spacing: 6) {
+                if isOn { Lamp(style: .steady(Palette.lock)) }
                 Image(systemName: isOn ? "lock.fill" : "lock.open")
                     .font(.system(size: 11, weight: .semibold))
                     .accessibilityHidden(true)
@@ -419,13 +421,13 @@ struct LockToggle: View {
                     Typography.controlStrong)
                 if !isCompact { KeyCap(keys: "⌘L", bare: true) }
             }
-            .foregroundStyle(isOn ? Palette.text : Palette.text2)
+            .foregroundStyle(isOn ? Palette.lock : Palette.text2)
             .padding(.horizontal, 10)
             .frame(height: Metrics.controlHeight)
-            // Không viền, không vạch đáy: khoá thì nền đậm hơn, rê thì sáng nền (Phuoc 2026-12-30).
+            // Không viền, không vạch đáy: khoá thì nhuộm tím khoá, rê thì sáng nền (Phuoc 2026-12-30, 2026-12-31).
             .background {
                 RoundedRectangle(cornerRadius: Metrics.radius)
-                    .fill(isOn ? Palette.bgPressed : (isHovered ? Palette.bgHover : Palette.bgRaised))
+                    .fill(isOn ? Palette.lockSoft : (isHovered ? Palette.bgHover : Palette.bgRaised))
                 if isOn && isHovered {
                     RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.hoverLift)
                 }
@@ -433,7 +435,7 @@ struct LockToggle: View {
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .modifier(ShakeEffect(amount: shake))
         .keyboardShortcut("l", modifiers: .command)
         .disabled(environment.show == nil)
@@ -498,7 +500,7 @@ struct FrameMeter: View {
             .overlay(RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.line, lineWidth: 1))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: summary(health)))
         .accessibilityLabel(Text("Frame rate"))
         .accessibilityValue(Text(verbatim: summary(health)))
@@ -577,7 +579,7 @@ private struct FrameDetails: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .font(Typography.control)
             .foregroundStyle(Palette.text)
         }

@@ -3,13 +3,13 @@ import CoreModel
 import Importers
 import SwiftUI
 
-/// Cột Trang của chế độ Thiết kế (mẫu `design/editor-modes.html`): đoạn dạng nhóm có nhãn và màu, trang là hình thu nhỏ;
-/// cột kéo rộng từ 220 thì hiện thêm dòng chữ. Kéo thả trang trong đoạn và giữa các đoạn; kéo tiêu đề đoạn để đổi thứ
-/// tự gốc.
+/// Cột Trang của chế độ Thiết kế (mẫu `design/editor-lean.html`): đoạn dạng nhóm có nhãn và màu, trang là hình thu nhỏ
+/// rộng trọn cột nên cột rộng ra thì slide lớn lên (thanh kéo ở đáy, hoặc kéo mép cột). Kéo thả trang trong đoạn và giữa
+/// các đoạn; kéo tiêu đề đoạn để đổi thứ tự gốc.
 struct SectionList: View {
     let presentation: Presentation
-    /// Cột đủ rộng để hiện dòng chữ cạnh hình (``EditorLayout/pageColumnShowsText(width:)``).
-    let showsText: Bool
+    /// Bề rộng cột.
+    @Binding var width: Double
     @Environment(AppEnvironment.self) private var environment
     @FocusState private var isFocused: Bool
     @State private var relabeling: SlideGroup?
@@ -25,7 +25,7 @@ struct SectionList: View {
                         ForEach(Array(presentation.groups.enumerated()), id: \.element.id) { groupIndex, group in
                             GroupSection(
                                 group: group, groupIndex: groupIndex, firstNumber: firstNumber(of: groupIndex),
-                                cards: cards, selectedSlideID: editing.selectedSlideID, showsText: showsText,
+                                cards: cards, selectedSlideID: editing.selectedSlideID, width: CGFloat(width),
                                 onSelect: { select($0) }, onRelabel: { relabeling = $0 })
                         }
                         // Thả vào cuối danh sách: đoạn kéo tới cuối thứ tự gốc.
@@ -37,10 +37,14 @@ struct SectionList: View {
                             }
                     }
                 }
+                .thinScrollers()
                 .onChange(of: editing.selectedSlideID) { _, id in
                     if let id { proxy.scrollTo(id) }
                 }
             }
+            SlideSizeControl(value: $width, range: EditorLayout.pageColumnRange, step: EditorLayout.pageColumnStep)
+                .padding(.horizontal, SlideRow.margin)
+                .frame(height: 36)
         }
         .focusable()
         .focusEffectDisabled()
@@ -69,7 +73,7 @@ struct SectionList: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Text("Trang").font(Typography.blockTitle).foregroundStyle(Palette.text).lineLimit(1)
+            Text("Trang").blockTitleStyle().lineLimit(1)
             Spacer(minLength: 4)
             Text(verbatim: "\(presentation.slideCount)")
                 .font(Typography.numberSmall)
@@ -81,9 +85,8 @@ struct SectionList: View {
             }
             .keyboardShortcut(.return, modifiers: .command)
         }
-        .padding(.horizontal, InspectorMetrics.margin)
+        .padding(.horizontal, SlideRow.margin)
         .frame(height: InspectorMetrics.columnHeader)
-        .overlay(alignment: .bottom) { Hairline() }
     }
 
     /// Phím tắt không có nút riêng: `⌘D` nhân đôi trang đang chọn.
@@ -157,7 +160,7 @@ private struct GroupSection: View {
     let firstNumber: Int
     let cards: (cards: [SlideCard], provider: EditorContentProvider)?
     let selectedSlideID: UUID?
-    let showsText: Bool
+    let width: CGFloat
     let onSelect: (UUID) -> Void
     let onRelabel: (SlideGroup) -> Void
     @Environment(AppEnvironment.self) private var environment
@@ -169,13 +172,13 @@ private struct GroupSection: View {
             ForEach(Array(group.slides.enumerated()), id: \.element.id) { index, slide in
                 SlideRow(
                     slide: slide, number: firstNumber + index, card: card(for: slide.id),
-                    isSelected: slide.id == selectedSlideID, showsText: showsText
+                    isSelected: slide.id == selectedSlideID, width: width
                 )
                 .id(slide.id)
                 .onTapGesture { onSelect(slide.id) }
                 .draggable(DragPayload.slide(slide.id).string)
                 .dropDestination(for: DropItem.self) { items, location in
-                    let half = SlideRow.height(showsText: showsText) / 2
+                    let half = SlideRow.height(column: width) / 2
                     return SlideActions.drop(
                         items, into: group, groupIndex: groupIndex, at: location.y > half ? index + 1 : index,
                         environment: environment)
@@ -183,8 +186,7 @@ private struct GroupSection: View {
                 .contextMenu { SlideMenu(slide: slide, group: group, onRelabel: onRelabel) }
             }
         }
-        .padding(.vertical, 8)
-        .overlay(alignment: .bottom) { Hairline() }
+        .padding(.bottom, 6)
     }
 
     private var groupHeader: some View {
@@ -196,14 +198,9 @@ private struct GroupSection: View {
                 .font(Typography.controlStrong)
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
-            Spacer(minLength: 4)
-            if showsText {
-                Text(verbatim: String(format: String(localized: "%lld slides"), group.slides.count))
-                    .font(Typography.numberSmall)
-                    .foregroundStyle(Palette.text3)
-            }
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, SlideRow.margin(showsText: showsText))
+        .padding(.horizontal, SlideRow.margin)
         .frame(height: 26)
         .background(isTargeted ? Palette.accentSoft : Color.clear)
         .contentShape(Rectangle())
@@ -227,68 +224,108 @@ private struct GroupSection: View {
     }
 }
 
-/// Một trang trong cột Trang: số và hình 104 × 58,5; cột rộng thì hình 92 × 52 kèm hai dòng chữ.
+/// Một trang trong cột Trang: hình rộng trọn cột, số ở góc, viền cam và nền cam nhạt khi đang chọn.
 private struct SlideRow: View {
-    static func height(showsText: Bool) -> CGFloat { showsText ? 60 : 68 }
-    /// Cột hẹp 148 lấy lề 12 để đủ chỗ cho số trang và hình (mẫu).
-    static func margin(showsText: Bool) -> CGFloat { showsText ? InspectorMetrics.margin : 12 }
+    static let margin: CGFloat = 12
+    private static let gap: CGFloat = 4
+
+    static func height(column width: CGFloat) -> CGFloat {
+        ((width - 2 * margin) * 9 / 16).rounded() + 2 * gap
+    }
 
     let slide: Slide
     let number: Int
     let card: SlideCard?
     let isSelected: Bool
-    let showsText: Bool
+    /// Bề rộng cột.
+    let width: CGFloat
     @State private var isHovered = false
 
     var body: some View {
-        let summary = SlideThumbnail.summary(slide)
-        HStack(spacing: showsText ? 8 : 4) {
-            Text(verbatim: "\(number)")
-                .font(Typography.numberSmall)
-                .foregroundStyle(Palette.text3)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(width: 16, alignment: .leading)
-            SlideThumbnail(slide: slide, card: card)
-                .frame(width: showsText ? 92 : 104, height: showsText ? 52 : 58.5)
-                .clipShape(RoundedRectangle(cornerRadius: 4))
-                .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgRaised))
-            if showsText {
-                Text(verbatim: summary)
-                    .font(Typography.small)
-                    .foregroundStyle(isSelected ? Palette.text : Palette.text2)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                Spacer(minLength: 0)
-            }
-        }
-        .padding(.horizontal, Self.margin(showsText: showsText))
-        .frame(height: Self.height(showsText: showsText))
-        .opacity(slide.enabled ? 1 : 0.45)
-        .background(isSelected ? Palette.accentSoft : (isHovered ? Palette.bgHover : Color.clear))
-        .overlay(alignment: .leading) {
-            Rectangle().fill(isSelected ? Palette.accent : Color.clear).frame(width: 2)
-        }
-        .contentShape(Rectangle())
-        .onHover { isHovered = $0 }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(number). \(summary)"))
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        SlideThumbnail(slide: slide, card: card)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .overlay { SlideHoverLift(isHovered: isHovered) }
+            .opacity(slide.enabled ? 1 : 0.45)
+            .overlay(alignment: .topLeading) { PageNumberTag(number: number) }
+            .overlay { SlideSelectionRing(isSelected: isSelected) }
+            .padding(.horizontal, Self.margin)
+            .padding(.vertical, Self.gap)
+            .frame(height: Self.height(column: width))
+            .background(isSelected ? Palette.accentSoft : .clear)
+            .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "\(number). \(SlideThumbnail.summary(slide))"))
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
 
 /// Hình thu nhỏ của một trang (cột Trang, lưới trang chế độ Lời). Hình chưa dựng xong hay dựng lỗi thì là nền đen với
-/// chữ của trang.
+/// chữ của trang. Ảnh trong bộ đệm rộng 320 điểm ảnh; hình kéo lớn hơn thì dựng thêm một ảnh nét riêng, bỏ đi khi hình
+/// cuộn khỏi khung nhìn. Dựng ảnh nét hỏng thì vẫn còn ảnh thường.
 struct SlideThumbnail: View {
     let slide: Slide
     let card: SlideCard?
     @Environment(AppEnvironment.self) private var environment
+    @State private var sharp: SharpImage?
+    /// Bề rộng ảnh nét cần dựng (điểm ảnh); 0 là ảnh trong bộ đệm đủ nét.
+    @State private var sharpWidth = 0
+
+    private struct SharpImage {
+        let key: ThumbnailKey
+        let image: CGImage
+    }
+
+    private struct SharpRequest: Equatable {
+        let key: ThumbnailKey?
+        let width: Int
+    }
+
+    /// Hình rộng tới 220 điểm dùng ảnh bộ đệm; lớn hơn thì dựng gấp đôi cho màn Retina, làm tròn theo bậc 80 điểm để kéo
+    /// cỡ slide không dựng lại liên tục.
+    nonisolated static func sharpPixelWidth(for width: CGFloat) -> Int {
+        guard width.isFinite, width > 220 else { return 0 }
+        return Int(saturating: Double(min(width / 80, 12).rounded(.up))) * 160
+    }
 
     var body: some View {
+        picture
+            .onGeometryChange(for: Int.self) {
+                Self.sharpPixelWidth(for: $0.size.width)
+            } action: {
+                sharpWidth = $0
+            }
+            .task(id: SharpRequest(key: card?.thumbnail, width: sharpWidth)) { await renderSharp() }
+            .onDisappear { sharp = nil }
+    }
+
+    private func renderSharp() async {
+        guard let card, sharpWidth > 0 else {
+            sharp = nil
+            return
+        }
+        // Chờ thôi gõ, thôi kéo rồi mới dựng.
+        try? await Task.sleep(for: .milliseconds(250))
+        guard !Task.isCancelled, let provider = environment.editorContent(),
+            let index = provider.sequence.index(ofSlide: slide.id)
+        else { return }
+        let width = Double(sharpWidth)
+        let image = await environment.thumbnails.renderLarge(
+            slide, at: index, in: provider.sequence, provider: provider,
+            size: PixelSize(width: width, height: (width * 9 / 16).rounded()))
+        guard !Task.isCancelled, let image else { return }
+        sharp = SharpImage(key: card.thumbnail, image: image)
+    }
+
+    @ViewBuilder private var picture: some View {
         // Đọc số ảnh đã dựng để gán ảnh ngay khi dựng xong.
         let _ = environment.thumbnails.renderedCount
-        if let card, let image = environment.thumbnails.image(for: card.thumbnail) {
+        if let card, let sharp, sharp.key == card.thumbnail {
+            Image(decorative: sharp.image, scale: 1)
+                .resizable()
+                .interpolation(.high)
+        } else if let card, let image = environment.thumbnails.image(for: card.thumbnail) {
             Image(decorative: image, scale: 1)
                 .resizable()
                 .interpolation(.high)

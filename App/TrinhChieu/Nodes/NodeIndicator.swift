@@ -30,7 +30,7 @@ struct NodeIndicator: View {
                 )
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text(verbatim: summary))
             .accessibilityLabel(Text(verbatim: summary))
             .popover(isPresented: $showsPopover, arrowEdge: .bottom) {
@@ -110,7 +110,7 @@ struct ProgramAudioToggle: View {
                 .contentShape(Rectangle())
                 .onHover { isHovered = $0 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.plain)  // tự đổi màu khi rê
             .help(Text(verbatim: NodeHostText.sendAudioHelp(status)))
             .accessibilityLabel(Text(verbatim: NodeHostText.programAudioField))
             .accessibilityValue(Text(isOn ? LocalizedStringKey("On") : LocalizedStringKey("Off")))

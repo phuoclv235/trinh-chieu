@@ -47,6 +47,8 @@ import os
     @ObservationIgnored var onLinkChange: ((Bool) -> Void)?
     /// Phòng bắt đầu không nhận tiếng gửi (lần đầu `recovering`/`failed` của mỗi đợt), cho sổ sự kiện (TR.9 PR 8).
     @ObservationIgnored var onSendAudioStall: (() -> Void)?
+    /// Danh sách người dự vừa đổi (ai vào, ra, bật tắt camera): bên điều Sân khấu xếp lại ngay, không chờ nhịp kế.
+    @ObservationIgnored var onRosterChange: (() -> Void)?
     private(set) var roster: ZoomRoster = .empty
     /// Người dự đang được chủ phòng đặt tiêu điểm.
     private(set) var spotlight: [UInt32] = []
@@ -528,6 +530,7 @@ import os
         case "status":
             apply(state: event.state ?? "", failure: event.failure, code: event.code)
         case "roster":
+            let previous = roster
             roster = ZoomRoster(
                 participants: (event.participants ?? []).map {
                     ZoomParticipant(
@@ -535,6 +538,7 @@ import os
                         isTalking: $0.talking ?? false, isHost: $0.host ?? false, isSelf: $0.me ?? false)
                 },
                 shares: (event.shares ?? []).map { ZoomShareSource(id: $0.id, ownerID: $0.owner) })
+            if roster != previous { onRosterChange?() }
         case "spotlight":
             spotlight = event.ids ?? []
         case "role":

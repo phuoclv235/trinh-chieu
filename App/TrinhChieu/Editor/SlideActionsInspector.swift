@@ -100,7 +100,7 @@ struct SlideActionsSection: View {
                     "", value: Binding(get: { Int(parts.after.rounded()) }, set: { setAuto(after: Double($0)) }),
                     format: .number
                 )
-                .textFieldStyle(.roundedBorder)
+                .editorField()
                 .frame(width: 56)
                 .multilineTextAlignment(.trailing)
                 Stepper(
@@ -190,7 +190,7 @@ struct RecordingMinutesAccessory: View {
         if case .startRecording(let minutes) = action {
             HStack(spacing: 4) {
                 TextField("", value: Binding(get: { minutes }, set: onChange), format: .number)
-                    .textFieldStyle(.roundedBorder)
+                    .editorField()
                     .multilineTextAlignment(.trailing)
                     .frame(width: 52)
                     .accessibilityLabel(Text("Tối đa bao nhiêu phút"))
@@ -216,14 +216,21 @@ struct SlideActionAddMenu: View {
     let includeMacros: Bool
     /// Menu trong bảng "Hành động của mục" (TD.9): thêm "Đếm ngược theo mục".
     var forItem = false
+    /// Menu trong hộp Thao tác nhanh (TD.10): thêm "Đưa trang chiếu lên…" (bước chỉ Thao tác nhanh có).
+    var forMacro = false
     let onAdd: (SlideAction) -> Void
     @Environment(AppEnvironment.self) private var environment
     @State private var askingStageMessage = false
     @State private var stageMessageDraft = ""
     @State private var askingDeviceCommand = false
+    @State private var pickingSlide = false
 
     var body: some View {
         Menu {
+            if forMacro {
+                item(String(localized: "Đưa trang chiếu lên…")) { pickingSlide = true }
+                Divider()
+            }
             submenu(String(localized: "Đổi Cảnh đầu ra")) {
                 ForEach(AppEnvironment.lookTargets, id: \.self) { target in
                     Section(SlideActionText.outputName(target)) {
@@ -342,10 +349,14 @@ struct SlideActionAddMenu: View {
             }
         }
         .menuStyle(.button)
-        .controlSize(.small)
+        .buttonStyle(ControlButtonStyle(small: true))
         .fixedSize()
+        .menuHover()
         .sheet(isPresented: $askingDeviceCommand) {
             DeviceCommandSheet(onAdd: onAdd) { askingDeviceCommand = false }
+        }
+        .sheet(isPresented: $pickingSlide) {
+            MacroSlidePicker(onAdd: onAdd)
         }
         .alert("Thông báo lên màn hình nhắc", isPresented: $askingStageMessage) {
             TextField("Nội dung", text: $stageMessageDraft)

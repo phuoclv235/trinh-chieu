@@ -198,10 +198,8 @@ struct MainWindowView: View {
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
         .overlay {
             if environment.show?.state.isRehearsal == true {
-                Rectangle()
-                    .strokeBorder(Palette.warn, lineWidth: 2)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
+                // Bo theo góc cửa sổ, vuông khi toàn màn hình (Phuoc 31/12).
+                WindowEdgeBorder(color: Palette.warn)
             }
         }
         .overlay {
@@ -301,6 +299,11 @@ private struct MainWindowSheets: ViewModifier {
                 item: Binding(get: { environment.macroManager }, set: { environment.macroManager = $0 })
             ) { request in
                 MacroManagerSheet(request: request)
+            }
+            .sheet(
+                item: Binding(get: { environment.macroCapture }, set: { environment.macroCapture = $0 })
+            ) { request in
+                MacroCaptureSheet(request: request)
             }
             .sheet(
                 item: Binding(get: { environment.itemActions }, set: { environment.itemActions = $0 })

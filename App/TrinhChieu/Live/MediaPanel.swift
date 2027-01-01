@@ -203,9 +203,6 @@ struct MediaPanel: View {
     private var panel: some View {
         VStack(spacing: 0) {
             header
-            if picks.isActive && !isSearching && !inputsOpen {
-                selectionBar
-            }
             if missingOnly && !isSearching && !inputsOpen {
                 missingBar
             }
@@ -262,6 +259,11 @@ struct MediaPanel: View {
                     }
                 }
             }
+            // Thanh chọn ở đáy, sát nút Chọn: bấm là thấy ngay hướng dẫn (Phuoc 2026-12-31 "Nút Chọn bấm vào thì thẻ hiện
+            // hướng dẫn ở đáy khung luôn"); trước đây nằm dưới đầu khung, xa nút nên dễ không thấy.
+            if picks.isActive && !isSearching && !inputsOpen {
+                selectionBar
+            }
             mediaFooter
         }
         .background(Palette.bgPanel)
@@ -275,7 +277,7 @@ struct MediaPanel: View {
                     },
                     onUndo: { _ = environment.undoMediaDelete() }
                 )
-                .padding(.bottom, 16 + LiveCenterDrawer.height)
+                .padding(.bottom, 16 + LiveCenterDrawer.height + (picks.isActive ? Self.selectionBarHeight : 0))
                 .task(id: name) {
                     try? await Task.sleep(for: .seconds(6))
                     if environment.mediaDeletedNotice == name { environment.mediaDeletedNotice = nil }
@@ -450,60 +452,105 @@ struct MediaPanel: View {
         let chosen = items.filter { picks.ids.contains($0.id) }
         return HStack(spacing: 8) {
             if count == 0 {
-                Text("Chọn thẻ để xoá").font(Typography.controlStrong).foregroundStyle(Palette.text)
-            } else {
-                Text(verbatim: UIText.s("Đã chọn %@ tệp", "\(count)"))
-                    .font(Typography.controlStrong).foregroundStyle(Palette.text)
-                Text(verbatim: "· " + MediaSelectionRules.size(chosen))
-                    .font(Typography.caption).foregroundStyle(Palette.text3)
-            }
-            Spacer(minLength: 8)
-            if count > 0 {
-                Button {
-                    picks.clear()
-                } label: {
-                    Text("Bỏ chọn")
+                // Thẻ hướng dẫn hai dòng theo mẫu `design/media-multi-select.html`: khay Media ~385 điểm ở 1920 không đủ
+                // một hàng cho cả tên, hướng dẫn và nút, nên hướng dẫn xuống dòng dưới tên thay vì bị bỏ.
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Chọn thẻ để xoá").font(Typography.controlStrong).foregroundStyle(Palette.text)
+                        .lineLimit(1)
+                    Text("Bấm thẻ để chọn · ⇧ bấm chọn cả dãy · ⌘A chọn hết")
+                        .font(Typography.caption).foregroundStyle(Palette.text3)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
-                .buttonStyle(ControlButtonStyle(small: true))
-                if !playlists.isEmpty {
-                    Menu {
-                        ForEach(playlists) { playlist in
-                            Button {
-                                environment.setMedia(picks.ordered(visibleOrder), inPlaylist: playlist.id, true)
-                            } label: {
-                                Text(verbatim: playlist.name)
-                            }
-                        }
-                    } label: {
-                        Text("Thêm vào danh sách phát")
+            } else {
+                // Tên nhường chỗ trước nút: đủ thì "Đã chọn n tệp · dung lượng", hẹp bớt dung lượng, hẹp nữa còn "n tệp"
+                // (Mac Studio chấm PR 698: khay 1920 và 1180 cắt "Bỏ ch…", "Xo… ⌫").
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        chosenTitle(UIText.s("Đã chọn %@ tệp", "\(count)"))
+                        Text(verbatim: "· " + MediaSelectionRules.size(chosen))
+                            .font(Typography.caption).foregroundStyle(Palette.text3)
+                            .lineLimit(1).fixedSize()
                     }
-                    .menuStyle(.button)
-                    .fixedSize()
+                    chosenTitle(UIText.s("Đã chọn %@ tệp", "\(count)"))
+                    chosenTitle(UIText.s("%@ tệp", "\(count)"))
                 }
-            } else {
+                .layoutPriority(-1)
+                Spacer(minLength: 4)
+                // Nút luôn đủ chữ; khay quá hẹp thì "Xoá n tệp…" bỏ dấu ⌫ (phím vẫn ăn, có trong chú giải).
+                ViewThatFits(in: .horizontal) {
+                    chosenActions(count: count, showsKey: true)
+                    chosenActions(count: count, showsKey: false)
+                }
+                .layoutPriority(1)
+            }
+            if count == 0 {
+                Spacer(minLength: 8)
                 Button {
                     picks.selectAll(visibleOrder, locked: lockedIDs)
                 } label: {
                     Text("Chọn hết")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
+                .fixedSize()
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .frame(minHeight: Self.selectionBarHeight)
+        .background(Palette.accentSoft)
+        .overlay(alignment: .top) { Hairline() }
+        .help(Text("Bấm thẻ để chọn, không lên màn. ⇧ bấm chọn cả dãy, ⌘A chọn hết, ⌫ xoá, Esc xong."))
+    }
+
+    private func chosenTitle(_ text: String) -> some View {
+        Text(verbatim: text).font(Typography.controlStrong).foregroundStyle(Palette.text).lineLimit(1).fixedSize()
+    }
+
+    /// Bỏ chọn, thêm vào danh sách phát (chỉ biểu tượng, tên ở chú giải), Xoá n tệp.
+    private func chosenActions(count: Int, showsKey: Bool) -> some View {
+        HStack(spacing: 6) {
+            Button {
+                picks.clear()
+            } label: {
+                Text("Bỏ chọn")
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            if !playlists.isEmpty {
+                Menu {
+                    ForEach(playlists) { playlist in
+                        Button {
+                            environment.setMedia(picks.ordered(visibleOrder), inPlaylist: playlist.id, true)
+                        } label: {
+                            Text(verbatim: playlist.name)
+                        }
+                    }
+                } label: {
+                    Image(systemName: "text.badge.plus")
+                }
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
+                .menuHover()
+                .help(Text("Thêm vào danh sách phát"))
+                .accessibilityLabel(Text("Thêm vào danh sách phát"))
             }
             Button(role: .destructive) {
                 askBulkDelete()
             } label: {
                 HStack(spacing: 5) {
-                    Text(verbatim: count == 0 ? String(localized: "Xoá") : UIText.s("Xoá %@ tệp…", "\(count)"))
-                    Text(verbatim: "⌫").font(Typography.numberSmall)
+                    Text(verbatim: UIText.s("Xoá %@ tệp…", "\(count)"))
+                    if showsKey {
+                        Text(verbatim: "⌫").font(Typography.numberSmall)
+                    }
                 }
             }
             .buttonStyle(ControlButtonStyle(small: true))
-            .disabled(count == 0 || environment.show?.state.isLocked == true)
+            .disabled(environment.show?.state.isLocked == true)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 7)
-        .background(Palette.accentSoft)
-        .overlay(alignment: .bottom) { Hairline() }
+        .fixedSize()
     }
+
+    /// Cao thanh chọn ở đáy khung (thẻ hướng dẫn hai dòng), để thông báo vừa xoá nổi trên nó.
+    private static let selectionBarHeight: CGFloat = 46
 
     private var missingBar: some View {
         HStack(spacing: 8) {
@@ -700,22 +747,33 @@ struct MediaPanel: View {
     /// Một hàng: tiêu đề và năm ngăn. Nhóm nút (Tìm, tệp thiếu, Chọn, Nhập, Thùng rác, Ẩn) nằm ở thanh đáy của chính
     /// khay Media (``mediaFooter``), để đầu khung đủ chỗ cho tên ngăn (Phuoc 2026-12-30, mẫu
     /// `design/media-tools-drawer.html`; tách khỏi dải đáy chung theo việc 15 `docs/gop-y-giao-dien.md`).
-    /// Khung hẹp thì bỏ tiêu đề; hẹp nữa thì chỉ ngăn đang mở giữ tên (Phuoc 2026-12-28, cửa sổ 1180).
+    /// Tên MEDIA luôn hiện như tên các khung khác (Phuoc 2026-12-31); khung hẹp dần thì bớt chữ của ngăn: chỉ ngăn đang
+    /// mở giữ tên, rồi chỉ biểu tượng (Phuoc 2026-12-28, cửa sổ 1180). Chỉ khi biểu tượng cũng không vừa mới bỏ tên.
     private var header: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) {
-                Text("Media").font(Typography.columnTitle).foregroundStyle(Palette.text).fixedSize()
-                PaneKeyDot(active: hasKeys)
-                tabSwitch(.all)
-                Spacer(minLength: 0)
-            }
-            headerRow(.all)
-            headerRow(.selected)
+            titledRow(.all)
+            titledRow(.all, tight: true)
+            titledRow(.selected)
+            titledRow(.none)
             headerRow(.none)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .overlay(alignment: .bottom) { Hairline() }
+    }
+
+    /// `tight`: thu khe và đệm ngăn để tên MEDIA cùng đủ chữ năm ngăn ở cửa sổ 1920 (khay Media ~385 điểm); chấm nhận
+    /// phím nổi cạnh tên, không chiếm chỗ.
+    private func titledRow(_ titles: RoleTabs.Titles, tight: Bool = false) -> some View {
+        HStack(spacing: tight ? 6 : 10) {
+            Text("Media").blockTitleStyle().fixedSize()
+                .overlay(alignment: .trailing) {
+                    if tight { PaneKeyDot(active: hasKeys).offset(x: 5) }
+                }
+            if !tight { PaneKeyDot(active: hasKeys) }
+            tabSwitch(titles, tight: tight)
+            Spacer(minLength: 0)
+        }
     }
 
     private func headerRow(_ titles: RoleTabs.Titles) -> some View {
@@ -744,10 +802,10 @@ struct MediaPanel: View {
         .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
     }
 
-    private func tabSwitch(_ titles: RoleTabs.Titles) -> some View {
+    private func tabSwitch(_ titles: RoleTabs.Titles, tight: Bool = false) -> some View {
         RoleTabs(
             tab: Binding(get: { tab }, set: { tabRaw = $0.rawValue }), inputsOpen: $inputsOpen, counts: tabCounts,
-            titles: titles)
+            titles: titles, tight: tight)
     }
 
     private var tools: some View {
@@ -847,14 +905,14 @@ struct MediaPanel: View {
             } label: {
                 Image(systemName: "photo").font(.system(size: 9))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Thẻ nhỏ hơn"))
             Slider(
                 value: Binding(get: { cardWidth }, set: { setCardWidth($0) }), in: MediaCardZoom.range
             )
             .controlSize(.mini)
-            // Ô trượt xám, không cam: cam chỉ nghĩa "đang lên màn" (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30).
-            .tint(Palette.text3)
+            // Phần đã kéo màu cam như mọi thanh kéo (Phuoc 2027-01-01: "Thanh kéo trượt thì vẫn có màu cam").
+            .tint(Palette.accent)
             .frame(width: 80)
             .accessibilityLabel(Text("Cỡ thẻ media"))
             Button {
@@ -862,7 +920,7 @@ struct MediaPanel: View {
             } label: {
                 Image(systemName: "photo").font(.system(size: 13))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Thẻ lớn hơn"))
         }
         .foregroundStyle(Palette.text3)
@@ -1085,7 +1143,7 @@ struct MediaPanel: View {
 }
 
 /// Bốn ngăn ở đầu khung Media (mẫu `design/ui-fix-0926.html`, Phuoc duyệt 2026-12-20): chữ phẳng, không số, không
-/// hộp phím; ngăn đang mở chữ sáng, vạch xám trượt dưới ngăn (`slidingTabIndicator`); chấm cam khi lớp của ngăn đang có trên màn. Hàng co lại
+/// hộp phím; ngăn đang mở chữ sáng, vạch cam trượt dưới ngăn (`slidingTabIndicator`); chấm cam khi lớp của ngăn đang có trên màn. Hàng co lại
 /// được khi khung hẹp (không `fixedSize`) để khung Media không rộng quá cửa sổ. Kéo thẻ media thả lên một ngăn hình
 /// là chuyển media sang ngăn đó.
 private struct RoleTabs: View {
@@ -1100,6 +1158,8 @@ private struct RoleTabs: View {
     @Binding var inputsOpen: Bool
     let counts: [MediaRoleTab: Int]
     var titles: Titles = .all
+    /// Đệm ngang mỗi ngăn 4 thay 8, khe biểu tượng và chữ 4 thay 5 (đầu khay Media khi kèm tên khung).
+    var tight = false
     @Environment(AppEnvironment.self) private var environment
     @State private var dropTarget: MediaRoleTab?
 
@@ -1111,8 +1171,11 @@ private struct RoleTabs: View {
             inputsSegment
         }
         .layoutPriority(1)
-        // Vạch xám trượt giữa các ngăn (mẫu `design/khong-vien/`: tab gạch chân xám, không vạch cam dưới mục chọn).
-        .slidingTabIndicator(selected: inputsOpen ? nil : tab, color: Palette.text2, inset: 6)
+        // Vạch cam trượt giữa các ngăn (Phuoc chọn "Cam hết" 2027-01-01).
+        // Ngăn Nguồn vào mở cũng có vạch như các ngăn khác (Phuoc 2026-12-31 "Nút Nguồn vào đang không có indicator").
+        .slidingTabIndicator(
+            selected: inputsOpen ? AnyHashable(Self.inputsAnchor) : AnyHashable(tab), color: Palette.accent, inset: 6
+        )
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Ngăn media"))
     }
@@ -1127,6 +1190,9 @@ private struct RoleTabs: View {
         }
     }
 
+    /// Khoá vạch trượt của ngăn Nguồn vào (khác mọi `MediaRoleTab`).
+    private static let inputsAnchor = "inputs"
+
     /// Ngăn thứ năm "Nguồn vào" (phương án B): Zoom, camera, bắt hình. Chấm cam khi có nguồn đang lên lớp Zoom, Nền
     /// hay Lớp phủ (T1.27).
     private var inputsSegment: some View {
@@ -1140,8 +1206,9 @@ private struct RoleTabs: View {
                     return false
                 }
             )
+            .tabIndicatorAnchor(Self.inputsAnchor)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text("Nguồn vào: Zoom, camera, cửa sổ, màn hình"))
         .accessibilityLabel(Text("Nguồn vào"))
         .accessibilityAddTraits(inputsOpen ? .isSelected : [])
@@ -1157,7 +1224,7 @@ private struct RoleTabs: View {
             label(tag: value.layerTag, title: value.title, selected: selected, targeted: targeted, live: isLive(value))
                 .tabIndicatorAnchor(value)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(verbatim: UIText.s("%@ · phím %@", helpHint(value, selected: selected), "\(value.key)")))
         .accessibilityLabel(Text(verbatim: value.title))
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -1170,9 +1237,9 @@ private struct RoleTabs: View {
         return showsTitle ? value.hint : "\(value.title): \(value.hint)"
     }
 
-    /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ sáng, vạch xám trượt ở hàng ngăn (`slidingTabIndicator`).
+    /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ sáng, vạch cam trượt ở hàng ngăn (`slidingTabIndicator`).
     private func label(tag: LayerTagKind, title: String, selected: Bool, targeted: Bool, live: Bool) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: tight ? 4 : 5) {
             LayerTag(kind: tag, size: 13)
             if titles == .all || (titles == .selected && selected) {
                 Text(verbatim: title)
@@ -1182,7 +1249,7 @@ private struct RoleTabs: View {
             }
         }
         .foregroundStyle(selected || targeted ? Palette.text : Palette.text2)
-        .padding(.horizontal, 8)
+        .padding(.horizontal, tight ? 4 : 8)
         .frame(height: Metrics.controlHeightSmall + 4)
         .background(
             RoundedRectangle(cornerRadius: Metrics.radius).fill(targeted ? Palette.accentSoft : Color.clear)
@@ -1299,7 +1366,7 @@ private struct PlaylistColumn: View {
                 .frame(width: 20, height: 20)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .help(Text(folded ? "Mở cột danh sách phát" : "Thu gọn cột danh sách phát"))
         .accessibilityLabel(Text(folded ? "Mở cột danh sách phát" : "Thu gọn cột danh sách phát"))
     }
@@ -1446,7 +1513,7 @@ private struct PlaylistRowView: View {
             .padding(.horizontal, 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text(verbatim: [title, meta].compactMap { $0 }.joined(separator: " · ")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -1485,7 +1552,7 @@ private struct PlaylistAddButton: View {
             .padding(.horizontal, 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text("Danh sách mới (thả media để thêm)"))
         .accessibilityLabel(Text("Danh sách mới"))
@@ -2017,9 +2084,34 @@ struct MediaThumbnailView: View {
     var isMissing = false
     /// Nền ô cờ (ngăn Lớp phủ, T1.23) để thấy phần trong suốt.
     var checkerboard = false
+    /// Phủ kín khung chứa, không giữ tỉ lệ 16:9, không bo góc: chỗ chứa tự cắt hình (ô đầu dòng ô Lớp, Phuoc
+    /// 2026-12-31 "Vẫn bị hở cam chỗ bo góc, chưa cắt thẳng ở cạnh phải thumb").
+    var bare = false
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
+        Group {
+            if bare {
+                card
+            } else {
+                card
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            }
+        }
+        // Tự xin ảnh khi hiện ra: sau khi mở lại app, ảnh đệm chưa nạp thì chỉ lưới Media xin, nên ô Lớp và kết quả
+        // tìm hiện biểu tượng xám (Mac Studio 31/12, ảnh vừa nhập). Hàng đợi bỏ qua yêu cầu trùng, có thời hạn.
+        .onAppear(perform: requestImage)
+        .onChange(of: info.id) { requestImage() }
+    }
+
+    private func requestImage() {
+        guard !isMissing, !info.isGeneratedBackground else { return }
+        environment.mediaThumbnails.request(
+            info, file: environment.content?.mediaURL(info.id), libraryRoot: environment.library?.root)
+    }
+
+    @ViewBuilder private var card: some View {
         let thumbs = environment.mediaThumbnails
         let _ = thumbs.revision
         ZStack {
@@ -2053,8 +2145,6 @@ struct MediaThumbnailView: View {
                 .padding(6)
             }
         }
-        .aspectRatio(16 / 9, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
     }
 }
 
@@ -2174,7 +2264,7 @@ private struct NowPlayingBar: View {
             } label: {
                 Image(systemName: playing.isPaused ? "play.fill" : "pause.fill").frame(width: 24, height: 24)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text(playing.isPaused ? "Resume" : "Pause") + Text(verbatim: " (⌥Space)"))
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: name).font(Typography.controlStrong).lineLimit(1).truncationMode(.middle)
@@ -2200,7 +2290,7 @@ private struct NowPlayingBar: View {
                 .frame(height: 24)
                 .padding(.horizontal, 4)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Fade out the music") + Text(verbatim: " (F7, ⇧F7)"))
         }
         .foregroundStyle(Palette.text)

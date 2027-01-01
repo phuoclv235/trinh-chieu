@@ -2,9 +2,9 @@ import CoreModel
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Thanh công cụ của cửa sổ Soạn thảo (mẫu `design/editor-modes.html`, T1.32 mục 3.2): về Điều khiển, hoàn tác, thêm
-/// phần tử (chỉ ở Thiết kế); giữa là tên bài sửa tại chỗ, đèn lưu, nút Lời / Thiết kế; phải là "Mới" (nút tạo duy nhất,
-/// gồm cả Nhập `⌘I`), hai nút gập khung, Lên màn.
+/// Thanh công cụ của cửa sổ Soạn thảo (mẫu `design/editor-lean.html`, Phuoc duyệt 2026-12-31), đứng thẳng trên mặt bàn
+/// đen: về Điều khiển, hoàn tác, thêm phần tử (chỉ ở Thiết kế, có tên khi cửa sổ đủ rộng); giữa là tên bài sửa tại chỗ, đèn lưu, nút
+/// Lời / Thiết kế; phải là nút "+" (nút tạo duy nhất, gồm cả Nhập `⌘I`), hai nút gập khung, Lên màn.
 struct EditorToolbarItems: View {
     @Binding var mode: WorkspaceMode
     @Environment(AppEnvironment.self) private var environment
@@ -14,7 +14,6 @@ struct EditorToolbarItems: View {
     var body: some View {
         let editing = environment.presentationEditing
         let editor = editing.editor
-        let layout = editing.layout
         let editorMode = environment.editorMode
         HStack(spacing: 8) {
             Button {
@@ -28,7 +27,6 @@ struct EditorToolbarItems: View {
             }
             .buttonStyle(ControlButtonStyle())
             .help(Text("Về màn Điều khiển trình chiếu (bản đang soạn đã tự lưu)"))
-            ToolbarSeparator()
             IconButton(systemImage: "arrow.uturn.backward", label: "Undo", shortcutHint: "⌘Z") {
                 environment.undoEditing()
             }
@@ -40,8 +38,7 @@ struct EditorToolbarItems: View {
             .keyboardShortcut("z", modifiers: [.command, .shift])
             .disabled(editor?.canRedo != true)
             if editorMode == .design {
-                ToolbarSeparator()
-                AddElementButtons(compact: layout.isNarrow)
+                AddElementButtons()
                     .disabled(environment.editingSlide == nil)
             }
         }
@@ -51,14 +48,10 @@ struct EditorToolbarItems: View {
         HStack(spacing: 9) {
             if let presentation = environment.editingPresentation {
                 EditorTitleField(presentation: presentation).id(presentation.id)
-                PresentationKindChip(presentation: presentation).fixedSize()
                 // Công tắc Live nằm ở dải nháp (mẫu T1.14 Phuoc duyệt 2026-12-16).
                 SaveMeter(
-                    savedAt: editing.savedAt, isHeld: editing.heldChanges != nil, heldAt: editing.heldAt,
-                    compact: layout.isNarrow
+                    savedAt: editing.savedAt, isHeld: editing.heldChanges != nil, heldAt: editing.heldAt
                 )
-                .fixedSize()
-                ToolbarSeparator()
             }
             EditorModeSwitch()
         }
@@ -94,7 +87,10 @@ struct EditorToolbarItems: View {
                 Label("New", systemImage: "plus")
             }
             .menuStyle(.button)
+            .buttonStyle(EditorPlateStyle())
+            .menuIndicator(.hidden)
             .fixedSize()
+            .menuHover()
             .help(Text("Tạo mới (⌘N) hoặc nhập tệp (⌘I)"))
             PaneToggles()
             Button {
@@ -139,14 +135,6 @@ struct EditorToolbarItems: View {
     }
 }
 
-/// Vạch mảnh ngăn các cụm nút.
-private struct ToolbarSeparator: View {
-    var body: some View {
-        Rectangle().fill(Palette.lineStrong).frame(width: 1, height: 18).padding(.horizontal, 2)
-            .accessibilityHidden(true)
-    }
-}
-
 /// Tên bài ở giữa thanh công cụ: bấm vào là sửa tại chỗ. Return hay rời ô thì lưu thành một bước hoàn tác, Esc thì bỏ.
 private struct EditorTitleField: View {
     let presentation: Presentation
@@ -154,6 +142,7 @@ private struct EditorTitleField: View {
     /// Tên đang gõ; `nil` khi không sửa.
     @State private var draft: String?
     @FocusState private var isFocused: Bool
+    @State private var isHovered = false
 
     var body: some View {
         if draft != nil {
@@ -184,9 +173,15 @@ private struct EditorTitleField: View {
                     .foregroundStyle(Palette.text)
                     .lineLimit(1)
                     .truncationMode(.tail)
+                    .padding(.horizontal, 8)
+                    .frame(height: 26)
+                    .background(
+                        RoundedRectangle(cornerRadius: Metrics.radius).fill(isHovered ? Palette.bgRaised : .clear)
+                    )
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.plain)  // tự đổi màu khi rê
+            .onHover { isHovered = $0 }
             .frame(minWidth: 40)
             .help(Text(verbatim: presentation.title + "\n") + Text("Bấm để sửa tên"))
             .accessibilityLabel(Text(verbatim: presentation.title))
@@ -211,12 +206,17 @@ private struct EditorModeSwitch: View {
     var body: some View {
         let mode = environment.editorMode
         let isSong = environment.editingPresentation.map { $0.kind == .song } ?? true
-        HStack(spacing: 0) {
-            segment(isSong ? "Lời" : "Soạn nhanh", mode: .lyrics, selected: mode == .lyrics)
-            Rectangle().fill(Palette.line).frame(width: 1)
-            segment("Thiết kế", mode: .design, selected: mode == .design)
-        }
-        .toolbarCluster()
+        SegmentedChoice(
+            options: [
+                .init(
+                    value: EditorMode.lyrics, title: isSong ? String(localized: "Lời") : String(localized: "Soạn nhanh")
+                ),
+                .init(value: EditorMode.design, title: String(localized: "Thiết kế")),
+            ],
+            selection: Binding(get: { mode ?? .lyrics }, set: { environment.setEditorMode($0) }),
+            accessibilityTitle: Text("Chế độ soạn")
+        )
+        .environment(\.choiceIndicator, .tinted)
         .fixedSize()
         .disabled(mode == nil)
         .opacity(mode == nil ? 0.45 : 1)
@@ -231,29 +231,10 @@ private struct EditorModeSwitch: View {
             .accessibilityHidden(true)
         }
         .help(Text("Đổi chế độ Lời, Thiết kế") + Text(verbatim: " (⌥⌘T)"))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Chế độ soạn"))
-    }
-
-    private func segment(_ title: LocalizedStringKey, mode: EditorMode, selected: Bool) -> some View {
-        Button {
-            environment.setEditorMode(mode)
-        } label: {
-            Text(title)
-                .font(Typography.bodyStrong)
-                .foregroundStyle(selected ? Palette.accent : Palette.text)
-                .lineLimit(1)
-                .padding(.horizontal, 11)
-                .frame(maxHeight: .infinity)
-                .background(selected ? Palette.accentSoft : Color.clear)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
-/// Hai nút gập khung liền nhau: Thư viện (`⌃⌘S`), Thuộc tính (`⌃⌘I`); sáng khi khung đang mở. Thuộc tính không lấy
+/// Hai nút gập khung liền nhau: Thư viện (`⌃⌘S`), Thuộc tính (`⌃⌘I`); nền cam nhạt, biểu tượng cam khi khung đang mở. Thuộc tính không lấy
 /// `⌥⌘I` vì phím đó mở Bảng Tình trạng ở mọi cửa sổ.
 private struct PaneToggles: View {
     @Environment(AppEnvironment.self) private var environment
@@ -261,12 +242,11 @@ private struct PaneToggles: View {
     var body: some View {
         let layout = environment.presentationEditing.layout
         let mode = environment.editorMode
-        HStack(spacing: 0) {
+        HStack(spacing: 4) {
             button("sidebar.left", label: "Đóng, mở khung Thư viện", hint: "⌃⌘S", isOn: layout.isLibraryOpen(mode)) {
                 layout.toggleLibrary(mode)
             }
             .keyboardShortcut("s", modifiers: [.control, .command])
-            Rectangle().fill(Palette.line).frame(width: 1)
             button(
                 "sidebar.right", label: "Đóng, mở bảng Thuộc tính", hint: "⌃⌘I",
                 isOn: mode.map { layout.isInspectorOpen($0) } ?? false
@@ -276,7 +256,6 @@ private struct PaneToggles: View {
             .keyboardShortcut("i", modifiers: [.control, .command])
             .disabled(mode == nil)
         }
-        .toolbarCluster()
         .fixedSize()
     }
 
@@ -285,66 +264,43 @@ private struct PaneToggles: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(isOn ? Palette.accent : Palette.text2)
-                .frame(width: Metrics.controlHeight)
-                .frame(maxHeight: .infinity)
-                .background(isOn ? Palette.accentSoft : Color.clear)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(EditorPlateStyle(isOn: isOn))
         .help(Text(label) + Text(verbatim: " (\(hint))"))
         .accessibilityLabel(Text(label))
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 
-extension View {
-    /// Khung chung của một cụm nút liền nhau trên thanh công cụ.
-    fileprivate func toolbarCluster() -> some View {
-        frame(height: Metrics.controlHeight)
-            .background(Palette.bgRaised)
-            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-            .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-    }
-}
-
 /// Nhóm "Thêm phần tử": Chữ (phím T trên khung vẽ), Ảnh và Video (từ thư viện Media hoặc chọn tệp), Hình.
-/// Cửa sổ hẹp thì chỉ còn biểu tượng.
+/// Cửa sổ từ 1400 thì có tên cạnh biểu tượng, hẹp hơn thì chỉ biểu tượng (tên ở chú giải).
 private struct AddElementButtons: View {
-    let compact: Bool
     @Environment(AppEnvironment.self) private var environment
 
+    private var showsTitle: Bool { !environment.presentationEditing.layout.isNarrow }
+
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             Button {
                 environment.addElement(.text)
             } label: {
-                label("Text", systemImage: "textformat")
+                Label("Text", systemImage: "textformat")
             }
-            .buttonStyle(ControlButtonStyle())
+            .buttonStyle(EditorPlateStyle(showsTitle: showsTitle))
             .help(Text("Add a text box") + Text(verbatim: " (T)"))
             mediaMenu(.image, title: "Image", systemImage: "photo", help: "Add an image from Media or drop a file")
             mediaMenu(.video, title: "Video", systemImage: "film", help: "Add a video")
             Button {
                 environment.addElement(.rectangle)
             } label: {
-                label("Shape", systemImage: "rectangle")
+                Label("Shape", systemImage: "rectangle")
             }
-            .buttonStyle(ControlButtonStyle())
+            .buttonStyle(EditorPlateStyle(showsTitle: showsTitle))
             .help(Text("Add a rectangle"))
         }
         .fixedSize()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Add element"))
-    }
-
-    @ViewBuilder private func label(_ title: LocalizedStringKey, systemImage: String) -> some View {
-        if compact {
-            Image(systemName: systemImage).accessibilityLabel(Text(title))
-        } else {
-            Label(title, systemImage: systemImage)
-        }
     }
 
     private func mediaMenu(
@@ -364,10 +320,13 @@ private struct AddElementButtons: View {
                 }
             }
         } label: {
-            label(title, systemImage: systemImage)
+            Label(title, systemImage: systemImage)
         }
         .menuStyle(.button)
+        .buttonStyle(EditorPlateStyle(showsTitle: showsTitle))
+        .menuIndicator(.hidden)
         .fixedSize()
+        .menuHover()
         .help(Text(help))
     }
 
@@ -380,25 +339,19 @@ private struct AddElementButtons: View {
     }
 }
 
-/// "Đã lưu 9:41": thư viện ghi đĩa sau 1 giây mỗi lần sửa. Cửa sổ hẹp thì chỉ còn đèn, giờ nằm ở chú giải.
+/// Đèn lưu: xanh là đã lưu, tắt là còn bản nháp; "Đã lưu 9:41" ở chú giải (thư viện ghi đĩa sau 1 giây mỗi lần sửa).
 private struct SaveMeter: View {
     let savedAt: Date?
     let isHeld: Bool
     let heldAt: Date?
-    let compact: Bool
 
     var body: some View {
-        HStack(spacing: 7) {
-            Lamp(style: isHeld ? .idle : .steady(Palette.ok))
-            if !compact {
-                Text(verbatim: text).lineLimit(1)
-            }
-        }
-        .font(Typography.numberSmall)
-        .foregroundStyle(Palette.text2)
-        .help(Text(verbatim: text))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: text))
+        Lamp(style: isHeld ? .idle : .steady(Palette.ok))
+            .frame(width: 18, height: 24)
+            .contentShape(Rectangle())
+            .help(Text(verbatim: text))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: text))
     }
 
     private var text: String {

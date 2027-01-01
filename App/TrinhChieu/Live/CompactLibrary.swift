@@ -345,7 +345,7 @@ struct CompactLibrary: View {
                 } label: {
                     Text("Dọn…").underline()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Palette.text2)
                 .help(Text("Xoá nội dung cũ vào thùng rác"))
@@ -599,6 +599,8 @@ struct LibraryRowView: View {
     var status: LibraryRowStatus = .none
     /// Bộ có bản nháp chưa áp dụng (khung Thư viện trong trình soạn, T1.26): bút chì trước chấm trạng thái.
     var hasDraft = false
+    /// Chữ thể loại ở cuối dòng; khung Thư viện của Soạn thảo bỏ cho gọn (mẫu `design/editor-lean.html`).
+    var showsKind = true
     @State private var isHovered = false
 
     static let height: CGFloat = 30
@@ -623,7 +625,7 @@ struct LibraryRowView: View {
                 }
                 statusDot
                 let kind = row.kindLabel.isEmpty ? row.subtitle : row.kindLabel
-                if !kind.isEmpty {
+                if showsKind, !kind.isEmpty {
                     Text(verbatim: kind)
                         .font(Typography.small)
                         .foregroundStyle(Palette.text3)
@@ -696,7 +698,7 @@ struct LibraryRowView: View {
     }
 }
 
-/// Hàng lọc nhanh (T1.25 mục 5 điểm 4): nút chữ phẳng, nút đang chọn nền tím Thư viện nhạt viền 1 px.
+/// Hàng lọc nhanh (T1.25 mục 5 điểm 4): nút chữ phẳng, nút đang chọn nền cam nhạt chữ cam (Phuoc 2027-01-01).
 struct LibraryFilterBar: View {
     @Binding var selection: LibraryFilter
 
@@ -721,18 +723,18 @@ struct LibraryFilterBar: View {
                 } label: {
                     Text(verbatim: filter.title)
                         .font(.system(size: 11.5, weight: selected ? .semibold : .regular))
-                        .foregroundStyle(selected ? Palette.text : Palette.text2)
+                        .foregroundStyle(selected ? Palette.accent : Palette.text2)
                         .lineLimit(1)
                         .fixedSize()
                         .padding(.horizontal, 7)
                         .frame(height: 22)
                         .background(
                             RoundedRectangle(cornerRadius: 4)
-                                .fill(selected ? Palette.sourceLibrarySoft : Color.clear)
+                                .fill(selected ? Palette.accentSoft : Color.clear)
                         )
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
@@ -740,8 +742,8 @@ struct LibraryFilterBar: View {
     }
 }
 
-/// Hàng tab (`.tabs`): biểu tượng thể loại và tên; tab đang chọn chữ sáng, gạch chân 2 px màu Thư viện (tím, Phuoc
-/// chọn A 2026-12-30: cam chỉ nghĩa "đang lên màn"), không nền nổi.
+/// Hàng tab (`.tabs`): biểu tượng thể loại và tên; tab đang chọn chữ sáng, gạch chân cam như mọi tab (Phuoc chọn
+/// "Cam hết" 2027-01-01, thay tím), không nền nổi. Tên khung, dòng đang mở vẫn tím Thư viện.
 struct LibraryTabs: View {
     @Binding var selection: LibraryTab
     var tabs: [LibraryTab] = LibraryTab.allCases
@@ -765,7 +767,7 @@ struct LibraryTabs: View {
                     HStack(spacing: 5) {
                         Image(systemName: tab.symbol)
                             .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(selected ? Palette.sourceLibrary : Palette.text3)
+                            .foregroundStyle(selected ? Palette.accent : Palette.text3)
                             .accessibilityHidden(true)
                         // Năm tab không đủ chỗ cho chữ ở cột 280 px (T1.26 mục 4.3): tab không chọn chỉ còn biểu
                         // tượng kèm chú giải.
@@ -784,7 +786,7 @@ struct LibraryTabs: View {
                     .tabIndicatorAnchor(tab)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .help(Text(tab.title))
                 .accessibilityLabel(Text(tab.title))
                 .accessibilityAddTraits(selected ? .isSelected : [])
@@ -798,8 +800,8 @@ struct LibraryTabs: View {
             isNarrow = narrow
         }
         .overlay(alignment: .bottom) { Hairline() }
-        // Một vạch tím trượt giữa các tab (mẫu `design/khong-vien/`), không còn vạch riêng và đường ngăn giữa tab.
-        .slidingTabIndicator(selected: selection, color: Palette.sourceLibrary, inset: 10)
+        // Một vạch cam trượt giữa các tab (mẫu `design/khong-vien/`), không còn vạch riêng và đường ngăn giữa tab.
+        .slidingTabIndicator(selected: selection, color: Palette.accent, inset: 10)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Library type"))
     }
@@ -817,7 +819,7 @@ private struct LibraryFoldButton: View {
                 .frame(width: 30, height: 34)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .overlay(alignment: .leading) { Rectangle().fill(Palette.line).frame(width: 1) }
         .overlay(alignment: .bottom) { Hairline() }
@@ -856,7 +858,7 @@ struct LibraryFoldBar: View {
             .background(isHovered ? Palette.bgHover : Color.clear)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text("Mở lại Thư viện: bài hát, nội dung, Kinh Thánh (⌥⌘B)"))
         .accessibilityLabel(Text("Mở Thư viện"))
@@ -890,7 +892,7 @@ struct MediaFoldRail: View {
             .background(isHovered ? Palette.bgHover : Palette.bgWindow)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .overlay(alignment: .leading) { Rectangle().fill(Palette.line).frame(width: 1) }
         .help(Text("Hiện khung Media (⌥⌘M)"))

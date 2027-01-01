@@ -102,7 +102,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Editing/SectionAssign.swift` | `Presentation` (mở rộng), `GroupLabel` (mở rộng): Gán nhanh đoạn cho một trang (chuột phải › Đoạn, Phuoc 2026-12-30): trang được chọn mở đầu đoạn mang nhãn mới, các trang sau nó trong cùng đoạn đi theo. |
 | `Editing/SlideAttachEditing.swift` | `SlideAttachment`, `SlideAttachEditing`, `LiveEditImpact`: Gắn, gỡ nền riêng và hành động của một trang (T1.29). |
 | `Editing/SlideText.swift` | `Slide` (mở rộng), `Element` (mở rộng) |
-| `Editing/SongOrderFit.swift` | `SongOrderFit`: chọn dải chip thứ tự hát vừa một hàng (chip thừa gom vào "+N", giữ chip đang chiếu, không vừa thì rỗng); hàm thuần cho `SongOrderRow` ở `App/TrinhChieu/Live/SlideStage.swift`. Phuoc 2026-12-30. |
+| `Editing/SongOrderFit.swift` | `SongOrderFit`: chọn dải chip thứ tự hát vừa một hàng (chip thừa gom vào "+N", giữ chip đang chiếu, không vừa thì rỗng) và bề rộng danh sách khung nổi theo tên đoạn dài nhất; hàm thuần cho `SongOrderRow` ở `App/TrinhChieu/Live/SlideStage.swift`. Phuoc 2026-12-30. |
 | `Editing/StageBlockEditing.swift` | `LookEditing` (mở rộng): Phép soạn khối màn nhắc của một Cảnh (TB.7, ``OutputLook/stageBlocks``): thêm, xoá, dời, đổi cỡ, ẩn hiện, bộ khối mặc định. |
 | `Editing/UndoOrder.swift` | `UndoOrder`: Thứ tự hoàn tác giữa nhiều nơi giữ bước hoàn tác riêng (G3: xoá media, chuyển ngăn, xoá bài hát, sửa chương trình…). |
 | `Input/AudioDelayLine.swift` | `AudioDelayLine`: Trễ tiếng (N3a, TV.3b): đường trễ một kênh cho tiếng gửi Zoom và tiếng bản ghi, để tiếng khớp môi với hình camera đến chậm hơn. |
@@ -189,6 +189,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/LightOrderQueue.swift` | `LightOrder`, `LightOrderQueue`, `LightIntent`: Bộ giữ lệnh đèn của `ShowController` (TL.8 mục 5.2): một lần bấm, một lần đổi đèn; `LightIntent` biết mục sắp vào tự đặt đèn gì để rời mục trước không đổi đèn hai lần. |
 | `Show/LivePlacement.swift` | `PlacedLayer`, `LivePlacement`, `LivePlacements`, `OutputLook` (mở rộng): Vị trí trực tiếp (TB.8): cỡ và chỗ của khối Zoom, khối phụ đề theo từng Cảnh, lưu ở thiết lập máy, đọc bỏ phần hỏng; `applying(_:zoomInput:)` áp lên Cảnh khi dựng. |
 | `Show/LiveReferences.swift` | `LiveReferences`: Các mã mà nội dung đang chiếu dựa vào: bộ trình chiếu (nguồn trực tiếp, mục chương trình trỏ tới, mọi trang của chuỗi), và mã khác (trang đang chiếu, chương trình, mục, mẫu, media). |
+| `Show/MacroCapture.swift` | `MacroCapture`: Lưu những gì đang chiếu thành các bước Thao tác nhanh (TD.10, Phuoc chọn 2A 2027-01-01, mẫu `design/macro-slide-capture.html`). |
 | `Show/MediaCueRunner.swift` | `MediaCueRunner`: Bộ chạy Mốc trên video (N3b, ĐC10) của `ShowController`: theo dõi từng lần phát video ghim ở lớp Nền, Clip, Lớp phủ, mỗi nhịp tính mốc tới hạn và trả việc cần làm. |
 | `Show/MeetingLoad.swift` | `MeetingLoad`: Cờ "đang dưới tải họp" (TR.7, biện pháp B6): Hệ thống trong phòng Zoom qua Cầu nối, hoặc phần mềm họp đang chạy và hình đang đi sang nó; `hasMeeting` là cờ rộng cho việc nền nặng. |
 | `Show/OutputTarget.swift` | `OutputTarget`: Đầu ra đích: nơi một cảnh được đưa tới. |
@@ -227,6 +228,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Stage/StagePreset.swift` | `StagePreset`, `StagePresetBook`, `StageState` (mở rộng): Bố cục sân khấu đã lưu có tên (TZ.10): gọi lại một chạm, gắn được vào mục chương trình như "Cảnh khi vào mục". |
 | `Stage/StageState.swift` | `StageLayoutKind`, `StageStripEdge`, `StageMember`, `StageState`: Trạng thái Sân khấu: ai có mặt, thứ tự, ai ẩn, ai được tiêu điểm, bố cục, trang, khoá (TZ.10). |
 | `Stage/StageTransition.swift` | `StagePace`, `StageTiming`, `StageVisual`, `StageTransition`, `StagePose`, `StageTrack`, ...: Chuyển động giữa hai lần giải bố cục (TZ.10): hàm thuần của thời gian, kiểm được bằng đồng hồ giả. |
+| `Stage/StageVideoLevels.swift` | `StageVideoLevels`: độ rõ hình từng khung Sân khấu Zoom; tắt camera thì về thẻ tên trong 0,12 s dù còn khung cuối, mạng chập chờn thì giữ hình, bật lại thì hình rõ dần khi khung đầu tới |
 | `Stage/ZoomRibbon.swift` | `ZoomRibbonMotion`, `ZoomRibbonSpeed`, `ZoomRibbonStyle`, `ZoomRibbonPlacement`, `ZoomRibbonReel`: Dải Zoom dưới màn LED (TB.6): kiểu dải (Trôi/Tĩnh, tốc độ, cỡ khung, tràn phần khuất), chỗ dải và vùng chữ còn lại, chuyển động khung theo thời gian. |
 | `Stage/ZoomStageCanvas.swift` | `ZoomStageCanvas`, `SceneResolver` (mở rộng): Hình dáng của Sân khấu Zoom theo khối Zoom trên Màn LED (sửa lỗi "to nhỏ vùng Zoom trên LED chưa được", Phuoc 2026-12-28). |
 | `Zoom/ActiveSpeakerTracker.swift` | `ActiveSpeakerTracker`: Người đang nói có quán tính (TZ.6), cho luồng ``ZoomFeed/speaker`` và cho Sân khấu nhấn ô người nói. |

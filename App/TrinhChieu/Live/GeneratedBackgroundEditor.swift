@@ -210,7 +210,7 @@ struct GeneratedBackgroundEditor: View {
                                     spec.style == style ? Palette.accent : Palette.line,
                                     lineWidth: spec.style == style ? 2 : 1))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.hoverPlain)
                         .foregroundStyle(spec.style == style ? Palette.text : Palette.text2)
                     }
                 }
@@ -231,7 +231,7 @@ struct GeneratedBackgroundEditor: View {
                                         spec.palette == palette.colors ? Palette.accent : Palette.line,
                                         lineWidth: spec.palette == palette.colors ? 2 : 1))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.hoverPlain)
                         .help(Text(verbatim: palette.name))
                         .accessibilityLabel(Text(verbatim: palette.name))
                     }
@@ -343,7 +343,7 @@ struct GeneratedBackgroundEditor: View {
         HStack(spacing: 10) {
             Text(verbatim: title).font(Typography.caption).foregroundStyle(Palette.text2).frame(
                 width: 56, alignment: .leading)
-            Slider(value: value, in: range).controlSize(.small)
+            Slider(value: value, in: range).tint(Palette.accent).controlSize(.small)
             Text(verbatim: text).font(Typography.numberSmall).foregroundStyle(Palette.text2).frame(
                 width: 40, alignment: .trailing)
         }
@@ -482,7 +482,7 @@ struct NewGeneratedBackgroundTile: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
         .onHover { isHovered = $0 }
         .help(Text("Tạo nền chuyển động nhẹ máy, vẽ thẳng trên GPU"))
     }

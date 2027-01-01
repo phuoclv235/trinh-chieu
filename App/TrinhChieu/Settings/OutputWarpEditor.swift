@@ -166,7 +166,7 @@ struct OutputWarpEditor: View {
                         } label: {
                             Image(systemName: "xmark").font(.system(size: 10, weight: .semibold))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.hoverPlain)
                         .foregroundStyle(Palette.text3)
                         .help(Text("Bỏ ô che"))
                     }
@@ -195,6 +195,7 @@ struct OutputWarpEditor: View {
                     in: 0...OutputWarp.maxFeather,
                     onEditingChanged: { editing in if !editing { commit() } }
                 )
+                .tint(Palette.accent)
                 .controlSize(.small)
             }
             HStack(alignment: .top, spacing: 12) {

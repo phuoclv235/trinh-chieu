@@ -280,6 +280,7 @@ struct SourceHeader: View {
                 .menuIndicator(.hidden)
                 .buttonStyle(ControlButtonStyle(kind: .quiet, small: true))
                 .fixedSize()
+                .menuHover()
                 .help(Text("Sửa bài, Theo nhịp"))
                 .accessibilityLabel(Text("Sửa bài, Theo nhịp"))
             }
@@ -459,6 +460,9 @@ private struct ArrangementControls: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            // Bề rộng theo tên đoạn dài nhất (Phuoc 2026-12-31: "Thu chiều ngang bảng nổi của chip thứ tự"); nút bên
+            // dưới rộng hơn thì danh sách giãn theo.
+            .frame(idealWidth: panelListWidth(occurrences, editable: editable), maxWidth: .infinity)
             .frame(height: min(CGFloat(occurrences.count) * 30 + 8, 360))
             .help(Text("Kéo ⋮⋮ để đổi chỗ, chuột phải để nhân đôi hay thêm đoạn sau"))
             HStack(spacing: 8) {
@@ -474,7 +478,17 @@ private struct ArrangementControls: View {
             }
         }
         .padding(12)
-        .frame(width: 340, alignment: .leading)
+        // Khung lấy bề rộng lý tưởng: danh sách hay hàng nút, cái nào rộng hơn.
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private func panelListWidth(_ occurrences: [Occurrence], editable: Bool) -> CGFloat {
+        let font = NSFont.systemFont(ofSize: 12, weight: .semibold)
+        let longest =
+            occurrences.map {
+                NSAttributedString(string: $0.group.label.displayName, attributes: [.font: font]).size().width
+            }.max() ?? 0
+        return CGFloat(SongOrderFit.panelListWidth(longestLabel: Double(longest), editable: editable))
     }
 
     /// "+ Thêm đoạn" trong khung nổi: cùng danh sách với nút "+" trên hàng.
@@ -491,6 +505,7 @@ private struct ArrangementControls: View {
         .menuStyle(.button)
         .buttonStyle(ControlButtonStyle(small: true))
         .fixedSize()
+        .menuHover()
     }
 
     private struct Occurrence: Identifiable, Equatable {
@@ -529,7 +544,7 @@ private struct ArrangementControls: View {
                         .strokeBorder(Palette.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [3, 2])))
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .menuIndicator(.hidden)
         .fixedSize()
         .help(Text("Thêm đoạn vào thứ tự hát"))
@@ -574,6 +589,7 @@ private struct ArrangementControls: View {
         .menuStyle(.button)
         .buttonStyle(ControlButtonStyle(small: true))
         .fixedSize()
+        .menuHover()
         .accessibilityLabel(Text("Choose song order"))
     }
 
@@ -626,7 +642,7 @@ private struct FollowSongOrderSwitch: View {
             .contentShape(Rectangle())
             .animation(SlideGridMotion.reduceMotion ? nil : .easeInOut(duration: 0.15), value: isOn)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .fixedSize()
         .keyboardShortcut("o", modifiers: [.control, .command])
         .help(Text("Chiếu theo thứ tự: lặp đoạn theo thứ tự hát đã chọn (⌃⌘O)"))
@@ -656,7 +672,7 @@ private struct SongOrderListRow: View {
             }
             Text(verbatim: group.label.displayName)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(isLive ? Palette.text : GroupChip.tint(group.color, kind: group.label.kind))
+                .foregroundStyle(isLive ? Palette.text : GroupChip.textTint(group.color, kind: group.label.kind))
                 .lineLimit(1)
             Spacer(minLength: 4)
             if isLive {
@@ -672,7 +688,7 @@ private struct SongOrderListRow: View {
                         .frame(width: 22, height: 22)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.hoverPlain)
                 .disabled(count < 2)
                 .help(Text("Remove from arrangement"))
                 .accessibilityLabel(Text("Remove from arrangement"))
@@ -722,8 +738,9 @@ private struct SongOrderListRow: View {
 }
 
 /// Hàng chip thứ tự hát một dòng: đo bề rộng chữ từng chip, hiện liền mạch các chip vừa chỗ (dời cửa sổ để chip đang
-/// chiếu luôn có mặt), còn lại gom vào nút "+N" mở khung nổi đủ chip; đủ chỗ thì nút là "≡".
-private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
+/// chiếu luôn có mặt), còn lại gom vào nút "+N" mở khung nổi đủ chip; đủ chỗ thì nút là "≡". Dùng chung với dòng Thứ tự
+/// hát của Soạn thảo (`ArrangementBar`).
+struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
     struct Item: Equatable {
         let position: Int
         let label: String
@@ -790,7 +807,7 @@ private struct SongOrderRow<Chip: View, AddMenu: View, Overflow: View>: View {
                 .id(hidden)
                 .transaction { $0.animation = nil }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.hoverPlain)
             .help(Text("Mở khung thứ tự hát"))
             .accessibilityLabel(
                 hidden > 0
@@ -850,7 +867,7 @@ private struct SongOrderChip: View {
             // Phuoc duyệt 2026-12-30).
             Text(verbatim: group.label.displayName)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(isLive ? Palette.text : GroupChip.tint(group.color, kind: group.label.kind))
+                .foregroundStyle(isLive ? Palette.text : GroupChip.textTint(group.color, kind: group.label.kind))
                 .lineLimit(1)
             if editable {
                 Button {
@@ -861,7 +878,7 @@ private struct SongOrderChip: View {
                         .foregroundStyle(Palette.text3)
                         .frame(width: 14, height: 14)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.plain)  // tự đổi màu khi rê
                 .opacity(hovering && count > 1 ? 1 : 0)
                 .disabled(count < 2)
                 .help(Text("Remove from arrangement"))
@@ -1027,6 +1044,13 @@ private struct GroupChip: View {
         case .custom: return .clear
         }
     }
+
+    /// Màu chữ tên đoạn trên chip thứ tự hát và dòng khung nổi. Đoạn tự đặt tên chưa chọn màu có `tint` trong suốt
+    /// (để thẻ không có dải màu), nên chữ dùng màu chữ phụ: trước đây dòng đoạn tự đặt tên hiện trống (Mac Studio
+    /// 2027-01-01, "[Điệp khúc cuối hát hai lần thật chậm]").
+    static func textTint(_ color: RGBA?, kind: GroupLabelKind) -> Color {
+        color == nil && kind == .custom ? Palette.text2 : tint(color, kind: kind)
+    }
 }
 
 /// Thanh dưới lưới (`.grid-foot`): vị trí trang, thanh trượt cỡ thẻ, `⌘−` và `⌘+`.
@@ -1150,7 +1174,7 @@ private struct GridFooter: View {
                 .background(selected ? Palette.bgPressed : .clear)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -1160,8 +1184,8 @@ private struct GridFooter: View {
             in: 3...8, step: 1
         )
         .controlSize(.small)
-        // Ô trượt xám, không cam: cam chỉ nghĩa "đang lên màn" (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30).
-        .tint(Palette.text3)
+        // Phần đã kéo màu cam như mọi thanh kéo (Phuoc 2027-01-01: "Thanh kéo trượt thì vẫn có màu cam").
+        .tint(Palette.accent)
         .frame(width: 120)
         .accessibilityLabel(Text("Card size"))
     }
@@ -1203,7 +1227,7 @@ private struct GridFooter: View {
         } label: {
             KeyCap(keys: keys)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .keyboardShortcut(key, modifiers: .command)
         .help(Text(label) + Text(verbatim: " (\(keys))"))
         .accessibilityLabel(Text(label))
@@ -1270,7 +1294,7 @@ struct RevealLiveButton: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.hoverPlain)
         .fixedSize()
     }
 }
