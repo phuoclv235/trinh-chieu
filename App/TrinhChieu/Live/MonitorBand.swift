@@ -954,7 +954,8 @@ private struct ZoomOutputRail: View {
         VStack(spacing: 4) {
             VStack(spacing: inset) {
                 RailButton(
-                    icon: "display", title: "LED", isOn: zoomLive, labeled: ledHeight >= 30, height: ledHeight
+                    icon: "rectangle.inset.filled", title: "LED", isOn: zoomLive, labeled: ledHeight >= 30,
+                    height: ledHeight, iconSize: 18
                 ) {
                     Task { await environment.toggleZoomSource() }
                 }
@@ -1062,6 +1063,9 @@ private struct RailButton: View {
     /// Nút Dải (Phuoc 2027-01-01 "Dải cũng ko có chấm đèn, bấm thì tô đặc phần dải của icon"): vẽ khung màn với dải ở
     /// đáy, bật thì dải tô đặc, tắt thì chỉ nét viền; không chấm đèn.
     var drawsRibbon = false
+    /// Cỡ biểu tượng; nút LED lớn hơn, màn không chân đế (Phuoc 2027-01-01 "Cho icon của Led lớn hơn, và ko có chân đế
+    /// màn").
+    var iconSize: CGFloat = 12
     /// Tên đầy đủ cho trợ năng khi chữ trên nút là tên ngắn ("Mờ" của Mờ nền).
     var accessibilityTitle: String?
     let action: () -> Void
@@ -1075,7 +1079,7 @@ private struct RailButton: View {
                 if drawsRibbon {
                     RibbonGlyph(filled: isOn)
                 } else {
-                    Image(systemName: icon).font(.system(size: 12, weight: .medium))
+                    Image(systemName: icon).font(.system(size: iconSize, weight: .medium))
                         .blur(radius: blursIconWhenOn && isOn ? 1.6 : 0)
                         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: isOn)
                 }
