@@ -51,6 +51,8 @@
     BOOL _inBreakout;
     /// Số lần đã thử tự về phòng chính cho lần bị xếp vào phòng phụ này (Phuoc chọn 31/12/2026).
     int _returnAttempts;
+    /// Đã dùng cách cuối (rời rồi vào lại phòng chính) cho lần xếp phòng phụ này; vào lại vẫn bị đưa vào phòng phụ thì ở lại.
+    BOOL _boRejoinUsed;
     NSString *_lastState;
     /// Luồng Hệ thống muốn nhận (lệnh `subscribe` cuối), áp lại khi có quyền ghi.
     NSArray<NSDictionary *> *_wanted;
@@ -340,6 +342,7 @@
     _lastJoin = nil;
     _roomSwitchUntil = 0;
     _inBreakout = NO;
+    _boRejoinUsed = NO;
     if (!_sdkReady) { [self status:@"idle"]; return; }
     _leaving = YES;
     ZoomSDKMeetingService *ms = ZoomSDK.sharedSDK.getMeetingService;
@@ -493,7 +496,7 @@
     if (![attendee respondsToSelector:leaveSel]) {
         NSLog(@"Cầu nối Zoom: chưa có quyền người dự phòng phụ (lần %d), chờ thử lại", _returnAttempts);
         NSLog(@"Cầu nối Zoom: bộ điều khiển phòng phụ %@, người dự %@", controller ? @"có" : @"nil", attendee ? @"có" : @"nil");
-        if (_returnAttempts >= 6) [self emit:@{@"ev": @"room", @"state": @"stuckInBreakout", @"code": @(-1)}];
+        if (_returnAttempts >= 6) [self rejoinMainAsLastResort];
         return;
     }
     BOOL canReturn = [attendee respondsToSelector:canSel] ? ((BOOL (*)(id, SEL))objc_msgSend)(attendee, canSel) : YES;
@@ -586,6 +589,23 @@
         ^{ [self returnToMainSession]; });
 }
 
+/// Cách cuối khi 60 giây vẫn không có quyền người dự phòng phụ (thử thật 1/1/2027: SDK không gọi delegate phòng phụ,
+/// `getBOMeetingAttendee` trả nil mãi): rời phiên rồi vào lại phòng (`rejoinAfterRoomSwitch` lo khi SDK báo kết thúc),
+/// mất khoảng 6 đến 8 giây hình. Chỉ một lần cho mỗi lần bị xếp: vào lại mà Zoom đưa thẳng về phòng phụ thì ở lại, nhận
+/// hình ở đó, báo Hệ thống. Chủ phòng không cho về (`isCanReturnMainSession` = NO) thì không dùng cách này.
+- (void)rejoinMainAsLastResort {
+    if (_boRejoinUsed || !_lastJoin || _leaving) {
+        NSLog(@"Cầu nối Zoom: không tự về phòng chính được, ở lại phòng phụ");
+        [self emit:@{@"ev": @"room", @"state": @"stuckInBreakout", @"code": @(_boRejoinUsed ? -3 : -1)}];
+        return;
+    }
+    _boRejoinUsed = YES;
+    _roomSwitchRejoined = NO;
+    NSLog(@"Cầu nối Zoom: không có quyền người dự phòng phụ sau 60 giây, rời rồi vào lại phòng chính");
+    [self emit:@{@"ev": @"room", @"state": @"rejoinMain", @"code": @(-2)}];
+    [ZoomSDK.sharedSDK.getMeetingService leaveMeetingWithCmd:LeaveMeetingCmd_Leave];
+}
+
 /// Chỉ chạy khi SDK chưa báo InMeeting cho phiên mới (`inMeeting` xoá `_roomSwitchUntil`), để chủ phòng không nhận hai
 /// lời xin quyền ghi.
 - (void)restoreAfterRoomSwitch {
@@ -660,6 +680,12 @@
     _inMeeting = YES;
     // Vào phòng phụ hay về phòng chính là phiên mới: SDK có thể dựng bộ điều khiển phòng phụ mới, gán lại delegate.
     if (_inBreakout || _roomSwitchUntil != 0) [self attachSessionDelegates:@"phiên mới"];
+    if (_boRejoinUsed) {
+        // Vào lại phòng chính bằng cách cuối: ở yên 30 giây (không bị đưa lại phòng phụ) thì lần xếp sau lại được dùng.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(30 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            if (self->_inMeeting && !self->_inBreakout) self->_boRejoinUsed = NO;
+        });
+    }
     _zakJoin = nil;
     _roomSwitchUntil = 0;
     _roomSwitchRejoined = NO;

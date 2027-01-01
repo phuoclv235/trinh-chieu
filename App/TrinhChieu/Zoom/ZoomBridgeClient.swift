@@ -577,7 +577,10 @@ import os
         case "room":
             bridgeSwitchedRoom = true
             let code = event.code ?? 0
-            if event.state == "stuckInBreakout" {
+            if event.state == "rejoinMain" {
+                // giữ tiếng Việt: nhật ký
+                logger.error("Cầu nối không có quyền rời phòng phụ, rời rồi vào lại phòng chính")
+            } else if event.state == "stuckInBreakout" {
                 // giữ tiếng Việt: nhật ký
                 logger.error("Cầu nối không tự về phòng chính được (mã \(code, privacy: .public))")
             } else {

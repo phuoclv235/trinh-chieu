@@ -1,3 +1,3 @@
 patch
 Zoom: chủ phòng xếp "Oneway Studio" vào phòng phụ (breakout room) hay đưa về phòng chính thì Hệ thống nhận lại hình và tiếng ngay ở phòng mới, không còn mất hình. Zoom kết thúc phiên giữa lúc đổi phòng thì Cầu nối tự vào lại. Rời phòng rồi vào lại sau khi đã qua phòng phụ thì Hệ thống mở Cầu nối mới nên vào được bình thường.
-Cầu nối tự nhận bảng nhắc của Zoom (như "Trạng thái hoạt động của bạn đang được chia sẻ với chủ phòng"), không còn kẹt ở phòng phụ chờ người bấm.
+Bị xếp vào phòng phụ, Cầu nối tự bấm "Đã hiểu" trên bảng "Trạng thái hoạt động của bạn đang được chia sẻ với người chủ trì" (chỉ bảng này, không bấm bảng đồng ý nào khác của Zoom), thử về phòng chính tới 60 giây; vẫn không được thì rời rồi vào lại phòng chính một lần (mất vài giây hình).
