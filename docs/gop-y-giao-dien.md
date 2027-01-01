@@ -203,6 +203,8 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 3. Mac Studio thấy khi chấm PR 688: thẻ Màn nhắc ở 1280 cắt hàng lời nhắn ở đáy; ở 1180 nút "Bắt đầ…" cắt chữ, ô lời nhắn chỉ còn "Thông báo cho ng". **Đã có**: PR 689; chữ gợi ý ngắn "Lời nhắn" khi ô hẹp: PR "Gợi ý lời nhắn ngắn" (`StageCell(availableHeight:)`, nút chỉ ▶ khi hẹp).
 4. "Nút Đang Khóa cần có màu để dễ phát hiện" (23:55 VN). **Đang làm**: PR "Tô màu nút Đang khoá" (tím khoá `--lock`, Phuoc chọn A 2026-12-31 00:02 VN, mẫu https://claude.ai/artifact/KwcEiAo1k38mxEBJTtsM4k; nút thanh công cụ, nhãn Khoá ở Chương trình, biểu tượng dòng nhắc).
 
+4. "Nút Chọn bấm vào thì thẻ hiện hướng dẫn ở đáy khung luôn" (khung Media, 23:56 VN). **Đã có**: PR 698 (`selectionBar` dời xuống trên `mediaFooter`, dòng hướng dẫn `⇧` bấm, `⌘A` theo mẫu `design/media-multi-select.html`, thẻ hai dòng).
+
 ## 3. Các ngày trước 30/12
 
 Ở tệp riêng `docs/gop-y-giao-dien-truoc-30-12.md`: đầu tệp là các quyết định cũ dễ bị giao diện mới làm mất (màu nguồn, in hoa chỉ cho tên khối, ba ô Zoom/Dịch/Nhắc từ 1700, Về đang chiếu luôn hiện...), sau đó là 150 dòng góp ý lọc từ `plans/CHECKLIST.md` mục 1, xếp theo ngày, kèm việc đã làm. Trạng thái ở đó theo CHECKLIST, chưa kiểm lại trên app.
