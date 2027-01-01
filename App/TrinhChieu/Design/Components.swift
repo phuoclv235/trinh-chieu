@@ -322,6 +322,9 @@ struct SegmentedChoice<Value: Hashable>: View {
     var disabledHelp: String?
     /// Chấm màu 6 điểm sau tên mục (thanh đáy khung giữa: màu nguồn của khung trang cạnh "Trang chiếu").
     var marks: [Value: Color] = [:]
+    /// Mục chỉ hiện biểu tượng (SF Symbol), tên mục ở chú giải khi rê và nhãn trợ năng (ô Zoom rộng 2027-01-01, hàng
+    /// Bố cục và Tiếng dưới khung, mẫu `design/zoom-cell-rail.html`).
+    var icons: [Value: String] = [:]
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Khung từng mục trong rãnh (toạ độ `space`).
@@ -342,10 +345,17 @@ struct SegmentedChoice<Value: Hashable>: View {
                     selection = option.value
                 } label: {
                     HStack(spacing: 5) {
-                        Text(verbatim: option.title)
-                            .font(Typography.controlStrong)
-                            .foregroundStyle(selected ? Palette.text : Palette.text2)
-                            .lineLimit(1)
+                        if let icon = icons[option.value] {
+                            Image(systemName: icon)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(selected ? Palette.text : Palette.text2)
+                                .accessibilityLabel(Text(verbatim: option.title))
+                        } else {
+                            Text(verbatim: option.title)
+                                .font(Typography.controlStrong)
+                                .foregroundStyle(selected ? Palette.text : Palette.text2)
+                                .lineLimit(1)
+                        }
                         if let mark = marks[option.value] {
                             Circle().fill(mark).frame(width: 6, height: 6)
                         }
@@ -357,7 +367,7 @@ struct SegmentedChoice<Value: Hashable>: View {
                 .buttonStyle(.hoverPlain)
                 .disabled(isDisabled)
                 .opacity(isDisabled ? 0.4 : 1)
-                .help(isDisabled ? (disabledHelp ?? "") : "")
+                .help(isDisabled ? (disabledHelp ?? "") : (icons[option.value] == nil ? "" : option.title))
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .onGeometryChange(for: CGRect.self) { proxy in
                     proxy.frame(in: .named(segmentedChoiceSpace))

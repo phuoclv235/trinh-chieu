@@ -28535,7 +28535,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remind"
+            "value": "Stage"
           }
         }
       }
@@ -77137,6 +77137,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "On"
+          }
+        }
+      }
+    },
+    "Dải Zoom dưới màn LED (⌃⌘U). Chuột phải: kiểu dải, ghim Bảng bấm nhanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom strip under the LED screen (⌃⌘U). Right-click: strip style, pin to Quick Board"
+          }
+        }
+      }
+    },
+    "Kiểu Dải Zoom…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom Strip Style…"
           }
         }
       }
