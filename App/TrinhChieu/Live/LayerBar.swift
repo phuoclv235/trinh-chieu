@@ -616,6 +616,10 @@ struct LayerRow: View {
     /// Bóng của dòng vừa xoá (Phuoc 2026-12-30): nút xoá mờ đi, rồi phần tô sáng của cả dòng rút từ phải về trái và
     /// chìm xuống. Chỉ là hình trên màn điều khiển: lệnh xoá đã gửi lõi ngay lúc bấm, LED không chờ hiệu ứng này.
     @State private var departing: LayerItem?
+    /// Dòng vừa gỡ đang ghim: giữ chấm ghim tới khi mép quét đẩy nó ra cùng hình nhỏ.
+    @State private var departedPinned = false
+    /// Ghim của lần lớp còn lên gần nhất: gỡ nền thì `isPinned` về false cùng lúc `item` về nil, nên phải nhớ trước.
+    @State private var pinSeen = false
     @State private var departure = RowDeparture()
     /// Mỗi lần bắt đầu hay huỷ một lượt rút tăng số này, để phần kết của lượt cũ không gỡ bóng của lượt mới.
     @State private var departureID = 0
@@ -846,14 +850,16 @@ struct LayerRow: View {
         let isOn = item != nil
         let playback = item?.playback
         let ended = item?.end?.ended == true
+        // Lớp không chiếu: chữ và biểu tượng nhạt, dải gần trong suốt (``band``). Đang gỡ thì ô đầu dòng giữ rõ tới khi
+        // mép quét đẩy hình ra, không tối trước (Mac Studio 01/01); biểu tượng hiện lại tự nhạt dần (``SweepEdge``).
+        let dim = isOn || isDropTargeted ? 1 : Self.emptyOpacity
         return HStack(spacing: 6) {
-            lead
+            lead.opacity(sweeping ? 1 : dim)
             Group {
                 if let item { filled(item) } else { empty }
             }
+            .opacity(dim)
         }
-        // Lớp không chiếu: chữ và biểu tượng nhạt, dải gần trong suốt (``band``).
-        .opacity(isOn || isDropTargeted ? 1 : Self.emptyOpacity)
         .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
         .overlay {
             if isDropTargeted {
@@ -861,11 +867,17 @@ struct LayerRow: View {
             }
         }
         .overlay(alignment: .topLeading) {
-            if isOn, isPinned, let onUnpin {
+            if isOn || sweeping, isPinned || departedPinned, let onUnpin {
                 let side = PinBadge.fitting(leadWidth: leadWidth)
                 let inset: CGFloat = side < PinBadge.side ? 2 : 3
                 pinBadge(onUnpin, side: side)
                     .offset(x: leadWidth - side - inset, y: inset)
+                    // Chấm ghim đi theo hình nhỏ khi mép quét đẩy hình ra.
+                    .modifier(
+                        SweepEdge(
+                            reveal: sweepReveal, span: sweepSpan, part: .picture(lead: leadWidth), active: sweeping)
+                    )
+                    .allowsHitTesting(isOn)
             }
         }
         // Hình xem trước khi tua: mở xuống dưới dòng; hai hàng dưới cùng mở lên trên (Phuoc chọn 2026-12-31). Canh theo
@@ -906,8 +918,12 @@ struct LayerRow: View {
         } action: {
             rowWidth = $0
         }
+        .onChange(of: isPinned, initial: true) { _, pinned in
+            if item != nil || pinned { pinSeen = pinned }
+        }
         .onChange(of: item) { old, new in
             if new != nil {
+                pinSeen = isPinned
                 // Bật lại lớp giữa chừng: hiệu ứng nhường ngay cho nội dung mới.
                 cancelDeparture()
                 if old == nil { beginEntry() }
@@ -998,7 +1014,8 @@ struct LayerRow: View {
                 .frame(maxWidth: .infinity)
                 .modifier(
                     SweepEdge(
-                        reveal: sweepReveal, span: sweepSpan, part: .icon(lead: width), active: sweeping,
+                        reveal: sweepReveal, span: sweepSpan, part: .icon(lead: width, dim: Self.emptyOpacity),
+                        active: sweeping,
                         idle: showsPicture && leadShown ? 0 : 1))
             if showsPicture, let leadItem {
                 leadPicture(leadItem)
@@ -1145,6 +1162,7 @@ struct LayerRow: View {
         transaction.disablesAnimations = true
         withTransaction(transaction) {
             departing = item
+            departedPinned = pinSeen
             departure = RowDeparture()
         }
     }
@@ -1158,6 +1176,7 @@ struct LayerRow: View {
             still.disablesAnimations = true
             withTransaction(still) {
                 departing = nil
+                departedPinned = false
                 if item == nil { leadShown = false }
             }
         }
@@ -1192,6 +1211,7 @@ struct LayerRow: View {
         transaction.disablesAnimations = true
         withTransaction(transaction) {
             departing = nil
+            departedPinned = false
             departure = RowDeparture()
             leadShown = false
         }
@@ -1312,7 +1332,8 @@ struct SweepEdge: ViewModifier, Animatable {
     enum Part {
         case ghost(start: CGFloat)
         case picture(lead: CGFloat)
-        case icon(lead: CGFloat)
+        /// `dim`: độ rõ của biểu tượng khi mép đã qua hẳn, bằng độ nhạt của dòng trống.
+        case icon(lead: CGFloat, dim: Double)
     }
 
     var reveal: CGFloat
@@ -1338,9 +1359,9 @@ struct SweepEdge: ViewModifier, Animatable {
             content.mask(alignment: .leading) { RowDeparture.mask(solid: active ? solid - start : span) }
         case .picture(let lead):
             content.offset(x: active ? RowDeparture.pictureOffset(solid: solid, lead: lead) : 0)
-        case .icon(let lead):
+        case .icon(let lead, let dim):
             let shown = active ? RowDeparture.iconOpacity(solid: solid, lead: lead) : idle
-            content.opacity(shown).scaleEffect(0.6 + 0.4 * shown)
+            content.opacity(active ? shown * dim : shown).scaleEffect(0.6 + 0.4 * shown)
         }
     }
 }
