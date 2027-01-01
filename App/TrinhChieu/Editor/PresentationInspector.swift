@@ -26,7 +26,7 @@ struct PresentationInspector: View {
     }
 }
 
-/// Hàng thẻ: ba mục chia đều, phiến xám trượt tới thẻ đang mở.
+/// Hàng thẻ: ba mục chia đều, phiến có vạch cam trượt tới thẻ đang mở.
 private struct InspectorTabs: View {
     @Binding var selection: InspectorTab
     let isSong: Bool

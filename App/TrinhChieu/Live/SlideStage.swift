@@ -1164,8 +1164,8 @@ private struct GridFooter: View {
             in: 3...8, step: 1
         )
         .controlSize(.small)
-        // Ô trượt xám, không cam: cam chỉ nghĩa "đang lên màn" (mẫu `design/khong-vien/`, Phuoc duyệt 2026-12-30).
-        .tint(Palette.text3)
+        // Phần đã kéo màu cam như mọi thanh kéo (Phuoc 2027-01-01: "Thanh kéo trượt thì vẫn có màu cam").
+        .tint(Palette.accent)
         .frame(width: 120)
         .accessibilityLabel(Text("Card size"))
     }

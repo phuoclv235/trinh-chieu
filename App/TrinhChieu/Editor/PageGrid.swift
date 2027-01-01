@@ -277,6 +277,7 @@ struct SlideHoverLift: View {
     var body: some View {
         RoundedRectangle(cornerRadius: 4)
             .fill(.white.opacity(isHovered ? 0.1 : 0))
+            .strokeBorder(Palette.bgRaised, lineWidth: 1)
             .allowsHitTesting(false)
     }
 }

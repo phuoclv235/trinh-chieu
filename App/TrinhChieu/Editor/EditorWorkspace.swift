@@ -52,6 +52,7 @@ struct EditorWorkspace: View {
                     .allowsHitTesting(false)
             }
         }
+        .environment(\.choiceIndicator, .underline)
         .dropDestination(for: URL.self) { urls, _ in
             let files = urls.filter(\.isFileURL)
             guard !files.isEmpty else { return false }

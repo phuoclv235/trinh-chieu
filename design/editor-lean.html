@@ -165,6 +165,18 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radiu
 .lean .sr{border-radius:3px}.lean .sr:hover{background:var(--raised)}
 .lean .pr{padding:4px 12px}.lean .pr .pc{flex:1}
 .lean .big{border-radius:0 0 10px 10px}
+/* ===== kết hợp: khối và thanh kéo của bản mới, tín hiệu cam và nền nút của bản cũ ===== */
+.mix .seg{background:var(--raised);padding:0;overflow:hidden}
+.mix .tb .seg{background:var(--raised)}
+.mix .seg button{border-radius:0;box-shadow:inset 1px 0 0 var(--tray)}.mix .seg button:first-of-type{box-shadow:none}
+.mix .seg u{top:0;bottom:0;border-radius:0;background:var(--pressed);box-shadow:inset 0 -2px 0 var(--accent)}
+.mix .tb .seg u{background:#4b3029;box-shadow:none}.mix .tb .seg button.on{color:#f5946a}
+.mix .b.on{background:#4b3029;color:#f5946a}.mix .b.on:hover{background:#5a382d;color:#f5946a}
+.mix .sl{--fill:var(--accent)}
+.mix input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--accent) var(--p),var(--pressed) var(--p))}
+.mix input[type=range]::-moz-range-progress{background:var(--accent)}
+.mix .th,.mix .cv{box-shadow:inset 0 0 0 1px var(--raised)}
+.mix .pr.sel{background:var(--soft)}
 .pop{position:absolute;right:14px;top:38px;z-index:6;width:220px;background:#22242b;border-radius:8px;padding:6px;box-shadow:0 10px 30px rgb(0 0 0/.6)}
 .pop div{height:28px;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:3px;font-size:12.5px;cursor:grab}.pop div:hover{background:var(--hover)}.pop .n{width:14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -174,7 +186,7 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radiu
 <div class="page">
   <h1>Soạn thảo gọn, đổi cỡ slide</h1>
   <div class="bar">
-    <div class="sg" id="segV" role="group" aria-label="So sánh"><button data-v="now">Trước</button><button data-v="lean">Sau</button></div>
+    <div class="sg" id="segV" role="group" aria-label="So sánh"><button data-v="now">Cũ</button><button data-v="mix">Kết hợp</button><button data-v="lean">Mới</button></div>
     <div class="sg" id="segM" role="group" aria-label="Chế độ"><button data-v="loi">Lời</button><button data-v="tk">Thiết kế</button></div>
     <div class="sg" id="segW" role="group" aria-label="Bề rộng cửa sổ"><button data-v="1180">1180</button><button data-v="1280">1280</button><button data-v="1512">1512</button><button data-v="1920">1920</button></div>
     <div class="sg" id="segZ" role="group" aria-label="Cỡ xem"><button data-v="fit">Vừa màn</button><button data-v="full">100%</button></div>
@@ -185,15 +197,15 @@ input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radiu
   <p class="sample">Tên bài và lời là dữ liệu mẫu.</p>
 
   <div class="doc">
-    <h2>Đổi gì</h2>
+    <h2>Ba bản khác nhau ở đâu</h2>
     <table>
-      <tr><th>Chỗ</th><th>Trước</th><th>Sau</th></tr>
-      <tr><td>Cỡ slide ở Lời</td><td>Cố định theo bề rộng cửa sổ</td><td>Thanh kéo ở đáy lưới, nút − và +, phím ⌘− ⌘+ như màn Trực tiếp. Mỗi nấc thêm hay bớt đúng một cột; app nhớ cỡ đã chọn</td></tr>
-      <tr><td>Cỡ slide ở Thiết kế</td><td>Kéo rộng cột Trang, hình vẫn nhỏ</td><td>Thanh kéo ở đáy cột Trang; hình lớn theo cột, kéo mép cột cũng được</td></tr>
-      <tr><td>Nút</td><td>Nhiều nút không đổi màu khi rê, có vạch cam, vạch ngăn</td><td>Không viền, không vạch. Rê sáng một bậc, bật thì nền xám đậm; cam chỉ còn ở Lên màn và "đang lên màn"</td></tr>
-      <tr><td>Khung</td><td>Dính liền, ngăn bằng đường kẻ</td><td>Khối bo góc cách nhau 8 trên nền đen, như màn Trực tiếp</td></tr>
-      <tr><td>Thứ tự hát</td><td>Phải cuộn ngang khi dài</td><td>Một hàng, phần dư vào nút "+N"</td></tr>
-      <tr><td>Chữ</td><td>Dải nháp có câu giải thích, nhãn "Bài hát", chữ cạnh hình trang</td><td>Bỏ; điều cần biết nằm ở chú giải khi rê</td></tr>
+      <tr><th>Chỗ</th><th>Cũ</th><th>Kết hợp</th><th>Mới</th></tr>
+      <tr><td>Thanh kéo</td><td>Cam</td><td>Cam</td><td>Xám</td></tr>
+      <tr><td>Nút đang chọn</td><td>Vạch cam, chữ cam</td><td>Vạch cam, chữ cam</td><td>Nền xám đậm</td></tr>
+      <tr><td>Nhóm nút</td><td>Nền xám sáng</td><td>Nền xám sáng</td><td>Nền đen chìm</td></tr>
+      <tr><td>Nút Chữ, Ảnh, Video, Hình</td><td>Có chữ</td><td>Có chữ khi cửa sổ đủ rộng</td><td>Chỉ biểu tượng</td></tr>
+      <tr><td>Khung</td><td>Dính liền</td><td>Khối tách nhau</td><td>Khối tách nhau</td></tr>
+      <tr><td>Đổi màu khi rê, thanh cỡ slide</td><td>Chưa có</td><td>Có</td><td>Có</td></tr>
     </table>
   </div>
 </div>
@@ -234,10 +246,10 @@ const SONG=[
 const ARR=[0,1,2,1,3];
 const LIB=[['1','Thánh! Thánh! Thánh!','Thánh ca'],['15','Lớn Bấy Duy Ngài','Thánh ca'],['·','Đấng Chăn Giữ Tôi','Tôn vinh',1],['302','Ân Điển Lạ Lùng','Thánh ca'],['47','Bình An Như Dòng Sông','Thánh ca'],['205','Vầng Đá Muôn Đời','Thánh ca'],['361','Đứng Trên Lời Hứa','Thánh ca'],['120','Cây Thập Tự Xưa','Thánh ca'],['244','Ngày Vui Vẻ','Thánh ca'],['411','Chúa Giê-xu Yêu Tôi','Thánh ca'],['86','Đêm Thánh Vô Cùng','Thánh ca'],['·','Tôn Vinh Chúa Giê-xu','Tôn vinh'],['·','Hội Thánh Hiệp Một','Tôn vinh'],['173','Lời Chúa Là Đèn','Thánh ca'],['25','Phước Cho Nhân Loại','Thánh ca'],['59','Giê-xu Là Bạn Thật','Thánh ca'],['332','Tôi Nguyện Theo Chúa','Thánh ca'],['·','Chúa Là Nguồn Vui','Tôn vinh'],['140','Kìa Chúa Đến','Thánh ca'],['277','Gần Bên Chúa','Thánh ca'],['·','Tạ Ơn Cha','Tôn vinh'],['98','Ngợi Khen Danh Ngài','Thánh ca']];
 
-const st={V:'lean',M:'loi',W:'1512',Z:'fit',S:0};
+const st={V:'mix',M:'tk',W:'1512',Z:'fit',S:0};
 let cardW=176,pageW=148,TAB=0,LIBON={loi:true,tk:false},INSON={loi:false,tk:true},SEL=3,POP=false,prevSeg={};
 const $=i=>document.getElementById(i);
-const W=()=>+st.W,H=()=>W()>=1900?1040:W()<1400?800:920,narrow=()=>W()<1400,L=()=>st.V==='lean';
+const W=()=>+st.W,H=()=>W()>=1900?1040:W()<1400?800:920,narrow=()=>W()<1400,L=()=>st.V!=='now',X=()=>st.V==='mix';
 const b=(c,h,t='',x='')=>`<button class="b ${c}" ${t?`title="${t}" aria-label="${t}"`:''} ${x}>${h}</button>`;
 const seg=(id,names,on,small='')=>{const p=prevSeg[id];prevSeg[id]=on;return `<div class="seg ${small} ${p!=null&&p<on?'':'r'}" data-seg="${id}" data-on="${on}">${L()?'<u></u>':''}${names.map((n,i)=>`<button class="${i===on?'on':''}" data-i="${i}">${n}</button>`).join('')}</div>`};
 const numbered=()=>{let k=0;return SONG.map(g=>({...g,p:g.s.map(t=>[++k,t])}))};
@@ -249,7 +261,7 @@ function toolbar(){
   if(!L())return `<div class="tb"><div class="tl"><i></i><i></i><i></i></div><div class="g">${b('',ic('back')+'Điều khiển')}<span class="sep"></span>${b('q',ic('undo'))}${b('q',ic('redo'))}${d?'<span class="sep"></span>'+ins.map(([i,n])=>b(narrow()?'q':'',ic(i)+(narrow()?'':n))).join(''):''}</div><span class="sp"></span>
    <div class="mid"><button class="ttl el">Đấng Chăn Giữ Tôi</button><span class="chip">Bài hát</span><span class="saved"><i class="lamp"></i>${narrow()?'':'Đã lưu 9:41'}</span><span class="sep"></span><div class="join"><button class="${d?'':'on'}" data-m="loi">Lời</button><button class="${d?'on':''}" data-m="tk">Thiết kế</button></div></div><span class="sp"></span>
    <div class="g">${b('',ic('plus')+'Mới<i class="car"></i>')}<div class="join"><button class="${lib?'on':''}" data-pane="lib">${ic('left')}</button><button class="${insp?'on':''}" data-pane="ins">${ic('right')}</button></div>${b('p','Lên màn <span class="k">⇧⌘↩</span>')}</div></div>`;
-  return `<div class="tb"><div class="tl"><i></i><i></i><i></i></div><div class="g">${b('',ic('back')+'Điều khiển','Về màn Điều khiển')}<div class="g" style="gap:4px">${b('q',ic('undo'),'Hoàn tác ⌘Z')}${b('q off',ic('redo'),'Làm lại ⇧⌘Z')}</div>${d?`<div class="g" style="gap:4px;margin-left:8px">${ins.map(([i,n])=>b('q',ic(i),'Thêm '+n.toLowerCase())).join('')}</div>`:''}</div><span class="sp"></span>
+  return `<div class="tb"><div class="tl"><i></i><i></i><i></i></div><div class="g">${b('',ic('back')+'Điều khiển','Về màn Điều khiển')}<div class="g" style="gap:4px">${b('q',ic('undo'),'Hoàn tác ⌘Z')}${b('q off',ic('redo'),'Làm lại ⇧⌘Z')}</div>${d?`<div class="g" style="gap:4px;margin-left:8px">${ins.map(([i,n])=>X()&&!narrow()?b('',ic(i)+n,'Thêm '+n.toLowerCase()):b('q',ic(i),'Thêm '+n.toLowerCase())).join('')}</div>`:''}</div><span class="sp"></span>
    <div class="mid"><button class="ttl el" title="Sửa tên">Đấng Chăn Giữ Tôi</button><span class="saved" title="Đã lưu 9:41"><i class="lamp"></i></span>${seg('mode',['Lời','Thiết kế'],d?1:0)}</div><span class="sp"></span>
    <div class="g">${b('q',ic('plus'),'Tạo mới, nhập tệp')}<div class="g" style="gap:4px">${b('q '+(lib?'on':''),ic('left'),'Thư viện ⌃⌘S','data-pane="lib"')}${b('q '+(insp?'on':''),ic('right'),'Thuộc tính ⌃⌘I','data-pane="ins"')}</div>${b('p','Lên màn <span class="k">⇧⌘↩</span>')}</div></div>`;
 }
@@ -285,7 +297,7 @@ function grid(avail){
 }
 function pages(){
   const w=L()?pageW:148;
-  return `<div class="col" style="width:${w}px"><div class="hd" style="padding-left:12px"><b>Trang</b><span class="sp"></span><span class="n">7</span>${b('q s',ic('plus'),L()?'Thêm trang ⌘↩':'')}</div><div class="scroll">${numbered().map(g=>`<div class="gh" style="padding:0 12px;margin:4px 0 0">${`<i style="background:${G[g.g]}"></i>`}${g.name}</div>`+g.p.map(p=>L()?`<div class="pr">${pc(p)}</div>`:`<div class="pr ${p[0]===SEL?'sel':''}"><span class="n">${p[0]}</span><div class="pc"><span class="th">${p[1]}</span></div></div>`).join('')).join('')}</div>
+  return `<div class="col" style="width:${w}px"><div class="hd" style="padding-left:12px"><b>Trang</b><span class="sp"></span><span class="n">7</span>${b('q s',ic('plus'),L()?'Thêm trang ⌘↩':'')}</div><div class="scroll">${numbered().map(g=>`<div class="gh" style="padding:0 12px;margin:4px 0 0">${`<i style="background:${G[g.g]}"></i>`}${g.name}</div>`+g.p.map(p=>L()?`<div class="pr ${p[0]===SEL?'sel':''}">${pc(p)}</div>`:`<div class="pr ${p[0]===SEL?'sel':''}"><span class="n">${p[0]}</span><div class="pc"><span class="th">${p[1]}</span></div></div>`).join('')).join('')}</div>
   ${L()?`<div class="ft" style="padding:0 12px;gap:4px">${b('q s','−','Slide nhỏ hơn ⌘−','data-step="-1"')}${slider('page',132,320,pageW,4)}${b('q s','+','Slide lớn hơn ⌘+','data-step="1"')}</div>`:''}</div>`;
 }
 const canvas=()=>`<div class="cen" style="${L()?'background:var(--well)':''}"><div class="stage"><div class="cv"><div class="bx">${numbered().flatMap(g=>g.p)[SEL-1][1]}<i style="left:-4px;top:-4px"></i><i style="right:-4px;top:-4px"></i><i style="left:-4px;bottom:-4px"></i><i style="right:-4px;bottom:-4px"></i></div><div class="cr">Đấng Chăn Giữ Tôi</div></div></div></div>`;
@@ -309,7 +321,7 @@ function build(){
   let mid;
   if(M==='loi'){const tw=Math.round(Math.max(380,Math.min(640,rest*.38)));mid=lyrics(tw)+grid(rest-tw-gap)}else mid=pages()+canvas();
   const keep=[...win.querySelectorAll('.scroll,.grid,.big')].map(e=>e.scrollTop);
-  win.className='win '+st.V;win.style.width=W()+'px';win.style.height=H()+'px';
+  win.className='win '+(X()?'lean mix':st.V);win.style.width=W()+'px';win.style.height=H()+'px';
   win.innerHTML=toolbar()+draft()+`<div class="cols">${dock}${mid}${ins?inspector():''}${drawer}</div>`;
   win.querySelectorAll('.scroll,.grid,.big').forEach((e,i)=>e.scrollTop=keep[i]||0);
   slide();fit();

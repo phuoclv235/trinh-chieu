@@ -626,7 +626,7 @@ struct InspectorSlider: View {
             .hangingOverrideDot(reset)
             Slider(value: $value, in: range, step: step)
                 .controlSize(.small)
-                .tint(Palette.text3)
+                .tint(Palette.accent)
                 .accessibilityLabel(Text(title))
         }
     }
@@ -681,7 +681,7 @@ struct NumberField: View {
     }
 }
 
-/// Phân đoạn biểu tượng (`.seg--icon`): cùng rãnh chìm, phiến trượt với ``SegmentedChoice``.
+/// Phân đoạn biểu tượng (`.seg--icon`): cùng nền, phiến trượt với ``SegmentedChoice``.
 struct IconChoice<Value: Hashable>: View {
     struct Option {
         let value: Value

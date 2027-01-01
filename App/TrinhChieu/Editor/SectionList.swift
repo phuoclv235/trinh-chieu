@@ -224,7 +224,7 @@ private struct GroupSection: View {
     }
 }
 
-/// Một trang trong cột Trang: hình rộng trọn cột, số ở góc, viền cam khi đang chọn.
+/// Một trang trong cột Trang: hình rộng trọn cột, số ở góc, viền cam và nền cam nhạt khi đang chọn.
 private struct SlideRow: View {
     static let margin: CGFloat = 12
     private static let gap: CGFloat = 4
@@ -252,6 +252,7 @@ private struct SlideRow: View {
             .padding(.horizontal, Self.margin)
             .padding(.vertical, Self.gap)
             .frame(height: Self.height(column: width))
+            .background(isSelected ? Palette.accentSoft : .clear)
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
             .accessibilityElement(children: .ignore)

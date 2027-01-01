@@ -1,17 +1,20 @@
 import SwiftUI
 
 // Nút và thanh kéo riêng của Soạn thảo (mẫu `design/editor-lean.html`, Phuoc duyệt 2026-12-31): không viền, không vạch;
-// rê thì nền sáng một bậc, bật thì nền xám đậm. Cam chỉ dành cho "đang lên màn" và nút Lên màn.
+// rê thì nền sáng một bậc. Nút đang bật và thanh kéo có màu cam (bản "Kết hợp", Phuoc chọn 2027-01-01).
 
-/// Nút biểu tượng vuông có trạng thái bật (gập khung) hoặc mở menu (Mới, Ảnh, Video, menu đoạn).
+/// Nút biểu tượng vuông có trạng thái bật (gập khung) hoặc mở menu (Mới, Ảnh, Video, menu đoạn); `showsTitle` thì thêm
+/// tên cạnh biểu tượng.
 struct EditorPlateStyle: ButtonStyle {
     var isOn = false
     var small = false
     /// Không nền khi đứng yên: nút phụ trong danh sách.
     var isQuiet = false
+    var showsTitle = false
 
     func makeBody(configuration: Configuration) -> some View {
-        EditorPlateBody(configuration: configuration, isOn: isOn, small: small, isQuiet: isQuiet)
+        EditorPlateBody(
+            configuration: configuration, isOn: isOn, small: small, isQuiet: isQuiet, showsTitle: showsTitle)
     }
 }
 
@@ -20,30 +23,52 @@ private struct EditorPlateBody: View {
     let isOn: Bool
     let small: Bool
     let isQuiet: Bool
+    let showsTitle: Bool
     @Environment(\.isEnabled) private var isEnabled
     @State private var isHovered = false
 
     var body: some View {
         let side = small ? Metrics.controlHeightSmall : Metrics.controlHeight
-        configuration.label
-            .labelStyle(.iconOnly)
+        label
             .font(.system(size: small ? 11 : 13, weight: .medium))
-            .foregroundStyle(isEnabled ? (isOn || isHovered ? Palette.text : Palette.text2) : Palette.textDisabled)
-            .frame(width: side, height: side)
-            .background(RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(background))
+            .foregroundStyle(ink)
+            .frame(width: showsTitle ? nil : side, height: side)
+            .background {
+                RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(background)
+                if isOn, isEnabled {
+                    RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(Palette.accentSoft)
+                }
+            }
             .contentShape(Rectangle())
             .onHover { isHovered = $0 }
     }
 
+    @ViewBuilder private var label: some View {
+        if showsTitle {
+            configuration.label
+                .labelStyle(.titleAndIcon)
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+        } else {
+            configuration.label.labelStyle(.iconOnly)
+        }
+    }
+
+    private var ink: Color {
+        guard isEnabled else { return Palette.textDisabled }
+        if isOn { return Palette.accent }
+        return isHovered || showsTitle ? Palette.text : Palette.text2
+    }
+
     private var background: Color {
         guard isEnabled else { return isQuiet ? .clear : Palette.bgRaised.opacity(0.5) }
-        if configuration.isPressed || isOn { return Palette.bgPressed }
+        if configuration.isPressed { return Palette.bgPressed }
         if isHovered { return Palette.bgHover }
         return isQuiet ? .clear : Palette.bgRaised
     }
 }
 
-/// Cỡ slide: nút −, thanh kéo xám, nút +, phím `⌘−` `⌘+` như màn Trực tiếp. Dùng ở đáy lưới trang (Lời) và đáy cột
+/// Cỡ slide: nút −, thanh kéo cam, nút +, phím `⌘−` `⌘+` như màn Trực tiếp. Dùng ở đáy lưới trang (Lời) và đáy cột
 /// Trang (Thiết kế).
 struct SlideSizeControl: View {
     @Binding var value: Double
@@ -71,7 +96,7 @@ struct SlideSizeControl: View {
                 }
                 .labelsHidden()
                 .controlSize(.small)
-                .tint(Palette.text3)
+                .tint(Palette.accent)
                 .frame(width: sliderWidth ?? heldWidth)
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.width

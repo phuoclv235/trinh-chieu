@@ -301,9 +301,24 @@ struct Hairline: View {
 /// Tên vùng toạ độ của rãnh `SegmentedChoice` (hằng toàn tệp vì kiểu chung không có thuộc tính tĩnh lưu trữ).
 private let segmentedChoiceSpace = "segmented-choice"
 
+/// Cách `SegmentedChoice` báo mục đang chọn. Phuoc 2027-01-01: "Vì indicator các nút bấm có màu cam nên dễ nhìn hơn".
+enum ChoiceIndicator {
+    /// Rãnh chìm, phiến xám.
+    case plate
+    /// Nhóm nền xám nút, mục đang chọn sáng hơn và có vạch cam 2 px ở đáy (bảng thuộc tính Soạn thảo).
+    case underline
+    /// Nhóm nền xám nút, mục đang chọn nền cam nhạt chữ cam (Lời / Thiết kế trên thanh công cụ).
+    case tinted
+}
+
+extension EnvironmentValues {
+    /// Kiểu báo mục đang chọn của mọi `SegmentedChoice` trong khung.
+    @Entry var choiceIndicator: ChoiceIndicator = .plate
+}
+
 /// Điều khiển phân đoạn (`.seg`): rãnh chìm `--bg-stage`, mục đang chọn là phiến xám `--bg-pressed` trượt "kéo giãn"
 /// sang mục mới như Slate (cạnh đi trước 230 ms, cạnh theo sau 430 ms; mẫu `design/khong-vien/`, Phuoc duyệt
-/// 2026-12-30). Không viền, không vạch cam. Mọi mục cùng độ đậm chữ để bề ngang không nhảy khi chọn.
+/// 2026-12-30). Kiểu có màu cam chọn bằng `choiceIndicator` của môi trường. Mọi mục cùng độ đậm chữ để bề ngang không nhảy khi chọn.
 struct SegmentedChoice<Value: Hashable>: View {
     struct Option {
         let value: Value
@@ -328,6 +343,7 @@ struct SegmentedChoice<Value: Hashable>: View {
     var marks: [Value: Color] = [:]
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.choiceIndicator) private var style
     /// Khung từng mục trong rãnh (toạ độ `space`).
     @State private var frames: [Int: CGRect] = [:]
     /// Hai cạnh của phiến, tính từ mép trái rãnh; hoạt cảnh riêng từng cạnh để phiến kéo giãn.
@@ -335,7 +351,8 @@ struct SegmentedChoice<Value: Hashable>: View {
     @State private var trailing: CGFloat = 0
     @State private var placedIndex: Int?
 
-    private static var inset: CGFloat { 2 }
+    /// Phiến xám nằm lọt trong rãnh; hai kiểu cam lấp kín chiều cao nhóm.
+    private var inset: CGFloat { style == .plate ? 2 : 0 }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -357,7 +374,8 @@ struct SegmentedChoice<Value: Hashable>: View {
                                     .lineLimit(1)
                             }
                         }
-                        .foregroundStyle(selected ? Palette.text : Palette.text2)
+                        .foregroundStyle(
+                            selected ? (style == .tinted ? Palette.accent : Palette.text) : Palette.text2)
                         if let mark = marks[option.value] {
                             Circle().fill(mark).frame(width: 6, height: 6)
                         }
@@ -367,6 +385,11 @@ struct SegmentedChoice<Value: Hashable>: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.hoverPlain)
+                .overlay(alignment: .leading) {
+                    if style != .plate, index > 0 {
+                        Rectangle().fill(Palette.bgPanel).frame(width: 1).allowsHitTesting(false)
+                    }
+                }
                 .disabled(isDisabled)
                 .opacity(isDisabled ? 0.4 : 1)
                 .help(isDisabled ? (disabledHelp ?? "") : (option.systemImage == nil ? "" : option.title))
@@ -379,11 +402,11 @@ struct SegmentedChoice<Value: Hashable>: View {
                 }
             }
         }
-        .padding(Self.inset)
+        .padding(inset)
         .background(alignment: .leading) { indicator }
         .coordinateSpace(.named(segmentedChoiceSpace))
         .frame(height: small ? Metrics.controlHeightSmall : Metrics.controlHeight)
-        .background(track)
+        .background(style == .plate ? track : Palette.bgRaised)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusControl + 1))
         .fixedSize(horizontal: !fills, vertical: true)
         .onChange(of: selection) { place(animated: !reduceMotion) }
@@ -399,11 +422,16 @@ struct SegmentedChoice<Value: Hashable>: View {
     /// thời lượng nên phiến giãn ra ở hướng đi rồi co lại ở đuôi.
     private var indicator: some View {
         GeometryReader { proxy in
-            RoundedRectangle(cornerRadius: Metrics.radiusControl - 1)
-                .fill(Palette.bgPressed)
+            RoundedRectangle(cornerRadius: style == .plate ? Metrics.radiusControl - 1 : 0)
+                .fill(style == .tinted ? Palette.accentSoft : Palette.bgPressed)
+                .overlay(alignment: .bottom) {
+                    if style == .underline {
+                        Rectangle().fill(Palette.accent).frame(height: 2)
+                    }
+                }
                 .padding(.leading, leading)
                 .padding(.trailing, max(0, proxy.size.width - trailing))
-                .padding(.vertical, Self.inset)
+                .padding(.vertical, inset)
                 .opacity(placedIndex == nil ? 0 : 1)
         }
         .allowsHitTesting(false)

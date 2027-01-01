@@ -195,6 +195,7 @@ struct OutputWarpEditor: View {
                     in: 0...OutputWarp.maxFeather,
                     onEditingChanged: { editing in if !editing { commit() } }
                 )
+                .tint(Palette.accent)
                 .controlSize(.small)
             }
             HStack(alignment: .top, spacing: 12) {

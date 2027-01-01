@@ -274,6 +274,7 @@ struct LookEffectsPanel: View {
                     dragged = nil
                 }
             }
+            .tint(Palette.accent)
             .labelsHidden()
             .controlSize(.small)
         }
@@ -398,6 +399,7 @@ struct LookOpacitySlider: View {
                     dragged = nil
                 }
             }
+            .tint(Palette.accent)
             .labelsHidden()
             .controlSize(.small)
             .disabled(!enabled)

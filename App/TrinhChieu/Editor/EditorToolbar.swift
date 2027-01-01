@@ -3,7 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Thanh công cụ của cửa sổ Soạn thảo (mẫu `design/editor-lean.html`, Phuoc duyệt 2026-12-31), đứng thẳng trên mặt bàn
-/// đen: về Điều khiển, hoàn tác, thêm phần tử (chỉ ở Thiết kế, nút biểu tượng); giữa là tên bài sửa tại chỗ, đèn lưu, nút
+/// đen: về Điều khiển, hoàn tác, thêm phần tử (chỉ ở Thiết kế, có tên khi cửa sổ đủ rộng); giữa là tên bài sửa tại chỗ, đèn lưu, nút
 /// Lời / Thiết kế; phải là nút "+" (nút tạo duy nhất, gồm cả Nhập `⌘I`), hai nút gập khung, Lên màn.
 struct EditorToolbarItems: View {
     @Binding var mode: WorkspaceMode
@@ -214,8 +214,9 @@ private struct EditorModeSwitch: View {
                 .init(value: EditorMode.design, title: String(localized: "Thiết kế")),
             ],
             selection: Binding(get: { mode ?? .lyrics }, set: { environment.setEditorMode($0) }),
-            accessibilityTitle: Text("Chế độ soạn"), track: Palette.bgPanel
+            accessibilityTitle: Text("Chế độ soạn")
         )
+        .environment(\.choiceIndicator, .tinted)
         .fixedSize()
         .disabled(mode == nil)
         .opacity(mode == nil ? 0.45 : 1)
@@ -233,7 +234,7 @@ private struct EditorModeSwitch: View {
     }
 }
 
-/// Hai nút gập khung liền nhau: Thư viện (`⌃⌘S`), Thuộc tính (`⌃⌘I`); nền xám đậm khi khung đang mở. Thuộc tính không lấy
+/// Hai nút gập khung liền nhau: Thư viện (`⌃⌘S`), Thuộc tính (`⌃⌘I`); nền cam nhạt, biểu tượng cam khi khung đang mở. Thuộc tính không lấy
 /// `⌥⌘I` vì phím đó mở Bảng Tình trạng ở mọi cửa sổ.
 private struct PaneToggles: View {
     @Environment(AppEnvironment.self) private var environment
@@ -272,9 +273,11 @@ private struct PaneToggles: View {
 }
 
 /// Nhóm "Thêm phần tử": Chữ (phím T trên khung vẽ), Ảnh và Video (từ thư viện Media hoặc chọn tệp), Hình.
-/// Chỉ biểu tượng, tên ở chú giải.
+/// Cửa sổ từ 1400 thì có tên cạnh biểu tượng, hẹp hơn thì chỉ biểu tượng (tên ở chú giải).
 private struct AddElementButtons: View {
     @Environment(AppEnvironment.self) private var environment
+
+    private var showsTitle: Bool { !environment.presentationEditing.layout.isNarrow }
 
     var body: some View {
         HStack(spacing: 4) {
@@ -283,7 +286,7 @@ private struct AddElementButtons: View {
             } label: {
                 Label("Text", systemImage: "textformat")
             }
-            .buttonStyle(EditorPlateStyle())
+            .buttonStyle(EditorPlateStyle(showsTitle: showsTitle))
             .help(Text("Add a text box") + Text(verbatim: " (T)"))
             mediaMenu(.image, title: "Image", systemImage: "photo", help: "Add an image from Media or drop a file")
             mediaMenu(.video, title: "Video", systemImage: "film", help: "Add a video")
@@ -292,7 +295,7 @@ private struct AddElementButtons: View {
             } label: {
                 Label("Shape", systemImage: "rectangle")
             }
-            .buttonStyle(EditorPlateStyle())
+            .buttonStyle(EditorPlateStyle(showsTitle: showsTitle))
             .help(Text("Add a rectangle"))
         }
         .fixedSize()
@@ -320,7 +323,7 @@ private struct AddElementButtons: View {
             Label(title, systemImage: systemImage)
         }
         .menuStyle(.button)
-        .buttonStyle(EditorPlateStyle())
+        .buttonStyle(EditorPlateStyle(showsTitle: showsTitle))
         .menuIndicator(.hidden)
         .fixedSize()
         .menuHover()
