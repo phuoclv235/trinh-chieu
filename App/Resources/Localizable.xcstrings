@@ -77823,6 +77823,292 @@
         }
       }
     },
+    ", không chạy hành động của trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", without the slide's own actions"
+          }
+        }
+      }
+    },
+    "Bài này chưa có trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This item has no slides yet"
+          }
+        }
+      }
+    },
+    "Chưa có gì đang chiếu để lưu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is live to save."
+          }
+        }
+      }
+    },
+    "Chạy cả hành động riêng của trang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also run the slide's own actions"
+          }
+        }
+      }
+    },
+    "Chọn một bài bên trái": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an item on the left"
+          }
+        }
+      }
+    },
+    "Ghim vào ô ⌃%@ · trang %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin to cell ⌃%1$@ · page %2$@"
+          }
+        }
+      }
+    },
+    "Không có bài nào khớp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching items"
+          }
+        }
+      }
+    },
+    "Lưu Cảnh, trang, Nền, Clip, Lớp phủ, Âm thanh đang lên thành một Thao tác nhanh (⌃⌥⌘S)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the live Looks, slide, Background, Clip, Overlay and Audio as a Quick action (⌃⌥⌘S)"
+          }
+        }
+      }
+    },
+    "Lưu và ghim": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save and Pin"
+          }
+        }
+      }
+    },
+    "Lưu đang chiếu thành Thao tác nhanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Live as Quick action"
+          }
+        }
+      }
+    },
+    "Lưu đang chiếu thành Thao tác nhanh…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Live as Quick action…"
+          }
+        }
+      }
+    },
+    "Lưu đang chiếu thành ô… (⌃⌥⌘S)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Live as Cell… (⌃⌥⌘S)"
+          }
+        }
+      }
+    },
+    "Lưu đang chiếu…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Live…"
+          }
+        }
+      }
+    },
+    "Lấy gì · bỏ tích thứ không muốn lặp lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What to include · untick anything you don't want repeated"
+          }
+        }
+      }
+    },
+    "Trang đang chiếu không lưu được: chưa là trang trong Thư viện (Kinh Thánh gõ tay, media)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The live slide can't be saved: it isn't a Library slide (typed Scripture, media)"
+          }
+        }
+      }
+    },
+    "Trừ Thao tác nhanh gắn trong trang: không chạy lồng nhau.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Except Quick actions attached to the slide: Quick actions don't run inside each other."
+          }
+        }
+      }
+    },
+    "Tìm bài hát, bộ trình chiếu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search songs and presentations"
+          }
+        }
+      }
+    },
+    "Tắt sẵn: lời nhắn thường chỉ dùng một lần": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off by default: messages are usually one-off"
+          }
+        }
+      }
+    },
+    "Tắt sẵn: nguồn trực tiếp, lúc bấm lại chưa chắc còn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off by default: a live source may not be there next time"
+          }
+        }
+      }
+    },
+    "Xoá lớp đang trống khi bấm (%@), để ra đúng như lúc lưu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear layers that are empty now (%@) when run, to match what was saved"
+          }
+        }
+      }
+    },
+    "Đưa trang chiếu lên": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show a Slide"
+          }
+        }
+      }
+    },
+    "Đưa trang chiếu lên…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show a Slide…"
+          }
+        }
+      }
+    },
+    "Đưa trang lên: trang đã xoá, sẽ bỏ qua": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show slide: slide was deleted, will be skipped"
+          }
+        }
+      }
+    },
+    "Đưa trang lên: “%@”": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show slide: “%@”"
+          }
+        }
+      }
+    },
+    "Đồng hồ không lưu: giờ đang chạy không lặp lại được": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timers aren't saved: running time can't be repeated"
+          }
+        }
+      }
+    },
+    "%@ · trang %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · slide %2$@"
+          }
+        }
+      }
+    },
     "Lớp đang lên màn": {
       "extractionState": "manual",
       "localizations": {

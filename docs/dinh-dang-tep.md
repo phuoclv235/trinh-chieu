@@ -467,7 +467,7 @@ Mỗi hành động là một đối tượng có `type`. Danh sách đóng, **k
 | --- | --- | --- |
 | `setLook` | `target` (`program`, `broadcast`, `stage`), `look` (UUID) | Áp Cảnh đầu ra cho một đầu ra |
 | `clearLayer` | `layer` | Xoá một lớp |
-| `setLayerMedia` | `layer` (`background`, `overlay`), `media` (vắng: bỏ ghim) | Ghim media vào nền hoặc lớp phủ |
+| `setLayerMedia` | `layer` (`background`, `clip`, `overlay`; `clip` từ TD.10, trước đó bị bỏ khi đọc), `media` (vắng: bỏ ghim) | Ghim media vào nền, lớp Clip hoặc lớp phủ |
 | `playAudio` | `media`, `loop` | Phát ở lớp Âm thanh |
 | `stopAudio` | `fade` (giây, kẹp 0...30) | Dừng lớp Âm thanh |
 | `setTimer` | `slot` (1...4), `setup` (như `TimerSetup`, mục 12) | Đặt Đồng hồ |
@@ -485,6 +485,7 @@ Mỗi hành động là một đối tượng có `type`. Danh sách đóng, **k
 | `setLedCountdown` (TB.5) | `slot` (1...4, thiếu là gỡ khối), `style` (mã Kiểu đếm ngược, thiếu là kiểu máy chọn cho khe) | Đưa khối đếm ngược của khe lên LED hoặc gỡ khối đang lên. Khe chưa đặt đồng hồ hay kiểu không có trên máy thì bỏ và báo. Mục bật trả lại thì rời mục trả khối về như trước. Bản cũ đọc tệp mới: bỏ hành động này, phần còn lại giữ nguyên |
 | `startRecording` (TG.2) | `maxMinutes` (phút, 10...480; thiếu hay sai kiểu là 180, ngoài khoảng thì kẹp) | Bắt đầu ghi hình; tới trần thì tự dừng sạch. Đang ghi (tay hay tự ghi) thì không làm gì. Không chạy khi Tập dượt. Không trả lại khi rời mục. Bản cũ đọc tệp mới: bỏ hành động này |
 | `stopRecording` (TG.2) | không có | Dừng bản ghi do `startRecording` mở, không hỏi lại. Không dừng bản ghi bấm tay |
+| `showSlide` (TD.10, **chỉ Thao tác nhanh**) | `document` (bài hát hay bộ trình chiếu), `slide` (UUID), `runActions` (chỉ ghi khi `false`; vắng là `true`) | Đưa đúng trang đó lên như bấm thẻ (không đổi chương trình hay mục đang chọn); `runActions` thì chạy cả hành động riêng của trang, trừ `runMacro` (không lồng). Trang hay bài không còn thì bỏ và báo, các bước khác vẫn chạy. Trong `Slide.actions` và hành động của mục thì bị bỏ khi đọc (hành động theo trang không điều hướng). Bản cũ đọc tệp mới: bỏ bước này, phần còn lại giữ nguyên |
 
 - Đọc khoan dung: phần tử có `type` lạ (bản Hệ thống mới hơn ghi) hoặc hỏng bị bỏ từng cái, phần còn lại vẫn đọc. Giá trị không hữu hạn bị bỏ.
 - Mỗi trang tối đa 16 hành động và một `autoAdvance` (giữ cái đầu tiên); phần thừa bị bỏ khi đọc.
@@ -496,7 +497,7 @@ Mỗi hành động là một đối tượng có `type`. Danh sách đóng, **k
              { "type": "startTimer", "slot": 1 } ] }
 ```
 
-- Thao tác nhanh: tối đa 32 bước; bước `runMacro` (không lồng nhau) và `autoAdvance` bị bỏ khi đọc.
+- Thao tác nhanh: tối đa 32 bước; bước `runMacro` (không lồng nhau) và `autoAdvance` bị bỏ khi đọc. Bước `showSlide` chỉ có ở đây (TD.10); chạy trong lúc đang chạy hành động của trang thì bị bỏ, nên không tạo vòng lặp.
 - Là của thư viện: không đi theo gói mang đi, không vào chỉ mục tìm kiếm; xoá vào thùng rác như tài liệu khác.
 
 ## 15. Bảng bấm nhanh (`quick-board.json`)
