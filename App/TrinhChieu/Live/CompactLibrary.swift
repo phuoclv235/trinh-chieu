@@ -698,7 +698,7 @@ struct LibraryRowView: View {
     }
 }
 
-/// Hàng lọc nhanh (T1.25 mục 5 điểm 4): nút chữ phẳng, nút đang chọn nền tím Thư viện nhạt viền 1 px.
+/// Hàng lọc nhanh (T1.25 mục 5 điểm 4): nút chữ phẳng, nút đang chọn nền cam nhạt chữ cam (Phuoc 2027-01-01).
 struct LibraryFilterBar: View {
     @Binding var selection: LibraryFilter
 
@@ -723,14 +723,14 @@ struct LibraryFilterBar: View {
                 } label: {
                     Text(verbatim: filter.title)
                         .font(.system(size: 11.5, weight: selected ? .semibold : .regular))
-                        .foregroundStyle(selected ? Palette.text : Palette.text2)
+                        .foregroundStyle(selected ? Palette.accent : Palette.text2)
                         .lineLimit(1)
                         .fixedSize()
                         .padding(.horizontal, 7)
                         .frame(height: 22)
                         .background(
                             RoundedRectangle(cornerRadius: 4)
-                                .fill(selected ? Palette.sourceLibrarySoft : Color.clear)
+                                .fill(selected ? Palette.accentSoft : Color.clear)
                         )
                         .contentShape(Rectangle())
                 }
@@ -742,8 +742,8 @@ struct LibraryFilterBar: View {
     }
 }
 
-/// Hàng tab (`.tabs`): biểu tượng thể loại và tên; tab đang chọn chữ sáng, gạch chân 2 px màu Thư viện (tím, Phuoc
-/// chọn A 2026-12-30: cam chỉ nghĩa "đang lên màn"), không nền nổi.
+/// Hàng tab (`.tabs`): biểu tượng thể loại và tên; tab đang chọn chữ sáng, gạch chân cam như mọi tab (Phuoc chọn
+/// "Cam hết" 2027-01-01, thay tím), không nền nổi. Tên khung, dòng đang mở vẫn tím Thư viện.
 struct LibraryTabs: View {
     @Binding var selection: LibraryTab
     var tabs: [LibraryTab] = LibraryTab.allCases
@@ -767,7 +767,7 @@ struct LibraryTabs: View {
                     HStack(spacing: 5) {
                         Image(systemName: tab.symbol)
                             .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(selected ? Palette.sourceLibrary : Palette.text3)
+                            .foregroundStyle(selected ? Palette.accent : Palette.text3)
                             .accessibilityHidden(true)
                         // Năm tab không đủ chỗ cho chữ ở cột 280 px (T1.26 mục 4.3): tab không chọn chỉ còn biểu
                         // tượng kèm chú giải.
@@ -800,8 +800,8 @@ struct LibraryTabs: View {
             isNarrow = narrow
         }
         .overlay(alignment: .bottom) { Hairline() }
-        // Một vạch tím trượt giữa các tab (mẫu `design/khong-vien/`), không còn vạch riêng và đường ngăn giữa tab.
-        .slidingTabIndicator(selected: selection, color: Palette.sourceLibrary, inset: 10)
+        // Một vạch cam trượt giữa các tab (mẫu `design/khong-vien/`), không còn vạch riêng và đường ngăn giữa tab.
+        .slidingTabIndicator(selected: selection, color: Palette.accent, inset: 10)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Library type"))
     }

@@ -81,7 +81,6 @@ struct ThemeEditorWindow: View {
                         editor?.apply(change, actionName: name, coalescingKey: key)
                     }
                     .frame(width: 300)
-                    .environment(\.choiceIndicator, .underline)
                 }
             } else {
                 Text("Mẫu này không còn trong thư viện.")

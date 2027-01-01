@@ -1097,7 +1097,7 @@ struct MediaPanel: View {
 }
 
 /// Bốn ngăn ở đầu khung Media (mẫu `design/ui-fix-0926.html`, Phuoc duyệt 2026-12-20): chữ phẳng, không số, không
-/// hộp phím; ngăn đang mở chữ sáng, vạch xám trượt dưới ngăn (`slidingTabIndicator`); chấm cam khi lớp của ngăn đang có trên màn. Hàng co lại
+/// hộp phím; ngăn đang mở chữ sáng, vạch cam trượt dưới ngăn (`slidingTabIndicator`); chấm cam khi lớp của ngăn đang có trên màn. Hàng co lại
 /// được khi khung hẹp (không `fixedSize`) để khung Media không rộng quá cửa sổ. Kéo thẻ media thả lên một ngăn hình
 /// là chuyển media sang ngăn đó.
 private struct RoleTabs: View {
@@ -1125,10 +1125,10 @@ private struct RoleTabs: View {
             inputsSegment
         }
         .layoutPriority(1)
-        // Vạch xám trượt giữa các ngăn (mẫu `design/khong-vien/`: tab gạch chân xám, không vạch cam dưới mục chọn).
+        // Vạch cam trượt giữa các ngăn (Phuoc chọn "Cam hết" 2027-01-01).
         // Ngăn Nguồn vào mở cũng có vạch như các ngăn khác (Phuoc 2026-12-31 "Nút Nguồn vào đang không có indicator").
         .slidingTabIndicator(
-            selected: inputsOpen ? AnyHashable(Self.inputsAnchor) : AnyHashable(tab), color: Palette.text2, inset: 6
+            selected: inputsOpen ? AnyHashable(Self.inputsAnchor) : AnyHashable(tab), color: Palette.accent, inset: 6
         )
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Ngăn media"))
@@ -1191,7 +1191,7 @@ private struct RoleTabs: View {
         return showsTitle ? value.hint : "\(value.title): \(value.hint)"
     }
 
-    /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ sáng, vạch xám trượt ở hàng ngăn (`slidingTabIndicator`).
+    /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ sáng, vạch cam trượt ở hàng ngăn (`slidingTabIndicator`).
     private func label(tag: LayerTagKind, title: String, selected: Bool, targeted: Bool, live: Bool) -> some View {
         HStack(spacing: tight ? 4 : 5) {
             LayerTag(kind: tag, size: 13)

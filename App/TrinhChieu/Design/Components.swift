@@ -303,9 +303,9 @@ private let segmentedChoiceSpace = "segmented-choice"
 
 /// Cách `SegmentedChoice` báo mục đang chọn. Phuoc 2027-01-01: "Vì indicator các nút bấm có màu cam nên dễ nhìn hơn".
 enum ChoiceIndicator {
-    /// Rãnh chìm, phiến xám.
+    /// Rãnh chìm, phiến xám (ô Zoom, có kiểu riêng).
     case plate
-    /// Nhóm nền xám nút, mục đang chọn sáng hơn và có vạch cam 2 px ở đáy (bảng thuộc tính Soạn thảo).
+    /// Nhóm nền xám nút, mục đang chọn sáng hơn và có vạch cam 2 px ở đáy. Kiểu chung của app.
     case underline
     /// Nhóm nền xám nút, mục đang chọn nền cam nhạt chữ cam (Lời / Thiết kế trên thanh công cụ).
     case tinted
@@ -313,10 +313,10 @@ enum ChoiceIndicator {
 
 extension EnvironmentValues {
     /// Kiểu báo mục đang chọn của mọi `SegmentedChoice` trong khung.
-    @Entry var choiceIndicator: ChoiceIndicator = .plate
+    @Entry var choiceIndicator: ChoiceIndicator = .underline
 }
 
-/// Điều khiển phân đoạn (`.seg`): rãnh chìm `--bg-stage`, mục đang chọn là phiến xám `--bg-pressed` trượt "kéo giãn"
+/// Điều khiển phân đoạn (`.seg`): nhóm nền nút, mục đang chọn là phiến `--bg-pressed` có vạch cam, trượt "kéo giãn"
 /// sang mục mới như Slate (cạnh đi trước 230 ms, cạnh theo sau 430 ms; mẫu `design/khong-vien/`, Phuoc duyệt
 /// 2026-12-30). Kiểu có màu cam chọn bằng `choiceIndicator` của môi trường. Mọi mục cùng độ đậm chữ để bề ngang không nhảy khi chọn.
 struct SegmentedChoice<Value: Hashable>: View {
@@ -330,8 +330,6 @@ struct SegmentedChoice<Value: Hashable>: View {
     let options: [Option]
     @Binding var selection: Value
     var accessibilityTitle: Text
-    /// Màu rãnh: thanh công cụ đứng trên mặt bàn đen dùng màu khay cho rãnh thấy được.
-    var track: Color = Palette.bgStage
     /// Cao 24 như nút nhỏ (`ControlButtonStyle(small:)`), để đứng chung hàng với nút nhỏ không lệch.
     var small = false
     /// Giãn đủ bề ngang hàng, các mục chia đều (ô Zoom 20/12).
@@ -406,7 +404,7 @@ struct SegmentedChoice<Value: Hashable>: View {
         .background(alignment: .leading) { indicator }
         .coordinateSpace(.named(segmentedChoiceSpace))
         .frame(height: small ? Metrics.controlHeightSmall : Metrics.controlHeight)
-        .background(style == .plate ? track : Palette.bgRaised)
+        .background(style == .plate ? Palette.bgStage : Palette.bgRaised)
         .clipShape(RoundedRectangle(cornerRadius: Metrics.radiusControl + 1))
         .fixedSize(horizontal: !fills, vertical: true)
         .onChange(of: selection) { place(animated: !reduceMotion) }

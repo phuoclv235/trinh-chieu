@@ -153,7 +153,7 @@ struct EditorLibraryPane: View {
             .tabIndicatorAnchor(LibraryShelf.content)
         }
         .frame(height: 32)
-        .slidingTabIndicator(selected: shelf, color: Palette.sourceLibrary, inset: 10)
+        .slidingTabIndicator(selected: shelf, color: Palette.accent, inset: 10)
         .padding(.horizontal, 6)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Kệ thư viện"))
@@ -410,7 +410,7 @@ struct EditorLibraryPane: View {
     }
 }
 
-/// Một kệ của khung Thư viện: tên và số bộ; vạch tím trượt ở hàng kệ báo kệ đang mở.
+/// Một kệ của khung Thư viện: tên và số bộ; vạch cam trượt ở hàng kệ báo kệ đang mở.
 private struct ShelfTab: View {
     let title: String
     let count: Int
@@ -453,13 +453,13 @@ private struct CategoryChip: View {
                 }
             }
             .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
-            .foregroundStyle(isSelected ? Palette.text : Palette.text2)
+            .foregroundStyle(isSelected ? Palette.accent : Palette.text2)
             .lineLimit(1)
             .padding(.horizontal, 7)
             .frame(height: 22)
             .background(
                 RoundedRectangle(cornerRadius: 4)
-                    .fill(isSelected ? Palette.sourceLibrarySoft : .clear)
+                    .fill(isSelected ? Palette.accentSoft : .clear)
             )
             .contentShape(Rectangle())
         }
