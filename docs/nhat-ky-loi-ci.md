@@ -699,23 +699,6 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** `#if compiler(>=6.2)` dùng `var tap: MTAudioProcessingTap?`; nhánh `#else` dùng `var unmanagedTap: Unmanaged<MTAudioProcessingTap>?` rồi `takeRetainedValue()` (không `takeUnretainedValue`, kẻo rò một tap mỗi lần mở tệp).
 - **Phòng:** API C của MediaToolbox, CoreMedia, AudioToolbox có tham số ra kiểu đối tượng CF có thể đổi giữa hai SDK; PR đụng chúng phải chờ cả job macos của GitHub lẫn `check.sh --full` local.
 
-
-
-### CI-84. `TextFieldStyle._body` chuyển closure sang View: closure không Sendable
-
-- **Dấu hiệu:** `sending value of non-Sendable type '\(\) -> some View' risks causing data races`
-- **Lần gặp:** 1 (31/12, PR 680 `EditorControls.swift`, `check.sh --full` trên Mac Studio).
-- **Nguyên nhân:** `_body(configuration:)` của `TextFieldStyle` không gắn main actor (khác `ButtonStyle.makeBody`), còn `init` của View con thì có; closure bắt `configuration` nên không chuyển sang được.
-- **Cách sửa:** đổi kiểu riêng của ô nhập thành `ViewModifier` và một hàm mở rộng của `View` (`.editorField()`).
-- **Phòng:** không viết `TextFieldStyle` riêng; kiểu ô nhập mới làm bằng `ViewModifier`.
-
-## 5. Mẫu thêm mục mới
-
-```
-
-## 5. Mẫu thêm mục mới
-
-```
 ### CI-83. Modifier `Animatable` tự viết: conformance chạm vào main actor
 
 - **Dấu hiệu:** `conformance of '\w+' to protocol 'Animatable' crosses into main actor-isolated code`
@@ -732,6 +715,17 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** ghi tên lớp (`CameraCaptureSupervisor.plugSettleSeconds`) thay `Self.`, hoặc đánh dấu lớp `final`.
 - **Phòng:** trong lớp không `final`, giá trị đầu của thuộc tính lưu không dùng `Self.`; mã gói Media và App không kiểm được trên Linux (mục 3).
 
+### CI-84. `TextFieldStyle._body` chuyển closure sang View: closure không Sendable
+
+- **Dấu hiệu:** `sending value of non-Sendable type '\(\) -> some View' risks causing data races`
+- **Lần gặp:** 1 (31/12, PR 680 `EditorControls.swift`, `check.sh --full` trên Mac Studio).
+- **Nguyên nhân:** `_body(configuration:)` của `TextFieldStyle` không gắn main actor (khác `ButtonStyle.makeBody`), còn `init` của View con thì có; closure bắt `configuration` nên không chuyển sang được.
+- **Cách sửa:** đổi kiểu riêng của ô nhập thành `ViewModifier` và một hàm mở rộng của `View` (`.editorField()`).
+- **Phòng:** không viết `TextFieldStyle` riêng; kiểu ô nhập mới làm bằng `ViewModifier`.
+
+## 5. Mẫu thêm mục mới
+
+```
 ### CI-NN. Tên ngắn của lỗi
 
 - **Dấu hiệu:** `biểu thức grep -E khớp dòng log đặc trưng`
