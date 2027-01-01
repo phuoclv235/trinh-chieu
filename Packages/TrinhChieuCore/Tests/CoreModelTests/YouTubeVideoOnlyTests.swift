@@ -182,30 +182,55 @@ struct YouTubePlaybackTests {
         return playback
     }
 
-    @Test("Sẵn sàng mà chưa cần phát: mồi khung đầu tắt tiếng rồi dừng, giữ hình (không lên ảnh bìa YouTube)")
+    @Test("Sẵn sàng mà chưa cần phát: mồi khung đầu tắt tiếng 1,5 giây rồi dừng, giữ hình (không lên ảnh bìa YouTube)")
     func primeFirstFrame() {
         var playback = YouTubePlayback(options: VideoOnlyOptions())
         let r1 = playback.handle(.ready(duration: 100), now: 0)
         #expect(r1 == [.mute(true), .play])
         let r2 = playback.handle(.state(.playing, time: 0.2, duration: 100), now: 1)
-        #expect(r2 == [.pause, .mute(false), .hold])
+        #expect(r2.isEmpty)
+        let r3 = playback.handle(.time(1.0, duration: 100), now: 2)
+        #expect(r3.isEmpty)
+        let r4 = playback.handle(.time(1.8, duration: 100), now: 3)
+        #expect(r4 == [.hold, .pause, .mute(false)])
         #expect(playback.phase == .paused)
         #expect(playback.isHolding)
-        // Lệnh phát sau đó: phát bình thường, thả hình khi trình phát báo đang phát.
-        let r3 = playback.requestPlay()
-        #expect(r3 == [.play])
-        let r4 = playback.handle(.state(.playing, time: 0.3, duration: 100), now: 2)
-        #expect(r4 == [.release])
+        // Phát sau đó: thả hình khi đã chạy 0,8 giây (dấu phát của YouTube tắt hẳn), không thả ngay.
+        let r5 = playback.requestPlay()
+        #expect(r5 == [.play])
+        let r6 = playback.handle(.state(.playing, time: 1.8, duration: 100), now: 4)
+        #expect(r6.isEmpty)
+        let r7 = playback.handle(.time(2.3, duration: 100), now: 5)
+        #expect(r7.isEmpty)
+        let r8 = playback.handle(.time(2.7, duration: 100), now: 6)
+        #expect(r8 == [.release])
         #expect(YouTubePlayerPage.command(.mute(true)) == "window.tc&&tc.mute(true)")
     }
 
     @Test("Bấm phát lúc đang mồi: phát tiếp có tiếng, không dừng")
     func playWhilePriming() {
         var playback = ready()
+        _ = playback.handle(.state(.playing, time: 0.2, duration: 252), now: 1)
         _ = playback.requestPlay()
-        let r1 = playback.handle(.state(.playing, time: 0.2, duration: 252), now: 1)
+        let r1 = playback.handle(.time(0.4, duration: 252), now: 2)
         #expect(r1 == [.mute(false)])
         #expect(playback.phase == .playing)
+    }
+
+    @Test("Tua lúc đang phát: giữ hình tới khi chạy ổn ở chỗ mới")
+    func holdWhileSeeking() {
+        var playback = ready()
+        _ = playback.requestPlay()
+        _ = playback.handle(.state(.playing, time: 10, duration: 252), now: 1)
+        let r1 = playback.requestSeek(to: 100)
+        #expect(r1 == [.hold, .seek(100)])
+        let r2 = playback.handle(.state(.buffering, time: 100, duration: 252), now: 2)
+        #expect(r2.isEmpty)
+        let r3 = playback.handle(.state(.playing, time: 100.1, duration: 252), now: 3)
+        #expect(r3.isEmpty)
+        let r4 = playback.handle(.time(100.9, duration: 252), now: 4)
+        #expect(r4 == [.release])
+        #expect(!playback.isHolding)
     }
 
     @Test("Phát chờ trình phát sẵn sàng; sẵn sàng rồi thì phát ngay")
@@ -220,7 +245,7 @@ struct YouTubePlaybackTests {
         #expect(r3 == [.play])
     }
 
-    @Test("Dừng: giữ hình trước rồi mới dừng; phát lại thì thả khi trình phát báo đang phát")
+    @Test("Dừng: giữ hình trước rồi mới dừng; phát lại thì thả khi đã chạy 0,8 giây")
     func pauseHoldsFirst() {
         var playback = ready()
         _ = playback.requestPlay()
@@ -232,7 +257,9 @@ struct YouTubePlaybackTests {
         #expect(r5 == [.play])
         #expect(playback.isHolding)
         let r6 = playback.handle(.state(.playing, time: 6, duration: 252), now: 2)
-        #expect(r6 == [.release])
+        #expect(r6.isEmpty)
+        let r6b = playback.handle(.time(6.9, duration: 252), now: 3)
+        #expect(r6b == [.release])
         #expect(!playback.isHolding)
     }
 
@@ -264,7 +291,9 @@ struct YouTubePlaybackTests {
         let again = playback.handle(.state(.paused, time: 6, duration: 252), now: 2.5)
         #expect(again.isEmpty)
         let resumed = playback.handle(.state(.playing, time: 6, duration: 252), now: 3)
-        #expect(resumed == [.release])
+        #expect(resumed.isEmpty)
+        let settled = playback.handle(.time(6.8, duration: 252), now: 4)
+        #expect(settled == [.release])
     }
 
     @Test("Dừng sớm 0 vẫn chừa nửa giây để không lên lưới gợi ý")
@@ -287,7 +316,9 @@ struct YouTubePlaybackTests {
         let r10 = playback.handle(.time(240, duration: 252), now: 2)
         #expect(r10 == [.hold, .seek(12), .play])
         let r11 = playback.handle(.state(.playing, time: 12.1, duration: 252), now: 3)
-        #expect(r11 == [.release])
+        #expect(r11.isEmpty)
+        let r11b = playback.handle(.time(13, duration: 252), now: 4)
+        #expect(r11b == [.release])
     }
 
     @Test("Đã hết rồi phát lại: về chỗ bắt đầu")

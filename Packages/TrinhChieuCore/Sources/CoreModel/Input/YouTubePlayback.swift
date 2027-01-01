@@ -105,6 +105,16 @@ public struct YouTubePlayback: Sendable, Equatable {
     /// Đang mồi khung đầu: phát tắt tiếng một thoáng rồi dừng, để trình phát không còn ảnh bìa có tiêu đề và nút phát
     /// lớn của YouTube (thử tay PR 676: ảnh bìa đó lên cả màn chiếu trước lần phát đầu).
     private var priming = false
+    /// Mồi tới giây này thì dừng (đặt ở lần báo đang phát đầu tiên).
+    private var primeUntil: Double?
+    /// Đang giữ hình và đã phát lại: thả khi trình phát chạy tới giây này, để dấu phát/dừng, tiêu đề, vòng chờ của
+    /// YouTube tắt hẳn trước khi LED đổi theo trang (thử tay PR 676: dấu dừng nhỏ thoáng hiện trên LED).
+    private var releaseAt: Double?
+
+    /// Giây phát trước khi thả Giữ hình sau khi phát lại hay tua.
+    public static let settleSeconds = 0.8
+    /// Giây phát khi mồi khung đầu.
+    public static let primeSeconds = 1.5
 
     public init(options: VideoOnlyOptions) {
         self.options = options
@@ -152,7 +162,7 @@ public struct YouTubePlayback: Sendable, Equatable {
         case .time(let current, let total):
             time = current
             if total > 0 { duration = total }
-            return checkStop()
+            return checkPrime() + checkRelease() + checkStop()
         case .state(let state, let current, let total):
             time = current
             if total > 0 { duration = total }
@@ -166,32 +176,22 @@ public struct YouTubePlayback: Sendable, Equatable {
         switch state {
         case .playing:
             if priming {
-                priming = false
-                if !wantsPlaying {
-                    // Mồi xong: dừng ở khung video (khung dừng sạch, không ảnh bìa), giữ hình như mọi lần dừng.
-                    phase = .paused
-                    isHolding = true
-                    return [.pause, .mute(false), .hold]
-                }
-                phase = .playing
-                return [.mute(false)] + checkStop()
+                if primeUntil == nil { primeUntil = time + Self.primeSeconds }
+                return checkPrime()
             }
             if phase == .ended && !wantsPlaying {
                 // Trình phát còn chạy sau khi đã tới chỗ dừng (lệnh dừng chưa kịp): dừng lại.
                 return [.pause]
             }
             phase = .playing
-            var commands: [Command] = []
-            if isHolding && wantsPlaying {
-                isHolding = false
-                commands.append(.release)
-            }
-            return commands + checkStop()
+            if isHolding && wantsPlaying && releaseAt == nil { releaseAt = time + Self.settleSeconds }
+            return checkRelease() + checkStop()
         case .paused:
             if phase == .ended { return [] }
             phase = .paused
             // Trình phát tự dừng (bấm vào video, quảng cáo, hết dữ liệu): giữ hình để lớp phủ không lên LED; phát lại
             // thì thả.
+            releaseAt = nil
             if !isHolding {
                 isHolding = true
                 return [.hold]
@@ -212,12 +212,37 @@ public struct YouTubePlayback: Sendable, Equatable {
         }
     }
 
+    /// Mồi khung đầu: đủ giây thì dừng ở khung video và giữ hình; người điều khiển đã bấm phát thì phát tiếp có tiếng.
+    private mutating func checkPrime() -> [Command] {
+        guard priming else { return [] }
+        if wantsPlaying {
+            priming = false
+            primeUntil = nil
+            phase = .playing
+            return [.mute(false)] + checkStop()
+        }
+        guard let until = primeUntil, time >= until else { return [] }
+        priming = false
+        primeUntil = nil
+        phase = .paused
+        isHolding = true
+        return [.hold, .pause, .mute(false)]
+    }
+
+    private mutating func checkRelease() -> [Command] {
+        guard isHolding, wantsPlaying, phase == .playing, let at = releaseAt, time >= at else { return [] }
+        isHolding = false
+        releaseAt = nil
+        return [.release]
+    }
+
     private mutating func checkStop() -> [Command] {
         guard phase == .playing, let stop = stopPoint, time >= stop else { return [] }
         return reachEnd()
     }
 
     private mutating func reachEnd() -> [Command] {
+        releaseAt = nil
         var commands: [Command] = []
         if !isHolding {
             isHolding = true
@@ -261,6 +286,7 @@ public struct YouTubePlayback: Sendable, Equatable {
     /// Dừng: giữ hình trước rồi mới dừng, để lớp phủ "Video khác" không lên LED.
     public mutating func requestPause() -> [Command] {
         wantsPlaying = false
+        releaseAt = nil
         switch phase {
         case .playing, .buffering:
             var commands: [Command] = []
@@ -290,7 +316,16 @@ public struct YouTubePlayback: Sendable, Equatable {
         let target = min(max(seconds, 0), upper)
         time = target
         if phase == .ended { phase = .paused }
-        return [.seek(target)]
+        // Tua lúc đang phát: giữ hình tới khi chạy ổn ở chỗ mới (vòng chờ, dấu tua của YouTube không lên LED).
+        var commands: [Command] = []
+        if wantsPlaying, phase == .playing || phase == .buffering {
+            if !isHolding {
+                isHolding = true
+                commands.append(.hold)
+            }
+            releaseAt = target + Self.settleSeconds
+        }
+        return commands + [.seek(target)]
     }
 
     /// Về chỗ bắt đầu.
