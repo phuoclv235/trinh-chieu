@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nút Mờ nền ở ô Zoom</title>
+<meta name="claude:search" content="Mẫu nút bật tắt làm mờ, tối nền khi bật Zoom, đưa từ Cài đặt ra ô Zoom ở dải màn hình của app trình chiếu: ô rộng cửa sổ 1920, ô thẻ hẹp cửa sổ 1180, trạng thái bật tắt, tiếng Anh, xem trước LED.">
+<style>
+:root{color-scheme:dark;--bg-window:#17181d;--bg-raised:#2a2c33;--bg-pressed:#3a3d46;--text:#ecebe9;--text-2:#a7a6aa;--text-3:#9a999f;--accent:#f0814a;--late:#e8cf55;--ok:#6fcf86;--danger:#f47272;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b0c0f;color:var(--text);font:14px/1.45 var(--font)}
+header{padding:16px 20px 6px}
+h1{font-size:20px;margin:0;font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 18px;padding:4px 20px 12px;align-items:center}
+.grp{display:flex;gap:4px;align-items:center}
+.grp>span{color:var(--text-2);font-size:13px;margin-right:4px}
+.grp button{font:inherit;font-size:14px;color:var(--text);background:var(--bg-raised);border:0;border-radius:6px;padding:0 12px;height:40px;cursor:pointer}
+.grp button[aria-pressed=true]{background:var(--accent);color:#1e0d03}
+.grp button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{padding:0 20px 12px;color:var(--text-2);max-width:960px;margin:0}
+#vp{overflow:auto;padding:0 20px 24px}
+#stage{width:960px;transform-origin:0 0;display:grid;grid-template-columns:420px 420px;gap:60px;padding:22px 0 0 20px}
+.col h2{font-size:13px;font-weight:600;color:var(--text-2);margin:0 0 10px}
+.col h2 b{color:var(--accent)}
+.cell{width:420px;height:300px;background:var(--bg-window);border-radius:10px;padding:12px;display:flex;flex-direction:column;font-size:12px;position:relative}
+.cell>*+*{margin-top:8px}.cell>.r6{margin-top:6px}
+.row{display:flex;align-items:center;gap:6px;height:24px;width:396px;flex:none}
+.lamp{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.chev{color:var(--text-3);width:16px;text-align:center;flex:none}
+.title{font-weight:600;letter-spacing:.02em;color:var(--text-2);font-size:11px}
+.room{background:var(--bg-raised);border-radius:5px;padding:0 8px;height:22px;display:flex;align-items:center;font-weight:600;white-space:nowrap}
+.sp{flex:1}
+.seg{display:flex;background:var(--bg-raised);border-radius:6px;padding:2px;height:24px;flex:none}
+.seg span{padding:0 9px;display:flex;align-items:center;font-weight:600;color:var(--text-2);border-radius:4px;white-space:nowrap}
+.seg span.on{background:var(--bg-pressed);color:var(--text)}
+.seg.fill{flex:1}.seg.fill span{flex:1;justify-content:center;padding:0 4px}
+.tabs{display:flex;height:24px;background:var(--bg-raised);border-radius:5px;overflow:hidden;flex:none}
+.tabs span{flex:1;display:flex;align-items:center;justify-content:center;color:var(--text-3);cursor:pointer;white-space:nowrap;padding:0 4px}
+.tabs span.on{background:var(--bg-pressed);color:var(--text)}
+.tabs i{width:1px;background:#3a3d46}
+.old .tabs{height:20px}.old .tabs span{flex:none;padding:0 7px}
+.main{display:flex;gap:12px;flex:none}
+.pv{border-radius:6px;background:#0d0e11;position:relative;overflow:hidden;flex:none}
+.tiles{position:absolute;left:7px;right:7px;top:9px;display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.tiles i{aspect-ratio:16/9;border-radius:2px;background:linear-gradient(160deg,#3b6fd8,#244b9e)}
+.tiles i:nth-child(2),.tiles i:nth-child(4){background:linear-gradient(160deg,#6c9b2e,#3f6b17)}
+.tiles i:nth-child(8){background:linear-gradient(160deg,#333,#111)}
+.hid{position:absolute;left:0;right:0;bottom:0;height:17%;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(255,255,255,.035) 6px 12px)}
+.lbl{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.66);color:#fff;font-size:11px;padding:1px 6px;border-radius:3px;white-space:nowrap}
+.slide{position:absolute;inset:0;background:radial-gradient(130% 110% at 0% 100%,#3a2116 0%,#1a1414 45%,#0e1014 80%);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:15px;text-align:center;padding:10px}
+.badge{position:absolute;left:6px;top:6px;background:#c93a3a;color:#fff;font-size:10px;font-weight:700;padding:0 6px;height:16px;border-radius:3px;display:flex;align-items:center}
+.pv.air{box-shadow:inset 0 0 0 2px #c93a3a}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-3)}
+.btns{display:flex;flex-direction:column;gap:4px;flex:none}
+.b{height:24px;border-radius:6px;background:var(--bg-raised);display:flex;align-items:center;justify-content:center;font-weight:600;gap:4px;white-space:nowrap;flex:none;padding:0 6px}
+.b.on{background:var(--late);color:#1a1600}
+.b.big{flex-direction:column;gap:0}
+.b.big small{font-weight:400;color:var(--text-3);font-size:11px}
+.b2{display:flex;gap:4px}.b2 .b{flex:1}.b2 .b.sq{flex:none;width:24px}
+.status{display:flex;align-items:center;gap:6px;height:16px;width:396px;color:var(--text-2);white-space:nowrap;overflow:hidden;flex:none}
+.gut{width:16px;display:flex;justify-content:center;align-items:center;flex:none}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.warn{color:var(--late)}
+.sw{width:26px;height:15px;border-radius:8px;background:var(--ok);position:relative;flex:none}
+.sw::after{content:"";position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#fff}
+.dim{opacity:.4}
+.extra{color:var(--text-2);flex:none}
+.over{position:relative;left:-10px;width:416px}
+.dup{box-shadow:0 0 0 2px var(--danger);border-radius:3px}
+.pin{display:inline-flex;width:16px;height:16px;border-radius:50%;background:var(--danger);color:#fff;font-size:10px;font-weight:700;align-items:center;justify-content:center;position:absolute;z-index:2}
+.grid .gl{display:block}
+.gl{display:none;position:absolute;top:0;bottom:0;width:0;border-left:1px dashed rgba(111,207,134,.55);pointer-events:none;z-index:3}
+.gl.h{left:12px;right:12px;width:auto;height:0;bottom:auto;border-left:0;border-top:1px dashed rgba(111,207,134,.55)}
+ol{margin:10px 0 0;padding-left:20px;color:var(--text-2);font-size:13px;width:420px}
+ol li{margin:3px 0}
+</style><style>
+#stage{width:1120px;grid-template-columns:420px 220px 380px;gap:40px}
+.card{width:220px;background:var(--bg-window);border-radius:10px;font-size:12px;position:relative}
+.card .tabsbar{display:flex;gap:14px;padding:8px 12px 0;height:30px;border-bottom:1px solid #2a2c33;color:var(--text-3);font-weight:600}
+.card .tabsbar span.on{color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.card .in{padding:12px;display:flex;flex-direction:column;gap:8px}
+.card .row{width:196px}
+.sq{width:24px;height:24px;border-radius:6px;background:var(--bg-raised);display:flex;align-items:center;justify-content:center;flex:none}
+.sq.on{background:rgba(240,129,74,.2)}
+.tg{position:relative;justify-content:flex-start;padding-left:10px;gap:6px}
+.tg.on::before{content:"";position:absolute;left:0;top:1px;bottom:1px;width:3px;background:var(--accent);border-radius:1px}
+.b.tg.on{background:var(--bg-raised);color:var(--text)}
+.card .seg span{overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.swrow{width:120px;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 8px;font-weight:600;cursor:pointer;flex:none}
+.sw{cursor:pointer}.sw.off{background:#4a4c55}.sw.off::after{right:auto;left:2px}
+.tg .dot{background:#5a5a61}.tg.on .dot{background:var(--accent)}
+.tg small{font-weight:400;color:var(--text-2);font-size:11px}
+.hl{box-shadow:0 0 0 2px var(--ok);border-radius:6px}
+.led{width:380px;height:214px;border-radius:8px;position:relative;overflow:hidden;background:#000}
+.led .bg{position:absolute;inset:-20px;background:radial-gradient(70% 90% at 20% 30%,#c0582a 0%,#5a2a5e 45%,#11264a 100%);transition:filter .6s ease-in-out}
+.led .txt{position:absolute;left:0;right:0;top:22px;text-align:center;font-weight:700;font-size:18px;color:#fff;transition:filter .6s ease-in-out,opacity .6s}
+.led.dim .bg{filter:blur(9px) brightness(.55)}
+.led.dim .txt{filter:blur(4px) brightness(.55)}
+.led .zoom{position:absolute;left:30px;right:30px;top:58px;height:118px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.led .zoom i{border-radius:3px;background:linear-gradient(160deg,#3b6fd8,#244b9e)}
+.led .zoom i:nth-child(2n){background:linear-gradient(160deg,#6c9b2e,#3f6b17)}
+.led .cap{position:absolute;left:8px;bottom:6px;font-size:11px;color:#fff;background:rgba(0,0,0,.6);padding:1px 6px;border-radius:3px}
+.cell{height:auto}
+</style>
+</head>
+<body>
+<header><h1>Nút Mờ nền ở ô Zoom</h1></header>
+<div class="ctl">
+  <div class="grp" role="group" aria-label="Mờ nền"><span>Mờ nền</span><button data-k="on" data-v="1" aria-pressed="true">Bật</button><button data-k="on" data-v="0" aria-pressed="false">Tắt</button></div>
+  <div class="grp" role="group" aria-label="Phòng"><span>Phòng</span><button data-k="st" data-v="ok" aria-pressed="true">Trong phòng</button><button data-k="st" data-v="none" aria-pressed="false">Chưa vào</button></div>
+  <div class="grp" role="group" aria-label="Ngôn ngữ"><span>Chữ</span><button data-k="lang" data-v="vi" aria-pressed="true">Việt</button><button data-k="lang" data-v="en" aria-pressed="false">Anh</button></div>
+  <div class="grp" role="group" aria-label="Xem"><button id="hl" aria-pressed="true">Tô chỗ mới</button><button id="fit" aria-pressed="true">Vừa màn</button><button id="real" aria-pressed="false">100%</button></div>
+</div>
+<p class="note">Bấm nút Mờ nền ngay trong ô (viền xanh) hay ở thanh trên. Công tắc ở Cài đặt › Trực tiếp vẫn giữ, hai chỗ là một.</p>
+<div id="vp"><div id="stage">
+  <div class="col"><h2>Cửa sổ 1920, 1512: ô Zoom rộng, tab Nhận về</h2><div class="cell" id="wide"></div>
+    <ol><li><b>Mờ nền</b> là một nút gạt ở cuối cột nút, chỗ của Bảng cũ; <b>Bảng Sân khấu</b> xuống cạnh hai hàng Bố cục và Tiếng (Phuoc 1/1 "đổi chỗ với Bảng Sân Khấu"). Không thêm hàng.</li><li>Cột nút đổi thứ tự: LED · Dải nằm sát nhau (Phuoc 1/1), rồi Nhắc, Bảng.</li>
+    <li>Gạt sang phải là bật (xanh), sang trái là tắt (xám).</li>
+    <li>Dùng được cả khi chưa vào phòng (nguồn Zoom chụp cửa sổ cũng mờ nền).</li></ol></div>
+  <div class="col"><h2>Cửa sổ 1180, 1280: ô thẻ hẹp</h2><div class="card" id="card"></div>
+    <ol style="width:220px"><li>Nút gạt nhỏ cuối hàng Tiếng. Tên đầy đủ khi rê chuột. Hàng dưới đã có LED, Dải sát nhau.</li></ol></div>
+  <div class="col"><h2>Màn LED khi Zoom đang lên</h2><div class="led" id="led"><div class="bg"></div><div class="txt">Vui Mùa Giáng Sinh</div><div class="zoom"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="cap" id="cap"></span></div>
+    <ol style="width:380px"><li>Bấm là đổi ngay trên LED và xem trước, không chờ lần bật Zoom sau.</li>
+    <li>Gán phím được ở Cài đặt › Phím tắt (mặc định không gán phím), có trong ⌘K "Mờ nền khi bật Zoom".</li></ol></div>
+</div></div>
+<script>
+{
+const S={on:'1',st:'ok',lang:'vi',hl:true,mode:'fit'};
+const T={vi:{in:'Nhận về',out:'Gửi đi',cue:'Nhắc: kín',strip:'Dải ⌃⌘U',board:'Bảng',board2:'Sân khấu',grid:['Lưới','Tiêu điểm','Người nói'],aud:['Theo hình','Bật','Tắt'],line:'10 người · 8 bật camera · Đang nói: Oneway Camera',none:'Chưa vào phòng',bd:'Mờ nền',onw:'Bật',offw:'Tắt',tip:'Làm mờ, tối nền khi bật Zoom',capOn:'Nền, chữ mờ tối làm phông',capOff:'Nền, chữ giữ rõ',tabs:['Dịch','Đèn','Nhắc','Zoom']},
+en:{in:'Incoming',out:'Outgoing',cue:'Cue: full',strip:'Strip ⌃⌘U',board:'Stage',board2:'Board',grid:['Grid','Spotlight','Speaker'],aud:['Follow picture','On','Off'],line:'10 people · 8 turned on camera · Speaking: Oneway Camera',none:'Not in a room',bd:'Dim backdrop',onw:'On',offw:'Off',tip:'Blur and darken the background when Zoom is on',capOn:'Background and text softened',capOff:'Background and text stay sharp',tabs:['Interp.','Lights','Cue','Zoom']}};
+const I={grid:'<svg width="11" height="11" viewBox="0 0 11 11" fill="#9a999f"><rect width="4.5" height="4.5" rx="1"/><rect x="6.5" width="4.5" height="4.5" rx="1"/><rect y="6.5" width="4.5" height="4.5" rx="1"/><rect x="6.5" y="6.5" width="4.5" height="4.5" rx="1"/></svg>',
+spk:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#9a999f" stroke-width="1.2"><path d="M2 4.5h2l3-2.5v8L4 7.5H2z" fill="#9a999f"/><path d="M8.5 4a2.5 2.5 0 0 1 0 4M9.8 2.6a4.5 4.5 0 0 1 0 6.8"/></svg>',
+board:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#a7a6aa" stroke-width="1.2"><rect x="1" y="2" width="10" height="8" rx="1"/><rect x="1.6" y="2.6" width="4" height="6.8" fill="#a7a6aa" stroke="none"/></svg>',
+dots:c=>'<svg width="12" height="12" viewBox="0 0 12 12" fill="'+c+'"><circle cx="3" cy="3" r="1"/><circle cx="6" cy="3" r="1.3"/><circle cx="9" cy="3" r="1"/><circle cx="3" cy="6" r="1.3"/><circle cx="6" cy="6" r="1.6"/><circle cx="9" cy="6" r="1.3"/><circle cx="3" cy="9" r="1"/><circle cx="6" cy="9" r="1.3"/><circle cx="9" cy="9" r="1"/></svg>'};
+const seg=(a,on,fill)=>'<span class="seg'+(fill?' fill':'')+'">'+a.map((x,i)=>'<span class="'+(i===on?'on':'')+'">'+x+'</span>').join('')+'</span>';
+const tiles=n=>'<div class="tiles">'+'<i></i>'.repeat(n)+'</div><div class="hid"></div>';
+function wide(){
+  const t=T[S.lang],inRoom=S.st!=='none',on=S.on==='1',dim=inRoom?'':' dim',hl=S.hl?' hl':'';
+  const head='<div class="row" style="gap:12px"><span class="row" style="width:264px;gap:6px"><span class="chev">‹</span><span class="lamp" style="background:'+(inRoom?'var(--ok)':'#5a5a61')+'"></span><span class="title">ZOOM</span><span class="room">'+(inRoom?'TNHN':'Chọn phòng')+' ⌃⌄</span></span><span class="tabs" style="width:120px"><span class="on">'+t.in+'</span><i></i><span>'+t.out+'</span></span></div>';
+  const pv=inRoom?'<div class="pv" style="width:264px;height:148px">'+tiles(8)+'</div>':'<div class="pv" style="width:264px;height:148px"><div class="empty">'+t.none+'</div></div>';
+  const swbox='<label class="swrow'+hl+'" data-toggle title="'+t.tip+'" style="height:64px;background:var(--bg-raised);border-radius:6px"><span>'+t.bd+'</span><span class="sw'+(on?'':' off')+'"></span></label>';
+  const col='<div class="btns" style="width:120px"><div class="b on">LED <small>F4</small></div><div class="b2'+dim+'"><div class="b">'+t.strip+'</div><div class="b sq">⚙</div></div><div class="b on">'+t.cue+'</div>'+swbox+'</div>';
+  const btn='<div class="b big'+dim+'" style="width:120px;height:54px">'+t.board+'<small>'+t.board2+'</small></div>';
+  const rows='<div class="status"><span class="gut"><span class="dot" style="background:'+(inRoom?'var(--ok)':'#9a999f')+'"></span></span>'+(inRoom?t.line:'<span style="color:var(--text-3)">'+t.none+'</span>')+'</div>'
+  +'<div class="r6" style="display:flex;gap:12px;width:396px"><div style="display:flex;flex-direction:column;gap:6px;width:264px"><div class="row'+dim+'" style="width:264px"><span class="gut">'+I.grid+'</span>'+seg(t.grid,0,true)+'</div>'
+  +'<div class="row" style="width:264px"><span class="gut">'+I.spk+'</span>'+seg(t.aud,0,true)+'</div></div>'+btn+'</div>';
+  return head+'<div class="main">'+pv+col+'</div>'+rows;
+}
+function card(){
+  const t=T[S.lang],inRoom=S.st!=='none',on=S.on==='1',hl=S.hl?' hl':'';
+  const sq='<span class="sw'+(on?'':' off')+hl+'" data-toggle title="'+t.tip+'" style="margin-left:2px"></span>';
+  let body='<div class="row"><span class="chev">‹</span><span class="lamp" style="background:'+(inRoom?'var(--ok)':'#5a5a61')+'"></span><span class="room">'+(inRoom?'TNHN':'Chọn phòng')+' ⌃⌄</span><span class="sp"></span><span class="tabs"><span class="on" style="padding:0 6px">'+t.in+'</span><i></i><span style="padding:0 6px">'+t.out+'</span></span></div>'
+  +'<div class="pv" style="width:196px;height:110px">'+(inRoom?tiles(8):'<div class="empty">'+t.none+'</div>')+'</div>';
+  if(inRoom) body+='<div class="row"><span class="gut">'+I.grid+'</span>'+seg(t.grid,0,true)+'<span class="sq">'+I.board+'</span></div>';
+  body+='<div class="row"><span class="gut">'+I.spk+'</span>'+seg(t.aud,0,true)+sq+'</div>'
+  +'<div style="height:1px;background:#2a2c33"></div><div class="row"><span class="b on" style="flex:1">LED F4</span>'+(inRoom?'<span class="b">Dải</span><span class="b sq">⚙</span>':'')+'<span class="b on" style="flex:1">'+t.cue+'</span></div>';
+  return '<div class="tabsbar">'+t.tabs.map((x,i)=>'<span class="'+(i===3?'on':'')+'">'+x+'</span>').join('')+'</div><div class="in">'+body+'</div>';
+}
+const st=document.getElementById('stage'),vp=document.getElementById('vp');
+function scale(){const w=vp.clientWidth-40;const s=S.mode==='fit'?Math.min(1,w/1140):1;st.style.transform='scale('+s+')';vp.style.height=S.mode==='fit'?(st.scrollHeight*s+30)+'px':'auto'}
+function paint(){
+  const t=T[S.lang];
+  document.getElementById('wide').innerHTML=wide();
+  document.getElementById('card').innerHTML=card();
+  document.getElementById('led').classList.toggle('dim',S.on==='1');
+  document.getElementById('cap').textContent=S.on==='1'?t.capOn:t.capOff;
+  document.querySelectorAll('.ctl button[data-k]').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.k]===b.dataset.v));
+  document.getElementById('hl').setAttribute('aria-pressed',S.hl);
+  document.getElementById('fit').setAttribute('aria-pressed',S.mode==='fit');
+  document.getElementById('real').setAttribute('aria-pressed',S.mode!=='fit');
+  scale();
+}
+document.querySelector('.ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k){S[b.dataset.k]=b.dataset.v}else if(b.id==='hl'){S.hl=!S.hl}else if(b.id==='fit'){S.mode='fit'}else if(b.id==='real'){S.mode='real'}paint()});
+st.addEventListener('click',e=>{if(e.target.closest('[data-toggle]')){S.on=S.on==='1'?'0':'1';paint()}});
+const ro=new ResizeObserver(scale);ro.observe(vp);paint();
+}
+</script>
+</body>
+</html>

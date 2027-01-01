@@ -108,6 +108,9 @@ extension AppEnvironment {
                 id: .manageMacros, title: String(localized: "Quản lý Thao tác nhanh…"),
                 keywords: ["macros", "thao tac nhanh", "quan ly thao tac"], shortcut: "⌃⌥⌘M"),
             PaletteCommand(
+                id: .saveLiveAsMacro, title: String(localized: "Lưu đang chiếu thành Thao tác nhanh…"),
+                keywords: ["save live as macro", "luu dang chieu", "thao tac nhanh", "chup canh"], shortcut: "⌃⌥⌘S"),
+            PaletteCommand(
                 id: .attachMainOutput, title: String(localized: "Gắn màn LED"),
                 keywords: ["live on", "attach led", "bat live"],
                 shortcut: nil),
@@ -205,6 +208,10 @@ extension AppEnvironment {
                 PaletteCommand(
                     id: .toggleBroadcastSendInputs, title: String(localized: "Gửi cả nguồn vào lên Zoom: bật / tắt"),
                     keywords: ["send inputs zoom", "gui nguon vao", "chup cua so", "kahoot", "zoom"], shortcut: nil),
+                PaletteCommand(
+                    id: .toggleZoomBackdrop, title: String(localized: "Mờ nền khi bật Zoom: bật / tắt"),
+                    keywords: ["zoom backdrop", "dim background", "mo nen", "toi nen", "lam mo", "zoom"],
+                    shortcut: nil),
                 PaletteCommand(
                     id: .adjustInputSource, title: String(localized: "Chỉnh hình nguồn vào: sáng, màu, xoay…"),
                     keywords: ["adjust input", "camera color", "chinh hinh", "can trang", "lay trang", "xoay camera"],
@@ -480,6 +487,7 @@ extension AppEnvironment {
         case .textMotionSweep: setLiveTextMotion(.fixed(TextMotion(kind: .sweep, pace: liveTextMotionPace)))
         case .toggleBroadcastBlurCamera: toggleBroadcastBlurCamera()
         case .toggleBroadcastSendInputs: setBroadcastSendInputs(!settings.value.broadcastSendInputs)
+        case .toggleZoomBackdrop: setZoomBackdrop(!settings.value.zoomBackdrop)
         case .handOverToStandby: nodes.standby.requestHandover(self)
         // Hộp Chỉnh hình mở sau khi Bảng lệnh đã đóng.
         case .adjustInputSource: Task { @MainActor [weak self] in self?.openAdjustForLiveInput() }
@@ -507,6 +515,7 @@ extension AppEnvironment {
         case .toggleSlideActions: setRunSlideActions(!runsSlideActions)
         case .newPreServiceLoop: Task { @MainActor [weak self] in self?.beginPreServiceLoop() }
         case .manageMacros: Task { @MainActor [weak self] in self?.openMacroManager() }
+        case .saveLiveAsMacro: Task { @MainActor [weak self] in self?.openMacroCapture() }
         }
     }
 }
