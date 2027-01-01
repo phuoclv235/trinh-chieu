@@ -72,13 +72,38 @@ struct EditorLayoutTests {
         #expect(EditorLayout.gridIndex(from: 0, movingRows: 1, groupSizes: [2], columns: 0) == 1)
     }
 
-    @Test("Cột Trang: mặc định 148, kẹp 132…320, hiện chữ từ 220")
+    @Test("Cột Trang: mặc định 148, kẹp 132…320")
     func pageColumn() {
         #expect(EditorLayout.pageColumnWidth() == 148)
         #expect(EditorLayout.pageColumnWidth(stored: 50) == 132)
         #expect(EditorLayout.pageColumnWidth(stored: 900) == 320)
         #expect(EditorLayout.pageColumnWidth(stored: .infinity) == 148)
-        #expect(!EditorLayout.pageColumnShowsText(width: 219))
-        #expect(EditorLayout.pageColumnShowsText(width: 220))
+    }
+
+    @Test("Cỡ slide: mọi nấc ở mọi bề rộng đổi đúng một cột, nhớ rồi tính lại ra đúng số cột")
+    func cardSizeRoundTrip() {
+        for width in stride(from: 120.0, through: 1500, by: 7) {
+            let range = EditorLayout.gridColumnRange(width: width)
+            #expect(range.lowerBound >= 1)
+            for columns in range {
+                let card = EditorLayout.gridCard(columns: columns, width: width)
+                #expect(EditorLayout.gridColumns(width: width, card: card) == columns, "rộng \(width), \(columns) cột")
+            }
+        }
+    }
+
+    @Test("Cỡ slide: kéo rộng cửa sổ thì thêm cột, slide giữ cỡ; giá trị lạ về mặc định")
+    func cardSizeKeptOnResize() {
+        #expect(EditorLayout.gridColumnRange(width: 740) == 2...5)
+        #expect(EditorLayout.gridColumnRange(width: 380) == 1...2)
+        let card = EditorLayout.gridCard(columns: 2, width: 740)
+        #expect(EditorLayout.gridColumns(width: 740, card: card) == 2)
+        #expect(EditorLayout.gridColumns(width: 1200, card: card) == 3)
+        for odd in [0, -5, Double.nan, .infinity] {
+            #expect(EditorLayout.gridColumns(width: 740, card: odd) == EditorLayout.gridColumns(width: 740))
+        }
+        #expect(EditorLayout.gridColumns(width: 740, card: 5000) == 2)
+        #expect(EditorLayout.gridColumns(width: 740, card: 1) == 5)
+        #expect(EditorLayout.gridColumns(width: .nan, card: 200) == 1)
     }
 }

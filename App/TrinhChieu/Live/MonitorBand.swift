@@ -161,7 +161,7 @@ struct LiveMonitorBand: View {
                 .frame(width: 322)
         case .zoom:
             // Ô Zoom rộng 420 (Phuoc 2026-12-20 "Cho không gian chỗ Zoom rộng chiều ngang hơn"), đệm 12 như mọi ô.
-            ZoomCell(availableHeight: height - 24)
+            ZoomCell(availableHeight: height - 24).environment(\.choiceIndicator, .plate)
                 .padding(12)
                 .frame(width: 420)
         case .interpretation:
@@ -1543,6 +1543,7 @@ private struct BandTabs: View {
                     GeometryReader { proxy in
                         ScrollView {
                             ZoomCell(compact: true, availableHeight: proxy.size.height - 24).padding(12)
+                                .environment(\.choiceIndicator, .plate)
                         }
                         .scrollIndicators(.never)
                     }

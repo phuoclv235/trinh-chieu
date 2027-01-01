@@ -114,6 +114,7 @@ struct StageSettingsTab: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .opacity(visible ? 1 : 0.4)
             Slider(value: scaleBinding(block), in: StageDisplayOptions.scaleRange, step: 0.05)
+                .tint(Palette.accent)
                 .frame(width: 132)
                 .disabled(!visible)
                 .accessibilityLabel(Text(verbatim: UIText.s("Cỡ %@", "\(title)")))

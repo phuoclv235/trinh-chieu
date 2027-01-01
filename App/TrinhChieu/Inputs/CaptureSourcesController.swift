@@ -33,6 +33,9 @@ import os
     var outputFrameRate = 30
     /// Nguồn cần mà vượt giới hạn 2 nguồn cùng lúc.
     private(set) var denied: [InputSourceID] = []
+    /// Trang chạy sẵn (Luôn chạy sẵn, Chỉ video) chưa mở vì đã đủ 2 trang: thẻ báo rõ (TH.2: video chưa mồi thì lên màn
+    /// là LED đen vài giây).
+    private(set) var webPagesWaiting: Set<InputSourceID> = []
     /// Ảnh thu nhỏ từng nguồn: lúc thêm, và mỗi 0,2 giây khi đang chụp mà khung Media đang hiện bộ lọc Nguồn vào.
     private(set) var thumbnails: [InputSourceID: CGImage] = [:]
     /// Quyền Ghi màn hình (đọc lại mỗi lần cập nhật thẻ).
@@ -205,11 +208,9 @@ import os
         sceneNodeDemand = nodeDemand
         publishNodeDemand()
         let cameraResult = InputDemand.cameras(inScenes: orderedCameras, keepWarm: hostWarm)
-        let keepAlive = list.sources.compactMap { source -> InputSourceID? in
-            if case .webPage(let page) = source.kind, page.keepAlive { return source.id }
-            return nil
-        }
-        let pages = InputDemand.webPages(inScenes: orderedPages, keepAlive: keepAlive)
+        let pages = InputDemand.webPages(inScenes: orderedPages, keepAlive: list.keepAliveWebPages)
+        let waiting = Set(pages.waiting)
+        if webPagesWaiting != waiting { webPagesWaiting = waiting }
         webPages.update(list: list, active: pages.active, onAir: airPages)
         let allDenied = result.denied + cameraResult.denied + pages.denied
         if denied != allDenied { denied = allDenied }

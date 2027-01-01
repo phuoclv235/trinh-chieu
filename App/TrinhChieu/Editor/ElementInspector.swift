@@ -506,6 +506,7 @@ private struct BackgroundFields: View {
                     .lineLimit(1)
             }
             .menuStyle(.button)
+            .buttonStyle(ControlButtonStyle(small: true))
             .menuHover()
         }
         if current?.kind == .video {
@@ -643,7 +644,7 @@ struct NumberField: View {
     var body: some View {
         HStack(spacing: 4) {
             TextField(title, text: $draft)
-                .textFieldStyle(.roundedBorder)
+                .editorField()
                 .font(Typography.number)
                 .multilineTextAlignment(.trailing)
                 .labelsHidden()
@@ -680,12 +681,12 @@ struct NumberField: View {
     }
 }
 
-/// Phân đoạn biểu tượng (`.seg--icon`).
+/// Phân đoạn biểu tượng (`.seg--icon`): cùng nền, phiến trượt với ``SegmentedChoice``.
 struct IconChoice<Value: Hashable>: View {
     struct Option {
         let value: Value
         let systemImage: String
-        let label: LocalizedStringKey
+        let label: LocalizedStringResource
     }
 
     let options: [Option]
@@ -693,35 +694,11 @@ struct IconChoice<Value: Hashable>: View {
     let accessibilityTitle: Text
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(options.enumerated()), id: \.offset) { index, option in
-                if index > 0 { Rectangle().fill(Palette.lineStrong).frame(width: 1) }
-                let selected = option.value == selection
-                Button {
-                    selection = option.value
-                } label: {
-                    Image(systemName: option.systemImage)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(selected ? Palette.text : Palette.text2)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(selected ? Palette.bgPressed : Color.clear)
-                        .overlay(alignment: .bottom) {
-                            if selected { Rectangle().fill(Palette.accent).frame(height: 2) }
-                        }
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.hoverPlain)
-                .help(Text(option.label))
-                .accessibilityLabel(Text(option.label))
-                .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-        }
-        .frame(height: Metrics.controlHeight)
-        .background(Palette.bgRaised)
-        .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
-        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(accessibilityTitle)
+        SegmentedChoice(
+            options: options.map {
+                .init(value: $0.value, title: String(localized: $0.label), systemImage: $0.systemImage)
+            },
+            selection: $selection, accessibilityTitle: accessibilityTitle, fills: true)
     }
 }
 
@@ -737,7 +714,7 @@ struct ColorField: View {
             ColorPicker(title, selection: swiftUIColor, supportsOpacity: true)
                 .labelsHidden()
             TextField(title, text: $draft)
-                .textFieldStyle(.roundedBorder)
+                .editorField()
                 .font(Typography.number)
                 .labelsHidden()
                 .focused($isFocused)

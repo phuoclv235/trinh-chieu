@@ -42,12 +42,10 @@ struct SongEditorWindow: View {
             }
             .padding(.trailing, 12)
             .frame(height: Metrics.toolbarHeight)
-            .background(Palette.bgPanel)
-            .overlay(alignment: .bottom) { Hairline() }
             EditorWorkspace()
         }
         .frame(minWidth: 1100, minHeight: 640)
-        .background(Palette.bgStage)
+        .background(Palette.bgDesk)
         // Menu Sửa (đề xuất 57): cùng việc với nút Hoàn tác, Làm lại trên thanh công cụ.
         .focusedSceneValue(\.undoMenu, undoMenu)
         .background {

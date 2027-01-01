@@ -507,6 +507,7 @@ struct LiveSettingsTab: View {
                 ) {
                     HStack(spacing: 8) {
                         Slider(value: clearFade, in: ShowSettings.clearFadeRange, step: 0.1)
+                            .tint(Palette.accent)
                             .frame(width: 140)
                         Text(verbatim: String(format: "%.1f giây", clearFade.wrappedValue))
                             .font(Typography.body)
