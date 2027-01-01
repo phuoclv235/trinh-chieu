@@ -189,6 +189,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/LightOrderQueue.swift` | `LightOrder`, `LightOrderQueue`, `LightIntent`: Bộ giữ lệnh đèn của `ShowController` (TL.8 mục 5.2): một lần bấm, một lần đổi đèn; `LightIntent` biết mục sắp vào tự đặt đèn gì để rời mục trước không đổi đèn hai lần. |
 | `Show/LivePlacement.swift` | `PlacedLayer`, `LivePlacement`, `LivePlacements`, `OutputLook` (mở rộng): Vị trí trực tiếp (TB.8): cỡ và chỗ của khối Zoom, khối phụ đề theo từng Cảnh, lưu ở thiết lập máy, đọc bỏ phần hỏng; `applying(_:zoomInput:)` áp lên Cảnh khi dựng. |
 | `Show/LiveReferences.swift` | `LiveReferences`: Các mã mà nội dung đang chiếu dựa vào: bộ trình chiếu (nguồn trực tiếp, mục chương trình trỏ tới, mọi trang của chuỗi), và mã khác (trang đang chiếu, chương trình, mục, mẫu, media). |
+| `Show/MacroCapture.swift` | `MacroCapture`: Lưu những gì đang chiếu thành các bước Thao tác nhanh (TD.10, Phuoc chọn 2A 2027-01-01, mẫu `design/macro-slide-capture.html`). |
 | `Show/MediaCueRunner.swift` | `MediaCueRunner`: Bộ chạy Mốc trên video (N3b, ĐC10) của `ShowController`: theo dõi từng lần phát video ghim ở lớp Nền, Clip, Lớp phủ, mỗi nhịp tính mốc tới hạn và trả việc cần làm. |
 | `Show/MeetingLoad.swift` | `MeetingLoad`: Cờ "đang dưới tải họp" (TR.7, biện pháp B6): Hệ thống trong phòng Zoom qua Cầu nối, hoặc phần mềm họp đang chạy và hình đang đi sang nó; `hasMeeting` là cờ rộng cho việc nền nặng. |
 | `Show/OutputTarget.swift` | `OutputTarget`: Đầu ra đích: nơi một cảnh được đưa tới. |

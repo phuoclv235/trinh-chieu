@@ -185,6 +185,7 @@ struct AttachToItemMenuItem: View {
         case .runLightScene, .releaseLightScene: return "lightbulb"
         case .startRecording: return "record.circle"
         case .stopRecording: return "stop.circle"
+        case .showSlide: return "rectangle.on.rectangle"
         case .runMacro, .autoAdvance: return "bolt"
         }
     }
