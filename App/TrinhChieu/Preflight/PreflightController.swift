@@ -76,6 +76,19 @@ import RenderEngine
         let report = await Preflight().run(content, now: Date())
         guard !Task.isCancelled else { return }
         autoReports[plan.id] = report
+        // Kết quả bấm Kiểm tra của chương trình này lấy luôn phần Nội dung mới (đổi Cảnh, sửa mục), giữ dòng nhóm Máy
+        // tới lần bấm sau; đang kiểm đầy đủ thì lần đó tự ghi đè khi xong (Phuoc 31/12).
+        if reportPlanID == plan.id, let full = self.report, !isRunning {
+            self.report = full.replacingContent(with: report, itemOrder: content.itemOrder)
+        }
+    }
+
+    /// Bỏ các dòng loại `kind` khỏi kết quả đang có, khi việc đó vừa được làm xong (sao lưu xong).
+    func dropFindings(of kind: PreflightFinding.Kind) {
+        guard let report, report.findings.contains(where: { $0.kind == kind }) else { return }
+        self.report = PreflightReport(
+            findings: report.findings.filter { $0.kind != kind }, checkedAt: report.checkedAt,
+            itemCount: report.itemCount)
     }
 
     // MARK: - Bấm "Kiểm tra"
@@ -179,8 +192,19 @@ import RenderEngine
         plan: ServicePlan, provider: any ShowContentProvider, environment: AppEnvironment
     ) -> PreflightContent {
         PreflightContent.capture(
-            plan: plan, provider: provider, looks: environment.show?.state.looks ?? [:],
+            plan: plan, provider: provider, looks: checkedLooks(environment),
             translations: Set(environment.translations.map(\.code)))
+    }
+
+    /// Cảnh của các đầu ra được dùng trên máy này: màn hình nhắc chỉ tính khi đã gán một màn cho vai đó (Phuoc 31/12:
+    /// báo nguồn vào thiếu ở Cảnh của đầu ra không dùng). Màn LED và hình gửi Zoom luôn tính.
+    static func checkedLooks(_ environment: AppEnvironment) -> [OutputTarget: UUID] {
+        let looks = environment.show?.state.looks ?? [:]
+        let roles = Set(environment.settings.value.outputAssignments.map(\.role))
+        return looks.filter { target, _ in
+            guard target == .stage else { return true }
+            return roles.contains(.stage)
+        }
     }
 }
 
