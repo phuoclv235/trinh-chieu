@@ -147,6 +147,12 @@ public struct BundleBackupPolicy: Sendable {
         }
     }
 
+    /// Bảng Kiểm tra chỉ báo "chưa có bản sao lưu mới" khi `plan` đúng là chương trình mà "Sao lưu ngay" và lịch sẽ
+    /// sao lưu (Phuoc 31/12: chương trình đã qua ngày bị báo mà bấm Sao lưu thì "không có gì để sao lưu").
+    public func isBackupTarget(_ plan: ServicePlan, in plans: [ServicePlan], today: Date) -> Bool {
+        targetPlan(in: plans, today: today)?.id == plan.id
+    }
+
     public func decide(
         now: Date, plans: [ServicePlan], fingerprint: (ServicePlan) -> String, last: BundleBackupRecord?,
         isLive: Bool, lastUserActivity: Date

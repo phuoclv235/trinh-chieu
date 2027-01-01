@@ -36,4 +36,12 @@ struct SongOrderFitTests {
         #expect(SongOrderFit.visibleRange(widths: mixed, available: 232, spacing: 6) == 0..<3)
         #expect(SongOrderFit.visibleRange(widths: mixed, available: 231, spacing: 6) == 0..<2)
     }
+
+    @Test("Khung nổi: bề rộng theo tên đoạn dài nhất, kẹp hai đầu")
+    func panelWidth() {
+        #expect(SongOrderFit.panelListWidth(longestLabel: 60, editable: true) == 168)
+        #expect(SongOrderFit.panelListWidth(longestLabel: 120.2, editable: true) == 219)
+        #expect(SongOrderFit.panelListWidth(longestLabel: 120, editable: false) == 170)
+        #expect(SongOrderFit.panelListWidth(longestLabel: 500, editable: true) == 300)
+    }
 }

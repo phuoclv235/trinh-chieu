@@ -197,6 +197,26 @@ struct WatchingTests {
         await store.close()
     }
 
+    @Test("Tệp Cảnh hỏng chưa nạp được bị dời đi: hết báo ngay, qua sự kiện tệp hay quét lại thư mục")
+    func movedCorruptFileClearsProblem() async throws {
+        let dir = try TemporaryDirectory()
+        let (store, watcher, _) = try await openLibrary(dir, clock: FakeClock())
+        let looks = dir.url.appendingPathComponent("looks")
+        try FileManager.default.createDirectory(at: looks, withIntermediateDirectories: true)
+        for (index, rescan) in [false, true].enumerated() {
+            let url = looks.appendingPathComponent("\(UUID().uuidString).json")
+            try Data("{ \"id\": ".utf8).write(to: url)
+            watcher.send(changedFile: url)
+            await store.waitForFileEvents(count: index * 2 + 1)
+            #expect(store.loadProblems.map(\.kind) == [.unreadable])
+            try FileManager.default.removeItem(at: url)
+            watcher.send(rescan ? FileChangeEvent(urls: [looks]) : FileChangeEvent(urls: [url]))
+            await store.waitForFileEvents(count: index * 2 + 2)
+            #expect(store.loadProblems.isEmpty)
+        }
+        await store.close()
+    }
+
     /// Dò lỗi 25/12, T3: ổ thư viện tạm không đọc được (ổ ngoài, NAS rớt) mà có sự kiện quét lại thì cả thư viện bị
     /// gỡ khỏi bộ nhớ. Nay giữ nguyên; ổ có lại thì đọc tiếp.
     @Test("Ổ thư viện tạm mất rồi có lại: thư viện trong bộ nhớ không bị xoá trắng")
