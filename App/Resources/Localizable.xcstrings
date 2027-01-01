@@ -28524,7 +28524,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remind"
+            "value": "Stage"
           }
         }
       }
@@ -78105,6 +78105,83 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · slide %2$@"
+          }
+        }
+      }
+    },
+    "Lớp đang lên màn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live layers"
+          }
+        }
+      }
+    },
+    "Làm mờ, tối Nền và Trang chiếu dưới hình Zoom trên LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blur and darken the Background and Slides under the Zoom picture on the LED"
+          }
+        }
+      }
+    },
+    "Mờ nền": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dim backdrop"
+          }
+        }
+      }
+    },
+    "Mờ nền khi bật Zoom: bật / tắt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dim backdrop when Zoom is on: on / off"
+          }
+        }
+      }
+    },
+    "Đang bật": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        }
+      }
+    },
+    "Dải Zoom dưới màn LED (⌃⌘U). Chuột phải: kiểu dải, ghim Bảng bấm nhanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom strip under the LED screen (⌃⌘U). Right-click: strip style, pin to Quick Board"
+          }
+        }
+      }
+    },
+    "Kiểu Dải Zoom…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom Strip Style…"
           }
         }
       }
