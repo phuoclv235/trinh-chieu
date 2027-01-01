@@ -99,6 +99,8 @@ struct LivePlacementOverlay: View {
                 }
                 ForEach(blocks, id: \.0) { layer, geometry in
                     block(layer, geometry, selected: layer == editor.layer, size: proxy.size, others: blocks)
+                        // Khối đang chọn nằm trên cùng để nhận chuột ở chỗ chồng khối khác (thử tay PR 700).
+                        .zIndex(layer == editor.layer ? 1 : 0)
                 }
             }
         }
