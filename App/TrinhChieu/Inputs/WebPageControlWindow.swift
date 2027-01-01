@@ -63,6 +63,9 @@ final class WebPageControlWindow: NSObject, NSWindowDelegate {
         bar.isReleasedWhenClosed = false
         bar.titlebarAppearsTransparent = true
         bar.titleVisibility = .hidden
+        // Hàng nút nằm trong vùng thanh tiêu đề: kéo thanh tua không được kéo luôn cửa sổ (thử tay PR 676). Cửa sổ do
+        // Hệ thống đặt chỗ, không cần kéo.
+        bar.isMovable = false
         bar.delegate = self
         border.isReleasedWhenClosed = false
         border.ignoresMouseEvents = true

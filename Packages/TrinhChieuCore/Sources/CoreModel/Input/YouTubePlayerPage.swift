@@ -75,6 +75,7 @@ public enum YouTubePlayerPage {
         case .pause: "window.tc&&tc.pause()"
         case .seek(let seconds):
             seconds.isFinite ? "window.tc&&tc.seek(\(String(format: "%.2f", max(seconds, 0))))" : nil
+        case .mute(let on): on ? "window.tc&&tc.mute(true)" : "window.tc&&tc.mute(false)"
         case .hold, .release: nil
         }
     }

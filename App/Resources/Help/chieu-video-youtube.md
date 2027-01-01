@@ -13,7 +13,7 @@ Dán link YouTube vào Nguồn trang web, màn chiếu chỉ hiện video đầy
 
 1. Bấm thẻ để đưa video lên lớp như mọi nguồn. Video tự phát khi lên màn và tự dừng khi gỡ.
 2. Chuột phải vào thẻ để **Phát video**, **Dừng video** hay **Về đầu video**.
-3. Muốn tua: chuột phải, **Mở cửa sổ điều khiển trang**. Hàng phát có **Về đầu**, lùi 10 giây, Phát/Dừng (phím cách), tới 10 giây và thanh tua.
+3. Muốn tua: chuột phải, **Mở cửa sổ điều khiển trang**. Hàng phát có **Về đầu**, lùi 10 giây, Phát/Dừng (phím cách hay bấm vào hình), tới 10 giây và thanh tua.
 4. Khi dừng, màn chiếu giữ khung đang hiện, không lên khung đen hay lưới gợi ý của YouTube.
 
 ## Thẻ cuối video

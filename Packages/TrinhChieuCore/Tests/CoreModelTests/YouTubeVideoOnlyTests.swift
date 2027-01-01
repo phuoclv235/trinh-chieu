@@ -182,6 +182,32 @@ struct YouTubePlaybackTests {
         return playback
     }
 
+    @Test("Sẵn sàng mà chưa cần phát: mồi khung đầu tắt tiếng rồi dừng, giữ hình (không lên ảnh bìa YouTube)")
+    func primeFirstFrame() {
+        var playback = YouTubePlayback(options: VideoOnlyOptions())
+        let r1 = playback.handle(.ready(duration: 100), now: 0)
+        #expect(r1 == [.mute(true), .play])
+        let r2 = playback.handle(.state(.playing, time: 0.2, duration: 100), now: 1)
+        #expect(r2 == [.pause, .mute(false), .hold])
+        #expect(playback.phase == .paused)
+        #expect(playback.isHolding)
+        // Lệnh phát sau đó: phát bình thường, thả hình khi trình phát báo đang phát.
+        let r3 = playback.requestPlay()
+        #expect(r3 == [.play])
+        let r4 = playback.handle(.state(.playing, time: 0.3, duration: 100), now: 2)
+        #expect(r4 == [.release])
+        #expect(YouTubePlayerPage.command(.mute(true)) == "window.tc&&tc.mute(true)")
+    }
+
+    @Test("Bấm phát lúc đang mồi: phát tiếp có tiếng, không dừng")
+    func playWhilePriming() {
+        var playback = ready()
+        _ = playback.requestPlay()
+        let r1 = playback.handle(.state(.playing, time: 0.2, duration: 252), now: 1)
+        #expect(r1 == [.mute(false)])
+        #expect(playback.phase == .playing)
+    }
+
     @Test("Phát chờ trình phát sẵn sàng; sẵn sàng rồi thì phát ngay")
     func playBeforeReady() {
         var playback = YouTubePlayback(options: VideoOnlyOptions())

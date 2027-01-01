@@ -30,7 +30,8 @@ final class WebPageWindow: NSWindow {
     /// Tham số là phím giữ lặp lại (không đổi Phát/Dừng, chỉ nuốt phím).
     var onSpace: ((_ isRepeat: Bool) -> Bool)?
 
-    /// Chỉ video, khi cửa sổ điều khiển đang mở: nuốt chuột ngay tại cửa sổ trang để không tới trình phát YouTube.
+    /// Chỉ video, khi cửa sổ điều khiển đang mở: nuốt chuột ngay tại cửa sổ trang để không tới trình phát YouTube;
+    /// một cú bấm là Phát/Dừng của Hệ thống.
     /// Không dùng `ignoresMouseEvents`: bấm xuyên qua là bấm trúng cửa sổ chính phía sau, cửa sổ điều khiển lùi ra sau
     /// (thử tay PR 676).
     /// Đọc mỗi lần có chuột: lùi về trang xem YouTube thì chuột tới trang lại (đăng nhập, bấm phát).
@@ -38,7 +39,11 @@ final class WebPageWindow: NSWindow {
 
     override func sendEvent(_ event: NSEvent) {
         if Self.pointerEvents.contains(event.type), blocksPointer() {
-            if event.type == .leftMouseDown { makeKey() }
+            if event.type == .leftMouseDown {
+                makeKey()
+                // Bấm vào hình là Phát/Dừng như trình phát thường, qua máy trạng thái (không tới YouTube).
+                if event.clickCount == 1 { _ = onSpace?(false) }
+            }
             return
         }
         if let onSpace, event.type == .keyDown, event.keyCode == 49,

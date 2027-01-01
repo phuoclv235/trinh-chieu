@@ -72,6 +72,8 @@ public struct YouTubePlayback: Sendable, Equatable {
         case play
         case pause
         case seek(Double)
+        /// Tắt (`true`), mở tiếng trình phát; chỉ dùng khi mồi khung đầu.
+        case mute(Bool)
         case hold
         case release
     }
@@ -100,6 +102,9 @@ public struct YouTubePlayback: Sendable, Equatable {
     private var bufferingSince: Double?
     /// Người điều khiển (hay luật lên màn) muốn đang phát; dùng để biết khi nào thả Giữ hình.
     private var wantsPlaying = false
+    /// Đang mồi khung đầu: phát tắt tiếng một thoáng rồi dừng, để trình phát không còn ảnh bìa có tiêu đề và nút phát
+    /// lớn của YouTube (thử tay PR 676: ảnh bìa đó lên cả màn chiếu trước lần phát đầu).
+    private var priming = false
 
     public init(options: VideoOnlyOptions) {
         self.options = options
@@ -136,7 +141,10 @@ public struct YouTubePlayback: Sendable, Equatable {
                 phase = .ready
                 time = Double(options.start)
             }
-            return wantsPlaying ? [.play] : []
+            if wantsPlaying { return [.play] }
+            guard !priming, !isLive else { return [] }
+            priming = true
+            return [.mute(true), .play]
         case .error(let code):
             return fail(YouTubePlayerError(code: code))
         case .apiFailed:
@@ -157,6 +165,17 @@ public struct YouTubePlayback: Sendable, Equatable {
         if state != .buffering { bufferingSince = nil }
         switch state {
         case .playing:
+            if priming {
+                priming = false
+                if !wantsPlaying {
+                    // Mồi xong: dừng ở khung video (khung dừng sạch, không ảnh bìa), giữ hình như mọi lần dừng.
+                    phase = .paused
+                    isHolding = true
+                    return [.pause, .mute(false), .hold]
+                }
+                phase = .playing
+                return [.mute(false)] + checkStop()
+            }
             if phase == .ended && !wantsPlaying {
                 // Trình phát còn chạy sau khi đã tới chỗ dừng (lệnh dừng chưa kịp): dừng lại.
                 return [.pause]

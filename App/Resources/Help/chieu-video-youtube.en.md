@@ -13,7 +13,7 @@ Paste a YouTube link into a Web page input and the screens show just the video, 
 
 1. Click the card to put the video on a layer, as with any input. It plays on air and pauses when taken off.
 2. Right-click the card for **Play video**, **Pause video** or **Back to start of video**.
-3. To scrub: right-click, **Open page control window**. The playback row has **Back to start**, back 10 seconds, Play/Pause (Space), forward 10 seconds and a scrub bar.
+3. To scrub: right-click, **Open page control window**. The playback row has **Back to start**, back 10 seconds, Play/Pause (Space or a click on the picture), forward 10 seconds and a scrub bar.
 4. When paused, the screens hold the frame on show, never YouTube's black frame or suggestion grid.
 
 ## End-screen cards
