@@ -77449,17 +77449,6 @@
         }
       }
     },
-    "Chưa chạy sẵn · đã có 2 trang web đang chạy": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not running ahead · 2 web pages are already running"
-          }
-        }
-      }
-    },
     "Lên màn lúc này LED sẽ đen vài giây. Tắt \"Luôn chạy sẵn\" ở trang khác để chuẩn bị video.": {
       "extractionState": "manual",
       "localizations": {
@@ -77478,6 +77467,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The page opens only when it goes on air. Take a page off air or turn off \"Always running\" on another page."
+          }
+        }
+      }
+    },
+    "Chưa chạy sẵn · đã đủ 2 trang web": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not ready · 2 pages in use"
           }
         }
       }

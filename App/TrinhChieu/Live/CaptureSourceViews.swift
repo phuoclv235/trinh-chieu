@@ -469,7 +469,7 @@ struct CaptureSourceCard: View {
     /// Trang chạy sẵn (Luôn chạy sẵn, Chỉ video) chưa mở vì đã đủ 2 trang web.
     static func waitingState(isVideo: Bool) -> CardState {
         CardState(
-            text: String(localized: "Chưa chạy sẵn · đã có 2 trang web đang chạy"), lamp: .steady(Palette.late),
+            text: String(localized: "Chưa chạy sẵn · đã đủ 2 trang web"), lamp: .steady(Palette.late),
             isWaiting: true,
             hint: isVideo ? waitingVideoHint : waitingPageHint)
     }
