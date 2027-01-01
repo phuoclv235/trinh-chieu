@@ -596,8 +596,10 @@ struct ZoomCell: View {
             }
             ZoomRoomButton().fixedSize()
             Spacer(minLength: 0)
-            SegmentPair(left: arrows ? "↓" : receive, right: arrows ? "↑" : send, isRight: $showsSending)
-                .help(Text(verbatim: "\(receive) · \(send)"))
+            // Nút mũi tên ↓ ↑ khi thiếu chỗ: tên thật ở chú giải và nhãn trợ năng từng nút.
+            SegmentPair(
+                left: arrows ? "↓" : receive, right: arrows ? "↑" : send, isRight: $showsSending,
+                leftName: receive, rightName: send)
         }
     }
 
@@ -1583,12 +1585,15 @@ private struct SegmentPair: View {
     @Binding var isRight: Bool
     /// Ô rộng: bề ngang cố định (cột nút), cao 24 như nút nhỏ, hai nửa bằng nhau.
     var fixedWidth: CGFloat?
+    /// Tên đầy đủ từng nửa cho trình đọc màn hình và chú giải, khi chữ hiện là mũi tên.
+    var leftName: String?
+    var rightName: String?
 
     var body: some View {
         HStack(spacing: 0) {
-            segment(left, selected: !isRight) { isRight = false }
+            segment(left, name: leftName, selected: !isRight) { isRight = false }
             Rectangle().fill(Palette.lineStrong).frame(width: 1)
-            segment(right, selected: isRight) { isRight = true }
+            segment(right, name: rightName, selected: isRight) { isRight = true }
         }
         .frame(width: fixedWidth, height: fixedWidth == nil ? 20 : Metrics.controlHeightSmall)
         .background(Palette.bgRaised)
@@ -1597,7 +1602,7 @@ private struct SegmentPair: View {
         .fixedSize()
     }
 
-    private func segment(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func segment(_ title: String, name: String?, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(verbatim: title)
                 .font(Typography.caption)
@@ -1610,6 +1615,8 @@ private struct SegmentPair: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.hoverPlain)
+        .accessibilityLabel(Text(verbatim: name ?? title))
+        .help(Text(verbatim: name ?? ""))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
