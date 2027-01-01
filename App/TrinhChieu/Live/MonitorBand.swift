@@ -1350,7 +1350,8 @@ private struct SendLookRow: View {
         let current = environment.currentLookID(for: .broadcast)
         let looks = environment.availableLooks(for: .broadcast)
         HStack(spacing: 6) {
-            SendLookChoice()
+            // Ô thẻ hẹp (cửa sổ dưới 1700): chỉ biểu tượng, tên ở chú giải khi rê, để "Nền và chữ" không bị cắt.
+            SendLookChoice(iconOnly: true)
             SendLookMenu().fixedSize()
             // "Phông camera: Mờ" (TV.6, mẫu `design/text-motion.html`): chỉ khi bố cục gửi đi có camera.
             if let look = looks.first(where: { $0.id == current }), Self.usesCamera(look) {
@@ -1365,6 +1366,12 @@ private struct SendLookRow: View {
 /// Hai bố cục gửi Zoom bấm nhanh: Nền và chữ, Chỉ nền.
 private struct SendLookChoice: View {
     @Environment(AppEnvironment.self) private var environment
+    var iconOnly = false
+
+    static let icons: [UUID: String] = [
+        OutputLook.fullScreenID: "doc.richtext",
+        OutputLook.BuiltIn.backgroundOnly.id: "photo",
+    ]
 
     static var quick: [SegmentedChoice<UUID>.Option] {
         [
@@ -1381,7 +1388,8 @@ private struct SendLookChoice: View {
                 get: { current },
                 set: { environment.setOutputLook(.broadcast, lookID: $0) }),
             accessibilityTitle: Text("Hình gửi lên Zoom"),
-            small: true, fills: true
+            small: true, fills: true,
+            icons: iconOnly ? Self.icons : [:]
         )
     }
 }
