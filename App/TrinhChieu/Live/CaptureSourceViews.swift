@@ -411,6 +411,11 @@ struct CaptureSourceCard: View {
         if !sources.hasPermission {
             return CardState(text: String(localized: "Chưa được phép"), lamp: .steady(Palette.late), isWaiting: true)
         }
+        if sources.webPagesWaiting.contains(source.id), pages.statuses[source.id] == nil {
+            var isVideo = false
+            if case .webPage(let page) = source.kind { isVideo = page.videoOnlyLink != nil }
+            return Self.waitingState(isVideo: isVideo)
+        }
         if let video = pages.videos[source.id], !pages.held.contains(source.id) {
             _ = pages.bufferingTick
             return Self.videoState(video, now: ProcessInfo.processInfo.systemUptime)
@@ -440,6 +445,11 @@ struct CaptureSourceCard: View {
     /// Thẻ nguồn Chỉ video (TH.2, mẫu `design/youtube-video-only.html` mục 2).
     static func videoState(_ video: YouTubePlayback, now: Double) -> CardState {
         let text = video.statusText(now: now)
+        if video.isPreparing {
+            return CardState(
+                text: text, lamp: .breathing(Palette.freeze), isWaiting: false,
+                hint: String(localized: "Video chạy ngầm vài giây để dấu phát của YouTube không lên LED"))
+        }
         switch video.phase {
         case .failed(let error):
             return CardState(text: text, lamp: .steady(Palette.late), isWaiting: true, hint: error.advice)
@@ -454,6 +464,21 @@ struct CaptureSourceCard: View {
         case .ready, .paused, .ended:
             return CardState(text: text, lamp: .steady(Palette.ok), isWaiting: false)
         }
+    }
+
+    /// Trang chạy sẵn (Luôn chạy sẵn, Chỉ video) chưa mở vì đã đủ 2 trang web.
+    static func waitingState(isVideo: Bool) -> CardState {
+        CardState(
+            text: String(localized: "Chưa chạy sẵn · đã có 2 trang web đang chạy"), lamp: .steady(Palette.late),
+            isWaiting: true,
+            hint: isVideo ? waitingVideoHint : waitingPageHint)
+    }
+
+    private static var waitingVideoHint: String {
+        String(localized: "Lên màn lúc này LED sẽ đen vài giây. Tắt \"Luôn chạy sẵn\" ở trang khác để chuẩn bị video.")
+    }
+    private static var waitingPageHint: String {
+        String(localized: "Trang chỉ mở khi lên màn. Gỡ một trang khỏi màn hoặc tắt \"Luôn chạy sẵn\" ở trang khác.")
     }
 
     struct CardState: Equatable {
@@ -859,7 +884,7 @@ private struct VideoOnlyMarks: View {
             if let video, video.duration > 0 {
                 GeometryReader { proxy in
                     Rectangle().fill(Palette.accent)
-                        .frame(width: proxy.size.width * min(max(video.time / video.duration, 0), 1), height: 2)
+                        .frame(width: proxy.size.width * min(max(video.shownTime / video.duration, 0), 1), height: 2)
                 }
                 .frame(height: 2)
                 .accessibilityHidden(true)

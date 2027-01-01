@@ -15,6 +15,8 @@ Dán link YouTube vào Nguồn trang web, màn chiếu chỉ hiện video đầy
 2. Chuột phải vào thẻ để **Phát video**, **Dừng video** hay **Về đầu video**.
 3. Muốn tua: chuột phải, **Mở cửa sổ điều khiển trang**. Hàng phát có **Về đầu**, lùi 10 giây, Phát/Dừng (phím cách hay bấm vào hình), tới 10 giây và thanh tua.
 4. Khi dừng, màn chiếu giữ khung đang hiện, không lên khung đen hay lưới gợi ý của YouTube.
+5. Mỗi lần bấm phát, thẻ ghi **Đang chuẩn bị · LED giữ hình** khoảng 4 giây: video chạy ngầm, tắt tiếng, để dấu phát tròn của YouTube không lên màn chiếu. Xong thì hình và tiếng chạy tiếp đúng chỗ đang giữ.
+6. Nguồn **Chỉ video** luôn chạy sẵn nên lên màn là có hình. Hệ thống chạy tối đa 2 trang web; thẻ báo **Chưa chạy sẵn** thì tắt **Luôn chạy sẵn** ở trang khác.
 
 ## Thẻ cuối video
 

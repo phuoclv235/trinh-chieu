@@ -77437,6 +77437,61 @@
           }
         }
       }
+    },
+    "Đang chuẩn bị · LED giữ hình": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing · LED holds frame"
+          }
+        }
+      }
+    },
+    "Video chạy ngầm vài giây để dấu phát của YouTube không lên LED": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The video runs hidden for a few seconds so YouTube's play icon never reaches the LED"
+          }
+        }
+      }
+    },
+    "Chưa chạy sẵn · đã có 2 trang web đang chạy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not running ahead · 2 web pages are already running"
+          }
+        }
+      }
+    },
+    "Lên màn lúc này LED sẽ đen vài giây. Tắt \"Luôn chạy sẵn\" ở trang khác để chuẩn bị video.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On air now, the LED goes black for a few seconds. Turn off \"Always running\" on another page to prepare this video."
+          }
+        }
+      }
+    },
+    "Trang chỉ mở khi lên màn. Gỡ một trang khỏi màn hoặc tắt \"Luôn chạy sẵn\" ở trang khác.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The page opens only when it goes on air. Take a page off air or turn off \"Always running\" on another page."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

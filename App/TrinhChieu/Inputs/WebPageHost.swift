@@ -474,12 +474,20 @@ final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         if case .error(let code) = parsed, let link = videoLink {
             logger.notice("Trình phát YouTube \(Self.logID(link.videoID), privacy: .public) báo lỗi \(code)")
         }
+        if case .state(let state, let time, _) = parsed {
+            // Nhật ký đo (thử tay PR 676): trạng thái trình phát và giây video, để đối chiếu với lệnh đã gửi.
+            let name = String(describing: state)
+            logger.info("Trình phát báo \(name, privacy: .public) ở \(time, format: .fixed(precision: 1))")
+        }
         let commands = current.handle(parsed, now: now)
         playback = current
         run(commands)
     }
 
     private func run(_ commands: [YouTubePlayback.Command]) {
+        if !commands.isEmpty {
+            logger.info("Lệnh trình phát \(String(describing: commands), privacy: .public)")
+        }
         for command in commands {
             switch command {
             case .hold: onAutoHold?(true)

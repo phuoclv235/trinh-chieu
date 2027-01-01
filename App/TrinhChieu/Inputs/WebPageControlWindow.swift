@@ -346,7 +346,7 @@ struct WebPageVideoTransport: View {
                 Text("Trực tiếp").font(.system(size: 11)).foregroundStyle(Palette.text2)
                 Spacer(minLength: 0)
             } else {
-                Text(verbatim: YouTubePlayback.clock(scrub ?? video.time))
+                Text(verbatim: YouTubePlayback.clock(scrub ?? video.shownTime))
                     .font(.system(size: 11).monospacedDigit()).foregroundStyle(Palette.text2)
                 bar
                 Text(verbatim: YouTubePlayback.clock(video.duration))
@@ -367,7 +367,7 @@ struct WebPageVideoTransport: View {
     private var bar: some View {
         let total = max(video.duration, 1)
         return Slider(
-            value: Binding(get: { scrub ?? video.time }, set: { scrub = $0 }), in: 0...total,
+            value: Binding(get: { scrub ?? video.shownTime }, set: { scrub = $0 }), in: 0...total,
             onEditingChanged: { editing in
                 if !editing, let target = scrub {
                     act(.seek(target))

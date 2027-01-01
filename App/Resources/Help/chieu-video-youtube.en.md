@@ -15,6 +15,8 @@ Paste a YouTube link into a Web page input and the screens show just the video, 
 2. Right-click the card for **Play video**, **Pause video** or **Back to start of video**.
 3. To scrub: right-click, **Open page control window**. The playback row has **Back to start**, back 10 seconds, Play/Pause (Space or a click on the picture), forward 10 seconds and a scrub bar.
 4. When paused, the screens hold the frame on show, never YouTube's black frame or suggestion grid.
+5. Each time you press play, the card reads **Preparing · LED holds frame** for about 4 seconds: the video runs hidden and muted so YouTube's round play icon never reaches the screens. Then picture and sound carry on from the held frame.
+6. **Video only** inputs always run ahead, so they have a picture the moment they go on air. The system runs at most 2 web pages; if the card reads **Not running ahead**, turn off **Always running** on another page.
 
 ## End-screen cards
 

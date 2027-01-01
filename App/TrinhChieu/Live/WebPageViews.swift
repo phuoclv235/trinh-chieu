@@ -89,9 +89,12 @@ struct WebPageSheet: View {
                 }
             }
             if !draft.isVideoOnly { zoomField }
-            toggle(
-                $draft.keepAlive, "Luôn chạy sẵn",
-                "Trang mở ngay khi Hệ thống mở, lên màn là có hình liền. Tốn thêm bộ nhớ.")
+            // Chỉ video luôn chạy sẵn (TH.2: mồi khung và chờ sẵn để lên màn không đen), không cần công tắc.
+            if !draft.isVideoOnly {
+                toggle(
+                    $draft.keepAlive, "Luôn chạy sẵn",
+                    "Trang mở ngay khi Hệ thống mở, lên màn là có hình liền. Tốn thêm bộ nhớ.")
+            }
             toggle($draft.reloadOnAir, "Tải lại mỗi lần lên màn", "Dùng cho bảng điểm, trang cần số mới nhất.")
             toggle(
                 $draft.playsSound, "Phát tiếng của trang",

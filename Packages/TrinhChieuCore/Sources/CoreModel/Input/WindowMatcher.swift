@@ -171,11 +171,17 @@ public enum InputDemand {
     }
 
     /// Nguồn trang web được chạy (TH.1 mục 5): trang trong cảnh trước, rồi trang "Luôn chạy sẵn" lấp chỗ trống của
-    /// ngân sách. Cùng luật với ``cameras(inScenes:keepWarm:limit:)``.
+    /// ngân sách. Cùng luật với ``cameras(inScenes:keepWarm:limit:)``. `waiting`: trang chạy sẵn không còn chỗ (chưa
+    /// trong cảnh nên không bị từ chối), để thẻ nguồn báo rõ thay vì lặng lẽ chờ tới lúc lên màn (TH.2: video chưa mồi
+    /// thì lên màn là LED đen).
     public static func webPages(
         inScenes: [InputSourceID], keepAlive: [InputSourceID], limit: Int = defaultWebPageLimit
-    ) -> (active: [InputSourceID], denied: [InputSourceID]) {
-        cameras(inScenes: inScenes, keepWarm: keepAlive, limit: limit)
+    ) -> (active: [InputSourceID], denied: [InputSourceID], waiting: [InputSourceID]) {
+        let result = cameras(inScenes: inScenes, keepWarm: keepAlive, limit: limit)
+        let placed = Set(result.active).union(result.denied)
+        var seen: Set<InputSourceID> = []
+        let waiting = keepAlive.filter { !placed.contains($0) && seen.insert($0).inserted }
+        return (result.active, result.denied, waiting)
     }
 
     /// Mã thật các camera đang được xin tách nền (TV.5) ở ít nhất một cảnh: bộ tách người chỉ chạy cho các mã này;

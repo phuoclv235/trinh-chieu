@@ -243,8 +243,9 @@ final class WebPageSources {
             videos[id] = nil
             return
         }
-        if let old = videos[id], old.phase == playback.phase, Int(old.time) == Int(playback.time),
-            Int(old.duration) == Int(playback.duration), old.isHolding == playback.isHolding
+        if let old = videos[id], old.phase == playback.phase, Int(old.shownTime) == Int(playback.shownTime),
+            Int(old.duration) == Int(playback.duration), old.isHolding == playback.isHolding,
+            old.isPreparing == playback.isPreparing
         {
             return
         }
@@ -324,7 +325,7 @@ final class WebPageSources {
     private func reconcile(now: Date) {
         for (id, host) in hosts {
             let page = pages[id]
-            let keepAlive = page?.keepAlive ?? false
+            let keepAlive = page?.runsAhead ?? false
             let needed = active.contains(id) || controls[id] != nil
             let keeps =
                 page != nil && (lifecycles[id]?.keeps(at: now, needed: needed, keepAlive: keepAlive) ?? false)
