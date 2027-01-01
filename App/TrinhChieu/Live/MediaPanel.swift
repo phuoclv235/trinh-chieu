@@ -277,7 +277,11 @@ struct MediaPanel: View {
                     },
                     onUndo: { _ = environment.undoMediaDelete() }
                 )
-                .padding(.bottom, 16 + LiveCenterDrawer.height + (picks.isActive ? Self.selectionBarHeight : 0))
+                .padding(
+                    .bottom,
+                    16 + LiveCenterDrawer.height
+                        + (picks.isActive && !isSearching && !inputsOpen ? Self.selectionBarHeight : 0)
+                )
                 .task(id: name) {
                     try? await Task.sleep(for: .seconds(6))
                     if environment.mediaDeletedNotice == name { environment.mediaDeletedNotice = nil }
