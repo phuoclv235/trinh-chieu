@@ -244,40 +244,43 @@ private struct QuickAddCell: View {
     @State private var isHovered = false
 
     var body: some View {
-        Menu {
-            QuickBoardAddMenu(index: position)
-        } label: {
-            RoundedRectangle(cornerRadius: Metrics.radius)
-                .strokeBorder(
-                    isTargeted ? Palette.accent : (isHovered ? Palette.text3 : Palette.lineStrong),
-                    style: StrokeStyle(lineWidth: 1, dash: isTargeted ? [] : [3, 2])
-                )
-                .overlay {
+        // Khung nét đứt vẽ ngoài `Menu`: trên macOS nhãn của `Menu` kiểu nút chỉ giữ chữ và biểu tượng, khung vẽ trong
+        // nhãn bị bỏ (Mac Studio 01/01: ô "+" chỉ còn dấu cộng).
+        RoundedRectangle(cornerRadius: Metrics.radius)
+            .strokeBorder(
+                // `lineStrong` trùng màu nút (#2A2C33) nên gần như mất trên nền khung: dùng chữ mờ cho nét đứt.
+                isTargeted ? Palette.accent : (isHovered ? Palette.text3 : Palette.text3.opacity(0.5)),
+                style: StrokeStyle(lineWidth: 1, dash: isTargeted ? [] : [3, 2])
+            )
+            .frame(width: width, height: height)
+            .overlay {
+                Menu {
+                    QuickBoardAddMenu(index: position)
+                } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 13, weight: .light))
                         .foregroundStyle(isHovered || isTargeted ? Palette.text2 : Palette.text3)
                 }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .menuHover(radius: Metrics.radius)
                 .frame(width: width, height: height)
                 .contentShape(Rectangle())
-        }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .menuHover(radius: Metrics.radius)
-        .frame(width: width, height: height)
-        .onHover { isHovered = $0 }
-        .help(
-            Text(
-                verbatim: UIText.s(
-                    "Thêm ô ⌃%@: kéo media, trang, bài hát vào đây, hoặc bấm để ghim Thao tác nhanh",
-                    "\(position % QuickBoard.pageSize + 1)"))
-        )
-        .accessibilityLabel(Text("Thêm ô"))
-        .dropDestination(for: String.self) { values, _ in
-            guard let value = values.first else { return false }
-            return environment.dropOnQuickBoard(value, at: position)
-        } isTargeted: {
-            isTargeted = $0
-        }
+            }
+            .onHover { isHovered = $0 }
+            .help(
+                Text(
+                    verbatim: UIText.s(
+                        "Thêm ô ⌃%@: kéo media, trang, bài hát vào đây, hoặc bấm để ghim Thao tác nhanh",
+                        "\(position % QuickBoard.pageSize + 1)"))
+            )
+            .accessibilityLabel(Text("Thêm ô"))
+            .dropDestination(for: String.self) { values, _ in
+                guard let value = values.first else { return false }
+                return environment.dropOnQuickBoard(value, at: position)
+            } isTargeted: {
+                isTargeted = $0
+            }
     }
 }
 
@@ -351,14 +354,18 @@ struct QuickSlotCard: View {
 
     var body: some View {
         let title = QuickBoardEdit.title(for: slot, environment: environment)
+        // Mỗi lớp đóng khung đúng cỡ ô: ảnh phủ kín (`.fill`) rộng hơn ô không được đẩy ZStack rộng ra, kẻo nhãn canh
+        // giữa theo bề rộng ảnh và mất phần đầu (Mac Studio 01/01: ô 1:1 hiện "ĐẦU BUỔI NHÓM…" thay vì "VIDEO MỞ…").
         ZStack {
             picture(title: title)
+                .frame(width: width, height: height)
+                .clipped()
             if let symbol = appearance?.symbol {
                 Image(systemName: symbol)
                     .font(.system(size: min(height, width) * 0.22, weight: .regular))
                     .foregroundStyle(tones.label)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .padding(5)
+                    .frame(width: width, height: height, alignment: .topLeading)
                     .accessibilityHidden(true)
             }
             number
@@ -379,7 +386,7 @@ struct QuickSlotCard: View {
                     .truncationMode(.tail)
                     .padding(.horizontal, 4)
                     .padding(.bottom, 4)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .frame(width: width, height: height, alignment: .bottom)
             }
         }
         .frame(width: width, height: height)
