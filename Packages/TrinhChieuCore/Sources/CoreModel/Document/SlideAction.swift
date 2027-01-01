@@ -64,6 +64,10 @@ public enum SlideAction: Sendable, Hashable, Codable {
     case startRecording(maxMinutes: Int)
     /// Dừng bản ghi do hành động Bắt đầu ghi hình mở (TG.2). Không dừng bản ghi người điều khiển bấm tay.
     case stopRecording
+    /// Đưa một trang của bài hát hay tài liệu trong Thư viện lên màn (TD.10), như bấm trang đó. Chỉ có trong bước Thao
+    /// tác nhanh: hành động theo trang, theo mục bỏ bước này (không tạo vòng lặp). `runActions`: chạy cả hành động riêng
+    /// của trang, trừ "Chạy Thao tác nhanh" (không lồng). Trang hay bài đã xoá thì ghi `failedActions`.
+    case showSlide(document: UUID, slideID: UUID, runActions: Bool = true)
 
     /// Khoảng nhận của thời gian tự sang trang, giây.
     public static let autoAdvanceRange: ClosedRange<Double> = 1...3_600
@@ -109,14 +113,15 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case .setLedCountdown(let slot, let style):
             return .setLedCountdown(slot: slot, style: style)
         case .runMacro, .autoAdvance, .startItemCountdown, .sendDeviceCommand, .runLightScene, .releaseLightScene,
-            .startRecording, .stopRecording:
+            .startRecording, .stopRecording, .showSlide:
             return nil
         }
     }
 
     /// Bản dùng được: thời gian tự sang trang và mờ dần kẹp vào khoảng nhận, thiết lập Đồng hồ kẹp như lệnh. `nil` khi
     /// giá trị không hữu hạn, khe Đồng hồ ngoài 1...4, hay ghim media vào lớp không phải nền hoặc lớp phủ: bỏ ngay khi
-    /// đọc để không chiếm chỗ trong giới hạn 16 của việc dùng được.
+    /// đọc để không chiếm chỗ trong giới hạn 16 của việc dùng được. Lớp Clip nhận ghim từ TD.10 (Thao tác nhanh lưu từ
+    /// đang chiếu).
     public var validated: SlideAction? {
         switch self {
         case .setTimer(let slot, let setup):
@@ -134,7 +139,7 @@ public enum SlideAction: Sendable, Hashable, Codable {
             let trimmed = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             return .setStageMessage(trimmed.isEmpty ? nil : String(trimmed.prefix(ShowState.maxStageMessage)))
         case .setLayerMedia(let layer, _):
-            return layer == .background || layer == .overlay ? self : nil
+            return layer == .background || layer == .overlay || layer == .clip ? self : nil
         case .sendDeviceCommand(let device, let command):
             return command.validated.map { .sendDeviceCommand(device: device, $0) }
         case .runLightScene(let scene, let fade):
@@ -206,6 +211,14 @@ public enum SlideAction: Sendable, Hashable, Codable {
         return false
     }
 
+    /// Bước chỉ Thao tác nhanh có (TD.10): đưa trang lên.
+    public var isMacroOnly: Bool {
+        if case .showSlide = self {
+            return true
+        }
+        return false
+    }
+
     private enum CodingKeys: String, CodingKey {
         case type
         case target
@@ -228,6 +241,9 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case scene
         case style
         case maxMinutes
+        case document
+        case slide
+        case runActions
     }
 
     private enum Kind: String, Codable {
@@ -253,6 +269,7 @@ public enum SlideAction: Sendable, Hashable, Codable {
         case setLedCountdown
         case startRecording
         case stopRecording
+        case showSlide
     }
 
     public init(from decoder: any Decoder) throws {
@@ -318,6 +335,11 @@ public enum SlideAction: Sendable, Hashable, Codable {
             self = .startRecording(maxMinutes: minutes ?? Self.defaultRecordingMinutes)
         case .stopRecording:
             self = .stopRecording
+        case .showSlide:
+            let document = try container.decode(UUID.self, forKey: .document)
+            let slide = try container.decode(UUID.self, forKey: .slide)
+            let runActions = (try? container.decodeIfPresent(Bool.self, forKey: .runActions)) ?? nil
+            self = .showSlide(document: document, slideID: slide, runActions: runActions ?? true)
         }
     }
 
@@ -404,6 +426,14 @@ public enum SlideAction: Sendable, Hashable, Codable {
             try container.encode(minutes, forKey: .maxMinutes)
         case .stopRecording:
             try container.encode(Kind.stopRecording, forKey: .type)
+        case .showSlide(let document, let slide, let runActions):
+            try container.encode(Kind.showSlide, forKey: .type)
+            try container.encode(document, forKey: .document)
+            try container.encode(slide, forKey: .slide)
+            // Chỉ ghi khi tắt: mặc định là chạy hành động của trang.
+            if !runActions {
+                try container.encode(false, forKey: .runActions)
+            }
         }
     }
 }
@@ -418,7 +448,7 @@ extension SlideAction {
         var kept: [SlideAction] = []
         var hasAdvance = false
         for action in actions {
-            guard let valid = action.validated else {
+            guard let valid = action.validated, !valid.isMacroOnly else {
                 continue
             }
             if valid.isAutoAdvance {
@@ -441,7 +471,7 @@ extension SlideAction {
     /// Danh sách hành động khi vào mục như Hệ thống dùng (TD.9): bỏ phần tử không dùng được và tự sang trang (mục tự
     /// sang mục kế bằng `atPlannedStart`), cắt còn ``maxPerItem``. `dropped` là số phần tử bị bỏ.
     public static func normalizedForItem(_ actions: [SlideAction]) -> (actions: [SlideAction], dropped: Int) {
-        let kept = actions.compactMap(\.validated).filter { !$0.isAutoAdvance }
+        let kept = actions.compactMap(\.validated).filter { !$0.isAutoAdvance && !$0.isMacroOnly }
         let capped = Array(kept.prefix(maxPerItem))
         return (capped, actions.count - capped.count)
     }
@@ -457,7 +487,8 @@ struct LossyAction: Decodable {
 }
 
 /// Thao tác nhanh (TD.4): chuỗi hành động có tên, dùng lại được ở hành động theo trang, Bảng lệnh, Bảng bấm nhanh.
-/// Tệp `macros/<uuid>.json`. Bước không lồng Thao tác nhanh khác và không tự sang trang (bị bỏ khi đọc).
+/// Tệp `macros/<uuid>.json`. Bước không lồng Thao tác nhanh khác và không tự sang trang (bị bỏ khi đọc); được đưa một
+/// trang lên (TD.10, ``SlideAction/showSlide(document:slideID:runActions:)``).
 public struct Macro: Sendable, Hashable, Codable, Identifiable {
     /// Tối đa bước mỗi Thao tác nhanh.
     public static let maxSteps = 32

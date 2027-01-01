@@ -25,11 +25,11 @@ struct ZoomRibbonButton: View {
                 verbatim: isLive
                     ? String(
                         localized:
-                            "Gỡ Dải Zoom khỏi LED: hàng khung người dự dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)"
+                            "Gỡ Dải Zoom khỏi LED: hàng khung người dự nằm đè trên LED, chữ trang chiếu giữ nguyên (⌃⌘U)"
                     )
                     : String(
                         localized:
-                            "Đưa Dải Zoom lên LED: hàng khung người dự dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)"
+                            "Đưa Dải Zoom lên LED: hàng khung người dự nằm đè trên LED, chữ trang chiếu giữ nguyên (⌃⌘U)"
                     ))
         )
         .contextMenu {

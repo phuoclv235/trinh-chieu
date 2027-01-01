@@ -154,6 +154,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var lookEditorDraft: OutputLook?
     /// Hộp Quản lý Thao tác nhanh đang mở; giá trị là Thao tác nhanh chọn sẵn (`nil` trong hộp: chọn cái đầu).
     var macroManager: MacroManagerRequest?
+    /// Bảng "Lưu đang chiếu thành Thao tác nhanh" đang mở (TD.10), kèm ô sẽ ghim.
+    var macroCapture: MacroCaptureRequest?
     /// Bảng "Hành động của mục" đang mở (TD.9 PR 2), kèm mục chương trình.
     var itemActions: ItemActionsRequest?
     /// Hộp thoại "Tạo Vòng trước giờ nhóm" đang mở (TD.6), kèm media chọn sẵn.

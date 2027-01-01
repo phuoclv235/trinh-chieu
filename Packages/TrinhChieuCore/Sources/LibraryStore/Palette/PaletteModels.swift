@@ -60,6 +60,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case newPreServiceLoop
     /// Mở hộp Quản lý Thao tác nhanh (TD.4 PR 2b).
     case manageMacros
+    /// Mở bảng "Lưu đang chiếu thành Thao tác nhanh" (TD.10).
+    case saveLiveAsMacro
     /// "Chương trình mới từ mẫu <tên>" (TD.1): mỗi mẫu một dòng mang đích ``PaletteTarget/planTemplate(id:)``, không
     /// có trong danh sách lệnh cố định.
     case newPlanFromTemplate
