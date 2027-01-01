@@ -146,6 +146,11 @@ struct ZoomRoomsPopover: View {
                 .disabled(meeting.currentRoom != nil)
                 .help(Text(verbatim: meeting.currentRoom != nil ? "Rời phòng đang vào trước" : "Vào phòng này"))
             }
+            // Phuoc 01/01/2027: xoá phòng đã lưu phải thấy được, không chỉ giấu trong chuột phải. Hỏi lại qua
+            // `confirmingDelete` ở `body`. Phòng đang vào và phòng tạm (chưa lưu) không có nút.
+            if !isCurrent, meeting.book[room.id] != nil {
+                IconButton(systemImage: "trash", label: "Xoá phòng này", small: true) { removingRoom = room }
+            }
         }
         .padding(.vertical, 5)
         .padding(.horizontal, 8)
