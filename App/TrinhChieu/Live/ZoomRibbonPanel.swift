@@ -12,9 +12,14 @@ struct ZoomRibbonButton: View {
         Button {
             environment.toggleZoomRibbon()
         } label: {
-            HStack(spacing: 4) {
+            // Ô thẻ hẹp ở cửa sổ 1180: thiếu chỗ thì bỏ phím rồi chỉ còn biểu tượng.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    Text("Dải").lineLimit(1)
+                    KeyCap(keys: "⌃⌘U", bare: true)
+                }
                 Text("Dải").lineLimit(1)
-                KeyCap(keys: "⌃⌘U", bare: true)
+                Image(systemName: "rectangle.bottomthird.inset.filled").accessibilityLabel(Text("Dải Zoom"))
             }
             .frame(maxWidth: .infinity)
         }

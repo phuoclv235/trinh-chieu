@@ -728,9 +728,14 @@ struct ZoomCell: View {
         Button {
             Task { await environment.toggleZoomSource() }
         } label: {
-            HStack(spacing: 4) {
+            // Ô thẻ hẹp ở cửa sổ 1180 lúc trong phòng (thêm nút Dải): thiếu chỗ thì bỏ phím rồi chỉ còn biểu tượng.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    Text(verbatim: "LED").lineLimit(1)
+                    KeyCap(keys: "F4", bare: true)
+                }
                 Text(verbatim: "LED").lineLimit(1)
-                KeyCap(keys: "F4", bare: true)
+                Image(systemName: "rectangle.inset.filled").accessibilityLabel(Text(verbatim: "LED"))
             }
             .frame(maxWidth: .infinity)
         }
@@ -742,7 +747,11 @@ struct ZoomCell: View {
         Button {
             Task { await environment.cycleStageZoom() }
         } label: {
-            Text(verbatim: stageTitle).lineLimit(1).frame(maxWidth: .infinity)
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: stageTitle).lineLimit(1)
+                Image(systemName: "text.below.photo").accessibilityLabel(Text(verbatim: stageTitle))
+            }
+            .frame(maxWidth: .infinity)
         }
         .buttonStyle(
             ControlButtonStyle(
@@ -879,9 +888,15 @@ private struct ZoomAudioRow: View {
     var body: some View {
         @Bindable var environment = environment
         HStack(spacing: 6) {
-            ZoomRowIcon(systemName: environment.zoomAudioMode == .off ? "speaker.slash" : "speaker.wave.2")
+            if !compact {
+                ZoomRowIcon(systemName: environment.zoomAudioMode == .off ? "speaker.slash" : "speaker.wave.2")
+            }
             SegmentedChoice(
-                options: ZoomAudioMode.allCases.map { .init(value: $0, title: $0.title) },
+                options: ZoomAudioMode.allCases.map {
+                    .init(
+                        value: $0, title: $0.title,
+                        systemImage: compact ? ZoomReceiveBottomRow.audioIcons[$0] : nil)
+                },
                 selection: $environment.zoomAudioMode,
                 accessibilityTitle: Text("Tiếng Zoom ra hội trường"),
                 small: true, fills: compact
@@ -1217,9 +1232,15 @@ private struct StageModeRow: View {
     var body: some View {
         let meeting = environment.zoomMeeting
         HStack(spacing: 6) {
-            ZoomRowIcon(systemName: "square.grid.2x2")
+            // Ô thẻ hẹp: mục chỉ biểu tượng như hàng dưới khung ô rộng (mẫu `design/zoom-cell-rail.html`), tên ở chú
+            // giải và nhãn trợ năng, để ở cửa sổ 1180 không cắt chữ.
+            if !compact { ZoomRowIcon(systemName: "square.grid.2x2") }
             SegmentedChoice(
-                options: ZoomMeetingController.StageMode.allCases.map { .init(value: $0, title: $0.title) },
+                options: ZoomMeetingController.StageMode.allCases.map {
+                    .init(
+                        value: $0, title: $0.title,
+                        systemImage: compact ? ZoomReceiveBottomRow.stageIcons[$0] : nil)
+                },
                 selection: Binding(get: { meeting.stageMode }, set: { meeting.setStageMode($0) }),
                 accessibilityTitle: Text("Bố cục Sân khấu"),
                 small: true, fills: compact
