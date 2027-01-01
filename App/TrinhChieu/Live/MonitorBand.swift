@@ -1121,22 +1121,19 @@ private struct RailButton: View {
     }
 }
 
-/// Biểu tượng nút Dải: khung màn 16 × 12 nét 1.2, dải ở đáy cách khung 2 điểm mọi phía (Phuoc 2027-01-01 "Icon dải bị
-/// nét dính nhau"); `filled` thì dải tô đặc màu chữ, không thì nét viền mảnh 1.
+/// Biểu tượng nút Dải: khung màn 16 × 12 nét 1.2, dải ở đáy ra sát viền khung (Phuoc 2027-01-01 "Icon dải cho khung dải
+/// ra viền của khung led luôn"): tắt thì một vạch ngang chia khung, bật thì tô đặc cả phần dưới vạch.
 private struct RibbonGlyph: View {
     let filled: Bool
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            RoundedRectangle(cornerRadius: 2).strokeBorder(lineWidth: 1.2)
-            Group {
-                if filled {
-                    RoundedRectangle(cornerRadius: 0.5).frame(height: 3)
-                } else {
-                    RoundedRectangle(cornerRadius: 0.5).strokeBorder(lineWidth: 1).frame(height: 3)
-                }
+            if filled {
+                UnevenRoundedRectangle(cornerRadii: .init(bottomLeading: 2, bottomTrailing: 2)).frame(height: 4.6)
+            } else {
+                Rectangle().frame(height: 1.2).padding(.bottom, 3.4)
             }
-            .padding(.horizontal, 3.2).padding(.bottom, 3.2)
+            RoundedRectangle(cornerRadius: 2).strokeBorder(lineWidth: 1.2)
         }
         .frame(width: 16, height: 12)
         .accessibilityHidden(true)
