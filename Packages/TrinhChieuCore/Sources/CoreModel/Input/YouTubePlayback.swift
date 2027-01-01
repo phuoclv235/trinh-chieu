@@ -226,7 +226,9 @@ public struct YouTubePlayback: Sendable, Equatable {
         primeUntil = nil
         phase = .paused
         isHolding = true
-        return [.hold, .pause, .mute(false)]
+        // Tua về chỗ bắt đầu để lần phát thật không mất 1,5 giây đầu; LED vẫn giữ khung vừa mồi.
+        time = Double(options.start)
+        return [.hold, .pause, .seek(Double(options.start)), .mute(false)]
     }
 
     private mutating func checkRelease() -> [Command] {
