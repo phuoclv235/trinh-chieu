@@ -115,6 +115,7 @@ else
 fi
 xcodebuild -project "$repo/App/TrinhChieu.xcodeproj" -scheme TrinhChieu -configuration Release \
   -destination 'generic/platform=macOS' -archivePath "$archive" ${provisioning[@]+"${provisioning[@]}"} \
+  -derivedDataPath "$("$repo/scripts/don-tep-dung.sh" --thu-muc-dung)" \
   "${settings[@]}" archive -quiet
 
 # Tệp ký hiệu (dSYM) để dịch địa chỉ trong báo cáo treo, crash ra tên hàm (vụ đứng 0.9.4 không dịch được).
@@ -224,4 +225,5 @@ XML
 xmllint --noout "$out/appcast.xml"
 
 rm -rf "$work"
+"$repo/scripts/don-tep-dung.sh" --tu-dong || true
 echo "Xong: $dmg, $out/appcast.xml, $out/ghi-chu.md, $out/TrinhChieu-$version-dSYM.zip"

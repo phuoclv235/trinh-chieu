@@ -77097,6 +77097,72 @@
         }
       }
     },
+    "Mở Cảnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open look"
+          }
+        }
+      }
+    },
+    "Cảnh đầu ra có ô nguồn vào máy này không có": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An Output look has an input slot this Mac doesn't have"
+          }
+        }
+      }
+    },
+    "Cảnh “%@” có ô nguồn vào máy này không có": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look “%@” has an input slot this Mac doesn't have"
+          }
+        }
+      }
+    },
+    "%@: ô “%@” sẽ trống. Không dùng thì gỡ ô ở Cảnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: slot “%@” will be empty. Remove it from the look if unused"
+          }
+        }
+      }
+    },
+    "%@ ô nguồn vào máy này không có": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ input slots this Mac doesn't have"
+          }
+        }
+      }
+    },
+    "%@. Bấm Sao lưu ngay": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Press Back up now"
+          }
+        }
+      }
+    },
     "Bắt đầu từ": {
       "extractionState": "manual",
       "localizations": {
