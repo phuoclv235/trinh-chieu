@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thao tác nhanh: đưa trang và lưu đang chiếu</title>
+<meta name="claude:search" content="Mẫu giao diện tối của ứng dụng trình chiếu macOS: hộp Thao tác nhanh có thêm bước đưa một trang chiếu lên, và cách lưu những gì đang chiếu thành một Thao tác nhanh. Vùng app dựng ở bề rộng máy cố định, thu nhỏ nguyên khối, có nút Vừa màn và 100%, chọn phương án ở thanh trên.">
+<style>
+:root{color-scheme:dark;--desk:#000;--win:#17181d;--stage:#0a0b0d;--raised:#2a2c33;--hover:#33363e;--ov:#202228;--line:#060709;--t:#ecebe9;--t2:#a7a6aa;--t3:#9a999f;--td:#5a5a61;--ac:#f0814a;--on-ac:#1e0d03;--ac-soft:rgb(240 129 74/.13);--ac-line:rgb(240 129 74/.5);--late:#e8cf55;--warn:#e6699d;--r:6px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0e0f12;color:var(--t);font-size:13px;line-height:1.4;overflow-x:clip}
+/* Thanh chọn ngoài khối thu nhỏ */
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#121317;border-bottom:1px solid #000}
+.bar b{font-size:14px;margin-right:6px}
+.seg{display:flex;background:var(--stage);border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{all:unset;cursor:pointer;padding:9px 12px;border-radius:6px;color:var(--t2);font-size:13px;min-height:20px}
+.seg button[aria-pressed=true]{background:var(--raised);color:var(--t)}
+.seg button:focus-visible{outline:2px solid var(--ac)}
+.sp{flex:1}
+.note{padding:10px 14px 0;color:var(--t2);max-width:1100px;font-size:14px}
+.viewport{padding:14px;overflow:auto}
+.scaler{transform-origin:0 0}
+.app{width:1512px;height:940px;background:var(--desk);border-radius:10px;position:relative;overflow:hidden;box-shadow:0 0 0 1px #2a2c33}
+/* cửa sổ app giả */
+.tb{height:44px;background:var(--win);display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:7px}.dots i{width:12px;height:12px;border-radius:50%;background:#3a3d46}
+.tb .ttl{color:var(--t2);font-weight:600;letter-spacing:.02em}
+.chip{background:var(--raised);border-radius:var(--r);padding:5px 10px;color:var(--t2)}
+.chip.on{background:var(--ac);color:var(--on-ac);font-weight:600}
+.main{display:grid;grid-template-columns:300px 1fr 360px;gap:4px;height:calc(100% - 44px);padding:4px}
+.pane{background:var(--win);border-radius:4px;padding:12px;overflow:hidden}
+.h{font-size:11px;font-weight:600;color:var(--t3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.led{aspect-ratio:16/9;border-radius:4px;background:linear-gradient(135deg,#2b1b3d,#0f2a3a 60%,#0b0c10);position:relative;overflow:hidden}
+.led .txt{position:absolute;inset:0 0 0 18%;display:grid;place-items:center;text-align:center;font-weight:600;font-size:22px;color:#fff;text-shadow:0 2px 8px #000}
+.led .logo{position:absolute;right:10px;top:8px;font-size:10px;color:#fff;opacity:.8;border:1px solid #fff8;border-radius:3px;padding:1px 4px}
+.led .zoom{position:absolute;left:8px;bottom:20%;width:20%;aspect-ratio:16/9;background:#1d2a33;border-radius:3px;display:grid;place-items:center;color:#8fd4f4;font-size:9px}
+.rows .r{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:5px;color:var(--t2)}
+.rows .r.on{background:var(--ac-soft);color:var(--t)}
+.rows .r .k{width:64px;color:var(--t3);font-size:11px}
+/* bảng bấm nhanh */
+.qb{display:flex;gap:6px;height:72px}
+.q{flex:1 1 0;max-width:144px;border-radius:5px;position:relative;overflow:hidden;background:#222;display:grid;place-items:center}
+.q .n{font-size:46px;font-weight:700;color:rgb(0 0 0/.45);text-shadow:0 1px 0 rgb(255 255 255/.08),0 -1px 0 rgb(0 0 0/.5)}
+.q .lb{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:10px;font-weight:600;text-transform:uppercase;color:rgb(255 255 255/.78);letter-spacing:.03em}
+.q.add{background:transparent;border:1.5px dashed #3a3d46;color:var(--t3);font-size:24px}
+.q.add.hot{border-color:var(--ac);color:var(--ac)}
+.q.new{box-shadow:0 0 0 2px var(--ac)}
+/* hộp thoại */
+.scrim{position:absolute;inset:0;background:rgb(3 4 6/.55)}
+.dlg{position:absolute;background:var(--ov);border-radius:10px;box-shadow:0 20px 60px #000c,0 0 0 1px #2a2c33;overflow:hidden}
+.dlg header{display:flex;align-items:baseline;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dlg h3{margin:0;font-size:15px}
+.hint{color:var(--t3);font-size:12px}
+.x{margin-left:auto;color:var(--t3)}
+.mc{display:grid;grid-template-columns:240px 1fr;height:calc(100% - 100px)}
+.list{background:var(--win);padding:8px;border-right:1px solid var(--line)}
+.li{padding:7px 9px;border-radius:5px;margin-bottom:2px}
+.li.sel{background:var(--raised)}
+.li .s{color:var(--t3);font-size:11px}
+.li.fresh{box-shadow:inset 2px 0 0 var(--ac)}
+.ed{padding:16px 20px;display:grid;gap:10px;align-content:start;overflow:hidden}
+.lbl{font-size:11px;color:var(--t2)}
+.inp{background:var(--stage);border-radius:5px;padding:7px 10px;color:var(--t)}
+.step{display:grid;grid-template-columns:14px 18px 1fr auto;gap:8px;align-items:center;background:var(--raised);border-radius:6px;padding:7px 10px}
+.step .no{color:var(--t3);text-align:right;font-variant-numeric:tabular-nums}
+.step .ic{color:var(--t3)}
+.step em{font-style:normal;color:var(--t);font-weight:600}
+.step span.tx{color:var(--t2)}
+.step .tools{color:var(--t3);letter-spacing:6px}
+.step.slide{grid-template-columns:14px 18px 64px 1fr auto;background:#30302f;box-shadow:inset 0 0 0 1px var(--ac-line)}
+.thumb{width:64px;aspect-ratio:16/9;border-radius:3px;background:linear-gradient(135deg,#2b1b3d,#0f2a3a);display:grid;place-items:center;font-size:7px;color:#fff;font-weight:600;text-align:center;line-height:1.1;padding:2px}
+.sub{font-size:11px;color:var(--t3);margin-top:2px}
+.btn{display:inline-flex;gap:6px;align-items:center;background:var(--raised);border-radius:6px;padding:6px 11px;color:var(--t)}
+.btn.q2{background:transparent;color:var(--t2)}
+.btn.pri{background:var(--ac);color:var(--on-ac);font-weight:600}
+.kbd{font-size:10px;color:var(--t3);background:var(--stage);border-radius:3px;padding:1px 5px}
+.btn.pri .kbd{background:rgb(0 0 0/.18);color:var(--on-ac)}
+.foot{display:flex;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);height:52px}
+.menu{position:absolute;background:var(--ov);border-radius:8px;box-shadow:0 14px 40px #000c,0 0 0 1px #2a2c33;padding:5px;width:290px}
+.menu .m{padding:7px 10px;border-radius:5px;color:var(--t2);display:flex;gap:8px}
+.menu .m.hl{background:var(--ac);color:var(--on-ac);font-weight:600}
+.menu .new{font-size:9px;font-weight:700;background:var(--on-ac);color:var(--ac);border-radius:3px;padding:1px 4px;margin-left:auto;align-self:center}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.menu .mn{padding:6px 10px;color:var(--t3);font-size:11px}
+.pick{position:absolute;width:520px;background:var(--ov);border-radius:10px;box-shadow:0 20px 60px #000c,0 0 0 1px #2a2c33;padding:14px;display:grid;gap:10px}
+.pick .cols{display:grid;grid-template-columns:150px 1fr;gap:10px;height:200px}
+.docs .d{padding:6px 8px;border-radius:5px;color:var(--t2)}
+.docs .d.sel{background:var(--raised);color:var(--t)}
+.docs .d small{display:block;color:var(--t3);font-size:10px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-content:start}
+.grid .g{aspect-ratio:16/9;border-radius:3px;background:#1a1b20;display:grid;place-items:center;font-size:8px;color:#ddd;text-align:center;padding:3px;position:relative}
+.grid .g b{position:absolute;left:3px;top:2px;font-size:8px;color:var(--t3)}
+.grid .g.sel{box-shadow:0 0 0 2px var(--ac)}
+.opt{display:flex;gap:8px;align-items:center;color:var(--t2);font-size:12px}
+.box{width:14px;height:14px;border-radius:3px;background:var(--stage);display:grid;place-items:center;font-size:10px;flex:none}
+.box.on{background:var(--ac);color:var(--on-ac)}
+/* popover lưu */
+.pop{position:absolute;width:400px;background:var(--ov);border-radius:10px;box-shadow:0 20px 60px #000c,0 0 0 1px #2a2c33;padding:14px;display:grid;gap:9px}
+.pop:before{content:"";position:absolute;top:-6px;left:var(--arrow,40px);width:12px;height:12px;background:var(--ov);transform:rotate(45deg);box-shadow:-1px -1px 0 #2a2c33}
+.cap{display:grid;grid-template-columns:14px 62px 1fr;gap:8px;align-items:center;padding:5px 2px}
+.cap .k{font-size:11px;color:var(--t3)}
+.cap.off{opacity:.55}
+.cap .why{font-size:10px;color:var(--t3)}
+.toast{position:absolute;display:flex;gap:12px;align-items:center;background:var(--ov);border-radius:8px;padding:10px 14px;box-shadow:0 14px 40px #000c,0 0 0 1px #2a2c33}
+.toast .dot{width:8px;height:8px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px var(--ac)}
+.tag{position:absolute;background:var(--late);color:#1a1600;font-weight:700;font-size:11px;border-radius:4px;padding:3px 7px}
+/* ghi chú dưới */
+.docs2{max-width:1100px;padding:6px 14px 40px;font-size:15px;color:var(--t2)}
+.docs2 h2{font-size:18px;color:var(--t);margin:22px 0 8px}
+.docs2 table{border-collapse:collapse;width:100%;font-size:14px}
+.docs2 td,.docs2 th{border-bottom:1px solid #26272c;padding:8px 6px;text-align:left;vertical-align:top}
+.docs2 th{color:var(--t)}
+.docs2 .rec{color:var(--ac);font-weight:600}
+.docs2 li{margin:4px 0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:no-preference){.q.new{animation:br 1.6s ease-in-out infinite}@keyframes br{50%{box-shadow:0 0 0 2px var(--ac),0 0 14px var(--ac)}}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Thao tác nhanh</b>
+  <div class="seg" id="view">
+    <button data-v="p1" aria-pressed="true">1 · Bước đưa trang</button>
+    <button data-v="a" aria-pressed="false">2A · Lưu từ ô + (đề xuất)</button>
+    <button data-v="b" aria-pressed="false">2B · Một chạm</button>
+    <button data-v="c" aria-pressed="false">2C · Trong hộp quản lý</button>
+  </div>
+  <span class="sp"></span>
+  <div class="seg" id="zoom">
+    <button data-z="fit" aria-pressed="true">Vừa màn</button>
+    <button data-z="1" aria-pressed="false">100%</button>
+  </div>
+</div>
+<p class="note" id="cap"></p>
+<div class="viewport" id="vp"><div class="scaler" id="sc"><div class="app" id="app">
+
+  <div class="tb"><span class="dots"><i></i><i></i><i></i></span><span class="ttl">TRỰC TIẾP</span><span class="chip">Chúa Nhật 03/01</span><span class="sp"></span><span class="chip">Kiểm tra</span><span class="chip on">● Live</span></div>
+  <div class="main">
+    <div class="pane">
+      <div class="h">Chương trình</div>
+      <div class="rows">
+        <div class="r"><span class="k">09:30</span>Dạo đầu</div>
+        <div class="r on"><span class="k">09:35</span>Chào mừng</div>
+        <div class="r"><span class="k">09:38</span>Thánh ca 12</div>
+        <div class="r"><span class="k">09:45</span>Đọc Kinh Thánh</div>
+        <div class="r"><span class="k">09:50</span>Bài giảng</div>
+        <div class="r"><span class="k">10:30</span>Thông báo</div>
+      </div>
+    </div>
+    <div class="pane">
+      <div class="h">Bảng bấm nhanh · trang 1</div>
+      <div class="qb" id="qb"></div>
+      <div class="h" style="margin-top:16px">Trang chiếu · Chào mừng Chúa Nhật</div>
+      <div class="grid" style="grid-template-columns:repeat(4,1fr);gap:8px">
+        <div class="g sel" style="background:linear-gradient(135deg,#2b1b3d,#0f2a3a);font-size:11px"><b>1</b>CHÀO MỪNG<br>QUÝ ÔNG BÀ ANH CHỊ EM</div>
+        <div class="g" style="font-size:11px"><b>2</b>Chương trình hôm nay</div>
+        <div class="g" style="font-size:11px"><b>3</b>Thông báo tuần</div>
+        <div class="g" style="font-size:11px"><b>4</b>Dâng hiến</div>
+      </div>
+    </div>
+    <div class="pane">
+      <div class="h">Màn LED</div>
+      <div class="led"><span class="txt">CHÀO MỪNG<br>QUÝ ÔNG BÀ ANH CHỊ EM</span><span class="logo">ONEWAY</span><span class="zoom">Zoom</span></div>
+      <div class="h" style="margin-top:14px">Đang lên</div>
+      <div class="rows">
+        <div class="r on"><span class="k">Cảnh</span>Toàn màn</div>
+        <div class="r on"><span class="k">Trang</span>Chào mừng · trang 1</div>
+        <div class="r on"><span class="k">Nền</span>Nền Chúa Nhật.mp4</div>
+        <div class="r"><span class="k">Clip</span>Trống</div>
+        <div class="r on"><span class="k">Lớp phủ</span>Logo góc.png</div>
+        <div class="r on"><span class="k">Âm thanh</span>Dạo đầu piano.mp3 · lặp</div>
+        <div class="r on"><span class="k">Zoom</span>Phòng Zoom · lớp Zoom</div>
+        <div class="r on"><span class="k">Màn nhắc</span>“Còn 5 phút”</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 1: bước đưa trang ===== -->
+  <div data-s="p1">
+    <div class="scrim"></div>
+    <div class="dlg" style="left:190px;top:90px;width:860px;height:600px">
+      <header><h3>Thao tác nhanh</h3><span class="hint">Chuỗi việc có tên, bấm một lần làm hết.</span><span class="x">✕</span></header>
+      <div class="mc">
+        <div class="list">
+          <div class="li sel">Mở đầu Chúa Nhật<div class="s">4 bước · ⌃3</div></div>
+          <div class="li">Đếm ngược 5 phút<div class="s">2 bước · ⌃2</div></div>
+          <div class="li">Giờ Thông báo<div class="s">3 bước</div></div>
+          <div class="li">Kết thúc buổi nhóm<div class="s">5 bước</div></div>
+        </div>
+        <div class="ed">
+          <div class="lbl">Tên</div><div class="inp">Mở đầu Chúa Nhật</div>
+          <div class="lbl">Các bước <span style="color:var(--t3)">· 4 / 32 · chạy lần lượt từ trên xuống, cùng một khung hình</span></div>
+          <div class="step"><span class="ic">⠿</span><span class="no">1</span><span class="tx">Đổi Cảnh đầu ra của <em>Màn LED</em> thành <em>Toàn màn</em></span><span class="tools">⌃⌄✕</span></div>
+          <div class="step slide"><span class="ic">⠿</span><span class="no">2</span><span class="thumb">CHÀO MỪNG</span><span class="tx">Đưa trang lên: <em>Chào mừng Chúa Nhật · trang 1</em><div class="sub">Chạy cả hành động riêng của trang (trừ Thao tác nhanh lồng)</div></span><span class="tools">⌃⌄✕</span></div>
+          <div class="step"><span class="ic">⠿</span><span class="no">3</span><span class="tx">Đổi nền thành <em>Nền Chúa Nhật.mp4</em></span><span class="tools">⌃⌄✕</span></div>
+          <div class="step"><span class="ic">⠿</span><span class="no">4</span><span class="tx">Phát nhạc <em>Dạo đầu piano.mp3</em>, lặp lại</span><span class="tools">⌃⌄✕</span></div>
+          <div><span class="btn q2">＋ Thêm bước</span></div>
+        </div>
+      </div>
+      <div class="foot"><span class="btn">▶ Chạy thử</span><span class="btn q2">📌 Đã ghim vào Bảng bấm nhanh · ô 3</span><span class="sp"></span><span class="btn q2">Lưu đang chiếu vào đây…</span></div>
+    </div>
+    <div class="menu" style="left:450px;top:470px">
+      <div class="m">Đổi Cảnh đầu ra…</div>
+      <div class="m hl">Đưa trang chiếu lên…<span class="new">MỚI</span></div>
+      <div class="m">Đổi nền…</div>
+      <div class="m">Đưa clip lên…<span class="new">MỚI</span></div>
+      <div class="m">Đưa lớp phủ lên…</div>
+      <div class="m">Xoá một lớp…</div>
+      <div class="m">Phát nhạc…</div>
+      <div class="m">Mờ dần rồi dừng nhạc</div>
+      <div class="m">Chạy, dừng hoặc đặt Đồng hồ…</div>
+      <hr><div class="mn">Không có "Chạy Thao tác nhanh" và "Sang trang sau": không tạo vòng lặp.</div>
+    </div>
+    <div class="pick" style="left:1072px;top:160px;width:430px">
+      <div style="display:flex;align-items:baseline;gap:8px"><b>Chọn trang đưa lên</b><span class="hint">Bài hát, tài liệu trong Thư viện</span></div>
+      <div class="inp" style="color:var(--t3)">🔍 chào mừng</div>
+      <div class="cols">
+        <div class="docs">
+          <div class="d sel">Chào mừng Chúa Nhật<small>Tài liệu · 4 trang</small></div>
+          <div class="d">Chào mừng khách<small>Tài liệu · 2 trang</small></div>
+          <div class="d">Chào mừng Giáng Sinh<small>Tài liệu · 3 trang</small></div>
+        </div>
+        <div class="grid">
+          <div class="g sel" style="background:linear-gradient(135deg,#2b1b3d,#0f2a3a)"><b>1</b>CHÀO MỪNG</div>
+          <div class="g"><b>2</b>Chương trình hôm nay</div>
+          <div class="g"><b>3</b>Thông báo tuần</div>
+          <div class="g"><b>4</b>Dâng hiến</div>
+        </div>
+      </div>
+      <div class="opt"><span class="box on">✓</span>Chạy cả hành động riêng của trang</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><span class="btn q2">Huỷ</span><span class="btn pri">Thêm bước <span class="kbd">↩</span></span></div>
+    </div>
+  </div>
+
+  <!-- ===== 2A: popover từ ô + ===== -->
+  <div data-s="a" hidden>
+    <div class="menu" style="left:916px;top:150px;width:260px">
+      <div class="m">Ghim media, trang hay bài…</div>
+      <div class="m hl">Lưu đang chiếu thành ô…<span class="kbd" style="margin-left:auto;background:rgb(0 0 0/.18);color:var(--on-ac)">⌃⌥⌘S</span></div>
+      <div class="m">Thao tác nhanh có sẵn…</div>
+    </div>
+    <div class="pop" style="left:790px;top:270px;--arrow:180px">
+      <div style="display:flex;align-items:baseline;gap:8px"><b>Lưu đang chiếu thành Thao tác nhanh</b></div>
+      <div class="lbl">Tên</div><div class="inp">Chào mừng · 09:36</div>
+      <div class="lbl">Lấy gì <span style="color:var(--t3)">· bỏ tích thứ không muốn lặp lại</span></div>
+      <div>
+        <div class="cap"><span class="box on">✓</span><span class="k">Cảnh</span>Màn LED: Toàn màn</div>
+        <div class="cap"><span class="box on">✓</span><span class="k">Trang</span>Chào mừng Chúa Nhật · trang 1</div>
+        <div class="cap"><span class="box on">✓</span><span class="k">Nền</span>Nền Chúa Nhật.mp4</div>
+        <div class="cap"><span class="box on">✓</span><span class="k">Lớp phủ</span>Logo góc.png</div>
+        <div class="cap"><span class="box on">✓</span><span class="k">Âm thanh</span>Dạo đầu piano.mp3 · lặp</div>
+        <div class="cap"><span class="box">&nbsp;</span><span class="k">Zoom</span><span>Phòng Zoom · lớp Zoom<div class="why">Tắt sẵn: nguồn trực tiếp, lúc bấm lại chưa chắc còn</div></span></div>
+        <div class="cap"><span class="box">&nbsp;</span><span class="k">Màn nhắc</span><span>“Còn 5 phút”<div class="why">Tắt sẵn: lời nhắn thường chỉ dùng một lần</div></span></div>
+        <div class="cap off"><span class="box">&nbsp;</span><span class="k">Đồng hồ</span><span>Không lưu<div class="why">Giờ đang chạy không lặp lại được</div></span></div>
+      </div>
+      <div class="opt"><span class="box on">✓</span>Xoá lớp đang trống khi bấm (Clip), để ra đúng như lúc lưu</div>
+      <div style="display:flex;gap:8px;align-items:center"><span class="hint">Ghim vào ô ⌃5 · trang 1</span><span class="sp"></span><span class="btn q2">Huỷ</span><span class="btn pri">Lưu và ghim <span class="kbd">↩</span></span></div>
+    </div>
+  </div>
+
+  <!-- ===== 2B: một chạm ===== -->
+  <div data-s="b" hidden>
+    <div class="toast" style="left:600px;top:160px"><span class="dot"></span><span>Đã lưu <b>Chào mừng · 09:36</b> vào ô ⌃5 · 7 bước</span><span class="btn q2">Sửa…</span><span class="btn q2">Hoàn tác <span class="kbd">⌘Z</span></span></div>
+    <div class="tag" style="left:420px;top:210px">Lưu tất cả, cả Zoom và lời nhắn màn nhắc</div>
+  </div>
+
+  <!-- ===== 2C: trong hộp quản lý ===== -->
+  <div data-s="c" hidden>
+    <div class="scrim"></div>
+    <div class="dlg" style="left:190px;top:90px;width:860px;height:600px">
+      <header><h3>Thao tác nhanh</h3><span class="hint">Chuỗi việc có tên, bấm một lần làm hết.</span><span class="x">✕</span></header>
+      <div class="mc">
+        <div class="list">
+          <div class="li">Mở đầu Chúa Nhật<div class="s">4 bước · ⌃3</div></div>
+          <div class="li">Đếm ngược 5 phút<div class="s">2 bước · ⌃2</div></div>
+          <div class="li sel fresh">Chào mừng · 09:36<div class="s">6 bước · chưa ghim</div></div>
+          <div style="padding:8px 4px;display:grid;gap:6px"><span class="btn q2">＋ Thao tác nhanh mới <span class="kbd">⌘N</span></span><span class="btn">⤓ Lưu đang chiếu <span class="kbd">⇧⌘N</span></span></div>
+        </div>
+        <div class="ed">
+          <div class="lbl">Tên</div><div class="inp">Chào mừng · 09:36</div>
+          <div class="lbl">Các bước <span style="color:var(--t3)">· 6 / 32 · lấy từ đang chiếu lúc 09:36</span></div>
+          <div class="step"><span class="ic">⠿</span><span class="no">1</span><span class="tx">Đổi Cảnh đầu ra của <em>Màn LED</em> thành <em>Toàn màn</em></span><span class="tools">⌃⌄✕</span></div>
+          <div class="step slide"><span class="ic">⠿</span><span class="no">2</span><span class="thumb">CHÀO MỪNG</span><span class="tx">Đưa trang lên: <em>Chào mừng Chúa Nhật · trang 1</em></span><span class="tools">⌃⌄✕</span></div>
+          <div class="step"><span class="ic">⠿</span><span class="no">3</span><span class="tx">Đổi nền thành <em>Nền Chúa Nhật.mp4</em></span><span class="tools">⌃⌄✕</span></div>
+          <div class="step"><span class="ic">⠿</span><span class="no">4</span><span class="tx">Xoá lớp <em>Clip</em></span><span class="tools">⌃⌄✕</span></div>
+          <div class="step"><span class="ic">⠿</span><span class="no">5</span><span class="tx">Đưa lớp phủ <em>Logo góc.png</em> lên</span><span class="tools">⌃⌄✕</span></div>
+          <div class="step"><span class="ic">⠿</span><span class="no">6</span><span class="tx">Phát nhạc <em>Dạo đầu piano.mp3</em>, lặp lại</span><span class="tools">⌃⌄✕</span></div>
+        </div>
+      </div>
+      <div class="foot"><span class="btn">▶ Chạy thử</span><span class="btn q2">📌 Ghim vào Bảng bấm nhanh</span><span class="sp"></span><span class="btn q2">Xoá vào thùng rác</span></div>
+    </div>
+  </div>
+
+</div></div></div>
+
+<div class="docs2">
+  <h2>Phần 1: bước "Đưa trang chiếu lên"</h2>
+  <ul>
+    <li>Thêm bước mới trong hộp Thao tác nhanh: chọn bài hát hay tài liệu trong Thư viện, rồi bấm hình trang. Bước hiện hình nhỏ của trang để nhận ra ngay.</li>
+    <li>Chống vòng lặp: bước này chỉ có trong Thao tác nhanh, không có trong Hành động theo trang. Trang được đưa lên vẫn chạy hành động riêng của nó (đổi Cảnh, nhạc…), nhưng bỏ "Chạy Thao tác nhanh" trong đó. Có ô tắt hẳn hành động của trang.</li>
+    <li>Thêm luôn bước "Đưa clip lên" (hiện chỉ có Nền và Lớp phủ), vì nút lưu ở phần 2 cần nó.</li>
+    <li>Trang đã bị xoá khỏi Thư viện: bước hiện vàng "mất đích", bỏ qua khi chạy, các bước khác vẫn chạy (như bước hỏng hiện nay).</li>
+    <li>Thứ tự: các bước chạy trên xuống trong cùng một khung hình, nên "Nền" đặt sau "Đưa trang" sẽ thắng nền riêng của trang.</li>
+  </ul>
+  <h2>Phần 2: lưu những gì đang chiếu</h2>
+  <table>
+    <tr><th>Phương án</th><th>Ưu</th><th>Khuyết</th></tr>
+    <tr><td class="rec">2A · Từ ô "+" trên Bảng bấm nhanh (đề xuất)</td><td>Ngay chỗ sẽ bấm lại; thấy trước sẽ lưu gì, bỏ tích được; ↩ là lưu và ghim ô kế tiếp. Có phím ⌃⌥⌘S.</td><td>Thêm một bảng nhỏ phải đọc (khoảng 2 giây).</td></tr>
+    <tr><td>2B · Một chạm</td><td>Nhanh nhất, không hỏi.</td><td>Lưu cả thứ nhất thời (Zoom, lời nhắn màn nhắc); phải vào Sửa để gỡ.</td></tr>
+    <tr><td>2C · Trong hộp Thao tác nhanh</td><td>Đủ chỗ xem và sửa bước ngay.</td><td>Phải mở hộp quản lý; ghim tay. Chậm khi đang nhóm.</td></tr>
+  </table>
+  <p>Mình đề xuất <b>2A</b>, và vẫn đặt thêm nút "Lưu đang chiếu" trong hộp quản lý như 2C (cùng một bảng chọn), vì có người soạn trước giờ nhóm chứ không chỉ lúc đang chiếu.</p>
+  <h2>Lưu được gì</h2>
+  <ul>
+    <li>Lưu: Cảnh từng đầu ra (LED, màn nhắc, gửi Zoom), trang đang chiếu, Nền, Clip, Lớp phủ, Âm thanh (lặp như đang phát). Tắt sẵn: nguồn vào Zoom, lời nhắn màn nhắc.</li>
+    <li>Không lưu được: đồng hồ đang chạy, vị trí tua trong clip, câu Kinh Thánh gõ tay (chưa là trang trong Thư viện). Mục này hiện mờ kèm lý do.</li>
+    <li>"Xoá lớp đang trống" (bật sẵn): thêm bước xoá cho lớp đang trống, để bấm lại ra đúng như lúc lưu.</li>
+    <li>Đang Khoá khi nhóm: vẫn lưu được (việc này chỉ thêm, không sửa cái cũ). <b>Cần xác nhận</b> bạn có muốn chặn như Sửa không.</li>
+  </ul>
+  <h2>Đề xuất thêm (chưa làm nếu bạn không chọn)</h2>
+  <ul>
+    <li>Ô bấm nhanh của Thao tác nhanh tự lấy hình trang trong bước làm hình ô.</li>
+    <li>"Cập nhật từ đang chiếu" cho một Thao tác nhanh có sẵn: ghi đè bước bằng trạng thái hiện tại.</li>
+    <li>Ô Thao tác nhanh thở khi mọi bước của nó đang đúng trên màn (hiện ô Thao tác nhanh không bao giờ sáng).</li>
+  </ul>
+  <p style="font-size:13px;color:var(--t3)">Dữ liệu trong mẫu là dữ liệu mẫu.</p>
+</div>
+
+<script>
+{
+  const caps={p1:"Phần 1: trong hộp Thao tác nhanh, Thêm bước có mục mới “Đưa trang chiếu lên…”, mở bảng chọn trang.",a:"Phần 2, phương án A (đề xuất): bấm ô “+” trên Bảng bấm nhanh › Lưu đang chiếu thành ô…, tích chọn rồi ↩.",b:"Phần 2, phương án B: một phím lưu tất cả, ghim ngay, báo nhỏ có Sửa và Hoàn tác.",c:"Phần 2, phương án C: nút “Lưu đang chiếu” trong hộp Thao tác nhanh tạo một mục mới đã điền bước."};
+  const qbFor=v=>{const base=[["MỞ ĐẦU","#5b3a2a"],["ĐẾM NGƯỢC","#2a3b5b"],["CHÀO MỪNG CN","#3b2a5b"],["KẾT THÚC","#2a5b48"]];let h=base.map((b,i)=>`<div class="q" style="background:${b[1]}"><span class="n">${i+1}</span><span class="lb">${b[0]}</span></div>`).join('');if(v==='b'||v==='a'&&false)h+=`<div class="q new" style="background:#3b2a5b"><span class="n">5</span><span class="lb">CHÀO MỪNG · 09:36</span></div>`;h+=`<div class="q add${v==='a'?' hot':''}">＋</div>`;return h};
+  const app=document.getElementById('app'),sc=document.getElementById('sc'),vp=document.getElementById('vp');
+  let zoom='fit';
+  function fit(){const w=vp.clientWidth-28;const s=zoom==='fit'?Math.min(1,w/1512):1;sc.style.transform=`scale(${s})`;sc.style.width=1512*s+'px';sc.style.height=940*s+'px'}
+  function show(v){document.querySelectorAll('#view button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));document.querySelectorAll('[data-s]').forEach(e=>e.hidden=e.dataset.s!==v);document.getElementById('qb').innerHTML=qbFor(v);document.getElementById('cap').textContent=caps[v];if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v)}
+  document.getElementById('view').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+  document.getElementById('zoom').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;zoom=b.dataset.z;document.querySelectorAll('#zoom button').forEach(x=>x.setAttribute('aria-pressed',x===b));fit()});
+  new ResizeObserver(fit).observe(vp);
+  const h=location.hash.slice(1);show(caps[h]?h:'p1');fit();
+  addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(caps[k])show(k)});
+}
+</script>
+</body>
+</html>

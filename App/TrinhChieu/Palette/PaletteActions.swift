@@ -108,6 +108,9 @@ extension AppEnvironment {
                 id: .manageMacros, title: String(localized: "Quản lý Thao tác nhanh…"),
                 keywords: ["macros", "thao tac nhanh", "quan ly thao tac"], shortcut: "⌃⌥⌘M"),
             PaletteCommand(
+                id: .saveLiveAsMacro, title: String(localized: "Lưu đang chiếu thành Thao tác nhanh…"),
+                keywords: ["save live as macro", "luu dang chieu", "thao tac nhanh", "chup canh"], shortcut: "⌃⌥⌘S"),
+            PaletteCommand(
                 id: .attachMainOutput, title: String(localized: "Gắn màn LED"),
                 keywords: ["live on", "attach led", "bat live"],
                 shortcut: nil),
@@ -507,6 +510,7 @@ extension AppEnvironment {
         case .toggleSlideActions: setRunSlideActions(!runsSlideActions)
         case .newPreServiceLoop: Task { @MainActor [weak self] in self?.beginPreServiceLoop() }
         case .manageMacros: Task { @MainActor [weak self] in self?.openMacroManager() }
+        case .saveLiveAsMacro: Task { @MainActor [weak self] in self?.openMacroCapture() }
         }
     }
 }
