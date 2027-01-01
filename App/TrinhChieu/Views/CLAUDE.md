@@ -18,7 +18,7 @@ Gốc cửa sổ chính, thanh công cụ, chuyển chế độ, bản xem trư�
 
 ## Test
 
-`App/TrinhChieuTests/PreviewHostTests.swift`, `App/TrinhChieuTests/FloatingPreviewTests.swift`.
+`App/TrinhChieuTests/PreviewHostTests.swift`, `App/TrinhChieuTests/FloatingPreviewTests.swift`, `App/TrinhChieuTests/WindowCornerTests.swift`.
 
 ## Tệp
 
@@ -36,7 +36,7 @@ Gốc cửa sổ chính, thanh công cụ, chuyển chế độ, bản xem trư�
 | `TickingViews.swift` | `TickingCanvas`, `TickingCanvasView`, `TickingText`, `TickingProgressStripe`: ô tự hẹn giờ và tự vẽ bằng AppKit (đồng hồ, thời gian còn lại, vạch tiến độ, thanh tua), nhịp không đụng đồ thị SwiftUI nên cửa sổ chính không dàn lại mỗi nhịp. |
 | `WarningBanner.swift` | `performRemedy`, `remedyTitle`, `WarningRows`: Cách sửa của từng cảnh báo và các dòng "Đang xảy ra" trong cửa sổ Kiểm tra (dải cảnh báo dưới thanh công cụ đã bỏ 30/12). |
 | `WelcomeView.swift` | `WelcomeView`: Màn chào ba bước khi thư viện còn trống, nằm trong cửa sổ chính. |
-| `WindowChrome.swift` | `WindowConfigurator`, `WindowDragArea`, `FilePicker`, `WindowFullScreen`, `FullScreenReader`: Toàn màn hình thì ẩn thanh công cụ rỗng (nếu không nó phủ nền đặc lên thanh tự vẽ) và bỏ khoảng chừa ba nút. Đặt kiểu cửa sổ chính: thanh tiêu đề trong suốt, nội dung tràn lên vùng tiêu đề, thanh công cụ rỗng kiểu unified để ba nút đỏ vàng xanh nằm giữa thanh công cụ tự vẽ cao 52 điểm (mẫu `design/live.html` |
+| `WindowChrome.swift` | `WindowConfigurator`, `WindowDragArea`, `FilePicker`, `WindowFullScreen`, `FullScreenReader`, `WindowCornerRadius`, `WindowEdgeBorder`, `WindowCornerReader`: Viền trạng thái sát mép (viền hồng Tập dượt) bo theo góc thật của cửa sổ (`_cornerRadius`, dự phòng theo phiên bản macOS), vuông khi toàn màn hình. Toàn màn hình thì ẩn thanh công cụ rỗng (nếu không nó phủ nền đặc lên thanh tự vẽ) và bỏ khoảng chừa ba nút. Đặt kiểu cửa sổ chính: thanh tiêu đề trong suốt, nội dung tràn lên vùng tiêu đề, thanh công cụ rỗng kiểu unified để ba nút đỏ vàng xanh nằm giữa thanh công cụ tự vẽ cao 52 điểm (mẫu `design/live.html` |
 | `WindowCloseGuard.swift` | `WindowCloseGuard`, `WindowCloseGuardView`: Chặn đóng cửa sổ chứa view này khi `shouldClose` trả `false` (nút đỏ và `⌘W`), để hỏi bạn trước (T1.14, hộp đóng Cửa sổ Soạn thảo). |
 | `Workspaces.swift` | `LiveWorkspace`, `FocusReporter`: Chế độ Trực tiếp (T1.20 phương án B): dải màn hình trên cùng (``LiveMonitorBand``: khung LED, Lớp, Cảnh, Màn hình nhắc, Zoom, Phiên dịch), mép dưới kéo được |
 
