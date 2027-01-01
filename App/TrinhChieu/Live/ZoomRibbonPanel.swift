@@ -94,6 +94,7 @@ struct ZoomRibbonPanel: View {
                 field(String(localized: "Mỗi trang")) {
                     HStack(spacing: 8) {
                         Slider(value: binding(\.pageSeconds), in: ZoomRibbonStyle.pageSecondsRange, step: 1)
+                            .tint(Palette.accent)
                         Text(verbatim: UIText.s("%@ giây", "\(Int(style.pageSeconds.rounded()))"))
                             .font(Typography.number).foregroundStyle(Palette.text2)
                             .frame(width: 56, alignment: .trailing)
@@ -105,7 +106,9 @@ struct ZoomRibbonPanel: View {
                     Slider(
                         value: Binding(
                             get: { environment.ribbonTileHeight }, set: { environment.ribbonTileHeight = $0 }),
-                        in: ZoomRibbonStyle.tileHeightRange, step: 0.005)
+                        in: ZoomRibbonStyle.tileHeightRange, step: 0.005
+                    )
+                    .tint(Palette.accent)
                     Text(verbatim: Self.percent(environment.ribbonTileHeight))
                         .font(Typography.number).foregroundStyle(Palette.text2)
                         .frame(width: 56, alignment: .trailing)

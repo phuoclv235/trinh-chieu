@@ -186,6 +186,7 @@ struct CountdownStylePanel: View {
         field(String(localized: "Cỡ")) {
             HStack(spacing: 8) {
                 Slider(value: binding(style, \.size), in: CountdownStyle.sizeRange, step: 1)
+                    .tint(Palette.accent)
                 Text(verbatim: "\(Int(style.size.rounded()))%")
                     .font(Typography.number)
                     .foregroundStyle(Palette.text2)

@@ -327,7 +327,7 @@ struct ZoomRibbonSceneTests {
 struct ZoomRibbonQuickTileTests {
     @Test("Mã hoá đi về; loại ô lạ chỉ bỏ ô đó")
     func coding() throws {
-        let tile = QuickItem(id: fixedID(902), target: .zoomRibbon)
+        let tile = QuickItem(id: fixedID(902), target: .zoomRibbon, position: 0)
         let board = QuickBoard(pinned: [tile])
         let data = try JSONEncoder().encode(board)
         #expect(String(decoding: data, as: UTF8.self).contains(#""type":"zoomRibbon""#))

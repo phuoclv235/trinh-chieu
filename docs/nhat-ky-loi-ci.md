@@ -22,7 +22,7 @@ Tệp này là **bộ nhớ chung về lỗi CI** của mọi thread. Khác vớ
 | Định dạng (swift format lint) | 89 | CI-01 |
 | Test TrinhChieuCore dưới Thread Sanitizer | 42 | CI-14 |
 | Test hiệu năng TrinhChieuCore | 38 | CI-13 |
-| Build và test App (macOS) | 30 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57, CI-59, CI-79 |
+| Build và test App (macOS) | 30 | CI-10, CI-11, CI-12, CI-23, CI-24, CI-26, CI-41, CI-57, CI-59, CI-79, CI-83, CI-84 |
 | Test TrinhChieuMedia | 14 | CI-16, CI-21, CI-22, CI-58 |
 | Phiên bản gói Cầu nối Zoom | 9 | CI-03 |
 | Build TrinhChieuCore / Media | 13 | CI-04, CI-05, CI-09, CI-72 |
@@ -132,7 +132,7 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 ### CI-11. Trùng tên kiểu
 
 - **Dấu hiệu:** `is ambiguous for type lookup in this context|invalid redeclaration of|ambiguous use of '[A-Z]`
-- **Lần gặp:** 8 (`TextAlignment`, `VerticalAlignment`, `EdgeInsets` hai lần, lần sau ở PR 455 trong chữ ký hàm App, `TextStyle`, `StageLayout`; 28/12 PR 587 `CutSerialTracker` hai bản giống hệt trong `LayerSlot.swift`).
+- **Lần gặp:** 9 (31/12 PR 680 `SlideNumberBadge` ở `PageGrid.swift` trùng `SlideNumberCommands.swift`; trước khi đẩy, `grep` tên mọi kiểu mới trong `App`; `TextAlignment`, `VerticalAlignment`, `EdgeInsets` hai lần, lần sau ở PR 455 trong chữ ký hàm App, `TextStyle`, `StageLayout`; 28/12 PR 587 `CutSerialTracker` hai bản giống hệt trong `LayerSlot.swift`).
 - **Cách sửa:** trong App ghi `CoreModel.TextStyle`; trong lõi tra `docs/thuat-ngu.md` trước khi đặt tên kiểu mới (bài học TZ.10: dùng `StageLayoutSolver`).
 - **Gộp nhánh sinh bản trùng (PR 587):** nhánh lấy gốc là nhánh của một PR còn mở, PR đó merge kiểu squash, rồi gộp `main`: git thấy hai lần thêm cùng một khối ở hai chỗ lân cận và giữ cả hai, không báo xung đột. Gói `TrinhChieuMedia` không build trên Linux nên `--quick` không thấy. Sau khi gộp `main` có PR gốc squash, chạy `git diff origin/main --stat` và soát tệp của PR gốc: chỉ còn phần của mình.
 
@@ -699,9 +699,6 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** `#if compiler(>=6.2)` dùng `var tap: MTAudioProcessingTap?`; nhánh `#else` dùng `var unmanagedTap: Unmanaged<MTAudioProcessingTap>?` rồi `takeRetainedValue()` (không `takeUnretainedValue`, kẻo rò một tap mỗi lần mở tệp).
 - **Phòng:** API C của MediaToolbox, CoreMedia, AudioToolbox có tham số ra kiểu đối tượng CF có thể đổi giữa hai SDK; PR đụng chúng phải chờ cả job macos của GitHub lẫn `check.sh --full` local.
 
-## 5. Mẫu thêm mục mới
-
-```
 ### CI-83. Modifier `Animatable` tự viết: conformance chạm vào main actor
 
 - **Dấu hiệu:** `conformance of '\w+' to protocol 'Animatable' crosses into main actor-isolated code`
@@ -718,6 +715,17 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** ghi tên lớp (`CameraCaptureSupervisor.plugSettleSeconds`) thay `Self.`, hoặc đánh dấu lớp `final`.
 - **Phòng:** trong lớp không `final`, giá trị đầu của thuộc tính lưu không dùng `Self.`; mã gói Media và App không kiểm được trên Linux (mục 3).
 
+### CI-84. `TextFieldStyle._body` chuyển closure sang View: closure không Sendable
+
+- **Dấu hiệu:** `sending value of non-Sendable type '\(\) -> some View' risks causing data races`
+- **Lần gặp:** 1 (31/12, PR 680 `EditorControls.swift`, `check.sh --full` trên Mac Studio).
+- **Nguyên nhân:** `_body(configuration:)` của `TextFieldStyle` không gắn main actor (khác `ButtonStyle.makeBody`), còn `init` của View con thì có; closure bắt `configuration` nên không chuyển sang được.
+- **Cách sửa:** đổi kiểu riêng của ô nhập thành `ViewModifier` và một hàm mở rộng của `View` (`.editorField()`).
+- **Phòng:** không viết `TextFieldStyle` riêng; kiểu ô nhập mới làm bằng `ViewModifier`.
+
+## 5. Mẫu thêm mục mới
+
+```
 ### CI-NN. Tên ngắn của lỗi
 
 - **Dấu hiệu:** `biểu thức grep -E khớp dòng log đặc trưng`

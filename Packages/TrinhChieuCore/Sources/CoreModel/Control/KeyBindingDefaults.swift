@@ -47,6 +47,10 @@ public enum KeyBindingDefaults {
         // Phím theo đoạn (Phuoc 2026-12-23), thêm ở cuối bảng để không xô thứ tự các dòng cũ. `B`, `C` khi khung Media
         // nhận phím vẫn mở ngăn Media (``LivePaneKey`` chạy trước bảng này); phím chữ không chạy khi đang gõ.
         list += groupKeys.map { .key($0.key, [], .goToGroup($0.kind)) }
+        // Trang Bảng bấm nhanh (2027-01-01): ⌃⇧1 đến ⌃⇧4, thêm ở cuối bảng.
+        for (index, digit) in K.digits.prefix(QuickBoard.pageCount).enumerated() {
+            list.append(.key(digit, [.control, .shift], .quickPage(index)))
+        }
         return list
     }()
 

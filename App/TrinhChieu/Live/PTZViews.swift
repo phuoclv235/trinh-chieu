@@ -309,7 +309,7 @@ struct PTZControlSheet: View {
                 holdLabel(String(localized: "＋ Phóng"), Text("Phóng (giữ để chạy)")) { zoom(1) }
             }
             VStack(alignment: .leading, spacing: 2) {
-                Slider(value: $speed, in: 0.1...1).controlSize(.small)
+                Slider(value: $speed, in: 0.1...1).tint(Palette.accent).controlSize(.small)
                     .accessibilityLabel(Text("Tốc độ quay"))
                 HStack {
                     Text("Chậm")

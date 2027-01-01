@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đổi cỡ ô Bảng bấm nhanh</title>
+<meta name="claude:search" content="Mẫu giao diện tối cho Bảng bấm nhanh của app trình chiếu: bốn trang chín ô, ô trống nét đứt có dấu cộng, nhãn in hoa nổi trên hình, ô gắn màu biểu tượng hoặc ảnh riêng, thanh phóng làm ô cao lên và cắt hai bên hình. Xem ở cửa sổ 1180 và 1920, bấm thử đổi trang, phóng ô, mở bảng chỉnh hình ô.">
+<style>
+:root{color-scheme:dark;--desk:#000;--win:#17181d;--stage:#0a0b0d;--raised:#2a2c33;--hover:#33363e;--press:#3a3d46;--line:#2b2d34;--t1:#eceef3;--t2:#b4b8c2;--t3:#7d828e;--acc:#e8823a;--bg:#0d0e11}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--t1);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;overflow-x:clip}
+header.top,main{max-width:1240px;margin:auto;padding:20px}
+main{padding-top:0}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px;font-weight:600}
+.lead{color:var(--t2);margin:0;max-width:72ch}
+h2{font-size:18px;margin:26px 0 8px;font-weight:600}
+.note{color:var(--t3);font-size:13px;margin:6px 0 0}
+.seg{display:inline-flex;background:var(--raised);border-radius:8px;padding:3px;gap:3px}
+.seg button{all:unset;cursor:pointer;padding:8px 14px;border-radius:6px;color:var(--t2);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--press);color:var(--t1);font-weight:600}
+.seg button:focus-visible{outline:2px solid var(--acc)}
+.viewport{width:100%;background:var(--desk);border-radius:10px;overflow:hidden}
+.scaler{transform-origin:top left}
+.panel{background:var(--win);font-size:12px;color:var(--t1);position:relative}
+.ph{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-bottom:1px solid var(--line)}
+.ph .tab{padding:3px 9px;border-radius:5px;color:var(--t3)}.ph .tab.on{background:var(--raised);color:var(--t1)}
+.qb{padding:8px 14px 10px;border-bottom:1px solid var(--line)}
+.qh{display:flex;align-items:center;gap:8px;height:22px;margin-bottom:6px}
+.qh .t{font-weight:600;color:var(--t2)}
+.pages{display:flex;background:var(--stage);border-radius:5px;padding:2px;gap:2px}
+.pages button{all:unset;cursor:pointer;position:relative;width:22px;height:18px;text-align:center;border-radius:4px;color:var(--t3);font:600 10.5px/18px -apple-system,"Inter",sans-serif}
+.pages button[aria-pressed=true]{background:var(--press);color:var(--t1)}
+.pages button.has:after{content:"";position:absolute;left:50%;bottom:1px;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:var(--t3)}
+.pages button.live:after{background:var(--acc)}
+.zoom{display:flex;align-items:center;gap:5px;color:var(--t3)}
+.zoom button{all:unset;cursor:pointer;width:18px;height:18px;display:grid;place-items:center;border-radius:4px}
+.zoom button:hover{background:var(--hover)}
+.zoom input{width:72px;accent-color:var(--t3)}
+.row{display:flex;gap:6px;max-width:1080px}.row>.cell{flex:none}
+.cell{position:relative;border-radius:5px;overflow:hidden;background:var(--stage);cursor:pointer}
+.cell .img{position:absolute;inset:0;background-size:cover;background-position:center}
+.cell:hover{outline:1px solid var(--t3)}
+.cell.live.bar{outline:none}
+.cell.live.bar:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--acc);box-shadow:0 -2px 10px 2px rgb(232 130 58/.7)}
+.cell.live.bar .lb{padding-bottom:6px}
+.cell.live.breath{outline:2px solid var(--acc);outline-offset:-1px;animation:br 2.4s ease-in-out infinite}
+.cell.live.breath .num{color:#fff;animation:brn 1.6s ease-in-out infinite}
+.cell.live.breath .k{background:var(--acc);color:#1a0e05}
+.cell.live.breath .img{animation:dim 1.6s ease-in-out infinite}
+@keyframes dim{0%,100%{filter:brightness(1)}50%{filter:brightness(.45)}}
+@keyframes brn{0%,100%{color:#ffd2ad;opacity:.55;text-shadow:0 0 2px rgb(232 130 58/.4)}50%{color:#fff;opacity:1;text-shadow:0 0 6px #ffb27a,0 0 16px rgb(232 130 58/1),0 0 28px rgb(232 130 58/.7)}}
+@keyframes br{0%,100%{box-shadow:0 0 0 0 rgb(232 130 58/.0),inset 0 0 0 0 rgb(232 130 58/0);outline-color:rgb(232 130 58/.55)}50%{box-shadow:0 0 10px 2px rgb(232 130 58/.55),inset 0 0 12px rgb(232 130 58/.35);outline-color:rgb(232 130 58/1)}}
+@media (prefers-reduced-motion:reduce){.cell.live.breath .num,.cell.live.breath .img{animation:none}.cell.live.breath .img{filter:brightness(.55)}.cell.live.breath .num{color:#fff}.cell.live.breath{animation:none;outline-color:var(--acc)}}
+.k{position:absolute;left:3px;top:3px;font:500 9.5px ui-monospace,Menlo,monospace;background:rgb(0 0 0/.55);color:#fff;padding:0 3px;border-radius:3px}
+.lt{position:absolute;right:3px;top:3px;width:11px;height:11px;border-radius:3px;font:700 7.5px/11px -apple-system,sans-serif;text-align:center;color:#000}
+.lb{position:absolute;left:0;right:0;bottom:0;padding:0 4px 4px;text-align:center;background:none;color:var(--lc,#fff);font:600 9px/1.15 -apple-system,"Inter",sans-serif;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 -1px 0 rgb(0 0 0/.55),0 1px 0 var(--nh,rgb(255 255 255/.25))}
+
+.ico{position:absolute;inset:0 0 14px;display:grid;place-items:center;color:#fff}
+.ico svg{width:38%;height:38%;max-width:30px;max-height:30px}
+.empty{border:1px dashed #3b3e47;background:transparent;display:grid;place-items:center;color:#4b4f59}
+.empty:hover{border-color:var(--t3);color:var(--t2);outline:none}
+.empty .k{background:none;color:#4b4f59}
+.num{position:absolute;font:800 var(--ns) -apple-system,"SF Pro Display","Inter",sans-serif;line-height:1;color:var(--nc,rgb(0 0 0/.34));text-shadow:0 1px 0 var(--nh,rgb(255 255 255/.22)),0 -1px 0 rgb(0 0 0/.3);pointer-events:none;letter-spacing:-.04em}
+.num.mid{left:0;right:0;top:44%;transform:translateY(-50%);text-align:center}
+.num.lc{left:4px;top:2px}
+.cell .ico.shift{inset:0 0 14px 34%}
+.cell .ico.tl{inset:auto;left:4px;top:4px;display:block}.cell .ico.tl svg{width:13px;height:13px}
+.empty .num{color:transparent;-webkit-text-stroke:1px #3b3e47;text-shadow:none;mix-blend-mode:normal}
+
+.empty b{font-weight:300;font-size:18px;line-height:1}
+.empty.plus{border-color:#4b4f59;color:var(--t3)}.empty:not(.plus){opacity:.6}
+.media{padding:12px 14px;display:grid;gap:10px}
+.media .mc{aspect-ratio:16/9;border-radius:5px;background:var(--stage);opacity:.5}
+.pop{position:absolute;z-index:3;width:250px;background:#202228;border-radius:10px;box-shadow:0 12px 40px rgb(0 0 0/.6);padding:12px;font-size:12px}
+.pop h4{margin:0 0 8px;font-size:12px;font-weight:600;color:var(--t2)}
+.pop .seg2{display:flex;background:var(--stage);border-radius:6px;padding:2px;margin-bottom:10px}
+.pop .seg2 span{flex:1;text-align:center;padding:4px 0;border-radius:4px;color:var(--t3);cursor:pointer}
+.pop .seg2 span.on{background:var(--press);color:var(--t1)}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:10px}
+.sw i{aspect-ratio:1;border-radius:50%;cursor:pointer}
+.sw i.on{box-shadow:0 0 0 2px #202228,0 0 0 3.5px var(--t1)}
+.ig{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.ig span{aspect-ratio:1;display:grid;place-items:center;border-radius:5px;background:var(--raised);color:var(--t2);cursor:pointer}
+.ig span.on{background:var(--press);color:var(--t1);outline:1px solid var(--t3)}
+.ig svg{width:15px;height:15px}
+.pop .btn{display:block;margin-top:10px;padding:6px;text-align:center;background:var(--raised);border-radius:6px;color:var(--t1);cursor:pointer}
+.pop .name{width:100%;background:var(--stage);border:0;border-radius:6px;color:var(--t1);padding:6px 8px;font:600 12px -apple-system,sans-serif;text-transform:uppercase;margin-bottom:10px}
+.menu{position:absolute;z-index:3;width:210px;background:#202228;border-radius:8px;box-shadow:0 12px 40px rgb(0 0 0/.6);padding:5px;font-size:12.5px}
+.menu div{padding:4px 10px;border-radius:4px;display:flex;justify-content:space-between;color:var(--t1)}
+.menu div:hover{background:#2f5bd3}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.menu .s{color:var(--t3)}
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:8px}
+.dec div{background:var(--win);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--t2)}
+.dec b{color:var(--t1);display:block;margin-bottom:2px}
+.dec .q{color:var(--acc);font-size:12.5px;font-weight:600}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>Bảng bấm nhanh: 4 trang, ô tự trang trí</h1>
+<p class="lead">Theo góp ý của bạn: một hàng chín ô, bốn trang, ⌃1 đến ⌃9 bấm ô của trang đang mở. Bảng chỉ hiện các ô đã có và một ô + để thêm; thêm ô thì các ô co lại cho vừa, tối đa 9 ô một trang. Nhãn in hoa nổi trên hình. Ô mặc định 2:1, cao 72 điểm; thanh phóng làm ô cao lên (16:9, 4:3, 1:1). Thêm ô thì ô hẹp lại, chiều cao giữ nguyên, hình cắt bớt hai bên. Bấm thử trên khung: đổi trang, kéo thanh, bấm ô trống, chuột phải một ô.</p>
+<p style="margin:14px 0 0"><span class="seg" id="fit"><button data-f="fit" aria-pressed="true">Vừa màn</button><button data-f="100">100%</button></span> <span class="seg" id="numk" role="group" aria-label="Kiểu số phím"><button data-n="corner">Số nhỏ ở góc</button><button data-n="mid">Số lớn chìm giữa ô</button><button data-n="lc">Số lớn chìm góc trái</button></span> <span class="seg" id="actk" role="group" aria-label="Kiểu báo đang lên màn"><button data-a="breath" aria-pressed="true">Đang lên: thở</button><button data-a="bar">Đang lên: thanh đèn</button></span></p>
+</header>
+<main>
+<h2>Cửa sổ 1180 · khung Media khoảng 480 điểm</h2>
+<div class="viewport" data-w="480"><div class="scaler"></div></div>
+<h2>Cửa sổ 1920 · khung Media khoảng 760 điểm</h2>
+<div class="viewport" data-w="760"><div class="scaler"></div></div>
+<p class="note">Bề rộng khung Media là ước lượng, sẽ chụp lại trên app thật. Dữ liệu mẫu. Cam chỉ dùng cho ô đang lên màn.</p>
+<h2>Chỗ mình tự chọn, bạn sửa được</h2>
+<div class="dec" id="dec"></div>
+</main>
+<script>
+{
+const ICONS={
+mic:'<path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/>',
+music:'<path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>',
+cross:'<path d="M12 3v18M6 8h12"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/>',
+bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20h4"/>',
+video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/>',
+star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+gift:'<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M12 8v13M3 12h18M12 8S10 3 7.5 4.5 9 8 12 8zm0 0s2-5 4.5-3.5S15 8 12 8z"/>',
+users:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 4a3 3 0 0 1 0 6M21 20a6 6 0 0 0-4-5.6"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>'};
+const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+const COLORS=["#c0392b","#d35400","#b7950b","#1e8449","#148f77","#1f618d","#6c3483","#5d6d7e"];
+const LT={bg:["#6c8ebf","N"],clip:["#e07a5f","C"],ov:["#c9a227","P"],au:["#7fb77e","Â"]};
+/* ô: [vị trí 0..35, nhãn, lớp, kiểu, giá trị] kiểu: g = hình media (gradient mẫu), c = màu + biểu tượng, p = ảnh riêng */
+let cells=[
+[0,"Nền xanh đêm","bg","g","#1d3557,#457b9d"],[1,"Clip mở đầu","clip","g","#3a0ca3,#f72585"],[2,"Logo Hội Thánh","ov","c","#5d6d7e|cross"],
+[4,"Clip thông báo","clip","g","#b5651d,#ffd166"],[5,"Đếm ngược 5 phút","ov","c","#6c3483|clock"],
+[9,"Nhạc dạo","au","c","#1e8449|music"],[10,"Nhạc dâng hiến","au","c","#148f77|gift"],[12,"Chuông nhắc","au","c","#b7950b|bell"],
+[27,"Nền Giáng Sinh","bg","p","radial-gradient(circle at 30% 30%,#fff3 0 6%,transparent 7%),radial-gradient(circle at 70% 60%,#fff3 0 4%,transparent 5%),linear-gradient(160deg,#0b3d2e,#7a1f2b)"],[28,"Clip Giáng Sinh","clip","g","#7a1f2b,#e8b04b"]];
+const st={fit:"fit",page:0,asp:0,pop:null,menu:null,num:"mid",act:"breath"};
+const numHTML=(n,h)=>st.num==="corner"?`<span class="k">⌃${n}</span>`:`<span class="num ${st.num}" style="--ns:${Math.round(h*(st.num==="mid"?0.72:0.56))}px">${n}</span>`;
+const ASP=[[2,1,"2:1"],[16,9,"16:9"],[4,3,"4:3"],[1,1,"1:1"]];
+const NATW=144;
+let LIVE=4;
+const hx=h=>{h=h.replace("#","");return [0,2,4].map(i=>parseInt(h.substr(i,2),16))};
+const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const rgb=(c,al=1)=>`rgb(${c.join(" ")}/${al})`;
+function tones(base){const c=hx(base);return `--lc:${rgb(mix(c,[255,255,255],.78))};--sc:${rgb(mix(c,[0,0,0],.72),.92)};--nc:${rgb(mix(c,[0,0,0],.62),.62)};--nh:${rgb(mix(c,[255,255,255],.55),.35)}`}
+function cellHTML(c,w,h){
+const [pos,name,lt,kind,val]=c;let inner="";
+if(kind==="g")inner=`<div class="img" style="background-image:linear-gradient(135deg,${val})"></div>`;
+else if(kind==="p")inner=`<div class="img" style="background-image:${val}"></div>`;
+else{const [col,ic]=val.split("|");inner=`<div class="img" style="background:${col}"></div><div class="ico${st.num==="lc"?" shift":st.num==="mid"?" tl":""}">${svg(ic)}</div>`}
+const l=LT[lt];const base=kind==="c"?val.split("|")[0]:kind==="g"?val.split(",")[0]:(c[5]||"#4a2a33");
+return `<div class="cell${name==="Clip thông báo"?' live '+st.act:''}" data-p="${pos}" title="${name}" style="height:${h}px;${tones(base)}">${inner}${numHTML(pos%9+1,h)}${w>=52?`<span class="lt" style="background:${l[0]}">${l[1]}</span>`:""}${h>=34?`<div class="lb">${name}</div>`:""}</div>`}
+function panel(W){
+const gw=Math.min(W-28,1080),[a,b]=ASP[st.asp];
+const onPage=cells.filter(c=>Math.floor(c[0]/9)===st.page).sort((x,y)=>x[0]-y[0]);
+onPage.forEach((c,i)=>c[0]=st.page*9+i);
+const slotsN=Math.min(9,onPage.length+1);
+const cw=Math.min(NATW,(gw-(slotsN-1)*6)/slotsN),h=Math.round(NATW*b/a);
+const row=onPage.map(c=>cellHTML(c,cw,h).replace('style="height:',`style="width:${cw}px;height:`));
+if(onPage.length<9)row.push(`<div class="cell empty plus" data-e="${st.page*9+onPage.length}" title="Thêm ô ⌃${onPage.length+1}" style="width:${cw}px;height:${h}px"><b>+</b></div>`);
+const tabs=[0,1,2,3].map(p=>{const has=cells.some(c=>Math.floor(c[0]/9)===p),live=Math.floor(LIVE/9)===p;return `<button data-pg="${p}" aria-pressed="${p===st.page}" class="${has?'has':''} ${live?'live':''}" title="Trang ${p+1}">${p+1}</button>`}).join("");
+const mc=Math.max(2,Math.floor((W-28)/140));
+let over="";
+if(st.pop!=null){const i=st.pop%9,x=Math.min(W-262,14+i*(cw+6)),c=cells.find(z=>z[0]===st.pop);const cur=c?(c[3]==="c"?c[4].split("|"):["",""]):["#1f618d","star"];const mode=c?c[3]:"c";
+over+=`<div class="pop" style="left:${x}px;top:${40+30+h+6}px"><h4>Hình ô ⌃${i+1}</h4><input class="name" value="${c?c[1]:"Ô mới"}" aria-label="Nhãn ô"><div class="seg2"><span class="${mode==='g'?'on':''}">Media</span><span class="${mode==='c'?'on':''}">Biểu tượng</span><span class="${mode==='p'?'on':''}">Ảnh</span></div>
+<div class="sw">${COLORS.map(k=>`<i data-col="${k}" class="${k===cur[0]?'on':''}" style="background:${k}"></i>`).join("")}</div>
+<div class="ig">${Object.keys(ICONS).map(n=>`<span data-ic="${n}" class="${n===cur[1]?'on':''}">${svg(n)}</span>`).join("")}</div><span class="btn">Chọn ảnh từ máy hoặc thư viện…</span></div>`}
+if(st.menu!=null){const i=st.menu%9,x=Math.min(W-222,14+i*(cw+6)+cw/2);over+=`<div class="menu" style="left:${x}px;top:${70+h/2}px"><div>Đổi nhãn…</div><div>Hình ô…<span class="s"></span></div><div>Lớp đích<span class="s">▸</span></div><hr><div>Dời sang trang<span class="s">▸</span></div><div>Đổi chỗ bằng kéo thả<span class="s"></span></div><hr><div>Gỡ khỏi bảng</div></div>`}
+return `<div class="panel" style="width:${W}px"><div class="ph"><span class="tab on">Nền</span><span class="tab">Clip</span><span class="tab">Lớp phủ</span><span class="tab">Âm thanh</span><span style="flex:1"></span><span style="color:var(--t3)">⌕</span></div>
+<div class="qb"><div class="qh"><span class="t">Bảng bấm nhanh</span><div class="pages" role="group" aria-label="Trang">${tabs}</div><span style="flex:1"></span><div class="zoom" title="Ô cao lên, hình cắt bớt hai bên"><button data-z="-1" aria-label="Ô thấp hơn">▭</button><input type="range" min="0" max="3" value="${st.asp}" aria-label="Cỡ ô Bảng bấm nhanh"><button data-z="1" aria-label="Ô cao hơn">▯</button></div></div>
+<div class="row">${row.join("")}</div></div>
+<div class="media" style="grid-template-columns:repeat(${mc},1fr)">${Array.from({length:mc*2},()=>'<div class="mc"></div>').join("")}</div>${over}</div>`}
+function h0(){return 120}
+function draw(){document.querySelectorAll(".viewport").forEach(v=>{const W=+v.dataset.w,s=v.querySelector(".scaler");s.innerHTML=panel(W);v.style.maxWidth="";const sc=st.fit==="fit"?Math.min(1,v.clientWidth/W):1;s.style.transform=`scale(${sc})`;const ph=Math.max(s.firstElementChild.offsetHeight,(st.pop!=null?h0()+330:0));v.style.height=ph*sc+"px";v.style.maxWidth=(st.fit==="fit"?W*sc:W)+"px";v.style.overflowX=st.fit==="fit"?"hidden":"auto"});
+document.querySelectorAll("#fit button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===st.fit));document.querySelectorAll("#numk button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.n===st.num));document.querySelectorAll("#actk button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.a===st.act))}
+const dec=[["Ô tự lấp từ chương trình","Chỉ lấp ô trống của trang 1 như hiện nay; trang 2 đến 4 chỉ có ô bạn gán. Thêm công tắc tắt hẳn tự lấp."],
+["Đổi trang bằng phím","Bấm số trang ở đầu bảng, hoặc ⌃⇧1 đến ⌃⇧4. Kéo ô rê lên số trang là sang trang đó để thả."],
+["Ảnh riêng của ô","Chọn ảnh trong thư viện media hoặc từ máy (ảnh được chép vào thư viện, đi theo khi sao lưu, đồng bộ). Màu có 8 ô màu, biểu tượng có bộ chọn tìm được."],
+["Nhãn in hoa, cỡ mặc định 4:3","Chỉ in hoa khi hiện, tên lưu nguyên. Ở 1180 ô 16:9 chỉ cao khoảng 25 điểm nên nhãn chồng lên phím; vì vậy mặc định 4:3, ô thấp hơn 34 điểm thì ẩn nhãn, rê chuột thấy tên."],
+["Remote web, OSC, MIDI","Đánh số ô tuyệt đối 1 đến 36 (trang 2 bắt đầu từ ô 10). Remote web có hàng chọn trang."],
+["Số phím dập chìm","Số lớn in chìm vào hình (bóng tối phía trên, viền sáng phía dưới) thay nhãn ⌃n nhỏ ở góc, nhìn từ xa vẫn thấy. Ô trống chỉ còn viền số. Ký hiệu ⌃ xem ở chú giải khi rê, vì cả hàng đều là ⌃1 đến ⌃9."],
+["Ô đang lên màn, màu nhãn","Thở: viền cam sáng dịu 2,4 giây; số của ô mờ rồi sáng trắng phát quang theo nhịp 1,6 giây, không còn chìm, giống trang đang chiếu ở lưới Slides; thanh đèn: vạch cam phát sáng ở mép dưới ô, nằm trên nền tối của nhãn nên ô màu cam vẫn thấy rõ. Máy bật Giảm chuyển động thì viền đứng yên. Nhãn canh giữa; màu chữ, nền mờ dưới nhãn và số chìm lấy từ màu chính của ô (nhạt cho chữ, đậm cho số)."],
+["Không có ô trống giữa hàng","Các ô luôn nối tiếp nhau từ ⌃1. Gỡ một ô thì các ô sau dồn lên và nhận số mới; kéo thả để đổi thứ tự. Chiều cao bảng cố định theo nấc (2:1 cao 72 điểm), thêm ô thì ô hẹp lại, hình cắt hai bên."],
+["Chữ ở góc trên phải","Lớp mà ô sẽ lên: N Nền, C Clip, P Lớp phủ, Â Âm thanh. Có thể đổi thành biểu tượng lớp như ở ô Lớp, hoặc bỏ nếu bạn thấy rối."],
+["Đề xuất thêm","Đặt tên trang (vd \"Nhạc\", \"Giáng Sinh\") bằng chuột phải số trang; trang nhớ theo máy khi mở lại app."]];
+document.getElementById("dec").innerHTML=dec.map(([t,d])=>`<div><b>${t}</b>${d}</div>`).join("");
+document.getElementById("actk").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.act=b.dataset.a;draw()}});
+document.getElementById("numk").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.num=b.dataset.n;draw()}});
+document.getElementById("fit").addEventListener("click",e=>{const b=e.target.closest("button");if(b){st.fit=b.dataset.f;draw()}});
+document.addEventListener("input",e=>{if(e.target.type==="range"){st.asp=+e.target.value;draw()}});
+document.addEventListener("contextmenu",e=>{const c=e.target.closest(".cell[data-p]");if(c){e.preventDefault();st.menu=+c.dataset.p;st.pop=null;draw()}});
+document.addEventListener("click",e=>{const pg=e.target.closest("[data-pg]"),z=e.target.closest("[data-z]"),em=e.target.closest("[data-e]"),col=e.target.closest("[data-col]"),ic=e.target.closest("[data-ic]"),inPop=e.target.closest(".pop");
+if(pg){st.page=+pg.dataset.pg;st.pop=st.menu=null;draw();return}
+if(z){st.asp=Math.min(3,Math.max(0,st.asp+ +z.dataset.z));draw();return}
+if(em){const p=+em.dataset.e;cells.push([p,"Ô mới","ov","c","#1f618d|star"]);st.pop=p;st.menu=null;draw();return}
+if(inPop&&(col||ic)){const c=cells.find(x=>x[0]===st.pop);if(c){let [k,i]=c[3]==="c"?c[4].split("|"):["#1f618d","star"];if(col)k=col.dataset.col;if(ic)i=ic.dataset.ic;c[3]="c";c[4]=k+"|"+i;draw()}return}
+if(inPop)return;
+if(e.target.closest(".menu")){const m=st.menu;st.menu=null;st.pop=m;draw();return}
+if(st.pop!=null||st.menu!=null){st.pop=st.menu=null;draw()}});
+new ResizeObserver(draw).observe(document.querySelector("main"));
+draw();
+}
+</script>
+</body>
+</html>

@@ -96,10 +96,10 @@ struct QuickBoardStoreTests {
         }
     }
 
-    @Test("Ô lạ, ô trùng mã, quá 27 ô: bỏ từng ô, phần còn lại đọc được, không phải vấn đề")
+    @Test("Ô lạ, ô trùng mã, quá 36 ô: bỏ từng ô, phần còn lại đọc được, không phải vấn đề")
     func lenient() async throws {
         let dir = try TemporaryDirectory()
-        let items = (0..<30).map { _ in
+        let items = (0..<40).map { _ in
             #"{"id":"\#(UUID().uuidString)","target":{"type":"document","document":"\#(UUID().uuidString)"}}"#
         }
         let duplicate = #"{"id":"00000000-0000-4000-8000-000000000001","target":{"type":"macro","macro":"\#(UUID())"}}"#

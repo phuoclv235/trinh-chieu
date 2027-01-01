@@ -418,7 +418,7 @@ import os
             }
         }
         let audio = state.audio.flatMap { environment.library?.media[$0.mediaID]?.originalName }
-        let active = environment.quickSlots.filter(\.isActive).map(\.index)
+        let active = environment.quickBoardAllSlots.filter(\.isActive).map(\.index)
         return RemoteStateMapper.Names(
             itemTitle: sequence?.title, layers: layers, audio: audio, activeQuickSlots: active,
             look: activeLookIndex(environment, state: state))
@@ -434,9 +434,10 @@ import os
         let items = (plan?.items ?? []).map { item in
             RemotePlanItem(id: item.id, title: Self.title(item, environment: environment), kind: Self.kind(item))
         }
-        let quick = environment.quickSlots.map { slot in
+        // Mọi ô của 4 trang kèm mã ô: remote chia theo trang và bấm theo mã, không lệch khi màn điều khiển đổi trang.
+        let quick = environment.quickBoardAllSlots.map { slot in
             RemoteQuickSlot(
-                index: slot.index, title: QuickBoardEdit.title(for: slot, environment: environment),
+                index: slot.index, id: slot.item.id, title: QuickBoardEdit.title(for: slot, environment: environment),
                 kind: QuickBoardEdit.kindLabel(slot.item.target) ?? "Media", available: slot.isAvailable)
         }
         return RemoteContentInput(

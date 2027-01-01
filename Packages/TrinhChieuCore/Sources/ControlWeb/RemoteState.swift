@@ -134,14 +134,18 @@ public struct RemoteSlidePreview: Sendable, Hashable, Codable {
 }
 
 public struct RemoteQuickSlot: Sendable, Hashable, Codable {
+    /// Vị trí tuyệt đối trên bảng 4 trang (0 đến 35): trang là `index / 9`, phím `⌃(index % 9 + 1)`.
     public var index: Int
+    /// Mã ô: trang bấm gửi `runQuickItem` theo mã này nên không lệch khi màn điều khiển đổi trang. Bản cũ không có.
+    public var id: UUID?
     public var title: String
     public var kind: String
     /// Còn đích (bài, trang, tệp) hay không; không thì trang làm mờ ô.
     public var available: Bool
 
-    public init(index: Int, title: String, kind: String, available: Bool) {
+    public init(index: Int, id: UUID? = nil, title: String, kind: String, available: Bool) {
         self.index = index
+        self.id = id
         self.title = title
         self.kind = kind
         self.available = available
