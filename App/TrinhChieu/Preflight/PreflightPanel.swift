@@ -112,7 +112,8 @@ struct PreflightPanel: View {
             return total > 0 ? UIText.s("%@/%@ tệp", "\(min(done, total))", "\(total)") : String(localized: "đang kiểm")
         case .idle, .finished:
             guard let report = preflight.report else { return "" }
-            let time = report.checkedAt.formatted(date: .omitted, time: .shortened)
+            // Có giây: bấm ↻ trong cùng một phút vẫn thấy giờ kiểm đổi (Mac Studio thử PR 687).
+            let time = report.checkedAt.formatted(.dateTime.hour().minute().second())
             return UIText.s("kiểm lúc %@ · %@ giây", "\(time)", "\(max(1, Int(preflight.elapsed.rounded())))")
         }
     }
