@@ -44,7 +44,7 @@ private struct LockHintLine: View {
         HStack(spacing: 8) {
             Image(systemName: "lock.fill")
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Palette.text)
+                .foregroundStyle(Palette.lock)
                 .accessibilityHidden(true)
             Text("Đang khoá khi đang nhóm. Bấm")
                 .font(Typography.control)

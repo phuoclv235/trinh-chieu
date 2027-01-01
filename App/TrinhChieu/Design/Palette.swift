@@ -52,6 +52,9 @@ enum Palette {
     /// Đóng băng: xanh băng.
     static let freeze = dynamic(dark: 0x8FD4F4, light: 0x1B78A3)
     static let freezeSoft = dynamic(dark: 0x8FD4F4, light: 0x1B78A3, darkAlpha: 0.13, lightAlpha: 0.1)
+    /// Đang khoá khi đang nhóm: tím khoá (Phuoc 2026-12-31 "Nút Đang Khóa cần có màu để dễ phát hiện").
+    static let lock = dynamic(dark: 0xB9A5FF, light: 0x5B43C9)
+    static let lockSoft = dynamic(dark: 0xA78BFA, light: 0x5B43C9, darkAlpha: 0.16, lightAlpha: 0.1)
     static let danger = dynamic(dark: 0xF47272, light: 0xC22F2F)
     static let dangerFill = dynamic(dark: 0xC93A3A, light: 0xC22F2F)
     static let onDanger = dynamic(dark: 0xFFFFFF, light: 0xFFFFFF)

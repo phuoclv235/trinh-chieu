@@ -53,6 +53,8 @@
   --late-ink: #1a1600;
   --freeze: #8fd4f4;         /* Đóng băng: xanh băng */
   --freeze-soft: rgb(143 212 244 / 0.13);
+  --lock: #b9a5ff;           /* Đang khoá khi đang nhóm: tím khoá */
+  --lock-soft: rgb(167 139 250 / 0.16);
   --danger: #f47272;
   --danger-fill: #c93a3a;
   --on-danger: #ffffff;
@@ -170,6 +172,8 @@
   --late-ink: #ffffff;
   --freeze: #1b78a3;
   --freeze-soft: rgb(27 120 163 / 0.1);
+  --lock: #5b43c9;
+  --lock-soft: rgb(91 67 201 / 0.1);
   --danger: #c22f2f;
   --danger-fill: #c22f2f;
   --ok: #1d7f45;

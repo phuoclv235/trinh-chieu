@@ -198,10 +198,8 @@ struct MainWindowView: View {
         .animation(Motion.standard(reduceMotion: reduceMotion), value: showsBand)
         .overlay {
             if environment.show?.state.isRehearsal == true {
-                Rectangle()
-                    .strokeBorder(Palette.warn, lineWidth: 2)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(false)
+                // Bo theo góc cửa sổ, vuông khi toàn màn hình (Phuoc 31/12).
+                WindowEdgeBorder(color: Palette.warn)
             }
         }
         .overlay {
