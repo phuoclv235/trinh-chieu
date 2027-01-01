@@ -1013,7 +1013,7 @@ private struct ZoomOutputRail: View {
     private func ribbonButton(isOn: Bool, height: CGFloat, dimmed: Bool) -> some View {
         RailButton(
             icon: "rectangle.bottomthird.inset.filled", title: String(localized: "Dải"), isOn: isOn,
-            labeled: height >= 28, height: height, accessibilityTitle: String(localized: "Dải Zoom")
+            labeled: height >= 28, height: height, drawsRibbon: true, accessibilityTitle: String(localized: "Dải Zoom")
         ) {
             environment.toggleZoomRibbon()
         }
@@ -1059,6 +1059,9 @@ private struct RailButton: View {
     /// Nút Mờ nền (Phuoc 2027-01-01 "Nút mờ nền không có chấm đèn / Bấm vào thì hình tròn trên cũng blur"): không chấm
     /// đèn, bật thì biểu tượng nhoè đi như nền trên LED.
     var blursIconWhenOn = false
+    /// Nút Dải (Phuoc 2027-01-01 "Dải cũng ko có chấm đèn, bấm thì tô đặc phần dải của icon"): vẽ khung màn với dải ở
+    /// đáy, bật thì dải tô đặc, tắt thì chỉ nét viền; không chấm đèn.
+    var drawsRibbon = false
     /// Tên đầy đủ cho trợ năng khi chữ trên nút là tên ngắn ("Mờ" của Mờ nền).
     var accessibilityTitle: String?
     let action: () -> Void
@@ -1069,9 +1072,13 @@ private struct RailButton: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 2) {
-                Image(systemName: icon).font(.system(size: 12, weight: .medium))
-                    .blur(radius: blursIconWhenOn && isOn ? 1.6 : 0)
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: isOn)
+                if drawsRibbon {
+                    RibbonGlyph(filled: isOn)
+                } else {
+                    Image(systemName: icon).font(.system(size: 12, weight: .medium))
+                        .blur(radius: blursIconWhenOn && isOn ? 1.6 : 0)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: isOn)
+                }
                 if labeled {
                     Text(verbatim: title).font(.system(size: 10, weight: .semibold)).lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -1082,7 +1089,7 @@ private struct RailButton: View {
             .frame(height: max(20, height))
             .background(RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(background))
             .overlay(alignment: .topTrailing) {
-                if isOn && !blursIconWhenOn {
+                if isOn && !blursIconWhenOn && !drawsRibbon {
                     Circle().fill(isEnabled ? Palette.accent : Palette.textDisabled)
                         .frame(width: 5, height: 5)
                         .shadow(color: Palette.accent.opacity(isEnabled ? 0.8 : 0), radius: 3)
@@ -1106,6 +1113,27 @@ private struct RailButton: View {
     private var background: Color {
         guard isEnabled else { return Palette.bgRaised.opacity(0.5) }
         return isHovered ? Palette.bgHover : Palette.bgRaised
+    }
+}
+
+/// Biểu tượng nút Dải: khung màn 14 × 11 nét 1.2, dải cao 3 ở đáy; `filled` thì dải tô đặc màu chữ, không thì nét viền.
+private struct RibbonGlyph: View {
+    let filled: Bool
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            RoundedRectangle(cornerRadius: 1.5).strokeBorder(lineWidth: 1.2)
+            Group {
+                if filled {
+                    Rectangle().frame(height: 3.5)
+                } else {
+                    Rectangle().stroke(lineWidth: 1).frame(height: 3.5)
+                }
+            }
+            .padding(.horizontal, 2.2).padding(.bottom, 2.2)
+        }
+        .frame(width: 14, height: 11)
+        .accessibilityHidden(true)
     }
 }
 
