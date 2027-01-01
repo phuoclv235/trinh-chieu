@@ -18,7 +18,8 @@
 
 @interface ZBEngine () <ZoomSDKAuthDelegate, ZoomSDKMeetingServiceDelegate,
     ZoomSDKMeetingActionControllerDelegate, ZoomSDKMeetingRecordDelegate, ZoomSDKASControllerDelegate,
-    ZoomSDKVirtualVideoSourceDelegate, ZoomSDKAudioRawDataDelegate, ZoomSDKVirtualAudioMicDelegate>
+    ZoomSDKVirtualVideoSourceDelegate, ZoomSDKAudioRawDataDelegate, ZoomSDKVirtualAudioMicDelegate,
+    ZoomSDKReminderControllerDelegate, ZoomSDKNewBreakoutRoomControllerDelegate>
 @end
 
 @implementation ZBEngine {
@@ -240,6 +241,12 @@
     ms.getMeetingActionController.delegate = self;
     ms.getRecordController.delegate = self;
     ms.getASController.delegate = self;
+    // Thử thật 1/1/2027: không có delegate thì SDK tự vẽ bảng nhắc của nó ("Trạng thái hoạt động của bạn đang được chia
+    // sẻ với chủ phòng…", nút Rời khỏi phòng) ngay cả khi tự dựng giao diện; bảng loại chặn giữ Cầu nối ở phòng phụ
+    // không quyền người dự, không hình. Cầu nối tự nhận (`onReminderNotify`).
+    ZoomSDK.sharedSDK.getReminderHelper.delegate = self;
+    // Quyền người dự phòng phụ đến qua delegate này; chưa gán thì `getBOMeetingAttendee` có thể trả nil mãi.
+    ms.getNewBreakoutRoomController.delegate = self;
     if (![self sdkIsOutOfMeeting:ms]) {
         // Sự cố 31/12/2026: bị xếp vào phòng phụ, Rời rồi Vào lại thì không vào được. SDK còn ở phiên cũ (đang ra,
         // đang đổi phòng) thì lệnh vào phòng bị từ chối: ra hẳn phiên cũ, kết thúc xong mới vào (`finishPendingJoin`).
@@ -498,6 +505,36 @@
     int e = ((int (*)(id, SEL))objc_msgSend)(attendee, leaveSel);
     NSLog(@"Cầu nối Zoom: tự về phòng chính = %d", e);
     if (e == ZoomSDKError_Success) _returnAttempts = 3;
+}
+
+// MARK: Bảng nhắc của SDK, quyền phòng phụ
+
+/// Cầu nối không có người ngồi trước máy để bấm: nhận mọi bảng nhắc (chia sẻ trạng thái hoạt động, ghi hình, phụ đề, AI
+/// Companion…) để không bảng nào chặn hình và tiếng. Bảng đòi đăng nhập hay đổi tài khoản thì bỏ qua, không làm theo.
+- (void)onReminderNotify:(ZoomSDKReminderHandler *)handle reminderContent:(ZoomSDKReminderContent *)content {
+    int type = (int)content.type;
+    BOOL login = content.type == ZoomSDKReminderType_LoginRequired
+        || content.actionType == ZoomSDKReminderActionType_NeedSignin
+        || content.actionType == ZoomSDKReminderActionType_NeedSwitchAccount;
+    ZoomSDKError e = login ? [handle ignore] : [handle accept];
+    NSLog(@"Cầu nối Zoom: bảng nhắc loại %d, chặn %d, %@ = %d", type, content.isBlocking, login ? @"bỏ qua" : @"nhận",
+        (int)e);
+    [self emit:@{@"ev": @"reminder", @"state": login ? @"ignored" : @"accepted", @"code": @(type)}];
+}
+
+- (void)onEnableReminderNotify:(ZoomSDKMeetingEnableReminderHandler *)handle
+               reminderContent:(ZoomSDKReminderContent *)content {
+    // Lời mời bật tính năng (ghi hình thông minh…): Cầu nối không bật gì, để SDK tự đóng.
+    NSLog(@"Cầu nối Zoom: lời mời bật tính năng loại %d, không bật", (int)content.type);
+}
+
+/// Đã vào hẳn phòng phụ, có quyền người dự: lúc này `leaveBO` mới chạy được. Thử về phòng chính lại từ đầu.
+- (void)onHasAttendeePermission:(ZoomSDKBOMeetingAttendee *)attendeeObject {
+    NSLog(@"Cầu nối Zoom: có quyền người dự phòng phụ");
+    if (!_inBreakout || _leaving) return;
+    _returnAttempts = 0;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(),
+        ^{ [self returnToMainSession]; });
 }
 
 /// Chỉ chạy khi SDK chưa báo InMeeting cho phiên mới (`inMeeting` xoá `_roomSwitchUntil`), để chủ phòng không nhận hai

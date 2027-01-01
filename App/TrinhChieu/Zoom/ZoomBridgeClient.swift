@@ -592,6 +592,9 @@ import os
                 joinedWithZAK = false
                 logger.info("Zoom từ chối ZAK (mã \(event.code ?? 0, privacy: .public)), vào lại như khách")
             }
+        case "reminder":
+            // Cầu nối tự nhận bảng nhắc của Zoom (1/1/2027: bảng "trạng thái hoạt động" chặn ở phòng phụ).
+            logger.info("Cầu nối nhận bảng nhắc Zoom loại \(event.code ?? -1, privacy: .public): \(event.state ?? "")")
         default:
             break
         }
