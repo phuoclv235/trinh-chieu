@@ -151,7 +151,9 @@ struct HelpBook: Sendable {
     /// được thêm vào nhóm "Zoom" và "Khi cần".
     static let groups: [Group] = [
         Group(title: String(localized: "Làm quen"), ids: ["bat-dau", "chuan-bi-buoi-nhom", "soan-bai-hat"]),
-        Group(title: String(localized: "Trong buổi nhóm"), ids: ["trinh-chieu", "kinh-thanh", "bang-phim-tat"]),
+        Group(
+            title: String(localized: "Trong buổi nhóm"),
+            ids: ["trinh-chieu", "kinh-thanh", "chieu-video-youtube", "bang-phim-tat"]),
         Group(title: "Zoom", ids: ["phat-len-zoom", "camera-va-loi-len-zoom", "cai-zoom-de-trinh-chieu-muot"]),
         Group(
             title: String(localized: "Khi cần"),

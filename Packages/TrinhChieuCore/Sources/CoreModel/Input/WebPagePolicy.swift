@@ -56,6 +56,10 @@ public struct WebPageRef: Sendable, Hashable, Codable {
     }
 
     /// Link YouTube khi nguồn đang ở chế độ Chỉ video và địa chỉ đúng là video YouTube; `nil` thì mở trang như thường.
+    /// Trang chạy cả khi chưa lên màn: "Luôn chạy sẵn", hoặc nguồn Chỉ video (TH.2: phải mồi khung và chờ sẵn, không
+    /// thì lên màn là LED đen trong lúc trình phát tải).
+    public var runsAhead: Bool { keepAlive || videoOnlyLink != nil }
+
     public var videoOnlyLink: YouTubeLink? {
         videoOnly == nil ? nil : YouTubeLink.parse(url)
     }
