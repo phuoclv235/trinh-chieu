@@ -539,6 +539,7 @@ import os
             spotlight = event.ids ?? []
         case "role":
             meetingRole = event.state.flatMap(ZoomRoomSpotlight.Role.init(rawValue:))
+            logger.info("Vai của Cầu nối trong phòng Zoom: \(event.state ?? "?", privacy: .public)")
         case "roomSpotlight":
             guard let operation = roomSpotlightPending else { break }
             roomSpotlightDeadline?.cancel()
@@ -546,6 +547,7 @@ import os
             if event.state == "ok" {
                 // Đổi ngay danh sách đang hiện; tin `spotlight` của Zoom tới sau sẽ khớp lại.
                 spotlight = ZoomRoomSpotlight.applying(operation, to: spotlight)
+                logger.info("Tiêu điểm phòng Zoom: \(operation.wireName, privacy: .public) đạt")
             } else {
                 let failure = ZoomRoomSpotlight.Failure(wire: event.failure)
                 if !failure.isBenign { roomSpotlightFailure = failure }
