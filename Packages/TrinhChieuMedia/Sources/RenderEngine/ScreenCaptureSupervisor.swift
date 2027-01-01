@@ -217,36 +217,49 @@ import os
             fail(id, .noTarget, attempt: attempt)
             return
         }
-        // Không dùng `CGPreflightScreenCaptureAccess()` thẳng: nó giữ kết quả cũ tới khi app mở lại (Phuoc 30/12).
-        guard await ScreenCaptureAccess.confirm() else {
-            fail(id, .notPermitted, attempt: attempt)
-            return
+        // Nguồn trang web chụp cửa sổ của chính Hệ thống: lấy qua nội dung của tiến trình hiện tại, không cần quyền Ghi
+        // màn hình nên macOS không hiện hộp "bypass the system private window picker" giữa giờ nhóm (thử tay PR 676,
+        // 01/01). Không được thì đi đường cũ có quyền.
+        var ownTarget: CaptureTarget?
+        if case .webPage = source.kind, let windowID = webPageWindows[id] {
+            ownTarget = await Self.ownProcessWindow(windowID)?.target
         }
-        let target: CaptureTarget
-        do {
-            // Liệt kê và dò đích ở ngoài luồng chính, có thời hạn: `SCShareableContent.info(for:)` trong lúc dò là lời
-            // gọi đồng bộ tới tiến trình chụp của macOS, từng làm luồng chính đứng khoảng 10 giây khi hộp quyền đang hiện
-            // (thử tay PR 507, 25/12).
-            let kind = source.kind
-            let windowID = webPageWindows[id]
-            let ownBundleID = ownBundleID
-            let box = try await ScreenCaptureCall.run(seconds: CaptureSupervisor.callTimeoutSeconds) {
-                let content = try await Self.shareableContent()
-                ScreenCaptureAccess.noteSucceeded()
-                if case .webPage = kind {
-                    return TargetBox(target: windowID.flatMap { CaptureTarget.ownWindow($0, in: content) })
-                }
-                return TargetBox(target: CaptureTarget.resolve(kind, in: content, ownBundleID: ownBundleID))
-            }
-            guard let found = box.target else {
-                fail(id, .noTarget, attempt: attempt)
+        // Không dùng `CGPreflightScreenCaptureAccess()` thẳng: nó giữ kết quả cũ tới khi app mở lại (Phuoc 30/12).
+        if ownTarget == nil {
+            guard await ScreenCaptureAccess.confirm() else {
+                fail(id, .notPermitted, attempt: attempt)
                 return
             }
-            target = found
-        } catch {
-            logger.error("Không liệt kê được nguồn: \(String(describing: error), privacy: .public)")
-            fail(id, ScreenCaptureAccess.isGranted ? .failed : .notPermitted, attempt: attempt)
-            return
+        }
+        let target: CaptureTarget
+        if let ownTarget {
+            target = ownTarget
+        } else {
+            do {
+                // Liệt kê và dò đích ở ngoài luồng chính, có thời hạn: `SCShareableContent.info(for:)` trong lúc dò
+                // là lời gọi đồng bộ tới tiến trình chụp của macOS, từng làm luồng chính đứng khoảng 10 giây khi hộp
+                // quyền đang hiện (thử tay PR 507, 25/12).
+                let kind = source.kind
+                let windowID = webPageWindows[id]
+                let ownBundleID = ownBundleID
+                let box = try await ScreenCaptureCall.run(seconds: CaptureSupervisor.callTimeoutSeconds) {
+                    let content = try await Self.shareableContent()
+                    ScreenCaptureAccess.noteSucceeded()
+                    if case .webPage = kind {
+                        return TargetBox(target: windowID.flatMap { CaptureTarget.ownWindow($0, in: content) })
+                    }
+                    return TargetBox(target: CaptureTarget.resolve(kind, in: content, ownBundleID: ownBundleID))
+                }
+                guard let found = box.target else {
+                    fail(id, .noTarget, attempt: attempt)
+                    return
+                }
+                target = found
+            } catch {
+                logger.error("Không liệt kê được nguồn: \(String(describing: error), privacy: .public)")
+                fail(id, ScreenCaptureAccess.isGranted ? .failed : .notPermitted, attempt: attempt)
+                return
+            }
         }
         let capture: ScreenCaptureSource
         do {
@@ -314,6 +327,18 @@ import os
     /// Đích chụp đi qua ranh giới luồng (bộ lọc chỉ đọc sau khi dựng).
     private struct TargetBox: @unchecked Sendable {
         let target: CaptureTarget?
+    }
+
+    /// Cửa sổ trang của chính Hệ thống qua `SCShareableContent.currentProcess` (macOS 14.4): theo tài liệu trong
+    /// tệp đầu của ScreenCaptureKit, nội dung này "available to capture by current process without user consent via
+    /// TCC". `nil` khi không lấy được hay không có cửa sổ đó (đi đường có quyền).
+    private nonisolated static func ownProcessWindow(_ windowID: CGWindowID) async -> TargetBox? {
+        // im-lang: lỗi thì đi đường có quyền, ``start(_:attempt:)`` ghi nhật ký nếu đường đó cũng hỏng.
+        let box = try? await ScreenCaptureCall.run(seconds: CaptureSupervisor.callTimeoutSeconds) {
+            let content = try await SCShareableContent.currentProcess
+            return TargetBox(target: CaptureTarget.ownWindow(windowID, in: content))
+        }
+        return box?.target == nil ? nil : box
     }
 
     private nonisolated static func shareableContent() async throws -> SCShareableContent {
