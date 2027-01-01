@@ -416,7 +416,7 @@ struct CaptureSourceCard: View {
             if case .webPage(let page) = source.kind { isVideo = page.videoOnlyLink != nil }
             return Self.waitingState(isVideo: isVideo)
         }
-        if let video = pages.videos[source.id], !pages.held.contains(source.id) {
+        if let video = pages.videos[source.id], !pages.held.contains(source.id), !sources.denied.contains(source.id) {
             _ = pages.bufferingTick
             return Self.videoState(video, now: ProcessInfo.processInfo.systemUptime)
         }

@@ -323,9 +323,7 @@ final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         var allowed = WebPagePolicy.allowsNavigation(to: address)
         if videoLink != nil, navigationAction.targetFrame?.isMainFrame ?? true {
             // Chỉ video: khung chính chỉ là trang trình phát (bấm logo YouTube không đưa trang đi nơi khác).
-            let url = navigationAction.request.url
-            allowed =
-                url?.absoluteString == "about:blank" || (url?.host != nil && url?.host == Self.playerBaseURL?.host)
+            allowed = YouTubePlayerPage.allowsMainFrame(navigationAction.request.url, base: Self.playerBaseURL)
         }
         if !allowed {
             logger.notice("Chặn điều hướng tới \(WebPagePolicy.logHost(address), privacy: .public)")

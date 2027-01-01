@@ -50,6 +50,8 @@ struct WebPageSheet: View {
     @FocusState private var addressFocused: Bool
     @State private var startInput = ""
     @State private var titleTask: Task<Void, Never>?
+    /// Tên vừa tự điền từ tên video: đổi link thì thay bằng tên video mới (tên người điều khiển gõ thì giữ).
+    @State private var autoTitle: String?
 
     var body: some View {
         let problem = draft.addressProblem
@@ -213,14 +215,17 @@ struct WebPageSheet: View {
     /// lấy tên máy chủ như trang thường).
     private func fetchVideoTitle() {
         titleTask?.cancel()
-        guard draft.isNew, draft.name.isEmpty, let link = draft.youTubeLink else { return }
+        guard draft.isNew, draft.name.isEmpty || draft.name == autoTitle, let link = draft.youTubeLink else { return }
         let id = link.videoID
         titleTask = Task {
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled, let title = await YouTubeTitle.fetch(videoID: id), !Task.isCancelled else {
                 return
             }
-            if draft.name.isEmpty, draft.youTubeLink?.videoID == id { draft.name = title }
+            if draft.name.isEmpty || draft.name == autoTitle, draft.youTubeLink?.videoID == id {
+                draft.name = title
+                autoTitle = title
+            }
         }
     }
 

@@ -174,6 +174,30 @@ struct YouTubeVideoOnlyTests {
     }
 }
 
+@Suite("Khung chính của trang trình phát (TH.2 mục 7)")
+struct YouTubePlayerNavigationTests {
+    @Test("Chỉ cho about:blank và trang dưới đường dẫn trình phát; trang khác cùng máy chủ bị chặn")
+    func mainFrameOnlyPlayer() {
+        let base = URL(string: YouTubePlayerPage.defaultBaseURL)
+        #expect(YouTubePlayerPage.allowsMainFrame(URL(string: "about:blank"), base: base))
+        #expect(YouTubePlayerPage.allowsMainFrame(base, base: base))
+        #expect(
+            YouTubePlayerPage.allowsMainFrame(URL(string: YouTubePlayerPage.defaultBaseURL + "index.html"), base: base))
+        #expect(
+            !YouTubePlayerPage.allowsMainFrame(
+                URL(string: "https://phuoclv235.github.io/trinh-chieu/zoom/callback.html"), base: base))
+        #expect(
+            !YouTubePlayerPage.allowsMainFrame(
+                URL(string: "http://phuoclv235.github.io/trinh-chieu/player/"), base: base))
+        #expect(
+            !YouTubePlayerPage.allowsMainFrame(URL(string: "https://www.youtube.com/watch?v=aBcD3fG7hJk"), base: base))
+        #expect(
+            !YouTubePlayerPage.allowsMainFrame(
+                URL(string: "https://x@phuoclv235.github.io/trinh-chieu/player/"), base: base))
+        #expect(!YouTubePlayerPage.allowsMainFrame(nil, base: base))
+    }
+}
+
 @Suite("Máy trạng thái phát YouTube (TH.2 mục 5)")
 struct YouTubePlaybackTests {
     func ready(_ options: VideoOnlyOptions = VideoOnlyOptions(), duration: Double = 252) -> YouTubePlayback {

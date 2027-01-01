@@ -239,7 +239,8 @@ final class WebPageSources {
     }
 
     private func publishVideo(_ id: InputSourceID, _ playback: YouTubePlayback) {
-        guard hosts[id]?.videoLink != nil || hosts[id] == nil else {
+        // Trang đã giải phóng hay không còn Chỉ video: tin muộn không dựng lại mục cũ.
+        guard hosts[id]?.videoLink != nil else {
             videos[id] = nil
             return
         }
@@ -256,13 +257,20 @@ final class WebPageSources {
 
     /// Chờ mạng quá 3 giây thì thẻ và thanh cảnh báo đổi chữ: kiểm lại một lần sau hạn.
     private func scheduleBufferingCheck(_ id: InputSourceID) {
+        guard !bufferingChecks.contains(id) else { return }
+        bufferingChecks.insert(id)
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(YouTubePlayback.bufferingWarnAfter + 0.2))
-            guard let self, self.videos[id]?.phase == .buffering else { return }
+            guard let self else { return }
+            self.bufferingChecks.remove(id)
+            guard self.videos[id]?.phase == .buffering else { return }
             self.publishProblem()
             self.bufferingTick &+= 1
         }
     }
+
+    /// Nguồn đang có một lần kiểm "Chờ mạng" hẹn sẵn (không hẹn chồng).
+    @ObservationIgnored private var bufferingChecks: Set<InputSourceID> = []
 
     /// Đổi khi cần vẽ lại dòng "Chờ mạng" (thời gian trôi mà trạng thái phát không đổi).
     private(set) var bufferingTick = 0
