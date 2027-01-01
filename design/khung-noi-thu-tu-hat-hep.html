@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Khung nổi thứ tự hát: trước và sau</title>
+<style>
+:root{--bg:#111214;--panel:#1b1c1f;--raised:#26272b;--t1:#ececee;--t2:#a7a8ad;--t3:#6d6e74;--acc:#f08a3c;--v:#7fb3ff;--c:#f2c35b;--b:#9be29b}
+*{box-sizing:border-box}body{margin:0;background:#0b0b0c;color:var(--t1);font:13px -apple-system,"SF Pro Text","Helvetica Neue",sans-serif}
+.bar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:10px 16px;background:#0b0b0c;border-bottom:1px solid #222}
+.bar b{font-weight:600;margin-right:auto}.bar button{background:var(--raised);color:var(--t1);border:0;border-radius:6px;padding:6px 10px;font:inherit}
+.bar button.on{background:var(--acc);color:#111}
+#wrap{overflow:hidden}#stage{width:1512px;transform-origin:0 0;padding:28px 32px;background:var(--bg)}
+h2{font-size:13px;font-weight:600;color:var(--t2);margin:26px 0 10px;letter-spacing:.3px}h2:first-child{margin-top:0}
+.pair{display:flex;gap:56px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px}.tag{font-size:11px;color:var(--t3)}.tag em{font-style:normal;color:var(--t2)}
+.anchor{display:flex;gap:6px;align-items:center;height:24px}
+.chip{height:24px;padding:0 9px;border-radius:6px;background:var(--raised);font-weight:600;font-size:12px;display:flex;align-items:center}
+.pop{position:relative;margin-top:8px;background:var(--panel);border-radius:10px;padding:12px;box-shadow:0 10px 30px #000a,0 0 0 1px #ffffff14}
+.pop:before{content:"";position:absolute;top:-6px;left:20px;width:12px;height:12px;background:var(--panel);transform:rotate(45deg);box-shadow:-1px -1px 0 #ffffff14}
+.row{height:28px;margin:2px 4px;padding:0 8px;border-radius:6px;background:var(--raised);display:flex;align-items:center;gap:8px;font-weight:600;font-size:12px}
+.row.live{box-shadow:inset 0 0 0 1px var(--acc);color:var(--t1)}
+.row .g{color:var(--t3);font-size:10px}.row .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .d{width:6px;height:6px;border-radius:50%;background:var(--acc)}.row .x{width:22px;text-align:center;color:var(--t3);font-size:10px}
+.ctl{display:flex;gap:8px;margin-top:10px;align-items:center}.btn{height:24px;padding:0 9px;border-radius:6px;background:var(--raised);color:var(--t2);display:flex;align-items:center;font-weight:600;font-size:12px;white-space:nowrap}
+.sp{flex:1;min-width:8px}.sw{display:inline-flex;align-items:center;gap:7px;margin-top:10px;height:24px;padding:0 9px 0 5px;border-radius:6px;background:var(--raised);color:var(--acc);font-weight:600;font-size:11.5px}
+.sw i{width:24px;height:13px;border-radius:7px;background:var(--acc);position:relative}.sw i:after{content:"";position:absolute;right:2px;top:2px;width:9px;height:9px;border-radius:50%;background:#fff}
+.v{color:var(--v)}.c{color:var(--c)}.b{color:var(--b)}
+.note{max-width:900px;color:var(--t2);font-size:12px;line-height:1.6;margin-top:30px}
+</style></head><body>
+<div class="bar"><b>Khung nổi thứ tự hát: trước (340 cố định) và sau (theo tên đoạn, 168 đến 300)</b><button id="fit" class="on">Vừa màn</button><button id="full">100%</button></div>
+<div id="wrap"><div id="stage"></div></div>
+<script>
+const cases=[
+ {t:"1. Bài tên đoạn ngắn",rows:[["Câu 1","v"],["Điệp khúc","c",1],["Câu 2","v"],["Điệp khúc","c"],["Câu 3","v"],["Điệp khúc","c"]],add:"+ Thêm đoạn",ord:"Mặc định ⌄",sw:"Chiếu theo thứ tự",after:168},
+ {t:"2. Bài có tên đoạn dài",rows:[["Câu 1","v"],["Điệp khúc","c"],["Điệp khúc cuối hát hai lần","c",1],["Kết thúc chậm dần","b"]],add:"+ Thêm đoạn",ord:"Mặc định ⌄",sw:"Chiếu theo thứ tự",after:263},
+ {t:"3. Giao diện English",rows:[["Verse 1","v"],["Chorus","c",1],["Verse 2","v"],["Chorus","c"],["Bridge","b"]],add:"+ Add section",ord:"Default ⌄",sw:"Follow song order",after:168}
+];
+const rowsH=r=>r.map(([n,k,l])=>`<div class="row${l?' live':''}"><span class="g">⋮⋮</span><span class="n ${l?'':k}">${n}</span>${l?'<span class="d"></span>':''}<span class="x">✕</span></div>`).join('');
+const pop=(c,w,a)=>`<div class="pop" style="${a?'width:max-content':'width:'+w+'px'}"><div style="${a?'min-width:'+(w+8)+'px':''}">${rowsH(c.rows)}</div><div class="ctl"><span class="btn">${c.add}</span><span class="sp"></span><span class="btn">${c.ord}</span></div><span class="sw"><i></i>${c.sw}</span></div>`;
+const anchor=`<div class="anchor"><span class="chip v">Câu 1</span><span class="chip c">ĐK</span><span class="chip" style="color:var(--t2)">+4</span></div>`;
+document.getElementById('stage').innerHTML=cases.map(c=>`<h2>${c.t}</h2><div class="pair">
+<div class="col"><span class="tag"><em>Trước</em> · rộng 340</span>${anchor}${pop(c,340)}</div>
+<div class="col"><span class="tag aw"><em>Sau</em> · rộng </span>${anchor}${pop(c,c.after,1)}</div></div>`).join('')+
+`<p class="note">Sau: danh sách rộng theo tên đoạn dài nhất cộng phần khung của dòng (⋮⋮, chấm đang chiếu, ✕), trong khoảng 168 đến 300 điểm. Hàng nút bên dưới rộng hơn thì khung giãn theo hàng nút, nên tiếng Anh không bị cắt chữ. Tên dài quá 300 thì cắt bằng dấu “…”. Số đo ở mẫu ước theo chữ 12 điểm, ảnh thật trên Mac Studio kiểm lại sau.</p>`;
+document.querySelectorAll('.aw').forEach(t=>{const p=t.parentElement.querySelector('.pop');t.innerHTML+=Math.round(p.offsetWidth)});
+const st=document.getElementById('stage'),wr=document.getElementById('wrap');let fit=true;
+function lay(){const s=fit?Math.min(1,innerWidth/1512):1;st.style.transform=`scale(${s})`;wr.style.height=st.offsetHeight*s+'px';wr.style.overflowX=fit?'hidden':'auto'}
+document.getElementById('fit').onclick=()=>{fit=true;fit_();};document.getElementById('full').onclick=()=>{fit=false;fit_();};
+function fit_(){document.getElementById('fit').classList.toggle('on',fit);document.getElementById('full').classList.toggle('on',!fit);lay()}
+addEventListener('resize',lay);lay();
+</script></body></html>
