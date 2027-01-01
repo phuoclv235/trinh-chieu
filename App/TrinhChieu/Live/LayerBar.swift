@@ -638,6 +638,8 @@ struct LayerRow: View {
     /// Nút xoá nằm trong dải màu của dòng, ngăn với nút lớp bằng dải 1 điểm màu nền ô (Phuoc 2026-12-30 21:20,
     /// 21:34 "có dải 1 điểm ngăn nút clear"), cao bằng dòng.
     static let clearGap: CGFloat = 1
+    /// Khe giữa ô đầu dòng và chữ; bóng gỡ lớp phủ cả khe này (``ghost(_:)``).
+    static let leadSpacing: CGFloat = 6
     static let clearWidth: CGFloat = 52
 
     /// Hình cả dòng (nút lớp + nút xoá): bo 4 bốn góc.
@@ -853,7 +855,7 @@ struct LayerRow: View {
         // Lớp không chiếu: chữ và biểu tượng nhạt, dải gần trong suốt (``band``). Đang gỡ thì ô đầu dòng giữ rõ tới khi
         // mép quét đẩy hình ra, không tối trước (Mac Studio 01/01); biểu tượng hiện lại tự nhạt dần (``SweepEdge``).
         let dim = isOn || isDropTargeted ? 1 : Self.emptyOpacity
-        return HStack(spacing: 6) {
+        return HStack(spacing: Self.leadSpacing) {
             lead.opacity(sweeping ? 1 : dim)
             Group {
                 if let item { filled(item) } else { empty }
@@ -1128,6 +1130,9 @@ struct LayerRow: View {
     /// 2026-12-31). Hàng không dịch chỗ. Không nhận chuột, trình đọc màn hình bỏ qua.
     private func ghost(_ item: LayerItem) -> some View {
         filled(item)
+            // Bóng phủ cả khe 6 điểm giữa hình nhỏ và chữ: dải thật đã nhạt ngay lúc bấm, thiếu phần này thì lộ một vạch
+            // hở giữa hình và dải suốt lượt quét (Phuoc 2027-01-01).
+            .padding(.leading, Self.leadSpacing)
             .padding(.trailing, Self.clearWidth + Self.clearGap)
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
             .background {
@@ -1144,12 +1149,12 @@ struct LayerRow: View {
             .clipShape(UnevenRoundedRectangle(bottomTrailingRadius: Self.padRadius, topTrailingRadius: Self.padRadius))
             .modifier(
                 SweepEdge(
-                    reveal: departure.reveal, span: sweepSpan, part: .ghost(start: leadWidth + 6), active: !reduceMotion
+                    reveal: departure.reveal, span: sweepSpan, part: .ghost(start: leadWidth), active: !reduceMotion
                 )
             )
             .opacity(departure.opacity)
-            // Chừa ô đầu dòng: ở đó hình nhỏ tự rút ra trái (``lead``).
-            .padding(.leading, leadWidth + 6)
+            // Chừa ô đầu dòng: ở đó hình nhỏ tự rút ra trái (``lead``); mép trái bóng chạm mép phải hình.
+            .padding(.leading, leadWidth)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
