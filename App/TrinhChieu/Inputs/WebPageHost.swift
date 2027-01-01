@@ -1,5 +1,6 @@
 import AppKit
 import CoreModel
+import CryptoKit
 import Foundation
 import WebKit
 import os
@@ -24,6 +25,40 @@ final class WebPageWindow: NSWindow {
         return super.performKeyEquivalent(with: event)
     }
 
+    /// Chỉ video (TH.2): phím cách là Phát/Dừng khi cửa sổ điều khiển đang mở, không tới trình phát YouTube.
+    /// Trả `false` khi trang không ở chế độ Chỉ video: phím cách tới trang như thường.
+    /// Tham số là phím giữ lặp lại (không đổi Phát/Dừng, chỉ nuốt phím).
+    var onSpace: ((_ isRepeat: Bool) -> Bool)?
+
+    /// Chỉ video, khi cửa sổ điều khiển đang mở: nuốt chuột ngay tại cửa sổ trang để không tới trình phát YouTube;
+    /// một cú bấm là Phát/Dừng của Hệ thống.
+    /// Không dùng `ignoresMouseEvents`: bấm xuyên qua là bấm trúng cửa sổ chính phía sau, cửa sổ điều khiển lùi ra sau
+    /// (thử tay PR 676).
+    /// Đọc mỗi lần có chuột: lùi về trang xem YouTube thì chuột tới trang lại (đăng nhập, bấm phát).
+    var blocksPointer: () -> Bool = { false }
+
+    override func sendEvent(_ event: NSEvent) {
+        if Self.pointerEvents.contains(event.type), blocksPointer() {
+            if event.type == .leftMouseDown {
+                makeKey()
+                // Bấm vào hình là Phát/Dừng như trình phát thường, qua máy trạng thái (không tới YouTube).
+                if event.clickCount == 1 { _ = onSpace?(false) }
+            }
+            return
+        }
+        if let onSpace, event.type == .keyDown, event.keyCode == 49,
+            event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty
+        {
+            if onSpace(event.isARepeat) { return }
+        }
+        super.sendEvent(event)
+    }
+
+    private static let pointerEvents: Set<NSEvent.EventType> = [
+        .leftMouseDown, .leftMouseUp, .leftMouseDragged, .rightMouseDown, .rightMouseUp, .rightMouseDragged,
+        .otherMouseDown, .otherMouseUp, .otherMouseDragged, .scrollWheel, .mouseMoved, .mouseEntered, .mouseExited,
+    ]
+
     /// ⌘. cũng là "Huỷ" của macOS: WebKit có thể nhận qua `cancelOperation` thay vì phím tắt.
     override func cancelOperation(_ sender: Any?) {
         if let onHoldShortcut, NSApp.currentEvent?.modifierFlags.contains(.command) == true {
@@ -41,6 +76,10 @@ final class WebPageWindow: NSWindow {
 /// lại theo ``WebPageLifecycle``; hộp thoại của trang không bao giờ chặn luồng chính.
 /// Bảo mật: không có cầu JavaScript về Hệ thống, chỉ đi tới địa chỉ ``WebPagePolicy`` cho phép, từ chối camera, micro,
 /// tải tệp, cửa sổ mới (liên kết mở cửa sổ mới thì mở ngay trong trang).
+///
+/// Chế độ Chỉ video (TH.2): địa chỉ là video YouTube và nguồn bật Chỉ video thì nạp trang trình phát của Hệ thống
+/// (``YouTubePlayerPage``) thay cho trang xem. Riêng chế độ này có cầu `tcPlayer`, chỉ nhận tin từ khung chính đúng gốc
+/// trang; khung chính không được rời trang trình phát.
 @MainActor
 final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
     enum Phase: Equatable {
@@ -68,6 +107,16 @@ final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
     private(set) var occlusionOff = false
     var onPhase: ((Phase) -> Void)?
     var onCrash: (() -> Void)?
+    /// Chỉ video: trạng thái phát đổi (thẻ nguồn, hàng phát).
+    var onPlayback: ((YouTubePlayback) -> Void)?
+    /// Chỉ video: máy trạng thái xin giữ (`true`) hay thả (`false`) hình trên các đầu ra.
+    var onAutoHold: ((Bool) -> Void)?
+    /// Chỉ video: trạng thái phát; `nil` khi trang thường hay đang ở trang xem lùi.
+    private(set) var playback: YouTubePlayback?
+    /// Đã lùi về trang xem YouTube thường (TH.2 mục 6).
+    private(set) var showingWatchPage = false
+    private var messageBudget = MessageBudget()
+    private var bridge: PlayerBridge?
 
     private var loadTimeout: Task<Void, Never>?
     private let logger = Logger(.input, "WebPage")
@@ -79,7 +128,8 @@ final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: Self.dataStoreID)
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
-        configuration.userContentController = Self.userContent(css: page.customCSS)
+        let link = page.videoOnlyLink
+        configuration.userContentController = Self.userContent(css: link == nil ? page.customCSS : "")
         let size = Self.pointSize(page.viewport, scale: scale)
         webView = WKWebView(frame: NSRect(origin: .zero, size: size), configuration: configuration)
         window = WebPageWindow(
@@ -92,7 +142,8 @@ final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         window.contentView = webView
         webView.navigationDelegate = self
         webView.uiDelegate = self
-        webView.pageZoom = CGFloat(page.pageZoom)
+        webView.pageZoom = link == nil ? CGFloat(page.pageZoom) : 1
+        setUpVideo(page)
         occlusionOff = Self.setOcclusionDetection(webView, enabled: false)
         if !occlusionOff { logger.notice("Bản WebKit này không tắt được phát hiện che") }
     }
@@ -175,12 +226,22 @@ final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
             return
         }
         phase = .loading
-        webView.load(URLRequest(url: url, timeoutInterval: WebPageLifecycle.loadTimeout))
+        if let link = videoLink, let options = page.videoOnly {
+            webView.loadHTMLString(
+                YouTubePlayerPage.html(videoID: link.videoID, start: options.start), baseURL: Self.playerBaseURL)
+            logger.info("Mở trình phát YouTube \(Self.logID(link.videoID), privacy: .public)")
+        } else {
+            webView.load(URLRequest(url: url, timeoutInterval: WebPageLifecycle.loadTimeout))
+        }
         armTimeout()
     }
 
     func reload() {
-        if webView.url == nil {
+        if videoLink != nil {
+            // Trang trình phát nạp bằng chuỗi: tải lại là nạp lại từ đầu, trạng thái phát về lúc chưa sẵn sàng.
+            resetPlayback()
+            load()
+        } else if webView.url == nil {
             load()
         } else {
             phase = .loading
@@ -193,17 +254,33 @@ final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
     func apply(_ next: WebPageRef, scale: CGFloat) {
         let old = page
         page = next
-        webView.pageZoom = CGFloat(next.pageZoom)
+        if old.videoOnlyLink != next.videoOnlyLink || old.videoOnly?.start != next.videoOnly?.start {
+            // Bật, tắt Chỉ video hay đổi video: dựng lại chế độ rồi nạp lại.
+            if next.viewport != old.viewport { window.setContentSize(Self.pointSize(next.viewport, scale: scale)) }
+            reconfigureContent()
+            setUpVideo(next)
+            load()
+            return
+        }
+        if let options = next.videoOnly, var current = playback {
+            current.update(options: options)
+            playback = current
+        }
+        webView.pageZoom = videoLink == nil ? CGFloat(next.pageZoom) : 1
         if next.viewport != old.viewport {
             window.setContentSize(Self.pointSize(next.viewport, scale: scale))
         }
-        if next.customCSS != old.customCSS {
+        if next.customCSS != old.customCSS, videoLink == nil, !showingWatchPage {
             webView.configuration.userContentController.removeAllUserScripts()
             for script in Self.userContent(css: next.customCSS).userScripts {
                 webView.configuration.userContentController.addUserScript(script)
             }
         }
-        if next.url != old.url { load() } else if next.customCSS != old.customCSS { reload() }
+        if next.url != old.url {
+            load()
+        } else if next.customCSS != old.customCSS, videoLink == nil, !showingWatchPage {
+            reload()
+        }
     }
 
     private func armTimeout() {
@@ -224,6 +301,11 @@ final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     func close() {
         loadTimeout?.cancel()
+        if bridge != nil {
+            webView.configuration.userContentController.removeScriptMessageHandler(
+                forName: YouTubePlayerPage.bridgeName)
+            bridge = nil
+        }
         webView.stopLoading()
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
@@ -238,7 +320,11 @@ final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
     ) {
         let address = navigationAction.request.url?.absoluteString ?? ""
-        let allowed = WebPagePolicy.allowsNavigation(to: address)
+        var allowed = WebPagePolicy.allowsNavigation(to: address)
+        if videoLink != nil, navigationAction.targetFrame?.isMainFrame ?? true {
+            // Chỉ video: khung chính chỉ là trang trình phát (bấm logo YouTube không đưa trang đi nơi khác).
+            allowed = YouTubePlayerPage.allowsMainFrame(navigationAction.request.url, base: Self.playerBaseURL)
+        }
         if !allowed {
             logger.notice("Chặn điều hướng tới \(WebPagePolicy.logHost(address), privacy: .public)")
         }
@@ -302,6 +388,140 @@ final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         phase = .crashed
     }
 
+    // MARK: - Chỉ video (TH.2)
+
+    /// Gốc của trang trình phát (đặc tả mục 3).
+    static let playerBaseURL = URL(string: YouTubePlayerPage.defaultBaseURL)
+
+    /// CSS của trang xem lùi (TH.2 mục 6): chỉ ẩn phần ngoài trình phát và phóng khung trình phát đầy trang; không ẩn,
+    /// không che phần nào bên trong trình phát.
+    static let watchPageCSS = """
+        ytd-masthead,#masthead-container,#secondary,#below,#comments,ytd-watch-metadata,tp-yt-app-drawer,\
+        ytd-mini-guide-renderer{display:none!important}
+        html,body,ytd-app{overflow:hidden!important;background:#000!important}
+        #movie_player{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;\
+        z-index:2147483647!important}
+        """
+
+    /// Link đang phát ở chế độ Chỉ video; `nil` khi trang thường hay đã lùi về trang xem.
+    var videoLink: YouTubeLink? {
+        showingWatchPage ? nil : page.videoOnlyLink
+    }
+
+    /// Mã video trong nhật ký: băm 8 ký tự, không ghi mã thật (video riêng tư của Hội Thánh, repo công khai).
+    static func logID(_ videoID: String) -> String {
+        SHA256.hash(data: Data(videoID.utf8)).prefix(4).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func setUpVideo(_ page: WebPageRef) {
+        guard page.videoOnlyLink != nil, let options = page.videoOnly else {
+            playback = nil
+            return
+        }
+        showingWatchPage = false
+        playback = YouTubePlayback(options: options)
+        messageBudget = MessageBudget()
+        if bridge == nil {
+            let proxy = PlayerBridge(host: self)
+            webView.configuration.userContentController.add(proxy, name: YouTubePlayerPage.bridgeName)
+            bridge = proxy
+        }
+        webView.pageZoom = 1
+        if let playback { onPlayback?(playback) }
+    }
+
+    /// Bỏ cầu, CSS riêng; nạp lại CSS của nguồn nếu là trang thường.
+    private func reconfigureContent() {
+        let controller = webView.configuration.userContentController
+        if bridge != nil {
+            controller.removeScriptMessageHandler(forName: YouTubePlayerPage.bridgeName)
+            bridge = nil
+        }
+        controller.removeAllUserScripts()
+        showingWatchPage = false
+        if page.videoOnlyLink == nil {
+            for script in Self.userContent(css: page.customCSS).userScripts { controller.addUserScript(script) }
+            webView.pageZoom = CGFloat(page.pageZoom)
+        }
+        playback = nil
+        onAutoHold?(false)
+    }
+
+    private func resetPlayback() {
+        guard let options = page.videoOnly, playback != nil else { return }
+        let wanted = playback?.phase == .playing
+        playback = YouTubePlayback(options: options)
+        onAutoHold?(false)
+        if wanted { _ = playback?.requestPlay() }
+        if let playback { onPlayback?(playback) }
+    }
+
+    fileprivate func receive(_ message: WKScriptMessage) {
+        guard videoLink != nil, var current = playback else { return }
+        let frame = message.frameInfo
+        guard frame.isMainFrame, frame.securityOrigin.host == Self.playerBaseURL?.host else {
+            logger.notice("Bỏ tin trình phát từ khung lạ")
+            return
+        }
+        let now = ProcessInfo.processInfo.systemUptime
+        guard messageBudget.admit(now: now) else { return }
+        guard let parsed = YouTubePlayerMessage.parse(message.body) else {
+            logger.notice("Bỏ tin trình phát sai lược đồ")
+            return
+        }
+        if case .error(let code) = parsed, let link = videoLink {
+            logger.notice("Trình phát YouTube \(Self.logID(link.videoID), privacy: .public) báo lỗi \(code)")
+        }
+        if case .state(let state, let time, _) = parsed {
+            // Nhật ký đo (thử tay PR 676): trạng thái trình phát và giây video, để đối chiếu với lệnh đã gửi.
+            let name = String(describing: state)
+            logger.info("Trình phát báo \(name, privacy: .public) ở \(time, format: .fixed(precision: 1))")
+        }
+        let commands = current.handle(parsed, now: now)
+        playback = current
+        run(commands)
+    }
+
+    private func run(_ commands: [YouTubePlayback.Command]) {
+        if !commands.isEmpty {
+            logger.info("Lệnh trình phát \(String(describing: commands), privacy: .public)")
+        }
+        for command in commands {
+            switch command {
+            case .hold: onAutoHold?(true)
+            case .release: onAutoHold?(false)
+            default:
+                if let script = YouTubePlayerPage.command(command) {
+                    webView.evaluateJavaScript(script, completionHandler: nil)
+                }
+            }
+        }
+        if let playback { onPlayback?(playback) }
+    }
+
+    /// Lệnh của người điều khiển (hàng phát, menu, phím cách) và luật lên màn.
+    func perform(_ change: (inout YouTubePlayback) -> [YouTubePlayback.Command]) {
+        guard videoLink != nil, var current = playback else { return }
+        let commands = change(&current)
+        playback = current
+        run(commands)
+    }
+
+    /// Lùi về trang xem YouTube thường (lỗi cấm nhúng, thiếu gốc): có thanh và thẻ của YouTube, chỉ ẩn phần ngoài
+    /// trình phát.
+    func openWatchPage() {
+        guard let link = page.videoOnlyLink, let url = URL(string: link.watchURL) else { return }
+        reconfigureContent()
+        showingWatchPage = true
+        for script in Self.userContent(css: Self.watchPageCSS).userScripts {
+            webView.configuration.userContentController.addUserScript(script)
+        }
+        phase = .loading
+        webView.load(URLRequest(url: url, timeoutInterval: WebPageLifecycle.loadTimeout))
+        armTimeout()
+        logger.info("Lùi về trang xem YouTube \(Self.logID(link.videoID), privacy: .public)")
+    }
+
     // MARK: - WKUIDelegate
 
     /// Liên kết mở cửa sổ mới: mở ngay trong trang (nếu luật cho phép), không tạo cửa sổ.
@@ -309,7 +529,9 @@ final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
         for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
-        if let url = navigationAction.request.url, WebPagePolicy.allowsNavigation(to: url.absoluteString) {
+        if videoLink == nil, let url = navigationAction.request.url,
+            WebPagePolicy.allowsNavigation(to: url.absoluteString)
+        {
             webView.load(URLRequest(url: url))
         }
         return nil
@@ -351,5 +573,19 @@ final class WebPageHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         completionHandler: @escaping @MainActor ([URL]?) -> Void
     ) {
         completionHandler(nil)
+    }
+}
+
+/// Cầu tin nhắn giữ yếu trang: `WKUserContentController` giữ chặt đối tượng nhận, nên không đưa thẳng trang vào.
+@MainActor
+private final class PlayerBridge: NSObject, WKScriptMessageHandler {
+    weak var host: WebPageHost?
+
+    init(host: WebPageHost) {
+        self.host = host
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        host?.receive(message)
     }
 }

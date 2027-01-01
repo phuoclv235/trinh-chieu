@@ -116,5 +116,7 @@ struct WebPageControlLayoutTests {
             page: CGSize(width: 1920, height: 600), barHeight: 46, visible: visible)
         #expect(layout.page.minX == 100)
         #expect(layout.bar.minX == 100)
+        #expect(layout.bar.width == 1440)
+        #expect(visible.contains(layout.bar))
     }
 }
