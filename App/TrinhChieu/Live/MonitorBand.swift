@@ -544,7 +544,7 @@ struct ZoomCell: View {
     static let gap: CGFloat = 12
     /// Cột nút lên màn bên phải khung, cũng là bề ngang công tắc Nhận về · Gửi đi và nút phải của hàng A, B.
     static let columnWidth: CGFloat = 120
-    /// Ba nút 24 và ba khe 4 phía trên nút Bảng trong cột (nút Bảng lấp phần còn lại tới đáy khung).
+    /// Ba nút 24 và ba khe 4 phía trên nút gạt Mờ nền trong cột (Mờ nền lấp phần còn lại tới đáy khung).
     static let columnTop: CGFloat = 24 * 3 + 4 * 3
     /// Phần cố định của ô rộng ngoài khung: hàng đầu 24, khe 8, khe 8, dòng trạng thái 16, khe 6, hàng A 24, khe 6,
     /// hàng B 24.
@@ -635,7 +635,7 @@ struct ZoomCell: View {
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .frame(width: Self.previewWidth, height: frameHeight, alignment: .topLeading)
             // Cột lên màn xếp từ trên, thứ tự cố định LED → Dải → Màn nhắc → Bảng: hai cách đưa Zoom lên LED (toàn
-            // khung, dải) nằm sát nhau (Phuoc 2026-01-01 "Chỉnh nút LED Full và LED Dải lại gần nhau", mẫu
+            // khung, dải) nằm sát nhau (Phuoc 2027-01-01 "Chỉnh nút LED Full và LED Dải lại gần nhau", mẫu
             // `design/zoom-backdrop-toggle.html`; trước đó LED → Màn nhắc → Dải → Bảng, `design/ui-fix-0926.html`).
             // Chưa vào phòng thì Dải và Bảng mờ, không ẩn, để nút không nhảy chỗ.
             VStack(spacing: 4) {
@@ -648,10 +648,9 @@ struct ZoomCell: View {
                 .opacity(inMeeting ? 1 : 0.4)
                 .help(inMeeting ? Text(verbatim: "") : Text("Dùng được khi vào phòng"))
                 stageButton
-                boardButton(height: frameHeight - Self.columnTop)
-                    .disabled(!inMeeting)
-                    .opacity(inMeeting ? 1 : 0.4)
-                    .help(inMeeting ? Text(verbatim: "") : Text("Dùng được khi vào phòng"))
+                // Nút gạt Mờ nền lấp phần còn lại tới đáy khung, chỗ của nút Bảng trước (Phuoc 2027-01-01 "Nút mờ
+                // nền dời lên đổi chỗ với Bảng Sân Khấu").
+                ZoomBackdropToggle(labeled: true, height: frameHeight - Self.columnTop)
             }
             .frame(width: Self.columnWidth)
             .disabled(environment.show == nil)
@@ -686,9 +685,9 @@ struct ZoomCell: View {
             SendInputsBlockedNotice()
         } else {
             ZoomRoomStatusLine()
-            // Nút gạt Mờ nền ở cột nút, giữa hai hàng Bố cục và Tiếng (Phuoc 2026-12-31 "nút to qua 2 hàng tiếng và
-            // bố cục", 2026-01-01 "là một nút gạt thôi", mẫu `design/zoom-backdrop-toggle.html`); hai hàng thu về đúng
-            // bề ngang khung.
+            // Nút Bảng Sân khấu ở cột nút, cao qua hai hàng Bố cục và Tiếng (Phuoc 2026-12-31 "nút to qua 2 hàng tiếng
+            // và bố cục"; 2027-01-01 Mờ nền thành nút gạt, lên cột, đổi chỗ với Bảng; mẫu
+            // `design/zoom-backdrop-toggle.html`); hai hàng thu về đúng bề ngang khung.
             HStack(alignment: .top, spacing: Self.gap) {
                 VStack(alignment: .leading, spacing: 6) {
                     WideRow(icon: "square.grid.2x2", spansColumn: true, width: Self.previewWidth) {
@@ -708,7 +707,12 @@ struct ZoomCell: View {
                     }
                     .help(Text("Tiếng người dự ra loa hội trường: theo hình Zoom trên LED, luôn bật hoặc tắt"))
                 }
-                ZoomBackdropToggle(labeled: true)
+                // Bảng Sân khấu cao bằng hai hàng 24 và khe 6 (đổi chỗ với Mờ nền, Phuoc 2027-01-01).
+                boardButton(height: 24 * 2 + 6)
+                    .frame(width: Self.columnWidth)
+                    .disabled(!inMeeting)
+                    .opacity(inMeeting ? 1 : 0.4)
+                    .help(inMeeting ? Text(verbatim: "") : Text("Dùng được khi vào phòng"))
             }
             .frame(width: Self.width, alignment: .leading)
         }
@@ -985,7 +989,7 @@ private struct ZoomAudioRow: View {
             .fixedSize(horizontal: !compact, vertical: false)
             .help(Text("Tiếng người dự ra loa hội trường: theo hình Zoom trên LED, luôn bật hoặc tắt"))
             if compact {
-                // Nút gạt Mờ nền nhỏ cuối hàng (Phuoc 2026-01-01 "là một nút gạt thôi").
+                // Nút gạt Mờ nền nhỏ cuối hàng (Phuoc 2027-01-01 "là một nút gạt thôi").
                 ZoomBackdropToggle()
             }
         }
@@ -994,15 +998,15 @@ private struct ZoomAudioRow: View {
 }
 
 /// Nút gạt "Mờ nền" ở tab Nhận về của ô Zoom (Phuoc 2026-12-31 "Đưa nút on/off mờ nền khi bật Zoom ra ngoài bảng
-/// điều khiển luôn"; 2026-01-01 "Nút Mờ nền là một nút gạt thôi", mẫu `design/zoom-backdrop-toggle.html`): cùng công
-/// tắc với Cài đặt › Zoom "Làm mờ, tối nền khi bật Zoom" (`ShowSettings.zoomBackdrop`), gạt là đổi ngay trên LED và
-/// xem trước. Ô rộng: chữ "Mờ nền" + nút gạt ở cột nút, giữa hai hàng Bố cục và Tiếng; ô thẻ hẹp: nút gạt nhỏ cuối hàng
-/// Tiếng. Dùng được cả khi chưa vào phòng (nguồn chụp cửa sổ Zoom).
+/// điều khiển luôn"; 2027-01-01 "Nút Mờ nền là một nút gạt thôi", "dời lên đổi chỗ với Bảng Sân Khấu", mẫu
+/// `design/zoom-backdrop-toggle.html`): cùng công tắc với Cài đặt › Zoom "Làm mờ, tối nền khi bật Zoom"
+/// (`ShowSettings.zoomBackdrop`), gạt là đổi ngay trên LED và xem trước. Ô rộng: chữ "Mờ nền" + nút gạt ở cuối cột nút (chỗ Bảng trước, Phuoc 2027-01-01); ô thẻ hẹp: nút gạt nhỏ
+/// cuối hàng Tiếng. Dùng được cả khi chưa vào phòng (nguồn chụp cửa sổ Zoom).
 private struct ZoomBackdropToggle: View {
-    /// Ô rộng: có chữ, rộng đúng cột nút, cao bằng hai hàng 24 và khe 6. Không thì chỉ nút gạt nhỏ.
+    /// Ô rộng: có chữ, rộng đúng cột nút, nền như nút trong cột. Không thì chỉ nút gạt nhỏ.
     var labeled = false
-    /// Cao vùng nút gạt ở ô rộng: hai hàng 24 và khe 6.
-    static let tallHeight: CGFloat = 24 * 2 + 6
+    /// Cao vùng nút gạt ở ô rộng: phần còn lại của cột nút tới đáy khung.
+    var height: CGFloat = 46
     @Environment(AppEnvironment.self) private var environment
 
     var body: some View {
@@ -1022,8 +1026,9 @@ private struct ZoomBackdropToggle: View {
                 .toggleStyle(.switch)
                 .controlSize(.small)
             }
-            .padding(.leading, 6)
-            .frame(width: ZoomCell.columnWidth, height: Self.tallHeight)
+            .padding(.leading, 8).padding(.trailing, 6)
+            .frame(width: ZoomCell.columnWidth, height: max(46, height))
+            .background(RoundedRectangle(cornerRadius: Metrics.radiusControl).fill(Palette.bgRaised))
             .help(help)
         } else {
             Toggle(isOn: binding) {

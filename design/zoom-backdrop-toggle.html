@@ -114,7 +114,7 @@ ol li{margin:3px 0}
 <p class="note">Bấm nút Mờ nền ngay trong ô (viền xanh) hay ở thanh trên. Công tắc ở Cài đặt › Trực tiếp vẫn giữ, hai chỗ là một.</p>
 <div id="vp"><div id="stage">
   <div class="col"><h2>Cửa sổ 1920, 1512: ô Zoom rộng, tab Nhận về</h2><div class="cell" id="wide"></div>
-    <ol><li><b>Mờ nền</b> là một nút gạt (Phuoc 1/1), đứng ở cột 120 bên phải, giữa hai hàng Bố cục và Tiếng. Hai hàng đó thu về đúng bề ngang khung. Không thêm hàng.</li><li>Cột nút đổi thứ tự: LED · Dải nằm sát nhau (Phuoc 1/1), rồi Nhắc, Bảng.</li>
+    <ol><li><b>Mờ nền</b> là một nút gạt ở cuối cột nút, chỗ của Bảng cũ; <b>Bảng Sân khấu</b> xuống cạnh hai hàng Bố cục và Tiếng (Phuoc 1/1 "đổi chỗ với Bảng Sân Khấu"). Không thêm hàng.</li><li>Cột nút đổi thứ tự: LED · Dải nằm sát nhau (Phuoc 1/1), rồi Nhắc, Bảng.</li>
     <li>Gạt sang phải là bật (xanh), sang trái là tắt (xám).</li>
     <li>Dùng được cả khi chưa vào phòng (nguồn Zoom chụp cửa sổ cũng mờ nền).</li></ol></div>
   <div class="col"><h2>Cửa sổ 1180, 1280: ô thẻ hẹp</h2><div class="card" id="card"></div>
@@ -138,8 +138,9 @@ function wide(){
   const t=T[S.lang],inRoom=S.st!=='none',on=S.on==='1',dim=inRoom?'':' dim',hl=S.hl?' hl':'';
   const head='<div class="row" style="gap:12px"><span class="row" style="width:264px;gap:6px"><span class="chev">‹</span><span class="lamp" style="background:'+(inRoom?'var(--ok)':'#5a5a61')+'"></span><span class="title">ZOOM</span><span class="room">'+(inRoom?'TNHN':'Chọn phòng')+' ⌃⌄</span></span><span class="tabs" style="width:120px"><span class="on">'+t.in+'</span><i></i><span>'+t.out+'</span></span></div>';
   const pv=inRoom?'<div class="pv" style="width:264px;height:148px">'+tiles(8)+'</div>':'<div class="pv" style="width:264px;height:148px"><div class="empty">'+t.none+'</div></div>';
-  const col='<div class="btns" style="width:120px"><div class="b on">LED <small>F4</small></div><div class="b2'+dim+'"><div class="b">'+t.strip+'</div><div class="b sq">⚙</div></div><div class="b on">'+t.cue+'</div><div class="b big'+dim+'" style="height:64px">'+t.board+'<small>'+t.board2+'</small></div></div>';
-  const btn='<label class="swrow'+hl+'" data-toggle title="'+t.tip+'"><span>'+t.bd+'</span><span class="sw'+(on?'':' off')+'"></span></label>';
+  const swbox='<label class="swrow'+hl+'" data-toggle title="'+t.tip+'" style="height:64px;background:var(--bg-raised);border-radius:6px"><span>'+t.bd+'</span><span class="sw'+(on?'':' off')+'"></span></label>';
+  const col='<div class="btns" style="width:120px"><div class="b on">LED <small>F4</small></div><div class="b2'+dim+'"><div class="b">'+t.strip+'</div><div class="b sq">⚙</div></div><div class="b on">'+t.cue+'</div>'+swbox+'</div>';
+  const btn='<div class="b big'+dim+'" style="width:120px;height:54px">'+t.board+'<small>'+t.board2+'</small></div>';
   const rows='<div class="status"><span class="gut"><span class="dot" style="background:'+(inRoom?'var(--ok)':'#9a999f')+'"></span></span>'+(inRoom?t.line:'<span style="color:var(--text-3)">'+t.none+'</span>')+'</div>'
   +'<div class="r6" style="display:flex;gap:12px;width:396px"><div style="display:flex;flex-direction:column;gap:6px;width:264px"><div class="row'+dim+'" style="width:264px"><span class="gut">'+I.grid+'</span>'+seg(t.grid,0,true)+'</div>'
   +'<div class="row" style="width:264px"><span class="gut">'+I.spk+'</span>'+seg(t.aud,0,true)+'</div></div>'+btn+'</div>';
