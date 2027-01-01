@@ -672,7 +672,7 @@ private struct SongOrderListRow: View {
             }
             Text(verbatim: group.label.displayName)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(isLive ? Palette.text : GroupChip.tint(group.color, kind: group.label.kind))
+                .foregroundStyle(isLive ? Palette.text : GroupChip.textTint(group.color, kind: group.label.kind))
                 .lineLimit(1)
             Spacer(minLength: 4)
             if isLive {
@@ -866,7 +866,7 @@ private struct SongOrderChip: View {
             // Phuoc duyệt 2026-12-30).
             Text(verbatim: group.label.displayName)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(isLive ? Palette.text : GroupChip.tint(group.color, kind: group.label.kind))
+                .foregroundStyle(isLive ? Palette.text : GroupChip.textTint(group.color, kind: group.label.kind))
                 .lineLimit(1)
             if editable {
                 Button {
@@ -1042,6 +1042,13 @@ private struct GroupChip: View {
         case .intro: return Palette.groupIntro
         case .custom: return .clear
         }
+    }
+
+    /// Màu chữ tên đoạn trên chip thứ tự hát và dòng khung nổi. Đoạn tự đặt tên chưa chọn màu có `tint` trong suốt
+    /// (để thẻ không có dải màu), nên chữ dùng màu chữ phụ: trước đây dòng đoạn tự đặt tên hiện trống (Mac Studio
+    /// 2027-01-01, "[Điệp khúc cuối hát hai lần thật chậm]").
+    static func textTint(_ color: RGBA?, kind: GroupLabelKind) -> Color {
+        color == nil && kind == .custom ? Palette.text2 : tint(color, kind: kind)
     }
 }
 
