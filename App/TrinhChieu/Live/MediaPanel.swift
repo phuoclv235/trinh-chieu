@@ -462,66 +462,91 @@ struct MediaPanel: View {
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                Text(verbatim: UIText.s("Đã chọn %@ tệp", "\(count)"))
-                    .font(Typography.controlStrong).foregroundStyle(Palette.text)
-                    .lineLimit(1).fixedSize()
-                // Khay hẹp (cửa sổ 1180, bản English) thì dung lượng nhường chỗ cho nút, không đẩy tên xuống dòng.
-                Text(verbatim: "· " + MediaSelectionRules.size(chosen))
-                    .font(Typography.caption).foregroundStyle(Palette.text3)
-                    .lineLimit(1).layoutPriority(-1)
-            }
-            Spacer(minLength: 8)
-            if count > 0 {
-                Button {
-                    picks.clear()
-                } label: {
-                    Text("Bỏ chọn")
-                }
-                .buttonStyle(ControlButtonStyle(small: true))
-                if !playlists.isEmpty {
-                    Menu {
-                        ForEach(playlists) { playlist in
-                            Button {
-                                environment.setMedia(picks.ordered(visibleOrder), inPlaylist: playlist.id, true)
-                            } label: {
-                                Text(verbatim: playlist.name)
-                            }
-                        }
-                    } label: {
-                        Text("Thêm vào danh sách phát")
+                // Tên nhường chỗ trước nút: đủ thì "Đã chọn n tệp · dung lượng", hẹp bớt dung lượng, hẹp nữa còn "n tệp"
+                // (Mac Studio chấm PR 698: khay 1920 và 1180 cắt "Bỏ ch…", "Xo… ⌫").
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        chosenTitle(UIText.s("Đã chọn %@ tệp", "\(count)"))
+                        Text(verbatim: "· " + MediaSelectionRules.size(chosen))
+                            .font(Typography.caption).foregroundStyle(Palette.text3)
+                            .lineLimit(1).fixedSize()
                     }
-                    .menuStyle(.button)
-                    .fixedSize()
-                    .menuHover()
+                    chosenTitle(UIText.s("Đã chọn %@ tệp", "\(count)"))
+                    chosenTitle(UIText.s("%@ tệp", "\(count)"))
                 }
-            } else {
+                .layoutPriority(-1)
+                Spacer(minLength: 4)
+                // Nút luôn đủ chữ; khay quá hẹp thì "Xoá n tệp…" bỏ dấu ⌫ (phím vẫn ăn, có trong chú giải).
+                ViewThatFits(in: .horizontal) {
+                    chosenActions(count: count, showsKey: true)
+                    chosenActions(count: count, showsKey: false)
+                }
+                .layoutPriority(1)
+            }
+            if count == 0 {
+                Spacer(minLength: 8)
                 Button {
                     picks.selectAll(visibleOrder, locked: lockedIDs)
                 } label: {
                     Text("Chọn hết")
                 }
                 .buttonStyle(ControlButtonStyle(small: true))
-            }
-            if count > 0 {
-                // Chưa chọn thẻ nào thì không có nút Xoá, nhường chỗ cho hướng dẫn.
-                Button(role: .destructive) {
-                    askBulkDelete()
-                } label: {
-                    HStack(spacing: 5) {
-                        Text(verbatim: UIText.s("Xoá %@ tệp…", "\(count)"))
-                        Text(verbatim: "⌫").font(Typography.numberSmall)
-                    }
-                }
-                .buttonStyle(ControlButtonStyle(small: true))
-                .disabled(environment.show?.state.isLocked == true)
+                .fixedSize()
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
         .padding(.vertical, 7)
         .frame(minHeight: Self.selectionBarHeight)
         .background(Palette.accentSoft)
         .overlay(alignment: .top) { Hairline() }
         .help(Text("Bấm thẻ để chọn, không lên màn. ⇧ bấm chọn cả dãy, ⌘A chọn hết, ⌫ xoá, Esc xong."))
+    }
+
+    private func chosenTitle(_ text: String) -> some View {
+        Text(verbatim: text).font(Typography.controlStrong).foregroundStyle(Palette.text).lineLimit(1).fixedSize()
+    }
+
+    /// Bỏ chọn, thêm vào danh sách phát (chỉ biểu tượng, tên ở chú giải), Xoá n tệp.
+    private func chosenActions(count: Int, showsKey: Bool) -> some View {
+        HStack(spacing: 6) {
+            Button {
+                picks.clear()
+            } label: {
+                Text("Bỏ chọn")
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            if !playlists.isEmpty {
+                Menu {
+                    ForEach(playlists) { playlist in
+                        Button {
+                            environment.setMedia(picks.ordered(visibleOrder), inPlaylist: playlist.id, true)
+                        } label: {
+                            Text(verbatim: playlist.name)
+                        }
+                    }
+                } label: {
+                    Image(systemName: "text.badge.plus")
+                }
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
+                .menuHover()
+                .help(Text("Thêm vào danh sách phát"))
+                .accessibilityLabel(Text("Thêm vào danh sách phát"))
+            }
+            Button(role: .destructive) {
+                askBulkDelete()
+            } label: {
+                HStack(spacing: 5) {
+                    Text(verbatim: UIText.s("Xoá %@ tệp…", "\(count)"))
+                    if showsKey {
+                        Text(verbatim: "⌫").font(Typography.numberSmall)
+                    }
+                }
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            .disabled(environment.show?.state.isLocked == true)
+        }
+        .fixedSize()
     }
 
     /// Cao thanh chọn ở đáy khung (thẻ hướng dẫn hai dòng), để thông báo vừa xoá nổi trên nó.
