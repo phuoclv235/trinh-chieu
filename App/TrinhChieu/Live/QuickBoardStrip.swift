@@ -808,29 +808,39 @@ private struct QuickAppearanceEditor: View {
             Text(verbatim: UIText.s("Hình ô ⌃%@", "\(keyNumber)"))
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Palette.text)
-            Picker(selection: Binding(get: { mode }, set: { choose($0) })) {
-                Text("Media").tag(Mode.media)
-                Text("Biểu tượng").tag(Mode.symbol)
-                Text("Ảnh").tag(Mode.image)
-            } label: {
-                Text("Hình ô")
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            // Thanh phân đoạn của app (vạch cam), giãn đúng bề ngang bảng. `Picker(.segmented)` của hệ thống đòi bề
+            // ngang riêng lớn hơn bảng nổi nên đẩy cả bảng tràn, cắt mép trái, và tô xanh dương hệ thống (ảnh Phuoc 01/01).
+            SegmentedChoice(
+                options: [
+                    .init(value: Mode.media, title: UIText.s("Media")),
+                    .init(value: Mode.symbol, title: UIText.s("Biểu tượng")),
+                    .init(value: Mode.image, title: UIText.s("Ảnh")),
+                ],
+                selection: Binding(get: { mode }, set: { choose($0) }),
+                accessibilityTitle: Text("Hình ô"),
+                small: true,
+                fills: true
+            )
+            .frame(maxWidth: .infinity)
             switch mode {
             case .media:
                 Text("Ô dùng hình của media, trang hay bài đã ghim.")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
+                    .fixedSize(horizontal: false, vertical: true)
             case .symbol:
                 symbolPicker
             case .image:
                 imagePicker
             }
         }
+        // Nội dung đóng đúng 228 điểm rồi mới thêm lề: con nào đòi rộng hơn cũng không đẩy bảng nổi tràn mép.
+        .frame(width: Self.contentWidth, alignment: .leading)
         .padding(12)
-        .frame(width: 252)
     }
+
+    /// Bề ngang nội dung bảng: vừa lưới ảnh 3 × 72 + 2 khe 6.
+    static let contentWidth: CGFloat = 228
 
     private var symbolPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
