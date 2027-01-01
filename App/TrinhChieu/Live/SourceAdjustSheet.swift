@@ -444,7 +444,7 @@ struct SourceAdjustSheet: View {
         HStack(spacing: 8) {
             Text(verbatim: title).font(Typography.control).foregroundStyle(Palette.text2)
                 .frame(width: 86, alignment: .leading)
-            Slider(value: value, in: range).controlSize(.small)
+            Slider(value: value, in: range).tint(Palette.accent).controlSize(.small)
                 .accessibilityLabel(Text(verbatim: title))
                 .accessibilityValue(Text(verbatim: SourceAdjustImaging.label(value.wrappedValue, signed: false)))
             Text(verbatim: SourceAdjustImaging.label(value.wrappedValue, signed: false))
@@ -487,7 +487,7 @@ struct SourceAdjustSheet: View {
                 .foregroundStyle(value.wrappedValue == neutral ? Palette.text3 : Palette.text2)
                 .frame(width: 78, alignment: .leading)
             VStack(spacing: 2) {
-                Slider(value: value, in: range).controlSize(.small)
+                Slider(value: value, in: range).tint(Palette.accent).controlSize(.small)
                     .accessibilityLabel(Text(verbatim: title))
                     .accessibilityValue(Text(verbatim: SourceAdjustImaging.label(value.wrappedValue, signed: signed)))
                 if let track {
@@ -525,6 +525,7 @@ struct SourceAdjustSheet: View {
                 ) { editing in
                     if !editing { commitAudioDelay() }
                 }
+                .tint(Palette.accent)
                 .controlSize(.small).disabled(!isCamera)
                 .accessibilityLabel(Text("Trễ tiếng"))
                 .accessibilityValue(Text(verbatim: UIText.s("%@ mili giây", "\(Int(audioDelay))")))

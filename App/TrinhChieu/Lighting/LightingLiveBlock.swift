@@ -339,6 +339,7 @@ private struct GrandMasterRow: View {
                     dragging = nil
                 }
             }
+            .tint(Palette.accent)
             .controlSize(.small)
             .accessibilityLabel(Text("Cần tổng"))
             Text(verbatim: LightingLiveText.percent(shown)).font(Typography.number).foregroundStyle(Palette.text)

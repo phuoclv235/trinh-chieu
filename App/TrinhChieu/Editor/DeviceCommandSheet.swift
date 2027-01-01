@@ -205,7 +205,7 @@ struct DeviceCommandSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             field(String(localized: "Địa chỉ OSC")) {
                 TextField("", text: $address, prompt: Text(verbatim: "/ch/25/mix/on"))
-                    .textFieldStyle(.roundedBorder)
+                    .editorField()
                     .font(Typography.number)
             }
             field(String(localized: "Tham số")) {
@@ -220,7 +220,7 @@ struct DeviceCommandSheet: View {
                             .labelsHidden()
                             .frame(width: 100)
                             TextField("", text: $argument.text)
-                                .textFieldStyle(.roundedBorder)
+                                .editorField()
                                 .font(Typography.number)
                             IconButton(systemImage: "xmark", label: "Bỏ tham số", small: true) {
                                 arguments.removeAll { $0.id == argument.id }
@@ -309,14 +309,14 @@ struct DeviceCommandSheet: View {
             if ma2Kind == .raw {
                 field(String(localized: "Dòng lệnh (một dòng, như gõ trên MA2)")) {
                     TextField("", text: $ma2Line, prompt: Text(verbatim: "Go Sequence 3 Cue 2"))
-                        .textFieldStyle(.roundedBorder)
+                        .editorField()
                         .font(Typography.number)
                 }
             } else {
                 HStack(spacing: 10) {
                     if ma2Kind.needsExecutor {
                         field(String(localized: "Executor (trang.số)")) {
-                            TextField("", text: $ma2Executor).textFieldStyle(.roundedBorder).font(Typography.number)
+                            TextField("", text: $ma2Executor).editorField().font(Typography.number)
                         }
                     }
                     switch ma2Kind {
@@ -345,7 +345,7 @@ struct DeviceCommandSheet: View {
     }
 
     private var valueField: some View {
-        TextField("", text: $ma2Value).textFieldStyle(.roundedBorder).font(Typography.number)
+        TextField("", text: $ma2Value).editorField().font(Typography.number)
     }
 
     private var midiFields: some View {
@@ -374,7 +374,7 @@ struct DeviceCommandSheet: View {
     // MARK: - Phụ
 
     private func numberField(_ text: Binding<String>) -> some View {
-        TextField("", text: text).textFieldStyle(.roundedBorder).font(Typography.number).frame(width: 80)
+        TextField("", text: text).editorField().font(Typography.number).frame(width: 80)
     }
 
     private func field<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {

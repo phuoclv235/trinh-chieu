@@ -77108,6 +77108,116 @@
         }
       }
     },
+    "Bài này vừa được sửa ở nơi khác": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This item was just edited elsewhere"
+          }
+        }
+      }
+    },
+    "Cỡ slide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide size"
+          }
+        }
+      }
+    },
+    "Slide lớn hơn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Larger slides"
+          }
+        }
+      }
+    },
+    "Slide nhỏ hơn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smaller slides"
+          }
+        }
+      }
+    },
+    "Khôi phục từ bản nháp lúc %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored from the draft saved at %@"
+          }
+        }
+      }
+    },
+    "Live bật: gõ tới đâu lên màn tới đó": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live on: typing goes on air at once"
+          }
+        }
+      }
+    },
+    "Live tắt: sửa vào bản nháp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live off: edits go to a draft"
+          }
+        }
+      }
+    },
+    "Lấy kiểu chữ và nền của bài này": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takes this song’s text style and background"
+          }
+        }
+      }
+    },
+    "Tìm bài, lời": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search songs, lyrics"
+          }
+        }
+      }
+    },
+    "Tìm nội dung": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search content"
+          }
+        }
+      }
+    },
     "Mở Cảnh": {
       "extractionState": "manual",
       "localizations": {
