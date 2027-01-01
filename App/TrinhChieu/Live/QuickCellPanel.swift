@@ -83,11 +83,13 @@ struct QuickContentPicker: View {
             }
             SegmentedChoice(
                 options: [
-                    .init(value: .all, title: UIText.s("Tất cả")),
-                    .init(value: .media, title: UIText.s("Media")),
-                    .init(value: .document, title: UIText.s("Bài")),
-                    .init(value: .macro, title: UIText.s("Thao tác")),
-                    .init(value: .input, title: UIText.s("Nguồn vào")),
+                    // Chỉ biểu tượng, tên nhóm ở chú giải: năm nhóm chia đều 292 điểm thì chữ tiếng Việt bị cắt
+                    // ("Thao t…", "Nguồ…", Mac Studio 01/01).
+                    .init(value: .all, title: UIText.s("Tất cả"), systemImage: "square.grid.2x2"),
+                    .init(value: .media, title: UIText.s("Media"), systemImage: "photo.on.rectangle"),
+                    .init(value: .document, title: UIText.s("Bài"), systemImage: "music.quarternote.3"),
+                    .init(value: .macro, title: UIText.s("Thao tác"), systemImage: "bolt"),
+                    .init(value: .input, title: UIText.s("Nguồn vào"), systemImage: "video"),
                 ],
                 selection: $group,
                 accessibilityTitle: Text("Nhóm nội dung"),
