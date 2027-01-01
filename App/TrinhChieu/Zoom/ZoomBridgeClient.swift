@@ -107,6 +107,10 @@ import os
     @ObservationIgnored private var generation = 0
     /// Kết nối hiện tại đã mở thành phần Cầu nối thành công (dùng lại được khi vào phòng lần nữa, Z4).
     @ObservationIgnored private var isOpen = false
+    /// Phiên trước trên Cầu nối đang mở đã xong êm (đã vào phòng hẳn, hay chưa từng vào). Phuoc 1/1/2027: vào phòng có phòng
+    /// chờ thì kẹt, quá hạn hay Rời lúc còn ở phòng chờ, rồi vào phòng khác cũng không được. SDK có thể còn giữ phiên dở,
+    /// nên lần vào sau mở Cầu nối mới (SDK sạch) thay vì dùng lại.
+    @ObservationIgnored private var lastSessionClean = true
     @ObservationIgnored private var meeting: (number: String, passcode: String)?
     @ObservationIgnored private var policy = ZoomBridgeRestartPolicy()
     @ObservationIgnored private var watchdog: Task<Void, Never>?
@@ -249,6 +253,7 @@ import os
     }
 
     func leave() {
+        if !Self.isSettled(status) { lastSessionClean = false }
         meeting = nil
         restartTask?.cancel()
         joinDeadline?.cancel()
@@ -276,6 +281,15 @@ import os
         status = .idle
     }
 
+    /// Trạng thái mà SDK đã vào hẳn phòng hoặc đã ra hẳn: Rời lúc này thì Cầu nối dùng lại được. Đang vào, ở phòng chờ,
+    /// đang nối lại hay vừa lỗi thì SDK có thể còn giữ phiên dở.
+    static func isSettled(_ status: ZoomSessionStatus) -> Bool {
+        switch status {
+        case .idle, .notConfigured, .receiving, .needsRecordingPermission, .permissionRevoked, .meetingEnded: true
+        case .joining, .waitingRoom, .reconnecting, .sdkOutdated, .failed: false
+        }
+    }
+
     /// Đóng hẳn cầu nối (thoát Hệ thống): rời phòng, cắt kết nối, cầu nối tự thoát.
     func shutdown() {
         leave()
@@ -290,7 +304,9 @@ import os
         // tiến trình Cầu nối tự thoát, kết nối mới chạm tiến trình đang thoát nên bị ngắt, mỗi lần tốn thêm khoảng 3
         // giây và lượt sập cho phép của ``ZoomBridgeRestartPolicy``.
         // Chỉ dùng lại sau khi rời êm (về nghỉ, phòng kết thúc); lỗi SDK hay quá hạn thì mở Cầu nối mới cho sạch.
-        if isOpen, connection != nil, policy.attempts == 0, status == .idle || status == .meetingEnded {
+        if isOpen, connection != nil, policy.attempts == 0, lastSessionClean,
+            status == .idle || status == .meetingEnded
+        {
             await joinOnOpenConnection(meeting)
             return
         }
@@ -413,6 +429,7 @@ import os
 
     private func tearDown() {
         isOpen = false
+        lastSessionClean = true
         generation += 1
         watchdog?.cancel()
         joinDeadline?.cancel()
@@ -458,6 +475,7 @@ import os
             guard let self, !Task.isCancelled, self.generation == current else { return }
             if self.status == .joining || self.status == .reconnecting(attempt: self.policy.attempts) {
                 self.logger.error("Cầu nối Zoom: vào phòng quá hạn")
+                self.lastSessionClean = false
                 self.send(.leave)
                 self.meeting = nil
                 self.status = .failed(.timedOut)
@@ -612,7 +630,12 @@ import os
     private func apply(state: String, failure: String?, code: Int?) {
         switch state {
         case "joining":
-            if meeting != nil, policy.attempts == 0 { status = .joining }
+            // Mỗi lần Cầu nối báo đang vào (vào lại như khách sau khi Zoom từ chối ZAK, chủ phòng vừa cho qua phòng chờ) là
+            // Zoom còn đang xử lý: tính lại hạn chờ từ đây, để thời gian ở phòng chờ hay lần vào trước không bị tính vào.
+            if meeting != nil, policy.attempts == 0 {
+                status = .joining
+                armJoinDeadline()
+            }
         case "waitingRoom":
             joinDeadline?.cancel()
             status = .waitingRoom
@@ -641,6 +664,7 @@ import os
             if meeting == nil { status = .idle }
         case "failed":
             joinDeadline?.cancel()
+            lastSessionClean = false
             meeting = nil
             status = Self.status(forFailure: failure, code: code)
         default:

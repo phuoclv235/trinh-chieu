@@ -206,6 +206,37 @@ struct ZoomBridgeClientTests {
         try await until { fake.commands.last?.cmd == "leave" }
     }
 
+    @Test("Phòng chờ (1/1/2027): Rời lúc còn ở phòng chờ rồi vào phòng khác thì mở Cầu nối mới, vào được")
+    func leaveFromWaitingRoomOpensFreshBridge() async throws {
+        let fake = FakeBridge()
+        fake.joinReply = [.status("joining"), .status("waitingRoom")]
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .waitingRoom }
+        try await Task.sleep(for: .milliseconds(1_300))
+        #expect(client.status == .waitingRoom)  // ngồi phòng chờ lâu hơn hạn vào phòng mà không bị tính quá hạn
+        client.leave()
+        try await until { fake.commands.last?.cmd == "leave" }
+        fake.joinReply = nil
+        client.join(meeting: "2", passcode: "")
+        try await until { fake.opens == 2 }
+        try await until { client.status == .receiving }
+    }
+
+    @Test("Quá hạn vào phòng rồi vào lại: mở Cầu nối mới, không dùng lại Cầu nối còn giữ phiên dở")
+    func rejoinAfterTimeoutOpensFreshBridge() async throws {
+        let fake = FakeBridge()
+        fake.joinReply = [.status("joining")]
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until(timeout: .seconds(3)) { client.status == .failed(.timedOut) }
+        client.leave()
+        fake.joinReply = nil
+        client.join(meeting: "1", passcode: "")
+        try await until { fake.opens == 2 }
+        try await until { client.status == .receiving }
+    }
+
     @Test("Phòng kết thúc: báo kết thúc, không vào lại")
     func meetingEnds() async throws {
         let fake = FakeBridge()
