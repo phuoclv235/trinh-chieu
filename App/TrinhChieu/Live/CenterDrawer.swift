@@ -1,3 +1,4 @@
+import AppKit
 import CoreModel
 import SwiftUI
 
@@ -71,11 +72,14 @@ struct MediaDrawerSearch: View {
     let onBlur: () -> Void
     let onMove: (Int) -> KeyPress.Result
     let onReturn: (Bool) -> KeyPress.Result
+    /// Chữ bộ gõ tiếng Việt đang ghép (gạch chân) cộng phần đã gõ; `nil` khi không ghép (``MarkedTextProbe``).
+    var onComposing: (String?) -> Void = { _ in }
     @FocusState private var focused: Bool
 
     var body: some View {
         SearchField(text: $query, prompt: "Search everything", isFocused: $focused)
             .frame(height: Metrics.controlHeightSmall)
+            .background(MarkedTextProbe(active: focused, onChange: onComposing))
             .onKeyPress(.upArrow) { onMove(-1) }
             .onKeyPress(.downArrow) { onMove(1) }
             .onKeyPress(.return, phases: .down) { press in onReturn(press.modifiers.contains(.command)) }
@@ -118,5 +122,62 @@ extension View {
     /// nút, bấm đúp hay kéo thả của khung.
     func returnsToSlidesOnTap() -> some View {
         simultaneousGesture(TapGesture().onEnded { LiveCenterPane.set(boardOpen: false) })
+    }
+}
+
+/// Đọc chữ đang ghép của bộ gõ tiếng Việt trong ô đang có con trỏ. `TextField` của SwiftUI chỉ đổi giá trị khi chữ đã
+/// chốt, nên gõ "mở đầu" mà chưa nhấn dấu cách thì ô tìm chưa thấy chữ "đầu" (Mac Studio 01/01). Nghe thông báo đổi chữ
+/// của trình soạn chữ dùng chung trong cửa sổ, chỉ khi trình soạn đó đang là first responder và có chữ gạch chân.
+struct MarkedTextProbe: NSViewRepresentable {
+    let active: Bool
+    let onChange: (String?) -> Void
+
+    func makeNSView(context: Context) -> ProbeView {
+        let view = ProbeView()
+        view.update(active: active, onChange: onChange)
+        return view
+    }
+
+    func updateNSView(_ view: ProbeView, context: Context) {
+        view.update(active: active, onChange: onChange)
+    }
+
+    final class ProbeView: NSView {
+        private var active = false
+        private var onChange: (String?) -> Void = { _ in }
+        private var composing = false
+
+        func update(active: Bool, onChange: @escaping (String?) -> Void) {
+            self.onChange = onChange
+            guard active != self.active else { return }
+            self.active = active
+            if active {
+                NotificationCenter.default.addObserver(
+                    self, selector: #selector(textChanged(_:)), name: NSText.didChangeNotification, object: nil)
+            } else {
+                NotificationCenter.default.removeObserver(self, name: NSText.didChangeNotification, object: nil)
+                finishComposing()
+            }
+        }
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        @objc private func textChanged(_ note: Notification) {
+            guard active, let editor = note.object as? NSTextView, let window, editor.window === window,
+                window.firstResponder === editor
+            else { return }
+            if editor.hasMarkedText() {
+                composing = true
+                onChange(editor.string)
+            } else {
+                finishComposing()
+            }
+        }
+
+        private func finishComposing() {
+            guard composing else { return }
+            composing = false
+            onChange(nil)
+        }
     }
 }
