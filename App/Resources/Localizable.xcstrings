@@ -77422,7 +77422,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pin to slot ⌃%1$@ · page %2$@"
+            "value": "Pin to cell ⌃%1$@ · page %2$@"
           }
         }
       }
@@ -77444,7 +77444,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save the live Looks, slide, Background, Clip, Overlay and Audio as a Macro (⌃⌥⌘S)"
+            "value": "Save the live Looks, slide, Background, Clip, Overlay and Audio as a Quick action (⌃⌥⌘S)"
           }
         }
       }
@@ -77466,7 +77466,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save Live as Macro"
+            "value": "Save Live as Quick action"
           }
         }
       }
@@ -77477,7 +77477,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save Live as Macro…"
+            "value": "Save Live as Quick action…"
           }
         }
       }
@@ -77488,7 +77488,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save Live as Slot… (⌃⌥⌘S)"
+            "value": "Save Live as Cell… (⌃⌥⌘S)"
           }
         }
       }
@@ -77532,7 +77532,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Except Macros attached to the slide: Macros don't run inside each other."
+            "value": "Except Quick actions attached to the slide: Quick actions don't run inside each other."
           }
         }
       }

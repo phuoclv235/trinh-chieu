@@ -102,6 +102,8 @@ public struct MacroCapture: Sendable, Equatable {
             OutputTarget.allCases.map { Part.look($0) } + [
                 .slide, .background, .clip, .overlay, .audio, .zoom, .stageMessage,
             ]
+        // Không tích phần nào đang lên thì không có gì để lưu: chỉ còn bước dọn lớp trống thì nút Lưu phải tắt.
+        guard entries.contains(where: { parts.contains($0.part) }) else { return [] }
         var result: [SlideAction] = []
         for part in order {
             if let entry = entries.first(where: { $0.part == part }) {
@@ -118,6 +120,15 @@ public struct MacroCapture: Sendable, Equatable {
             }
         }
         return Array(result.prefix(Macro.maxSteps))
+    }
+
+    /// Giờ gắn vào tên gợi ý, luôn dạng 24 giờ "HH:mm" (không theo kiểu 12 giờ của máy, vì tiếng Anh thiếu AM/PM thì
+    /// đọc sai giờ).
+    public static func timeLabel(_ date: Date, calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        let hour = parts.hour ?? 0
+        let minute = parts.minute ?? 0
+        return (hour < 10 ? "0" : "") + "\(hour):" + (minute < 10 ? "0" : "") + "\(minute)"
     }
 
     /// Phần tích sẵn.

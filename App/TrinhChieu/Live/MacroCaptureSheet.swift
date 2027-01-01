@@ -34,7 +34,7 @@ extension AppEnvironment {
         {
             base = title
         }
-        let time = now.formatted(Date.FormatStyle().hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+        let time = MacroCapture.timeLabel(now)
         return Self.uniqueMacroName("\(base) · \(time)", existing: library?.macros.values.map(\.name) ?? [])
     }
 

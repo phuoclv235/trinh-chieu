@@ -174,5 +174,28 @@ struct MacroShowSlideTests {
         let capture = MacroCapture.capture(state: world.state, provider: world.library.provider)
         #expect(capture.isEmpty)
         #expect(capture.steps(including: [], clearEmpty: false).isEmpty)
+        // Chỉ còn bước dọn lớp trống thì vẫn là không có gì để lưu (nút Lưu tắt).
+        #expect(capture.steps(including: [], clearEmpty: true).isEmpty)
+        #expect(capture.steps(including: capture.defaultParts, clearEmpty: true).isEmpty)
+    }
+
+    @Test("Bỏ tích mọi phần đang lên: không còn bước nào, kể cả bước dọn lớp trống")
+    func captureNothingTicked() {
+        let world = ActionWorld(slides: [actionSlide(1)])
+        world.controller.send(.setLayerMedia(.overlay, world.image))
+        let capture = MacroCapture.capture(state: world.state, provider: world.library.provider)
+        #expect(!capture.isEmpty)
+        #expect(!capture.emptyParts.isEmpty)
+        #expect(capture.steps(including: [], clearEmpty: true).isEmpty)
+    }
+
+    @Test("Giờ của tên gợi ý luôn 24 giờ HH:mm")
+    func timeLabel() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+        let evening = Date(timeIntervalSince1970: 21 * 3600 + 25 * 60)
+        let morning = Date(timeIntervalSince1970: 9 * 3600 + 5 * 60)
+        #expect(MacroCapture.timeLabel(evening, calendar: calendar) == "21:25")
+        #expect(MacroCapture.timeLabel(morning, calendar: calendar) == "09:05")
     }
 }
