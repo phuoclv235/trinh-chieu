@@ -244,7 +244,7 @@ public struct InputSourceCheck: PreflightCheck {
     public init() {}
 
     public func run(_ content: PreflightContent) async throws -> [PreflightFinding] {
-        content.missingInputs.map { PreflightFinding(kind: .missingInput, severity: .shouldFix, subject: $0.rawValue) }
+        content.missingInputs.map { PreflightFinding(kind: .missingInput, severity: .shouldFix, subject: $0.subject) }
     }
 }
 

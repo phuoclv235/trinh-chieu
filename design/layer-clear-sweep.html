@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nhịp gỡ lớp</title>
+<meta name="claude:search" content="Mẫu chuyển động gỡ một dòng trong ô Lớp của phần mềm trình chiếu: nút xoá, dải màu và hình nhỏ biến mất chung một nhịp. Chọn phương án, bấm gỡ một lớp, xoá tất cả hoặc lớp tự hết, xem chậm hoặc kéo thanh thời gian để soi từng khung. Giao diện tối, dải cam.">
+<style>
+:root{color-scheme:dark;--desk:#000;--tray:#17181d;--raised:#2a2c33;--ink:#ecebef;--ink2:#9a999f;--acc:#ff8a3d;--acc2:#ff9f5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--ink);font:15px/1.5 -apple-system,"SF Pro Text","Inter",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:30px;line-height:1.1;margin:4px 0 6px;font-weight:700}
+p.lead{color:var(--ink2);margin:0 0 16px;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.seg{display:flex;background:var(--tray);border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--ink2);font:inherit;font-size:14px;padding:8px 12px;border-radius:6px;min-height:38px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--raised);color:var(--ink)}
+.act{border:0;background:var(--raised);color:var(--ink);font:inherit;font-size:14px;padding:8px 14px;border-radius:6px;min-height:38px;cursor:pointer}
+.act:hover,.seg button:hover{background:#34363e;color:var(--ink)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.stage{background:var(--tray);border-radius:10px;padding:14px;overflow:hidden}
+.fit{width:560px;transform-origin:0 0}
+.rows{display:flex;flex-direction:column;gap:4px}
+.row{position:relative;height:38px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.045)}
+.band{position:absolute;inset:0;width:100%;overflow:hidden}
+.band i{position:absolute;inset:0;background:rgba(255,138,61,.30)}
+.band b{position:absolute;top:0;bottom:0;left:0;background:rgba(255,160,90,.42)}
+.band s{position:absolute;top:0;bottom:0;width:2px;background:var(--acc2)}
+.leadbox{position:absolute;left:0;top:0;width:68px;height:38px;overflow:hidden;border-radius:4px 0 0 4px}
+.icon{position:absolute;inset:0;display:grid;place-items:center;color:#6c6b72}
+.thumb{position:absolute;inset:0}
+.name{position:absolute;left:78px;top:0;line-height:38px;font-weight:600;font-size:14px}
+.clock{position:absolute;right:52px;top:0;font:500 12px/38px ui-monospace,SFMono-Regular,monospace;color:rgba(236,235,239,.5)}
+.clear{position:absolute;right:0;top:0;width:40px;height:38px;background:#323338;border-left:1px solid #000;display:grid;place-items:center}
+.clear svg{position:absolute;inset:7px 9px}
+.clear em{position:relative;font:600 10px system-ui;font-style:normal;color:#8e8d93;background:#323338;padding:0 2px}
+.idle .name{color:rgba(236,235,239,.42)}
+.time{display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--ink2);font-size:13px}
+.time input{flex:1;accent-color:var(--acc);height:32px}
+.time output{font:500 13px ui-monospace,monospace;width:62px;text-align:right;color:var(--ink)}
+.tracks{margin-top:14px;display:grid;gap:6px}
+.trk{display:grid;grid-template-columns:86px 1fr;gap:10px;align-items:center;font-size:13px;color:var(--ink2)}
+.trk div{position:relative;height:12px;background:#0d0e11;border-radius:3px}
+.trk div span{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--acc);opacity:.85}
+.trk div u{position:absolute;top:-3px;bottom:-3px;width:1px;background:#fff}
+.note{margin-top:16px;display:grid;gap:10px}
+.card{background:var(--tray);border-radius:10px;padding:12px 14px}
+.card h3{margin:0 0 4px;font-size:15px}
+.card p{margin:0;color:var(--ink2);font-size:14px}
+.card.rec{outline:1px solid rgba(255,138,61,.55)}
+small{color:var(--ink2)}
+@media(prefers-reduced-motion:reduce){.seg button{transition:none}}
+</style></head><body><main>
+<h1>Gỡ lớp chung một nhịp</h1>
+<p class="lead">Nút xoá, dải màu và hình nhỏ phải biến mất như một chuyển động. Chọn phương án, bấm gỡ, rồi xem chậm hoặc kéo thanh thời gian để soi từng khung. Nên chọn A.</p>
+
+<div class="bar"><div class="seg" id="opts"></div></div>
+<div class="bar">
+ <button class="act" id="one">Gỡ lớp Clip</button>
+ <button class="act" id="all">Xoá tất cả (F1)</button>
+ <button class="act" id="end">Clip tự hết</button>
+ <button class="act" id="reset">Đặt lại</button>
+ <div class="seg" id="speed"></div>
+</div>
+
+<div class="stage" id="stage"><div class="fit" id="fit"><div class="rows" id="rows"></div></div></div>
+<div class="time"><span>Thời gian</span><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Kéo để soi từng khung"><output id="tout">0,00 s</output></div>
+<div class="tracks" id="tracks"></div>
+
+<div class="note" id="notes"></div>
+<p><small>Dữ liệu mẫu. Thời lượng đo theo giây thật, xem chậm chỉ kéo dài lúc xem.</small></p>
+</main>
+<script>
+{
+const W=560,LEAD=68,CLEAR=40;
+const bez=(x1,y1,x2,y2)=>t=>{if(t<=0)return 0;if(t>=1)return 1;let u=t;for(let i=0;i<8;i++){const x=3*x1*u*(1-u)**2+3*x2*u*u*(1-u)+u**3-t;const d=3*x1*(1-u)**2+6*(x2-x1)*u*(1-u)+3*(1-x2)*u*u;if(Math.abs(d)<1e-6)break;u-=x/d;u=Math.min(1,Math.max(0,u))}return 3*y1*u*(1-u)**2+3*y2*u*u*(1-u)+u**3};
+const io=bez(.65,0,.35,1),eo=bez(.22,.9,.24,1),ei=bez(.42,0,1,1);
+const seg=(p,a,b,f=io)=>f(Math.min(1,Math.max(0,(p-a)/(b-a))));
+const cl=v=>Math.min(1,Math.max(0,v));
+// Mỗi phương án: hàm trạng thái theo giây p -> {edge (mép phải phần dải còn sáng, px), clear (độ rõ), thumbX, icon, text}; và các đoạn để vẽ thước.
+const O={
+ A:{t:'A · Một mép quét',d:.6,rec:1,
+  why:'Một mép sáng quét từ phải sang trái và xoá mọi thứ nó đi qua: nút xoá tắt trước vì nằm cuối dòng, dải rút liền một đường, tới ô đầu dòng thì đẩy hình nhỏ ra trái, biểu tượng hiện lại. Một đường cong, một điểm kết thúc, 0,6 s, gần nhịp mờ 0,8 s của LED.',
+  f:p=>{const e=W*(1-seg(p,0,.6));return{edge:e,clear:cl((e-(W-CLEAR))/CLEAR),thumbX:Math.min(0,e-LEAD),icon:cl(1-e/LEAD),text:cl((e-78)/120)}},
+  tr:[['Nút xoá',0,.19],['Dải',0,.6],['Hình nhỏ',.44,.6]]},
+ B:{t:'B · Cùng lúc',d:.42,
+  why:'Cả ba bắt đầu và kết thúc cùng lúc trong 0,42 s: nút mờ đi, dải rút về mép hình, hình trượt ra trái. Gọn nhất, nhưng ba chuyển động khác hướng chạy song song nên mắt khó theo hơn A.',
+  f:p=>{const k=seg(p,0,.42);return{edge:LEAD+(W-LEAD)*(1-k),clear:1-k,thumbX:-LEAD*k,icon:k,text:1-k}},
+  tr:[['Nút xoá',0,.42],['Dải',0,.42],['Hình nhỏ',0,.42]]},
+ C:{t:'C · Nối nhau',d:.76,
+  why:'Từng phần nối tiếp có chủ ý: nút mờ (0,16 s), dải rút về mép hình (0,4 s), rồi hình trượt ra (0,24 s). Rõ từng bước, nhưng dài 0,76 s và có cảm giác ba nhịp tách rời.',
+  f:p=>{const a=seg(p,0,.16,eo),b=seg(p,.12,.52),c=seg(p,.52,.76);return{edge:LEAD+(W-LEAD)*(1-b),clear:1-a,thumbX:-LEAD*c,icon:c,text:1-b}},
+  tr:[['Nút xoá',0,.16],['Dải',.12,.52],['Hình nhỏ',.52,.76]]},
+ N:{t:'Hiện tại',d:.66,
+  why:'Bản đang chạy trong app: hình nhỏ rút ra ngay lúc bấm (0,24 s) trong khi dải còn đầy, dải rút và nhạt tới 0,66 s. Hình đã mất từ lâu thì dải mới về tới, nên nhìn lệch nhịp.',
+  f:p=>{const b=seg(p,.12,.62),f=seg(p,.36,.66,ei);return{edge:LEAD+(W-LEAD)*(1-b),bandOp:1-f,clear:1-seg(p,0,.16,eo),thumbX:-LEAD*seg(p,0,.24,eo),icon:seg(p,0,.24,eo),text:1-f}},
+  tr:[['Nút xoá',0,.16],['Dải',.12,.66],['Hình nhỏ',0,.24]]}
+};
+const keys=['A','B','C','N'];
+const svgIcon={clip:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>',
+ bg:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg>',
+ audio:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
+ ov:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 2"/></svg>',
+ slide:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10M7 14h7"/></svg>',
+ zoom:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="8" height="6" rx="1"/><rect x="13" y="5" width="8" height="6" rx="1"/><rect x="3" y="13" width="8" height="6" rx="1"/><rect x="13" y="13" width="8" height="6" rx="1"/></svg>'};
+const pics={clip:'linear-gradient(135deg,#3a2a1f,#7c4a2a 45%,#1a1d24)',bg:'radial-gradient(circle at 70% 30%,#2c4f8c,#0f1f3e 70%)',audio:'#1b2a33'};
+const R=[{k:'audio',n:'Âm thanh',on:1,prog:.35,key:'F5'},{k:'clip',n:'Clip',on:1,prog:.62,key:'F4'},{k:'ov',n:'Lớp phủ',on:0,key:'F3'},{k:'slide',n:'Trang chiếu',on:0,key:'F2'},{k:'zoom',n:'Zoom',on:0,key:'F6'},{k:'bg',n:'Nền',on:1,prog:.2,key:'F1'}];
+const xs='<svg viewBox="0 0 22 24"><path d="M2 2L20 22M20 2L2 22" stroke="#141418" stroke-width="2.2"/></svg>';
+const rowsEl=document.getElementById('rows');
+rowsEl.innerHTML=R.map((r,i)=>`<div class="row" id="r${i}"><div class="band"><i></i><b></b><s></s></div><div class="leadbox"><div class="icon">${svgIcon[r.k]}</div><div class="thumb" style="background:${pics[r.k]||'#000'}">${r.k==='audio'?wave():''}</div></div><div class="name">${r.n}</div><div class="clock">${r.on?'2:14':''}</div><div class="clear">${xs}<em>${r.key}</em></div></div>`).join('');
+function wave(){return '<svg width="68" height="38" viewBox="0 0 68 38">'+[8,14,22,12,26,18,10,20,15,9].map((h,i)=>`<rect x="${6+i*6}" y="${19-h/2}" width="3" height="${h}" rx="1" fill="#4fc1c6" opacity=".8"/>`).join('')+'</svg>'}
+let opt='A',speed=1,mode=null,t0=0,manual=null,raf=0;
+const optsEl=document.getElementById('opts'),speedEl=document.getElementById('speed');
+optsEl.innerHTML=keys.map(k=>`<button data-k="${k}">${O[k].t}${O[k].rec?' (nên chọn)':''}</button>`).join('');
+speedEl.innerHTML=[[1,'1×'],[.25,'Chậm 4×'],[.1,'Chậm 10×']].map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('');
+document.getElementById('notes').innerHTML=keys.map(k=>`<div class="card${O[k].rec?' rec':''}"><h3>${O[k].t}${O[k].rec?' · nên chọn':''}</h3><p>${O[k].why}</p></div>`).join('');
+function mark(){optsEl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===opt));speedEl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===speed));drawTracks(curP())}
+function span(){const d=O[opt].d;return mode==='all'?d+.2:mode==='end'?d+.5:d}
+function delay(i){if(mode==='all')return Math.min(.2,[0,1,2,3,4,5][i]*.04);if(mode==='end')return .5;return 0}
+function targets(i){return mode==='all'?R[i].on:(i===1&&(mode==='one'||mode==='end'))}
+function curP(){if(manual!=null)return manual;if(!mode)return 0;return (performance.now()-t0)/1000*speed}
+function render(p){
+ R.forEach((r,i)=>{const el=document.getElementById('r'+i),band=el.querySelector('.band'),fill=band.querySelector('b'),mk=band.querySelector('s'),th=el.querySelector('.thumb'),ic=el.querySelector('.icon'),nm=el.querySelector('.name'),ck=el.querySelector('.clock'),cx=el.querySelector('.clear');
+  let st={edge:W,clear:1,thumbX:0,icon:0,text:1,bandOp:1};
+  let prog=r.prog||0;
+  if(mode==='end'&&i===1)prog=prog+(1-prog)*seg(p,0,.5);
+  if(!r.on){el.classList.add('idle');band.style.display='none';th.style.display='none';ic.style.opacity=1;cx.style.opacity=.45;ck.textContent='';return}
+  if(mode&&targets(i)){const q=p-delay(i);st=Object.assign(st,O[opt].f(Math.max(0,q)));if(q<0)st=Object.assign(st,O[opt].f(0))}
+  band.style.display='';band.style.clipPath=`inset(0 ${Math.max(0,W-st.edge)}px 0 ${opt==='A'?0:LEAD}px)`;band.style.opacity=st.bandOp;
+  const x=W*prog;fill.style.width=x+'px';mk.style.left=Math.max(0,x-1)+'px';
+  th.style.display='';th.style.transform=`translateX(${st.thumbX}px)`;
+  ic.style.opacity=st.icon;ic.style.transform=`scale(${.6+.4*st.icon})`;
+  nm.style.color=`rgba(236,235,239,${.42+.58*st.text})`;ck.style.opacity=st.text;cx.style.opacity=.45+.55*st.clear;cx.querySelector('em').style.color=st.clear>.05?'#8e8d93':'#5d5c62';
+ });
+ document.getElementById('tout').textContent=p.toFixed(2).replace('.',',')+' s';
+ document.getElementById('scrub').value=Math.round(cl(p/span())*1000);
+ drawTracks(p);
+}
+function drawTracks(p){const d=span(),off=mode==='end'?.5:0;document.getElementById('tracks').innerHTML=O[opt].tr.map(([n,a,b])=>`<div class="trk">${n}<div><span style="left:${(a+off)/d*100}%;width:${(b-a)/d*100}%"></span><u style="left:${cl(p/d)*100}%"></u></div></div>`).join('')}
+function loop(){const p=curP();render(p);if(p<span()+.05&&manual==null)raf=requestAnimationFrame(loop)}
+function play(m){mode=m;manual=null;t0=performance.now();cancelAnimationFrame(raf);loop()}
+optsEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;opt=b.dataset.k;mark();if(mode)play(mode)};
+speedEl.onclick=e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.v;mark()};
+document.getElementById('one').onclick=()=>play('one');
+document.getElementById('all').onclick=()=>play('all');
+document.getElementById('end').onclick=()=>play('end');
+document.getElementById('reset').onclick=()=>{mode=null;manual=null;cancelAnimationFrame(raf);render(0)};
+document.getElementById('scrub').oninput=e=>{if(!mode)mode='one';cancelAnimationFrame(raf);manual=e.target.value/1000*span();render(manual)};
+function fit(){const s=Math.min(1.2,(document.getElementById('stage').clientWidth-28)/W);const f=document.getElementById('fit');f.style.transform=`scale(${s})`;f.parentElement.style.height=(rowsEl.offsetHeight*s+28)+'px'}
+new ResizeObserver(fit).observe(document.getElementById('stage'));
+mark();render(0);fit();
+}
+</script></body></html>
