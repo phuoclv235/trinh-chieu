@@ -159,6 +159,20 @@ struct WebPageSourceTests {
         #expect(list.keepAliveWebPages == [InputSourceID("web-a"), InputSourceID("web-c")])
         let result = InputDemand.webPages(inScenes: [InputSourceID("web-b")], keepAlive: list.keepAliveWebPages)
         #expect(result.active == [InputSourceID("web-b"), InputSourceID("web-a")] && result.denied.isEmpty)
+        #expect(result.waiting == [InputSourceID("web-c")])
+    }
+
+    @Test("Nguồn Chỉ video luôn chạy sẵn (TH.2), kể cả khi chưa bật Luôn chạy sẵn; trang thường thì không")
+    func videoOnlyRunsAhead() {
+        let video = WebPageRef(url: "https://youtu.be/aBcD3fG7hJk", videoOnly: VideoOnlyOptions())
+        #expect(video.runsAhead)
+        #expect(!WebPageRef(url: "https://youtu.be/aBcD3fG7hJk").runsAhead)
+        #expect(!WebPageRef(url: "https://a.b", videoOnly: VideoOnlyOptions()).runsAhead)
+        let list = InputSourceList(sources: [
+            InputSource(id: InputSourceID("web-v"), name: "V", kind: .webPage(video)),
+            InputSource(id: InputSourceID("web-b"), name: "B", kind: .webPage(WebPageRef(url: "https://b.c"))),
+        ])
+        #expect(list.keepAliveWebPages == [InputSourceID("web-v")])
     }
 }
 

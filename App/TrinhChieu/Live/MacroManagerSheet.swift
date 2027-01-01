@@ -14,6 +14,8 @@ struct MacroManagerSheet: View {
     @State private var draftName = ""
     /// Bản trước mỗi lần sửa trong hộp, để `⌘Z`.
     @State private var history: [Macro] = []
+    /// Bảng "Lưu đang chiếu" lồng trong hộp (TD.10); lưu xong thì chọn Thao tác nhanh mới.
+    @State private var capturing: MacroCaptureRequest?
 
     var body: some View {
         let macros = environment.sortedMacros
@@ -52,6 +54,9 @@ struct MacroManagerSheet: View {
         .onChange(of: selection) { _, _ in
             history = []
             syncName()
+        }
+        .sheet(item: $capturing) { request in
+            MacroCaptureSheet(request: request) { id in selection = id }
         }
         .background {
             // Phím tắt trong hộp: nút vô hình (nút `.hidden()` không nhận phím).
@@ -128,10 +133,26 @@ struct MacroManagerSheet: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(!environment.canEditMacros)
+            captureButton
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 40)
         .frame(maxWidth: .infinity)
+    }
+
+    /// "Lưu đang chiếu…" (TD.10): không ghim sẵn khi mở từ hộp; vẫn dùng được khi đang Khoá (chỉ thêm, không sửa).
+    private var captureButton: some View {
+        Button {
+            capturing = MacroCaptureRequest(pinAt: nil, pinsByDefault: false)
+        } label: {
+            Label {
+                Text("Lưu đang chiếu…")
+            } icon: {
+                Image(systemName: "camera.viewfinder")
+            }
+        }
+        .disabled(environment.library == nil)
+        .help(Text("Lưu Cảnh, trang, Nền, Clip, Lớp phủ, Âm thanh đang lên thành một Thao tác nhanh (⌃⌥⌘S)"))
     }
 
     // MARK: - Danh sách
@@ -161,6 +182,12 @@ struct MacroManagerSheet: View {
                 .padding(.top, 8)
                 .disabled(!environment.canEditMacros)
                 .help(Text("Thao tác nhanh mới (⌘N)"))
+                captureButton
+                    .buttonStyle(.hoverPlain)
+                    .font(Typography.small)
+                    .foregroundStyle(Palette.text2)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 4)
             }
             .padding(.vertical, 8)
         }
@@ -228,7 +255,8 @@ struct MacroManagerSheet: View {
                         stepRow(step, at: index, in: macro, editable: editable)
                     }
                 }
-                SlideActionAddMenu(title: String(localized: "Thêm bước"), includeMacros: false) { action in
+                SlideActionAddMenu(title: String(localized: "Thêm bước"), includeMacros: false, forMacro: true) {
+                    action in
                     change(macro) { $0.append(action) }
                 }
                 .disabled(!editable || macro.steps.count >= Macro.maxSteps)
@@ -320,7 +348,11 @@ struct MacroManagerSheet: View {
             } label: {
                 Label {
                     Text(
-                        verbatim: slot.map { UIText.s("Đã ghim vào Bảng bấm nhanh · ô %@", "\($0 + 1)") }
+                        verbatim: slot.map {
+                            UIText.s(
+                                "Đã ghim vào Bảng bấm nhanh · trang %@ ô %@", "\($0 / QuickBoard.pageSize + 1)",
+                                "\($0 % QuickBoard.pageSize + 1)")
+                        }
                             ?? String(localized: "Ghim vào Bảng bấm nhanh"))
                 } icon: {
                     Image(systemName: slot == nil ? "pin" : "pin.fill")

@@ -59,6 +59,8 @@ public enum OSCAddressMap {
             return indexed(first) { .look($0) }
         case "/trinhchieu/quick":
             return indexed(first) { .quickSlot($0) }
+        case "/trinhchieu/quick/page":
+            return indexed(first) { .quickPage($0) }
         case "/trinhchieu/message":
             guard let first else { return .action(.setStageMessage(nil)) }
             guard let text = first.string else { return isRelease(first) ? .release : .invalidArgument }

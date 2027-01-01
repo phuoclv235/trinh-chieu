@@ -3,12 +3,12 @@ import Foundation
 /// Giải Bảng bấm nhanh (TD.7) thành các ô hiện trên màn điều khiển và thành lệnh khi bấm. Thuần, không I/O: chỉ trả
 /// lệnh đã có của `ShowCommand`, bấm ô đi qua đúng đường lệnh bấm tay (Tập dượt, Đóng băng, Khoá như nhau).
 public enum QuickBoardResolver {
-    /// Số ô mặc định của một hàng (`⌃1` đến `⌃9`).
-    public static let rowSize = 9
+    /// Số ô của một hàng, một trang (`⌃1` đến `⌃9`).
+    public static let rowSize = QuickBoard.pageSize
 
     /// Một ô trên hàng.
     public struct Slot: Sendable, Hashable {
-        /// 0 là `⌃1`.
+        /// Vị trí trên bảng: 0 là `⌃1` trang 1, 9 là `⌃1` trang 2.
         public var index: Int
         public var item: QuickItem
         /// `false`: ô tự lấp từ media của chương trình.
@@ -27,33 +27,56 @@ public enum QuickBoardResolver {
         }
     }
 
-    /// Ô ghim trước theo đúng thứ tự (kể cả ô mất đích, để người dùng thấy và sửa), rồi media của chương trình lấp
-    /// các ô còn trống. Media đã có ô ghim hay đã bị ẩn (``QuickBoard/hiddenMedia``) không lấp. Tối đa `limit` ô (kẹp
-    /// `0...QuickBoard.maxPinned`).
+    /// Các ô ở vị trí `0..<limit` (kẹp `0...QuickBoard.slotCount`): ô ghim ở đúng vị trí của nó (kể cả ô mất đích,
+    /// để người dùng thấy và sửa), rồi media của chương trình lấp các vị trí trống của trang 1 khi bảng bật
+    /// ``QuickBoard/autoFill``. Media đã có ô ghim hay đã bị ẩn (``QuickBoard/hiddenMedia``) không lấp. Vị trí trống
+    /// không có ô: ``Slot/index`` là vị trí, nên giữa các ô có thể có khoảng trống. Xếp theo vị trí.
     @MainActor public static func slots(
         board: QuickBoard, plan: ServicePlan?, provider: any ShowContentProvider, state: ShowState,
         limit: Int = rowSize
     ) -> [Slot] {
-        let count = min(max(limit, 0), QuickBoard.maxPinned)
-        var items: [(QuickItem, Bool)] = board.pinned.prefix(count).map { ($0, true) }
-        var pinnedMedia = Set(board.hiddenMedia)
+        slots(
+            board: board, plan: plan, provider: provider, state: state,
+            positions: 0..<min(max(limit, 0), QuickBoard.slotCount))
+    }
+
+    /// Chín vị trí của trang `page` (0 là trang 1; ngoài `0..<QuickBoard.pageCount` thì rỗng).
+    @MainActor public static func slots(
+        board: QuickBoard, plan: ServicePlan?, provider: any ShowContentProvider, state: ShowState, page: Int
+    ) -> [Slot] {
+        guard let first = QuickBoard.position(page: page, column: 0) else { return [] }
+        return slots(
+            board: board, plan: plan, provider: provider, state: state, positions: first..<first + QuickBoard.pageSize)
+    }
+
+    @MainActor static func slots(
+        board: QuickBoard, plan: ServicePlan?, provider: any ShowContentProvider, state: ShowState,
+        positions: Range<Int>
+    ) -> [Slot] {
+        var entries: [Int: (QuickItem, Bool)] = [:]
         for item in board.pinned {
-            if case .media(let id, _) = item.target {
-                pinnedMedia.insert(id)
+            if let position = item.position, positions.contains(position) {
+                entries[position] = (item, true)
             }
         }
-        if items.count < count {
-            for media in planMedia(plan: plan, provider: provider) where !pinnedMedia.contains(media) {
-                guard items.count < count else {
-                    break
+        let fillable = positions.clamped(to: 0..<QuickBoard.pageSize).filter { entries[$0] == nil }
+        if board.autoFill, !fillable.isEmpty {
+            var skip = Set(board.hiddenMedia)
+            for item in board.pinned {
+                if case .media(let id, _) = item.target {
+                    skip.insert(id)
                 }
-                items.append((QuickItem(id: media.contentUUID, target: .media(media, layer: .background)), false))
+            }
+            var free = fillable.makeIterator()
+            for media in planMedia(plan: plan, provider: provider) where !skip.contains(media) {
+                guard let position = free.next() else { break }
+                entries[position] = (QuickItem(id: media.contentUUID, target: .media(media, layer: .background)), false)
             }
         }
-        return items.enumerated().map { index, entry in
-            let (item, isPinned) = entry
+        return entries.keys.sorted().compactMap { position in
+            guard let (item, isPinned) = entries[position] else { return nil }
             return Slot(
-                index: index, item: item, isPinned: isPinned,
+                index: position, item: item, isPinned: isPinned,
                 isAvailable: isAvailable(item.target, provider: provider),
                 isActive: isActive(item.target, state: state, provider: provider))
         }

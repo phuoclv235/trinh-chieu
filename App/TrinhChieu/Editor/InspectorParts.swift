@@ -41,6 +41,7 @@ struct SwitchRow: View {
     @Binding var isOn: Bool
     /// Lựa chọn con: thụt vào, chữ phụ.
     var isSub = false
+    @State private var isHovered = false
 
     var body: some View {
         Button {
@@ -56,9 +57,16 @@ struct SwitchRow: View {
                 SwitchKnob(isOn: isOn)
             }
             .frame(height: 28)
+            // Nền rê lấn ra lề 6 điểm để chữ và công tắc vẫn thẳng cột với các dòng khác.
+            .background {
+                RoundedRectangle(cornerRadius: Metrics.radius)
+                    .fill(isHovered ? Palette.hoverLift : .clear)
+                    .padding(.horizontal, -6)
+            }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.hoverPlain)
+        .buttonStyle(.plain)  // tự đổi màu khi rê
+        .onHover { isHovered = $0 }
         .accessibilityRepresentation { Toggle(title, isOn: $isOn) }
         .hangingOverrideDot(reset)
     }
@@ -93,13 +101,14 @@ extension View {
     }
 }
 
-/// Mục gập được của bảng thuộc tính; nhớ trạng thái gập theo `key`. Mục thứ hai trở đi có vạch kẻ trên.
+/// Mục gập được của bảng thuộc tính; nhớ trạng thái gập theo `key`. Các mục cách nhau bằng khoảng trống.
 struct InspectorSection<Content: View>: View {
     private let title: LocalizedStringKey
     private let note: String?
     private let isFirst: Bool
     private let content: Content
     @AppStorage private var isCollapsed: Bool
+    @State private var isHovered = false
 
     init(
         _ title: LocalizedStringKey, key: String, note: String? = nil, isFirst: Bool = false,
@@ -114,7 +123,6 @@ struct InspectorSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if !isFirst { Hairline() }
             Button {
                 isCollapsed.toggle()
             } label: {
@@ -134,15 +142,17 @@ struct InspectorSection<Content: View>: View {
                         Text(verbatim: note).font(Typography.numberSmall)
                     }
                 }
-                .foregroundStyle(Palette.text3)
+                .foregroundStyle(isHovered ? Palette.text : Palette.text3)
                 .frame(height: 20)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.hoverPlain)
+            .buttonStyle(.plain)  // tự đổi màu khi rê
+            .onHover { isHovered = $0 }
             .accessibilityAddTraits(.isHeader)
             .accessibilityValue(isCollapsed ? Text("Đang gập") : Text("Expanded"))
             if !isCollapsed { content }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, isFirst ? 0 : 10)
     }
 }

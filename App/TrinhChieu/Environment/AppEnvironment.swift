@@ -154,6 +154,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored var lookEditorDraft: OutputLook?
     /// Hộp Quản lý Thao tác nhanh đang mở; giá trị là Thao tác nhanh chọn sẵn (`nil` trong hộp: chọn cái đầu).
     var macroManager: MacroManagerRequest?
+    /// Bảng "Lưu đang chiếu thành Thao tác nhanh" đang mở (TD.10), kèm ô sẽ ghim.
+    var macroCapture: MacroCaptureRequest?
     /// Bảng "Hành động của mục" đang mở (TD.9 PR 2), kèm mục chương trình.
     var itemActions: ItemActionsRequest?
     /// Hộp thoại "Tạo Vòng trước giờ nhóm" đang mở (TD.6), kèm media chọn sẵn.
@@ -849,6 +851,21 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         refreshClipAudioForZoom()
         diagnostics.context.set(rehearsal: rehearsal, showing: isShowingOnProgram)
         return result
+    }
+
+    /// Trang Bảng bấm nhanh đang mở (0 đến 3; Phuoc 2027-01-01 "Ở trang nào thì bấm phím tắt ứng với trang đó"): `⌃1`
+    /// đến `⌃9` bấm ô của trang này. Nhớ theo máy.
+    var quickBoardPage: Int =
+        min(max(UserDefaults.standard.integer(forKey: "live.quickBoard.page"), 0), QuickBoard.pageCount - 1)
+    {
+        didSet {
+            let clamped = min(max(quickBoardPage, 0), QuickBoard.pageCount - 1)
+            if clamped != quickBoardPage {
+                quickBoardPage = clamped
+                return
+            }
+            UserDefaults.standard.set(quickBoardPage, forKey: "live.quickBoard.page")
+        }
     }
 
     /// Tiếng Zoom ra hội trường: "Theo hình" (Zoom trên LED), "Bật", "Tắt", chọn ở ô Zoom.

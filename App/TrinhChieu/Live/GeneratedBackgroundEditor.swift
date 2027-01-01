@@ -343,7 +343,7 @@ struct GeneratedBackgroundEditor: View {
         HStack(spacing: 10) {
             Text(verbatim: title).font(Typography.caption).foregroundStyle(Palette.text2).frame(
                 width: 56, alignment: .leading)
-            Slider(value: value, in: range).controlSize(.small)
+            Slider(value: value, in: range).tint(Palette.accent).controlSize(.small)
             Text(verbatim: text).font(Typography.numberSmall).foregroundStyle(Palette.text2).frame(
                 width: 40, alignment: .trailing)
         }

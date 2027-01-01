@@ -48,6 +48,9 @@ public enum KeyBindingCatalog {
         var quick: [KeyBindingRow] = (0..<9).map {
             KeyBindingRow(.quickSlot($0), UIText.s("Ô bấm nhanh %@", "\($0 + 1)"))
         }
+        quick += (0..<QuickBoard.pageCount).map {
+            KeyBindingRow(.quickPage($0), UIText.s("Trang bấm nhanh %@", "\($0 + 1)"))
+        }
         quick += (0..<9).map { KeyBindingRow(.look($0), UIText.s("Cảnh %@", "\($0 + 1)")) }
         let known = Set(macros.map(\.id))
         quick += macros.map { KeyBindingRow(.runMacro($0.id), $0.name, note: UIText.t("Thao tác nhanh")) }
@@ -137,6 +140,7 @@ public enum KeyBindingCatalog {
                     KeyBindingRow(
                         .toggleZoomRibbon, UIText.t("Dải Zoom lên LED, gỡ xuống"),
                         note: UIText.t("Cần vào phòng Zoom bằng Cầu nối")),
+                    KeyBindingRow(.toggleZoomBackdrop, UIText.t("Mờ nền khi bật Zoom: bật / tắt")),
                     KeyBindingRow(
                         .toggleProgramAudio, UIText.t("Gửi tiếng chương trình: bật / tắt"),
                         note: UIText.t("Cần bật Máy con ở Cài đặt")),

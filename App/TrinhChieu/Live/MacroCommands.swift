@@ -91,9 +91,10 @@ extension AppEnvironment {
         send(.runMacro(id))
     }
 
-    /// Vị trí ô ghim của Thao tác nhanh trên Bảng bấm nhanh (0 là ô 1); chưa ghim: `nil`.
+    /// Vị trí ô ghim của Thao tác nhanh trên Bảng bấm nhanh 4 trang (0 là `⌃1` trang 1, 9 là `⌃1` trang 2); chưa
+    /// ghim: `nil`.
     func quickSlotIndex(ofMacro id: UUID) -> Int? {
-        library?.quickBoard.pinned.firstIndex { $0.target == .macro(id) }
+        library?.quickBoard.pinned.first { $0.target == .macro(id) }?.position
     }
 
     // MARK: - Bảng lệnh
@@ -101,7 +102,10 @@ extension AppEnvironment {
     /// "Chạy Thao tác nhanh: <tên>" cho `⌘K`, mỗi Thao tác nhanh một dòng.
     func paletteMacroCommands() -> [PaletteCommand] {
         sortedMacros.map { macro in
-            let slot = quickSlotIndex(ofMacro: macro.id).flatMap { $0 < QuickBoardResolver.rowSize ? $0 : nil }
+            // Phím chỉ đúng khi ô nằm ở trang Bảng bấm nhanh đang mở.
+            let slot = quickSlotIndex(ofMacro: macro.id).flatMap {
+                QuickBoard.page(of: $0) == quickBoardPage ? $0 % QuickBoard.pageSize : nil
+            }
             return PaletteCommand(
                 id: .runMacro, title: UIText.s("Chạy Thao tác nhanh: %@", "\(macro.name)"),
                 keywords: ["thao tac nhanh", "macro \(macro.name)"],
@@ -126,8 +130,9 @@ extension AppEnvironment {
     /// Dòng phụ trong danh sách: "4 bước · ⌃3 · 1 bước mất đích".
     nonisolated static func macroSubtitle(steps: Int, slot: Int?, missing: Int) -> String {
         var parts = [UIText.s("%@ bước", "\(steps)")]
-        if let slot, slot < QuickBoardResolver.rowSize {
-            parts.append("⌃\(slot + 1)")
+        if let slot, let page = QuickBoard.page(of: slot) {
+            let key = "⌃\(slot % QuickBoard.pageSize + 1)"
+            parts.append(page == 0 ? key : UIText.s("Trang %@ · %@", "\(page + 1)", key))
         }
         if missing > 0 {
             parts.append(UIText.s("%@ bước mất đích", "\(missing)"))

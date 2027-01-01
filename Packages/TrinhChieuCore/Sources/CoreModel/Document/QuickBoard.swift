@@ -1,29 +1,43 @@
 import Foundation
 
-/// Bảng bấm nhanh (TD.7): các ô ghim của thư viện, tệp `quick-board.json` ở gốc thư viện. Ô ghim có thứ tự cố định;
-/// các ô còn trống được lấp bằng media của chương trình đang chạy (``QuickBoardResolver``). Giải mã khoan dung: ô có
-/// đích lạ bị bỏ từng ô, quá ``maxPinned`` ô thì phần thừa bị bỏ.
+/// Bảng bấm nhanh (TD.7): các ô ghim của thư viện, tệp `quick-board.json` ở gốc thư viện. Bốn trang chín ô (Phuoc
+/// 2027-01-01): mỗi ô ghim nằm ở một vị trí ``QuickItem/position`` (0 là trang 1 `⌃1`, 9 là trang 2 `⌃1`), gán vào ô
+/// nào cũng được bằng kéo thả; ô trong trang luôn nối tiếp từ `⌃1`, không có ô trống ở giữa. Các ô trống của trang 1
+/// được lấp bằng media của chương trình đang chạy
+/// (``QuickBoardResolver``) trừ khi tắt ``autoFill``. Giải mã khoan dung: ô có đích lạ bị bỏ từng ô, ô không còn chỗ
+/// bị bỏ.
 public struct QuickBoard: Sendable, Hashable, Codable {
-    /// Tối đa số ô ghim (ba hàng chín ô).
-    public static let maxPinned = 27
+    /// Số ô một trang (`⌃1` đến `⌃9`).
+    public static let pageSize = 9
+    /// Số trang.
+    public static let pageCount = 4
+    /// Số ô của cả bảng.
+    public static let slotCount = pageSize * pageCount
+    /// Tối đa số ô ghim: mỗi vị trí một ô.
+    public static let maxPinned = slotCount
 
     /// Tối đa số media ẩn khỏi phần tự lấp.
     public static let maxHidden = 500
 
     public var schemaVersion: Int
+    /// Các ô ghim, xếp theo vị trí; mỗi ô có vị trí riêng trong `0..<slotCount`, mỗi trang dồn về đầu trang.
     public private(set) var pinned: [QuickItem]
     /// Media người dùng đã ẩn khỏi các ô tự lấp từ chương trình ("Ẩn khỏi Bảng bấm nhanh"). Trường cộng thêm (Phuoc
     /// 2026-12-20): tệp cũ không có trường này đọc thành rỗng; rỗng thì không ghi, nên tệp của bảng chưa ẩn gì giữ
     /// nguyên như bản cũ. Không đổi `schemaVersion`.
     public private(set) var hiddenMedia: [MediaID]
+    /// Lấp ô trống của trang 1 bằng media của chương trình. Trường cộng thêm (2027-01-01): thiếu là `true`, `true`
+    /// thì không ghi.
+    public var autoFill: Bool
 
     public init(
         schemaVersion: Int = DocumentMigration.currentSchemaVersion, pinned: [QuickItem] = [],
-        hiddenMedia: [MediaID] = []
+        hiddenMedia: [MediaID] = [], autoFill: Bool = true
     ) {
         self.schemaVersion = schemaVersion
         self.pinned = Self.normalized(pinned).items
         self.hiddenMedia = Self.normalizedHidden(hiddenMedia)
+        self.autoFill = autoFill
     }
 
     /// Đặt lại danh sách media ẩn: bỏ trùng (giữ thứ tự), cắt còn ``maxHidden`` (giữ các media ẩn sau cùng).
@@ -37,7 +51,7 @@ public struct QuickBoard: Sendable, Hashable, Codable {
         return Array(unique.suffix(maxHidden))
     }
 
-    /// Đặt lại các ô ghim: bỏ ô trùng mã, cắt còn ``maxPinned``. Trả số ô bị bỏ.
+    /// Đặt lại các ô ghim (chuẩn hoá như ``normalized(_:)``). Trả số ô bị bỏ.
     @discardableResult
     public mutating func setPinned(_ items: [QuickItem]) -> Int {
         let result = Self.normalized(items)
@@ -45,12 +59,126 @@ public struct QuickBoard: Sendable, Hashable, Codable {
         return result.dropped
     }
 
-    /// Bỏ ô trùng mã (giữ ô đầu), cắt còn ``maxPinned``.
+    /// Bỏ ô trùng mã (giữ ô đầu). Ô có vị trí hợp lệ còn trống giữ trang và thứ tự của vị trí đó; ô không có vị trí
+    /// (tệp cũ, ô mới ghim), vị trí ngoài bảng hay trùng ô trước được xếp vào vị trí trống đầu tiên theo thứ tự trong
+    /// danh sách; hết chỗ thì bỏ. Sau đó mỗi trang dồn ô về đầu trang (Phuoc 2027-01-01 "không có ô rỗng ở giữa"):
+    /// ô `⌃5` mà `⌃4` trống thì thành `⌃4`. Kết quả xếp theo vị trí. Tệp cũ chưa có vị trí đọc thành 0, 1, 2… đúng thứ
+    /// tự cũ.
     public static func normalized(_ items: [QuickItem]) -> (items: [QuickItem], dropped: Int) {
         var seen: Set<UUID> = []
         let unique = items.filter { seen.insert($0.id).inserted }
-        let capped = Array(unique.prefix(maxPinned))
-        return (capped, items.count - capped.count)
+        var taken: Set<Int> = []
+        var placed: [QuickItem] = []
+        var waiting: [QuickItem] = []
+        for item in unique {
+            if let position = item.position, (0..<slotCount).contains(position), taken.insert(position).inserted {
+                placed.append(item)
+            } else {
+                waiting.append(item)
+            }
+        }
+        var free = (0..<slotCount).filter { !taken.contains($0) }.makeIterator()
+        for var item in waiting {
+            guard let position = free.next() else { break }
+            item.position = position
+            placed.append(item)
+        }
+        placed.sort { ($0.position ?? 0) < ($1.position ?? 0) }
+        var countOnPage = [Int](repeating: 0, count: pageCount)
+        for index in placed.indices {
+            let page = (placed[index].position ?? 0) / pageSize
+            placed[index].position = page * pageSize + countOnPage[page]
+            countOnPage[page] += 1
+        }
+        return (placed, items.count - placed.count)
+    }
+
+    /// Ô ghim ở vị trí `position`.
+    public func item(at position: Int) -> QuickItem? {
+        pinned.first { $0.position == position }
+    }
+
+    /// Các ô ghim của trang `page` (0 là trang 1).
+    public func items(onPage page: Int) -> [QuickItem] {
+        pinned.filter { Self.page(of: $0.position ?? -1) == page }
+    }
+
+    /// Trang của vị trí; ngoài bảng: `nil`.
+    public static func page(of position: Int) -> Int? {
+        (0..<slotCount).contains(position) ? position / pageSize : nil
+    }
+
+    /// Vị trí của cột `column` (0 là `⌃1`) ở trang `page`; ngoài bảng: `nil`.
+    public static func position(page: Int, column: Int) -> Int? {
+        guard (0..<pageCount).contains(page), (0..<pageSize).contains(column) else { return nil }
+        return page * pageSize + column
+    }
+
+    /// Vị trí cho ô mới: cuối trang `page` nếu trang còn chỗ, không thì cuối trang còn chỗ kế tiếp, vòng lại từ trang
+    /// 1. Bảng đầy: `nil`.
+    public func firstFreePosition(preferringPage page: Int = 0) -> Int? {
+        let start = (0..<Self.pageCount).contains(page) ? page : 0
+        for offset in 0..<Self.pageCount {
+            let candidate = (start + offset) % Self.pageCount
+            let count = items(onPage: candidate).count
+            if count < Self.pageSize {
+                return candidate * Self.pageSize + count
+            }
+        }
+        return nil
+    }
+
+    /// Chèn ô mới vào vị trí `position`: các ô từ đó trở đi của trang lùi một ô; vị trí sau ô cuối trang thì thêm vào
+    /// cuối trang. Trang đầy, vị trí ngoài bảng hay mã ô đã có: `false`, không đổi gì.
+    @discardableResult
+    public mutating func place(_ item: QuickItem, at position: Int) -> Bool {
+        guard let page = Self.page(of: position), items(onPage: page).count < Self.pageSize,
+            !pinned.contains(where: { $0.id == item.id })
+        else { return false }
+        setPinned(Self.inserting(item, at: position, into: pinned))
+        return true
+    }
+
+    /// Dời ô `id` tới vị trí `position` (kéo thả): rút ô khỏi chỗ cũ, các ô sau dồn lên, rồi chèn vào chỗ mới. Sang
+    /// trang khác đã đầy, không có ô đó hay vị trí ngoài bảng: `false`.
+    @discardableResult
+    public mutating func move(_ id: UUID, to position: Int) -> Bool {
+        guard let page = Self.page(of: position), let item = pinned.first(where: { $0.id == id }) else {
+            return false
+        }
+        let rest = Self.normalized(pinned.filter { $0.id != id }).items
+        guard rest.filter({ Self.page(of: $0.position ?? -1) == page }).count < Self.pageSize else { return false }
+        setPinned(Self.inserting(item, at: position, into: rest))
+        return true
+    }
+
+    /// Chèn `item` vào `position` của danh sách đã dồn trang: ô cùng trang từ vị trí đó lùi một ô.
+    static func inserting(_ item: QuickItem, at position: Int, into items: [QuickItem]) -> [QuickItem] {
+        let pageEnd = (position / pageSize + 1) * pageSize
+        var result = items.map { other -> QuickItem in
+            var other = other
+            if let current = other.position, current >= position, current < pageEnd {
+                other.position = current + 1
+            }
+            return other
+        }
+        var item = item
+        item.position = position
+        result.append(item)
+        return result
+    }
+
+    /// Sửa một ô ghim (tên, đích, hình ô). Không có ô đó: `false`. Vị trí giữ nguyên dù `change` đổi.
+    @discardableResult
+    public mutating func update(_ id: UUID, _ change: (inout QuickItem) -> Void) -> Bool {
+        guard let index = pinned.firstIndex(where: { $0.id == id }) else { return false }
+        var items = pinned
+        let position = items[index].position
+        change(&items[index])
+        items[index].id = id
+        items[index].position = position
+        setPinned(items)
+        return true
     }
 
     /// Bảng từ danh sách media gắn sao cũ của hàng "Hay dùng" (T1.17): mỗi media một ô ghim lên lớp nền, đúng thứ
@@ -74,6 +202,7 @@ public struct QuickBoard: Sendable, Hashable, Codable {
         case schemaVersion
         case pinned
         case hiddenMedia
+        case autoFill
     }
 
     public init(from decoder: any Decoder) throws {
@@ -82,7 +211,8 @@ public struct QuickBoard: Sendable, Hashable, Codable {
         let hidden = (try? container.decodeIfPresent([LossyMedia].self, forKey: .hiddenMedia)) ?? []
         self.init(
             schemaVersion: try container.decode(Int.self, forKey: .schemaVersion), pinned: raw.compactMap(\.value),
-            hiddenMedia: hidden.compactMap(\.value))
+            hiddenMedia: hidden.compactMap(\.value),
+            autoFill: (try? container.decodeIfPresent(Bool.self, forKey: .autoFill)) ?? true)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -91,6 +221,9 @@ public struct QuickBoard: Sendable, Hashable, Codable {
         try container.encode(pinned, forKey: .pinned)
         if !hiddenMedia.isEmpty {
             try container.encode(hiddenMedia, forKey: .hiddenMedia)
+        }
+        if !autoFill {
+            try container.encode(false, forKey: .autoFill)
         }
     }
 
@@ -117,17 +250,29 @@ public struct QuickItem: Sendable, Hashable, Codable, Identifiable {
     /// `nil`: lấy tên của đích.
     public var title: String?
     public var target: QuickTarget
+    /// Vị trí trên bảng (``QuickBoard/slotCount`` ô, chín ô một trang). Trường cộng thêm (2027-01-01): tệp cũ không có
+    /// thì xếp theo thứ tự; `nil` chỉ có trước khi vào ``QuickBoard`` (bảng tự xếp vào ô trống đầu tiên).
+    public var position: Int?
+    /// Hình riêng của ô (màu, biểu tượng, ảnh). `nil`: hình của đích. Trường cộng thêm (2027-01-01).
+    public var appearance: QuickAppearance?
 
-    public init(id: UUID = UUID(), title: String? = nil, target: QuickTarget) {
+    public init(
+        id: UUID = UUID(), title: String? = nil, target: QuickTarget, position: Int? = nil,
+        appearance: QuickAppearance? = nil
+    ) {
         self.id = id
         self.title = title
         self.target = target
+        self.position = position
+        self.appearance = appearance.flatMap { $0.isEmpty ? nil : $0 }
     }
 
     private enum CodingKeys: String, CodingKey {
         case id
         case title
         case target
+        case position
+        case appearance
     }
 
     public init(from decoder: any Decoder) throws {
@@ -135,6 +280,9 @@ public struct QuickItem: Sendable, Hashable, Codable, Identifiable {
         id = try container.decode(UUID.self, forKey: .id)
         title = try? container.decodeIfPresent(String.self, forKey: .title)
         target = try container.decode(QuickTarget.self, forKey: .target)
+        position = try? container.decodeIfPresent(Int.self, forKey: .position)
+        appearance = (try? container.decodeIfPresent(QuickAppearance.self, forKey: .appearance))
+            .flatMap { $0.isEmpty ? nil : $0 }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -142,6 +290,67 @@ public struct QuickItem: Sendable, Hashable, Codable, Identifiable {
         try container.encode(id, forKey: .id)
         try container.encodeIfPresent(title, forKey: .title)
         try container.encode(target, forKey: .target)
+        try container.encodeIfPresent(position, forKey: .position)
+        if let appearance, !appearance.isEmpty {
+            try container.encode(appearance, forKey: .appearance)
+        }
+    }
+}
+
+/// Hình riêng của một ô Bảng bấm nhanh (Phuoc 2027-01-01 "gắn icon, màu hoặc hình custom cho ô để dễ nhận diện").
+/// Ảnh thắng màu; biểu tượng vẽ trên màu (hay trên hình của đích khi không có màu). Giải mã khoan dung: từng trường
+/// sai dạng thành `nil`, không làm hỏng ô.
+public struct QuickAppearance: Sendable, Hashable, Codable {
+    /// Màu nền dạng `#RRGGBB`.
+    public var color: String?
+    /// Tên biểu tượng hệ thống (SF Symbols), chỉ chữ thường, số và dấu chấm.
+    public var symbol: String?
+    /// Ảnh trong thư viện media.
+    public var image: MediaID?
+
+    public init(color: String? = nil, symbol: String? = nil, image: MediaID? = nil) {
+        self.color = color.flatMap(Self.validColor)
+        self.symbol = symbol.flatMap(Self.validSymbol)
+        self.image = image
+    }
+
+    public var isEmpty: Bool { color == nil && symbol == nil && image == nil }
+
+    /// `#RRGGBB` (không phân biệt hoa thường, ghi ra chữ hoa); sai dạng: `nil`.
+    public static func validColor(_ value: String) -> String? {
+        let hex = value.hasPrefix("#") ? value.dropFirst() : Substring(value)
+        guard hex.count == 6, hex.allSatisfy(\.isHexDigit) else { return nil }
+        return "#" + hex.uppercased()
+    }
+
+    /// Tên biểu tượng 1 đến 64 ký tự `a-z 0-9 .`, không mở đầu hay kết thúc bằng dấu chấm; sai dạng: `nil`.
+    public static func validSymbol(_ value: String) -> String? {
+        let allowed = Set("abcdefghijklmnopqrstuvwxyz0123456789.")
+        guard (1...64).contains(value.count), value.allSatisfy(allowed.contains), value.first != ".",
+            value.last != "."
+        else { return nil }
+        return value
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case color
+        case symbol
+        case image
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            color: try? container.decodeIfPresent(String.self, forKey: .color),
+            symbol: try? container.decodeIfPresent(String.self, forKey: .symbol),
+            image: try? container.decodeIfPresent(MediaID.self, forKey: .image))
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(color, forKey: .color)
+        try container.encodeIfPresent(symbol, forKey: .symbol)
+        try container.encodeIfPresent(image, forKey: .image)
     }
 }
 

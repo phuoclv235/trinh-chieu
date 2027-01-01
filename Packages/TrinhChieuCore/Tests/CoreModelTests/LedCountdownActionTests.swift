@@ -72,7 +72,7 @@ struct LedCountdownActionTests {
 struct LedCountdownQuickTileTests {
     @Test("Mã hoá đi về; khe ngoài 1...4 bị bỏ riêng ô đó khi đọc")
     func coding() throws {
-        let tile = QuickItem(id: fixedID(901), target: .ledCountdown(slot: 2))
+        let tile = QuickItem(id: fixedID(901), target: .ledCountdown(slot: 2), position: 0)
         let board = QuickBoard(pinned: [tile])
         let data = try JSONEncoder().encode(board)
         #expect(try JSONDecoder().decode(QuickBoard.self, from: data).pinned == [tile])

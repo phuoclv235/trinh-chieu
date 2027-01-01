@@ -108,6 +108,7 @@ struct StageBlocksPanel: View {
                 .lineLimit(1)
                 .frame(width: 84, alignment: .leading)
             Slider(value: scaleBinding(block), in: StageDisplayOptions.scaleRange, step: 0.05)
+                .tint(Palette.accent)
                 .controlSize(.mini)
                 .disabled(!visible)
                 .accessibilityLabel(Text(verbatim: UIText.s("Cỡ %@", "\(title)")))

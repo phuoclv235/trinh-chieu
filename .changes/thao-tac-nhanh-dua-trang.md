@@ -1,0 +1,2 @@
+minor
+Thao tác nhanh có bước "Đưa trang chiếu lên…": chọn bài và trang, chạy kèm hành động riêng của trang nếu muốn, nên một nút bấm đưa được Nền, trang, nhạc, Cảnh lên cùng lúc. Thêm "Lưu đang chiếu thành Thao tác nhanh" (ô "+" trên Bảng bấm nhanh, `⌃⌥⌘S`, `⌘K`, nút trong hộp quản lý): tích chọn Cảnh, trang, Nền, Clip, Lớp phủ, Âm thanh đang lên, lưu và ghim vào ô. Sửa bước "Đổi lớp Clip" trước đây bị bỏ khi lưu.

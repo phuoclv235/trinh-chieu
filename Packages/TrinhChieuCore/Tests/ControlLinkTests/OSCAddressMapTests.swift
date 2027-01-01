@@ -25,6 +25,7 @@ struct OSCAddressMapTests {
         }
         #expect(resolve("/trinhchieu/look", [.int(1)]) == .action(.look(0)))
         #expect(resolve("/trinhchieu/quick", [.int(9)]) == .action(.quickSlot(8)))
+        #expect(resolve("/trinhchieu/quick/page", [.int(2)]) == .action(.quickPage(1)))
         for slot in 1...4 {
             #expect(resolve("/trinhchieu/timer/\(slot)/toggle") == .action(.toggleTimer(slot: slot - 1)))
         }

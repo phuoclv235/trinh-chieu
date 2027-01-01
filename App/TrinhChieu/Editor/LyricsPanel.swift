@@ -9,8 +9,6 @@ import SwiftUI
 /// lưới thì cột cuộn tới khối lời của trang.
 struct LyricsPanel: View {
     let presentation: Presentation
-    /// Bề rộng cột: dưới 440 thì nút Chia trang gọn chỉ còn biểu tượng.
-    let width: CGFloat
     @Environment(AppEnvironment.self) private var environment
 
     private var isContent: Bool { presentation.kind != .song }
@@ -20,7 +18,6 @@ struct LyricsPanel: View {
             header
             textView.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(Palette.bgPanel)
     }
 
     private var textView: some View {
@@ -48,15 +45,8 @@ struct LyricsPanel: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Image(systemName: isContent ? "text.alignleft" : "music.note")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Palette.text2)
-                .accessibilityHidden(true)
-            if isContent {
-                Text("Soạn nhanh").font(Typography.blockTitle).foregroundStyle(Palette.text).lineLimit(1)
-            } else {
-                Text("Lyrics").font(Typography.blockTitle).foregroundStyle(Palette.text).lineLimit(1)
-            }
+            Text(isContent ? LocalizedStringKey("Soạn nhanh") : LocalizedStringKey("Lời")).blockTitleStyle().lineLimit(
+                1)
             Spacer(minLength: 8)
             if isContent {
                 ComposeContentOpenButton(presentationID: presentation.id) {
@@ -83,24 +73,16 @@ struct LyricsPanel: View {
                 Button {
                     environment.splitSlidesByTheme()
                 } label: {
-                    if width < Self.compactBelow {
-                        Image(systemName: "rectangle.split.1x2")
-                    } else {
-                        Label("Split slides by theme", systemImage: "rectangle.split.1x2")
-                    }
+                    Label("Split slides by theme", systemImage: "rectangle.split.1x2")
                 }
-                .buttonStyle(ControlButtonStyle(small: true))
-                .accessibilityLabel(Text("Split slides by theme"))
+                .buttonStyle(EditorPlateStyle(small: true))
                 .help(Text("Split long slides by the theme's line count"))
             }
             HelpPopoverButton(lines: helpLines)
         }
         .padding(.horizontal, InspectorMetrics.margin)
         .frame(height: InspectorMetrics.columnHeader)
-        .overlay(alignment: .bottom) { Hairline() }
     }
-
-    private static let compactBelow: CGFloat = 440
 
     /// Cách viết trong ô soạn, theo loại bộ; hiện ở nút "?".
     private var helpLines: [Text] {

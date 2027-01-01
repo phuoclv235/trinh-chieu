@@ -46,6 +46,14 @@ final class WebPageSources {
     private(set) var screenLocked = false
     /// Bản WebKit này không tắt được phát hiện che (trang dừng vẽ khi bị che).
     private(set) var occlusionUnavailable = false
+    /// Chỉ video (TH.2): trạng thái phát từng nguồn cho thẻ và hàng phát. Chỉ đổi khi giây hiện hay pha đổi, để thẻ
+    /// không vẽ lại 4 lần mỗi giây.
+    private(set) var videos: [InputSourceID: YouTubePlayback] = [:] {
+        didSet { publishProblem() }
+    }
+    /// Nguồn Chỉ video đang được máy trạng thái giữ hình (dừng, tới chỗ dừng sớm), tách với Giữ hình của người điều
+    /// khiển.
+    @ObservationIgnored private var autoHeld: Set<InputSourceID> = []
 
     /// Số cửa sổ trang đang đỗ được, cho bộ chụp.
     @ObservationIgnored var onWindowsChange: (([InputSourceID: CGWindowID]) -> Void)?
@@ -104,7 +112,11 @@ final class WebPageSources {
         for id in airIDs.subtracting(onAir) where next[id]?.reloadOnAir == true {
             hosts[id]?.reload()
         }
+        let cameOn = airIDs.subtracting(onAir)
+        let wentOff = onAir.subtracting(airIDs)
         onAir = airIDs
+        for id in cameOn { hosts[id]?.perform { $0.airChanged(onAir: true) } }
+        for id in wentOff { hosts[id]?.perform { $0.airChanged(onAir: false) } }
         defer {
             refreshAudio()
             publishProblem()
@@ -113,6 +125,8 @@ final class WebPageSources {
         for id in controls.keys where next[id] == nil { closeControls(id) }
         for id in active { lifecycles[id, default: WebPageLifecycle()].needed(at: now) }
         reconcile(now: now)
+        // Tắt Chỉ video (hay đổi sang trang thường): bỏ trạng thái phát cũ khỏi thẻ.
+        for id in videos.keys where hosts[id]?.videoLink == nil { videos[id] = nil }
         scheduleSweep()
     }
 
@@ -151,6 +165,16 @@ final class WebPageSources {
         window.onClose = { [weak self] in self?.closeControls(id) }
         window.onHold = { [weak self] on in self?.setHold(on, for: id) }
         window.onZoom = { [weak self] zoom in self?.onZoomChange?(id, zoom) }
+        window.video = { [weak self] in self?.isVideo(id) == true ? self?.videos[id] : nil }
+        window.onVideo = { [weak self] action in
+            guard let self else { return }
+            switch action {
+            case .toggle: self.togglePlayback(id)
+            case .restart: self.restart(id)
+            case .skip(let delta): self.seek(id, by: delta)
+            case .seek(let seconds): self.seek(id, to: seconds)
+            }
+        }
         window.setHeld(held.contains(id))
         controls[id] = window
         window.show(on: controlScreen())
@@ -180,12 +204,93 @@ final class WebPageSources {
             held.insert(id)
             heldSince[id] = Date()
         } else {
-            hub.setHold(false, for: id)
+            // Máy trạng thái phát đang giữ (video đang dừng): vẫn giữ khung, chỉ bỏ dấu Giữ hình của người điều khiển.
+            if !autoHeld.contains(id) { hub.setHold(false, for: id) }
             held.remove(id)
             heldSince[id] = nil
         }
         controls[id]?.setHeld(on && held.contains(id))
         logger.info("Trang \(id.rawValue, privacy: .public) \(on ? "giữ hình" : "thả hình", privacy: .public)")
+    }
+
+    // MARK: - Chỉ video (TH.2)
+
+    /// Phát, dừng, tua, về đầu của nguồn Chỉ video (hàng phát, menu chuột phải, phím cách).
+    func play(_ id: InputSourceID) { hosts[id]?.perform { $0.requestPlay() } }
+    func pause(_ id: InputSourceID) { hosts[id]?.perform { $0.requestPause() } }
+    func togglePlayback(_ id: InputSourceID) { hosts[id]?.perform { $0.toggle() } }
+    func restart(_ id: InputSourceID) { hosts[id]?.perform { $0.requestRestart() } }
+    func seek(_ id: InputSourceID, to seconds: Double) { hosts[id]?.perform { $0.requestSeek(to: seconds) } }
+    func seek(_ id: InputSourceID, by delta: Double) {
+        guard let time = hosts[id]?.playback?.time else { return }
+        seek(id, to: time + delta)
+    }
+
+    /// Trang đang ở chế độ Chỉ video (có hàng phát).
+    func isVideo(_ id: InputSourceID) -> Bool {
+        hosts[id]?.videoLink != nil
+    }
+
+    /// Lùi về trang xem YouTube thường (lỗi cấm nhúng, thiếu gốc).
+    func openWatchPage(_ id: InputSourceID) {
+        setAutoHold(false, for: id)
+        videos[id] = nil
+        hosts[id]?.openWatchPage()
+    }
+
+    private func publishVideo(_ id: InputSourceID, _ playback: YouTubePlayback) {
+        // Trang đã giải phóng hay không còn Chỉ video: tin muộn không dựng lại mục cũ.
+        guard hosts[id]?.videoLink != nil else {
+            videos[id] = nil
+            return
+        }
+        if let old = videos[id], old.phase == playback.phase, Int(old.shownTime) == Int(playback.shownTime),
+            Int(old.duration) == Int(playback.duration), old.isHolding == playback.isHolding,
+            old.isPreparing == playback.isPreparing
+        {
+            return
+        }
+        videos[id] = playback
+        controls[id]?.refreshVideo()
+        if playback.phase == .buffering { scheduleBufferingCheck(id) }
+    }
+
+    /// Chờ mạng quá 3 giây thì thẻ và thanh cảnh báo đổi chữ: kiểm lại một lần sau hạn.
+    private func scheduleBufferingCheck(_ id: InputSourceID) {
+        guard !bufferingChecks.contains(id) else { return }
+        bufferingChecks.insert(id)
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(YouTubePlayback.bufferingWarnAfter + 0.2))
+            guard let self else { return }
+            self.bufferingChecks.remove(id)
+            guard self.videos[id]?.phase == .buffering else { return }
+            self.publishProblem()
+            self.bufferingTick &+= 1
+        }
+    }
+
+    /// Nguồn đang có một lần kiểm "Chờ mạng" hẹn sẵn (không hẹn chồng).
+    @ObservationIgnored private var bufferingChecks: Set<InputSourceID> = []
+
+    /// Đổi khi cần vẽ lại dòng "Chờ mạng" (thời gian trôi mà trạng thái phát không đổi).
+    private(set) var bufferingTick = 0
+
+    /// Máy trạng thái xin giữ, thả hình. Thả sau 2 khung (≈ 80 ms) để khung đầu sau khi phát lại không phải khung đen
+    /// của trình phát. Người điều khiển đang Giữ hình thì không đụng tới khung của họ.
+    private func setAutoHold(_ on: Bool, for id: InputSourceID) {
+        guard let hub else { return }
+        if on {
+            guard !autoHeld.contains(id) else { return }
+            autoHeld.insert(id)
+            if !held.contains(id), !hub.isHeld(id) { hub.setHold(true, for: id) }
+            return
+        }
+        guard autoHeld.remove(id) != nil else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(80))
+            guard let self, !self.autoHeld.contains(id), !self.held.contains(id) else { return }
+            self.hub?.setHold(false, for: id)
+        }
     }
 
     private func controlScreen() -> NSScreen? {
@@ -214,9 +319,12 @@ final class WebPageSources {
         for id in held { hub?.setHold(false, for: id) }
         held.removeAll()
         heldSince.removeAll()
+        for id in autoHeld where !held.contains(id) { hub?.setHold(false, for: id) }
+        autoHeld.removeAll()
         for host in hosts.values { host.close() }
         hosts.removeAll()
         statuses.removeAll()
+        videos.removeAll()
         publishWindows()
     }
 
@@ -225,12 +333,14 @@ final class WebPageSources {
     private func reconcile(now: Date) {
         for (id, host) in hosts {
             let page = pages[id]
-            let keepAlive = page?.keepAlive ?? false
+            let keepAlive = page?.runsAhead ?? false
             let needed = active.contains(id) || controls[id] != nil
             let keeps =
                 page != nil && (lifecycles[id]?.keeps(at: now, needed: needed, keepAlive: keepAlive) ?? false)
             if !keeps {
                 if held.contains(id) { setHold(false, for: id) }
+                setAutoHold(false, for: id)
+                videos[id] = nil
                 host.close()
                 hosts[id] = nil
                 lifecycles[id] = nil
@@ -285,9 +395,24 @@ final class WebPageSources {
     /// bộ nhớ. Tình trạng hết thì dòng tự mất.
     private func publishProblem() {
         guard let warnings else { return }
-        let problem = Self.problemText(
+        let now = ProcessInfo.processInfo.systemUptime
+        let videoLines = onAir.sorted { (names[$0] ?? "") < (names[$1] ?? "") }.compactMap { id -> String? in
+            guard let playback = videos[id] else { return nil }
+            let name = names[id] ?? id.rawValue
+            if case .failed(let error) = playback.phase {
+                return UIText.s("Video \"%@\": %@. %@", name, error.shortText, error.advice)
+            }
+            if playback.isWaitingForNetwork(now: now) {
+                return UIText.s("Video \"%@\": YouTube đang chờ mạng; màn chiếu giữ khung hiện tại.", name)
+            }
+            return nil
+        }
+        let base = Self.problemText(
             statuses: statuses, onAir: onAir, memoryHeavy: memoryHeavy, names: names)
-        if warnings.webPageProblem != problem { warnings.webPageProblem = problem }
+        let problem = ([base].compactMap { $0 } + videoLines).joined(separator: " ")
+            .trimmingCharacters(in: .whitespaces)
+        let joined: String? = problem.isEmpty ? nil : problem
+        if warnings.webPageProblem != joined { warnings.webPageProblem = joined }
     }
 
     static func problemText(
@@ -344,9 +469,14 @@ final class WebPageSources {
                 host?.reload()
             }
         }
+        host.onPlayback = { [weak self] playback in self?.publishVideo(id, playback) }
+        host.onAutoHold = { [weak self] on in self?.setAutoHold(on, for: id) }
         hosts[id] = host
         statuses[id] = .loading
         park(host)
+        if let playback = host.playback { publishVideo(id, playback) }
+        // Trang được tạo đúng lúc lên màn: tự phát khi trình phát sẵn sàng.
+        if onAir.contains(id) { host.perform { $0.airChanged(onAir: true) } }
         host.load()
     }
 

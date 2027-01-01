@@ -26,7 +26,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 663 đ
 | 3 | Chấm ghim cam 14 điểm che khoảng 1/3 hình nhỏ khi cửa sổ 1180 | Đã có: chấm 10 điểm khi hình dưới 48 | PR 665 |
 | 4 | Phiên dịch: nút Kiểm tra kết nối, ước chi phí mỗi giờ (phần còn lại của mẫu TP.4m) | Đang làm: giá Gemini lấy từ bảng giá công khai của Google (tra 30/12, ghi trong `InterpretationCostEstimate`), tiền dịch đo từ buổi gần nhất | PR "Kiểm tra kết nối và ước chi phí" (`InterpretationSettingsTab.swift`) |
 | 5 | Đèn "Đang gửi" và nhãn "Đã sửa" của bảng Phiên dịch chưa ai thấy chạy thật | Cần khoá dịch vụ thật để xem bằng mắt | PR 650 |
-| 6 | "Có ô trượt" (ghi chú trên mẫu không viền): đã hiểu là ô trượt Cỡ thẻ xám, không cam | Cần xác nhận | mục 2.1 ý 9 |
+| 6 | "Có ô trượt" (ghi chú trên mẫu không viền): Phuoc nói lại 01/01/2027 "Thanh kéo trượt thì vẫn có màu cam" | Có trong PR 680: mọi thanh kéo màu cam | mục 2.1 ý 9 |
 | 7 | Góp ý trước 30/12 cần xem bằng mắt trên app mới: chữ màn nhắc to, hiệu ứng khung dịch trên LED, tên người trên Sân khấu Zoom | Cần xem bằng mắt | `docs/gop-y-giao-dien-truoc-30-12.md` |
 | 8 | TD.9 Hành động theo mục (cue tiết mục, 15/12, chọn B): còn "Gắn vào trang đang chọn", thẻ Clip gắn vào mục | Một phần (PR 260, 262, 2b đã merge); chờ Phuoc thử tay | `plans/CHECKLIST.md` mục 4 TD.9 |
 | 9 | Chấm ảnh app thật theo bảng tiêu chí ở cả bốn cỡ 1180, 1280, 1512, 1920 sau khi mọi PR tối 30/12 vào | Đang làm (bên điều phối rà một lượt trước Deploy) | `docs/tieu-chi-kiem-giao-dien.md` |
@@ -34,6 +34,8 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 663 đ
 | 11 | Dải lớp 31/12 (07:01): xoá Âm thanh rút ngay, hình nhỏ khít dải bo trái, vạch tua từ mép hình nhỏ, hình xem trước khi tua dưới dải | Phuoc duyệt mẫu Bản 5 (31/12 10:11); PR 678 | `LayerBar.swift`, `design/layer-band.html` |
 | 12 | Dải lớp 31/12 (22:53): hình nhỏ hở cam ở hai góc phải (ý 1, PR sửa); gỡ lớp chưa chung nhịp giữa nút xoá, dải và hình nhỏ (ý 2) | Ý 1 xong (PR 692); ý 2 Phuoc chọn A · Một mép quét, đang code; tên khung đổi thành LỚP | `LayerBar.swift`, `MediaPanel.swift` |
 | 12 | "Tất cả các nút bấm phải có chuyển màu hover" và "Nút Nguồn vào đang không có indicator" (07:11 31/12) | Đã có (PR 679) | PR màu rê mọi nút: `.hoverPlain` cho 131 nút tự vẽ, kiểm `scripts/kiem-nut-re.py`; vạch trượt dưới ngăn Nguồn vào |
+| 13 | "Giao diện soạn thảo cũng theo nguyên tắc thiết kế gọn, nút không viền, có hover, cho phép thay đổi size slide" (07:11 31/12) | Có trong PR, chờ Phuoc thử tay | mẫu `design/editor-lean.html` duyệt 07:18 31/12; thanh cỡ slide ở đáy lưới trang và đáy cột Trang; 12:23 01/01 Phuoc chọn bản "Kết hợp" (nút đang chọn và thanh kéo màu cam); 12:30 chọn "Cam hết" cho màn Trực tiếp (ngăn Media, nhóm nút, thẻ và chip Thư viện) |
+| 14 | Nhật ký lúc mở app: "onChange(of: Int) action tried to update multiple times per frame" (Mac Studio thấy khi thử PR 680, 31/12) | Cần xác nhận nơi gây ra; cửa sổ Soạn thảo không mở lúc khởi động nên nghi không từ PR 680, thử trước ở `MediaPanel.swift` (`mediaThumbnails.revision`) | PR 680 |
 
 ### Đã xong tối 30/12 (đã merge, chưa phát hành)
 
@@ -164,6 +166,7 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 2. "bổ sung thêm cái phần mà gửi thông báo cho người đứng ở trên bục á, thì nó sẽ có thêm cái nút nhấp nháy nữa để cho tạo sự chú ý." (11:49); chọn "A · Dải đảo màu" (11:54). **Đã có**: PR 619.
 
 3. (31/12 09:32) "Khung này chưa có padding đủ, chữ trùng, dư thừa" (ô Zoom, Nhận về); thêm 09:36–09:37 "chưa có đồng nhất về cái vị trí layout cố định" giữa Nhận về và Gửi đi, "cân lại hết tất cả các cái nút của hai tab" (lưới chung khung 264, cột nút 120, ba hàng cố định). **Đang làm**: mẫu `design/zoom-cell-trim.html`, Phuoc duyệt mẫu 09:50; PR 685 chờ Mac Studio kiểm.
+4. (31/12 23:53) "Đưa nút on/off mờ nền khi bật Zoom ra ngoài bảng điều khiển luôn"; (1/1 00:01) "nút to qua 2 hàng tiếng và bố cục"; (1/1 05:34) "Chỉnh nút LED Full và LED Dải lại gần nhau, Nút Mờ nền là một nút gạt thôi"; (1/1 07:36) "Nút mờ nền dời lên đổi chỗ với Bảng Sân Khấu"; (1/1 07:45) "Đưa nút mờ nền lên chung dòng với nút LED / Có phương án nào bố cục lại khung Zoom này cho đều đẹp... hiện tại trống góc dưới bên phải"; (1/1 07:49) "Làm phương án mới hoàn toàn, không kế thừa từ hiện tại"; chọn phương án 3 "Xem trước lớn, ray biểu tượng", "Làm luôn bản màn gửi đi", "Duyệt"; (1/1 07:59) "Mà khoan, sao nút lại màu vàng" (lỗi mẫu); (1/1 08:03) "Nút to mà màu cam cả nút thì nhìn hơi nặng", chọn kiểu A: nền xám, biểu tượng và chữ cam, chấm đèn góc trên; (1/1 08:07–08:08) "Ko cần tô màu" rồi "Ko phải", "Quay lại đi": giữ kiểu A cho cả 5 nút; (1/1 08:10) "Nút mờ nền không có chấm đèn / Bấm vào thì hình tròn trên cũng blur" ; (1/1 08:13–08:16) "2 nút Mờ nền và Dải là con của nút LED nên để theo kiểu parent child", "Theo kiểu con cạnh nhau mà có chữ, Mờ & Dải"; (1/1 08:19) "Dải cũng ko có chấm đèn, bấm thì tô đặc phần dải của icon"; (1/1 08:20) "Cho icon của Led lớn hơn, và ko có chân đế màn"; (1/1 08:27) "Chấm đèn xanh lá / Icon dải bị nét dính nhau / Nút gạt gửi hình chưa có on off"; (1/1 08:30) "Icon dải cho khung dải ra viền của khung led luôn". **Đang làm**: PR 699 ô Zoom rộng phương án 3 (mẫu `design/zoom-cell-rail.html`), chờ Mac Studio và ảnh 4 cỡ.
 
 ### 2.10 Cửa sổ Soạn thảo
 
@@ -200,6 +203,8 @@ Giờ là giờ VN. Câu có dấu "/" là nhiều tin liên tiếp.
 2. Chữ PHIÊN DỊCH lặp hai lần trong thẻ Phiên dịch ở cửa sổ 1180 (tên thẻ và tên khối), Mac Studio thấy khi chấm PR 684; coordinator chọn thay "bỏ tên khối trùng" theo góp ý "chữ trùng, dư thừa" cùng sáng. **Đã có**: PR 688 (cả thẻ Màn nhắc; đèn thẻ Màn nhắc xanh khi gắn).
 3. Mac Studio thấy khi chấm PR 688: thẻ Màn nhắc ở 1280 cắt hàng lời nhắn ở đáy; ở 1180 nút "Bắt đầ…" cắt chữ, ô lời nhắn chỉ còn "Thông báo cho ng". **Đã có**: PR 689; chữ gợi ý ngắn "Lời nhắn" khi ô hẹp: PR "Gợi ý lời nhắn ngắn" (`StageCell(availableHeight:)`, nút chỉ ▶ khi hẹp).
 4. "Nút Đang Khóa cần có màu để dễ phát hiện" (23:55 VN). **Đang làm**: PR "Tô màu nút Đang khoá" (tím khoá `--lock`, Phuoc chọn A 2026-12-31 00:02 VN, mẫu https://claude.ai/artifact/KwcEiAo1k38mxEBJTtsM4k; nút thanh công cụ, nhãn Khoá ở Chương trình, biểu tượng dòng nhắc).
+
+4. "Nút Chọn bấm vào thì thẻ hiện hướng dẫn ở đáy khung luôn" (khung Media, 23:56 VN). **Đã có**: PR 698 (`selectionBar` dời xuống trên `mediaFooter`, dòng hướng dẫn `⇧` bấm, `⌘A` theo mẫu `design/media-multi-select.html`, thẻ hai dòng).
 
 ## 3. Các ngày trước 30/12
 

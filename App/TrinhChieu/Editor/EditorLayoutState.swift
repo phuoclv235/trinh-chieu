@@ -7,6 +7,8 @@ import Observation
 @MainActor @Observable final class EditorLayoutState {
     static let lyricsWidthKey = "editor.lyricsWidth"
     static let pageColumnWidthKey = "editor.pageColumnWidth"
+    /// Bề rộng thẻ của lưới trang chế độ Lời đã chọn bằng thanh kéo cỡ slide.
+    static let gridCardKey = "editor.gridCardWidth"
 
     /// Cửa sổ dưới 1400: Thư viện là ngăn trượt, thanh công cụ gọn lại. Cửa sổ Soạn thảo tự báo khi đổi cỡ.
     var isNarrow = false

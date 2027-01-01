@@ -6,19 +6,14 @@ import Testing
 
 @Suite("Bảng bấm nhanh trên Mac (TD.7 PR 2)")
 struct QuickBoardUITests {
-    @Test("Dời ô: kẹp vào danh sách, ô lạ giữ nguyên")
-    func moving() {
-        let items = (0..<4).map { _ in QuickItem(target: .macro(UUID())) }
-        let order = { (id: UUID, index: Int) -> [Int] in
-            QuickBoardEdit.moving(items, id: id, to: index).compactMap { moved in
-                items.firstIndex { $0.id == moved.id }
-            }
-        }
-        #expect(order(items[0].id, 2) == [1, 2, 0, 3])
-        #expect(order(items[3].id, 0) == [3, 0, 1, 2])
-        #expect(order(items[1].id, 99) == [0, 2, 3, 1])
-        #expect(order(items[1].id, -3) == [1, 0, 2, 3])
-        #expect(order(UUID(), 0) == [0, 1, 2, 3])
+    @Test("Phím ⌃1–⌃9 bấm ô của trang đang mở; số từ 9 là vị trí tuyệt đối (2027-01-01)")
+    func keyPosition() {
+        #expect(QuickBoardEdit.position(forKeyIndex: 0, page: 0) == 0)
+        #expect(QuickBoardEdit.position(forKeyIndex: 2, page: 1) == 11)
+        #expect(QuickBoardEdit.position(forKeyIndex: 8, page: 3) == 35)
+        #expect(QuickBoardEdit.position(forKeyIndex: 4, page: 9) == 31)
+        #expect(QuickBoardEdit.position(forKeyIndex: 4, page: -1) == 4)
+        #expect(QuickBoardEdit.position(forKeyIndex: 20, page: 2) == 20)
     }
 
     @Test("Chuỗi kéo của ô: quick:<mã>; mã media trần không phải ô")
@@ -40,22 +35,28 @@ struct QuickBoardUITests {
         #expect(!QuickBoardEdit.sameTarget(.document(document), .slide(document: document, slideID: UUID())))
     }
 
-    @Test("Nút mở rộng và hàng chín ô")
-    func expandAndRows() {
-        #expect(QuickBoardEdit.expandTitle(expanded: false, count: 18) == "Mở rộng · 18 ô")
-        #expect(QuickBoardEdit.expandTitle(expanded: true, count: 18) == "Thu gọn về một hàng")
-        #expect(QuickBoardEdit.rows(Array(0..<27)).map(\.count) == [9, 9, 9])
-        #expect(QuickBoardEdit.rows(Array(0..<10)).map(\.count) == [9, 1])
-        #expect(QuickBoardEdit.rows([Int]()).isEmpty)
+    @Test("Nấc chiều cao ô: 2:1 mặc định, cao cố định, ô co đều khi hàng hẹp (mẫu 2027-01-01)")
+    func shapes() {
+        #expect(QuickBoardShape.allCases.map(\.height) == [72, 81, 108, 144])
+        #expect(QuickBoardShape(rawValue: "wide") == .wide)
+        #expect(QuickBoardShape(step: -3) == .wide)
+        #expect(QuickBoardShape(step: 9) == .square)
+        #expect(QuickBoardShape.wide.shorter == .wide)
+        #expect(QuickBoardShape.classic.taller == .square)
+        #expect(QuickBoardShape.video.ratioLabel == "16:9")
+        // Khung rộng: ô giữ bề rộng tự nhiên; cửa sổ 1180 (hàng ~452) đủ 9 ô thì co còn 44.
+        #expect(QuickBoardShape.cellWidth(rowWidth: 1000, count: 4) == 144)
+        #expect(QuickBoardShape.cellWidth(rowWidth: 452, count: 9) == 44)
+        #expect(QuickBoardShape.cellWidth(rowWidth: 100, count: 9) == QuickBoardShape.minimumWidth)
+        #expect(QuickBoardShape.cellWidth(rowWidth: 0, count: 3) == 144)
     }
 
-    @Test("Cỡ ô Bảng bấm nhanh: Nhỏ, Vừa (T1.25)")
-    func boardSizes() {
-        // T1.25: hai cỡ, mặc định Vừa có tên; Lớn hai hàng đã bỏ.
-        #expect(QuickBoardSize.allCases == [.small, .medium])
-        #expect(QuickBoardSize(rawValue: "large") == nil)
-        #expect(QuickBoardSize.medium.showsName)
-        #expect(!QuickBoardSize.small.showsName)
+    @Test("Màu ô riêng: nhãn sáng, số tối theo màu ô; mã màu sai thì bỏ")
+    func tones() {
+        #expect(QuickTones.rgb("#1F618D") != nil)
+        #expect(QuickTones.rgb("xanh") == nil)
+        let light = QuickTones.mix((0, 0, 0), toward: 1, by: 0.78)
+        #expect(abs(light.0 - 0.78) < 0.0001)
     }
 
     @Test("Nhãn loại ô ở chú giải: media không có, trang, bài, thao tác có")

@@ -69,7 +69,7 @@ public enum RemoteStateBuilder {
             },
             quickSlots: input.quickSlots.prefix(64).map {
                 RemoteQuickSlot(
-                    index: $0.index, title: clip($0.title, nameLength) ?? "", kind: clip($0.kind, 20) ?? "",
+                    index: $0.index, id: $0.id, title: clip($0.title, nameLength) ?? "", kind: clip($0.kind, 20) ?? "",
                     available: $0.available)
             },
             looks: input.looks.prefix(32).map { clip($0, nameLength) ?? "" },
