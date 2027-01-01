@@ -397,7 +397,8 @@ struct FreezeToggle: View {
 }
 
 /// Khoá khi đang nhóm (`⌘L`, TD.2): chặn xoá, kéo, sửa mục của chương trình đang chạy; chiếu vẫn như thường.
-/// Đang khoá dùng chữ sáng và gạch chân trung tính, không cam đất (cam đất chỉ nghĩa "đang lên màn"), không đỏ.
+/// Đang khoá nhuộm tím khoá `Palette.lock` như Freeze và Tập dượt (đèn, chữ, nền nhạt) để dễ thấy (Phuoc 2026-12-31);
+/// không cam đất (cam đất chỉ nghĩa "đang lên màn"), không đỏ.
 /// Thao tác bị chặn thì nút rung nhẹ.
 struct LockToggle: View {
     @Environment(AppEnvironment.self) private var environment
@@ -412,6 +413,7 @@ struct LockToggle: View {
             environment.toggleShowLock()
         } label: {
             HStack(spacing: 6) {
+                if isOn { Lamp(style: .steady(Palette.lock)) }
                 Image(systemName: isOn ? "lock.fill" : "lock.open")
                     .font(.system(size: 11, weight: .semibold))
                     .accessibilityHidden(true)
@@ -419,13 +421,13 @@ struct LockToggle: View {
                     Typography.controlStrong)
                 if !isCompact { KeyCap(keys: "⌘L", bare: true) }
             }
-            .foregroundStyle(isOn ? Palette.text : Palette.text2)
+            .foregroundStyle(isOn ? Palette.lock : Palette.text2)
             .padding(.horizontal, 10)
             .frame(height: Metrics.controlHeight)
-            // Không viền, không vạch đáy: khoá thì nền đậm hơn, rê thì sáng nền (Phuoc 2026-12-30).
+            // Không viền, không vạch đáy: khoá thì nhuộm tím khoá, rê thì sáng nền (Phuoc 2026-12-30, 2026-12-31).
             .background {
                 RoundedRectangle(cornerRadius: Metrics.radius)
-                    .fill(isOn ? Palette.bgPressed : (isHovered ? Palette.bgHover : Palette.bgRaised))
+                    .fill(isOn ? Palette.lockSoft : (isHovered ? Palette.bgHover : Palette.bgRaised))
                 if isOn && isHovered {
                     RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.hoverLift)
                 }
