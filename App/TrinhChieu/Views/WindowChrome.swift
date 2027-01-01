@@ -222,7 +222,7 @@ struct WindowEdgeBorder: View {
     }
 }
 
-/// Đọc bán kính góc của cửa sổ chứa view này, đọc lại khi vào, ra toàn màn hình và khi cửa sổ thành cửa sổ chính.
+/// Đọc bán kính góc của cửa sổ chứa view này, đọc lại khi vào, ra toàn màn hình, khi đổi cỡ và khi thành cửa sổ chính.
 struct WindowCornerReader: NSViewRepresentable {
     @Binding var radius: CGFloat
 
@@ -250,6 +250,8 @@ struct WindowCornerReader: NSViewRepresentable {
                 NSWindow.willEnterFullScreenNotification, NSWindow.didEnterFullScreenNotification,
                 NSWindow.willExitFullScreenNotification, NSWindow.didExitFullScreenNotification,
                 NSWindow.didBecomeMainNotification,
+                // Cửa sổ > Lấp đầy, xếp ô: macOS có thể đổi bán kính góc khi đổi cỡ, đọc lại (số trùng thì bỏ qua).
+                NSWindow.didResizeNotification,
             ]
             let center = NotificationCenter.default
             observers = names.map { name in
@@ -258,14 +260,24 @@ struct WindowCornerReader: NSViewRepresentable {
                 return center.addObserver(forName: name, object: window, queue: .main) { [weak self, weak window] _ in
                     MainActor.assumeIsolated {
                         guard let self, let window else { return }
-                        if entering { self.onChange?(0) } else { self.report(window) }
+                        if entering {
+                            self.lastReported = 0
+                            self.onChange?(0)
+                        } else {
+                            self.report(window)
+                        }
                     }
                 }
             }
         }
 
+        private var lastReported: CGFloat?
+
         private func report(_ window: NSWindow) {
             let value = WindowCornerRadius.radius(of: window)
+            // Đổi cỡ bắn nhiều lần mỗi giây: số không đổi thì không đụng SwiftUI.
+            guard value != lastReported else { return }
+            lastReported = value
             // Đợi qua lượt dàn trang hiện tại rồi mới đổi trạng thái SwiftUI.
             Task { @MainActor [weak self] in self?.onChange?(value) }
         }

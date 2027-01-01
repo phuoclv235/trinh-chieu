@@ -349,6 +349,9 @@ extension LibraryStore {
 
     private func documentRemovedExternally(_ key: DocumentKey) {
         let path = key.relativePath
+        // Tệp hỏng đã dời đi hay xoá: hết báo ngay, kể cả tệp chưa từng nạp được (Mac Studio thử PR 687: còn báo tới
+        // khi mở lại app).
+        clearProblems(at: path, kinds: [.unreadable, .newerSchema])
         guard fingerprints[path] != nil || documentKind(of: key.id) != nil else { return }
         fingerprints[path] = nil
         // Quên cả các bản tự ghi gần đây: tệp được đưa lại đúng nội dung cũ (Put Back của Finder, dịch vụ đồng bộ tải
@@ -390,6 +393,7 @@ extension LibraryStore {
         case .unreadable:
             return
         case .missing:
+            clearProblems(at: path, kinds: [.unreadable, .newerSchema])
             guard media[id] != nil else { return }
             media[id] = nil
             generatedBackgrounds[id] = nil
@@ -425,6 +429,12 @@ extension LibraryStore {
             let directory = layout.url(kind.directoryName)
             let names = await Task.detached { LibraryLoader.fileNames(in: directory) }.value
             var ids = Set(names.compactMap(LibraryLayout.documentID(fileName:)))
+            // Cả tệp đang bị báo hỏng (chưa nạp được): tệp đã mất thì lượt xét dưới xoá dòng báo.
+            let prefix = kind.directoryName + "/"
+            for problem in loadProblems where problem.relativePath.hasPrefix(prefix) {
+                let name = String(problem.relativePath.dropFirst(prefix.count))
+                if let id = LibraryLayout.documentID(fileName: name) { ids.insert(id) }
+            }
             switch kind {
             case .presentation:
                 ids.formUnion(presentations.keys)

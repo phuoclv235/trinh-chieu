@@ -69,4 +69,5 @@ rm -rf "$dest.moi"
 ditto "$built" "$dest.moi"
 rm -rf "$dest"
 mv "$dest.moi" "$dest"
+"$repo/scripts/don-tep-dung.sh" --tu-dong || true
 echo "Xong: $dest (commit $commit). Mở bằng Launchpad, Spotlight (⌘Space, gõ TrinhChieu) hoặc Finder › Applications."
