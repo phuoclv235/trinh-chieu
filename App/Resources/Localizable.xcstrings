@@ -78108,6 +78108,83 @@
           }
         }
       }
+    },
+    "Không có nội dung khớp.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching content."
+          }
+        }
+      }
+    },
+    "Lưu đang chiếu thành ô…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save what's live as a cell…"
+          }
+        }
+      }
+    },
+    "Nhóm nội dung": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Content group"
+          }
+        }
+      }
+    },
+    "Thêm ô ⌃%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add cell ⌃%@"
+          }
+        }
+      }
+    },
+    "Tìm media, bài, Thao tác nhanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search media, songs, quick actions"
+          }
+        }
+      }
+    },
+    "Đang khoá: mở khoá để thêm ô.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked: unlock to add a cell."
+          }
+        }
+      }
+    },
+    "Đã có ô %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already in cell %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

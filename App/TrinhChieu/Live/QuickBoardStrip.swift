@@ -242,45 +242,52 @@ private struct QuickAddCell: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var isTargeted = false
     @State private var isHovered = false
+    @State private var isAdding = false
 
     var body: some View {
-        // Khung nét đứt vẽ ngoài `Menu`: trên macOS nhãn của `Menu` kiểu nút chỉ giữ chữ và biểu tượng, khung vẽ trong
-        // nhãn bị bỏ (Mac Studio 01/01: ô "+" chỉ còn dấu cộng).
-        RoundedRectangle(cornerRadius: Metrics.radius)
-            .strokeBorder(
-                // `lineStrong` trùng màu nút (#2A2C33) nên gần như mất trên nền khung: dùng chữ mờ cho nét đứt.
-                isTargeted ? Palette.accent : (isHovered ? Palette.text3 : Palette.text3.opacity(0.5)),
-                style: StrokeStyle(lineWidth: 1, dash: isTargeted ? [] : [3, 2])
-            )
-            .frame(width: width, height: height)
-            .overlay {
-                Menu {
-                    QuickBoardAddMenu(index: position)
-                } label: {
+        // Cả ô là một nút (Phuoc 01/01: "chỉ cho click vào dấu +, chứ chưa cho click vào ô có dấu +"): `Menu` kiểu nút
+        // của macOS chỉ nhận bấm trên nhãn, nên ô mở bảng nổi chọn nội dung; chuột phải vẫn có menu cũ.
+        Button {
+            isAdding = true
+        } label: {
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .strokeBorder(
+                    // `lineStrong` trùng màu nút (#2A2C33) nên gần như mất trên nền khung: dùng chữ mờ cho nét đứt.
+                    isTargeted || isAdding
+                        ? Palette.accent : (isHovered ? Palette.text3 : Palette.text3.opacity(0.5)),
+                    style: StrokeStyle(lineWidth: 1, dash: isTargeted ? [] : [3, 2])
+                )
+                .background(
+                    RoundedRectangle(cornerRadius: Metrics.radius)
+                        .fill(isHovered || isAdding ? Palette.bgHover.opacity(0.55) : Color.clear)
+                )
+                .overlay {
                     Image(systemName: "plus")
                         .font(.system(size: 13, weight: .light))
-                        .foregroundStyle(isHovered || isTargeted ? Palette.text2 : Palette.text3)
+                        .foregroundStyle(isHovered || isTargeted || isAdding ? Palette.text2 : Palette.text3)
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .menuHover(radius: Metrics.radius)
                 .frame(width: width, height: height)
                 .contentShape(Rectangle())
-            }
-            .onHover { isHovered = $0 }
-            .help(
-                Text(
-                    verbatim: UIText.s(
-                        "Thêm ô ⌃%@: kéo media, trang, bài hát vào đây, hoặc bấm để ghim Thao tác nhanh",
-                        "\(position % QuickBoard.pageSize + 1)"))
-            )
-            .accessibilityLabel(Text("Thêm ô"))
-            .dropDestination(for: String.self) { values, _ in
-                guard let value = values.first else { return false }
-                return environment.dropOnQuickBoard(value, at: position)
-            } isTargeted: {
-                isTargeted = $0
-            }
+        }
+        .buttonStyle(.plain)  // tự đổi màu khi rê
+        .contextMenu { QuickBoardAddMenu(index: position) }
+        .popover(isPresented: $isAdding, arrowEdge: .bottom) {
+            QuickAddPanel(position: position) { isAdding = false }
+        }
+        .onHover { isHovered = $0 }
+        .help(
+            Text(
+                verbatim: UIText.s(
+                    "Thêm ô ⌃%@: kéo media, trang, bài hát vào đây, hoặc bấm để ghim Thao tác nhanh",
+                    "\(position % QuickBoard.pageSize + 1)"))
+        )
+        .accessibilityLabel(Text("Thêm ô"))
+        .dropDestination(for: String.self) { values, _ in
+            guard let value = values.first else { return false }
+            return environment.dropOnQuickBoard(value, at: position)
+        } isTargeted: {
+            isTargeted = $0
+        }
     }
 }
 
