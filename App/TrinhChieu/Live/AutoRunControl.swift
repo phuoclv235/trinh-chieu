@@ -211,6 +211,14 @@ struct AutoRunCommands: Commands {
             // ⌃⌥⌘M: ⌥⌘M đã là hiện, ẩn khung Media (LiveKeyMap), hai việc không chung một phím (G2, 22/12).
             .keyboardShortcut("m", modifiers: [.command, .option, .control])
             .disabled(environment.library == nil)
+            // TD.10 (Phuoc chọn 2A 2027-01-01): lưu những gì đang chiếu thành Thao tác nhanh mới và ghim.
+            Button {
+                environment.openMacroCapture()
+            } label: {
+                Text("Lưu đang chiếu thành Thao tác nhanh…")
+            }
+            .keyboardShortcut("s", modifiers: [.command, .option, .control])
+            .disabled(environment.library == nil)
         }
     }
 }

@@ -310,6 +310,12 @@ private struct QuickBoardAddMenu: View {
         }
         .disabled(!environment.canEditQuickBoard)
         Button {
+            environment.openMacroCapture(pinAt: index)
+        } label: {
+            Text("Lưu đang chiếu thành ô… (⌃⌥⌘S)")
+        }
+        .disabled(environment.library == nil)
+        Button {
             environment.openMacroManager()
         } label: {
             Text("Quản lý Thao tác nhanh… (⌃⌥⌘M)")

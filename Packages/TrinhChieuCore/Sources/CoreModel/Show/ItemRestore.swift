@@ -177,7 +177,8 @@ extension SlideAction {
             return keys
         case .playAudio, .stopAudio, .setTimer, .startTimer, .pauseTimer, .resetTimer, .autoAdvance,
             .startItemCountdown, .sendDeviceCommand, .runLightScene, .releaseLightScene, .startRecording,
-            .stopRecording:
+            .stopRecording, .showSlide:
+            // Đưa trang lên (TD.10) chỉ chạy khi Thao tác nhanh được bấm trực tiếp, không trong hành động của mục.
             // Đèn đi đường riêng (``LightRestore``, TL.8 mục 5.4). Ghi hình không trả lại khi rời mục (TG.2 mục 3):
             // dừng ghi không đảo ngược được.
             return []
