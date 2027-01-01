@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bố cục lại ô Zoom</title>
+<meta name="claude:search" content="Hai phương án bố cục lại ô Zoom ở dải màn hình của app trình chiếu: nút Mờ nền chung hàng với nút LED, hàng Bố cục và Tiếng trải hết bề ngang, cột nút dạng nút thường hoặc dạng ô vuông có biểu tượng. Có trạng thái bật tắt, chưa vào phòng, tiếng Anh.">
+<style>
+:root{color-scheme:dark;--bg-window:#17181d;--bg-raised:#2a2c33;--bg-pressed:#3a3d46;--text:#ecebe9;--text-2:#a7a6aa;--text-3:#9a999f;--accent:#f0814a;--late:#e8cf55;--ok:#6fcf86;--danger:#f47272;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b0c0f;color:var(--text);font:14px/1.45 var(--font)}
+header{padding:16px 20px 6px}
+h1{font-size:20px;margin:0;font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 18px;padding:4px 20px 12px;align-items:center}
+.grp{display:flex;gap:4px;align-items:center}
+.grp>span{color:var(--text-2);font-size:13px;margin-right:4px}
+.grp button{font:inherit;font-size:14px;color:var(--text);background:var(--bg-raised);border:0;border-radius:6px;padding:0 12px;height:40px;cursor:pointer}
+.grp button[aria-pressed=true]{background:var(--accent);color:#1e0d03}
+.grp button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{padding:0 20px 12px;color:var(--text-2);max-width:960px;margin:0}
+#vp{overflow:auto;padding:0 20px 24px}
+#stage{width:960px;transform-origin:0 0;display:grid;grid-template-columns:420px 420px;gap:60px;padding:22px 0 0 20px}
+.col h2{font-size:13px;font-weight:600;color:var(--text-2);margin:0 0 10px}
+.col h2 b{color:var(--accent)}
+.cell{width:420px;height:300px;background:var(--bg-window);border-radius:10px;padding:12px;display:flex;flex-direction:column;font-size:12px;position:relative}
+.cell>*+*{margin-top:8px}.cell>.r6{margin-top:6px}
+.row{display:flex;align-items:center;gap:6px;height:24px;width:396px;flex:none}
+.lamp{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.chev{color:var(--text-3);width:16px;text-align:center;flex:none}
+.title{font-weight:600;letter-spacing:.02em;color:var(--text-2);font-size:11px}
+.room{background:var(--bg-raised);border-radius:5px;padding:0 8px;height:22px;display:flex;align-items:center;font-weight:600;white-space:nowrap}
+.sp{flex:1}
+.seg{display:flex;background:var(--bg-raised);border-radius:6px;padding:2px;height:24px;flex:none}
+.seg span{padding:0 9px;display:flex;align-items:center;font-weight:600;color:var(--text-2);border-radius:4px;white-space:nowrap}
+.seg span.on{background:var(--bg-pressed);color:var(--text)}
+.seg.fill{flex:1}.seg.fill span{flex:1;justify-content:center;padding:0 4px}
+.tabs{display:flex;height:24px;background:var(--bg-raised);border-radius:5px;overflow:hidden;flex:none}
+.tabs span{flex:1;display:flex;align-items:center;justify-content:center;color:var(--text-3);cursor:pointer;white-space:nowrap;padding:0 4px}
+.tabs span.on{background:var(--bg-pressed);color:var(--text)}
+.tabs i{width:1px;background:#3a3d46}
+.old .tabs{height:20px}.old .tabs span{flex:none;padding:0 7px}
+.main{display:flex;gap:12px;flex:none}
+.pv{border-radius:6px;background:#0d0e11;position:relative;overflow:hidden;flex:none}
+.tiles{position:absolute;left:7px;right:7px;top:9px;display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.tiles i{aspect-ratio:16/9;border-radius:2px;background:linear-gradient(160deg,#3b6fd8,#244b9e)}
+.tiles i:nth-child(2),.tiles i:nth-child(4){background:linear-gradient(160deg,#6c9b2e,#3f6b17)}
+.tiles i:nth-child(8){background:linear-gradient(160deg,#333,#111)}
+.hid{position:absolute;left:0;right:0;bottom:0;height:17%;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(255,255,255,.035) 6px 12px)}
+.lbl{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.66);color:#fff;font-size:11px;padding:1px 6px;border-radius:3px;white-space:nowrap}
+.slide{position:absolute;inset:0;background:radial-gradient(130% 110% at 0% 100%,#3a2116 0%,#1a1414 45%,#0e1014 80%);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:15px;text-align:center;padding:10px}
+.badge{position:absolute;left:6px;top:6px;background:#c93a3a;color:#fff;font-size:10px;font-weight:700;padding:0 6px;height:16px;border-radius:3px;display:flex;align-items:center}
+.pv.air{box-shadow:inset 0 0 0 2px #c93a3a}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-3)}
+.btns{display:flex;flex-direction:column;gap:4px;flex:none}
+.b{height:24px;border-radius:6px;background:var(--bg-raised);display:flex;align-items:center;justify-content:center;font-weight:600;gap:4px;white-space:nowrap;flex:none;padding:0 6px}
+.b.on{background:var(--late);color:#1a1600}
+.b.big{flex-direction:column;gap:0}
+.b.big small{font-weight:400;color:var(--text-3);font-size:11px}
+.b2{display:flex;gap:4px}.b2 .b{flex:1}.b2 .b.sq{flex:none;width:24px}
+.status{display:flex;align-items:center;gap:6px;height:16px;width:396px;color:var(--text-2);white-space:nowrap;overflow:hidden;flex:none}
+.gut{width:16px;display:flex;justify-content:center;align-items:center;flex:none}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok)}
+.warn{color:var(--late)}
+.sw{width:26px;height:15px;border-radius:8px;background:var(--ok);position:relative;flex:none}
+.sw::after{content:"";position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#fff}
+.dim{opacity:.4}
+.extra{color:var(--text-2);flex:none}
+.over{position:relative;left:-10px;width:416px}
+.dup{box-shadow:0 0 0 2px var(--danger);border-radius:3px}
+.pin{display:inline-flex;width:16px;height:16px;border-radius:50%;background:var(--danger);color:#fff;font-size:10px;font-weight:700;align-items:center;justify-content:center;position:absolute;z-index:2}
+.grid .gl{display:block}
+.gl{display:none;position:absolute;top:0;bottom:0;width:0;border-left:1px dashed rgba(111,207,134,.55);pointer-events:none;z-index:3}
+.gl.h{left:12px;right:12px;width:auto;height:0;bottom:auto;border-left:0;border-top:1px dashed rgba(111,207,134,.55)}
+ol{margin:10px 0 0;padding-left:20px;color:var(--text-2);font-size:13px;width:420px}
+ol li{margin:3px 0}
+</style><style>
+#stage{width:1000px;grid-template-columns:420px 420px;gap:60px}
+.cell{height:auto}
+.sw{cursor:pointer}.sw.off{background:#4a4c55}.sw.off::after{right:auto;left:2px}
+.chip{height:24px;border-radius:6px;background:var(--bg-raised);display:flex;align-items:center;justify-content:center;gap:4px;font-weight:600;white-space:nowrap;cursor:pointer;flex:none;padding:0 6px;color:var(--text-2)}
+.chip.on{background:rgba(240,129,74,.18);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(240,129,74,.45)}
+.pad{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:120px;flex:none}
+.tile{border-radius:6px;background:var(--bg-raised);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:600;font-size:11px;color:var(--text-2);cursor:pointer;white-space:nowrap}
+.tile svg{display:block}
+.tile.led{background:var(--late);color:#1a1600}
+.tile.on{background:rgba(240,129,74,.18);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(240,129,74,.45)}
+.tile small{font-weight:400;font-size:10px;opacity:.75}
+.hl{outline:2px solid var(--ok);outline-offset:1px}
+ol{width:420px}
+</style>
+</head>
+<body>
+<header><h1>Bố cục lại ô Zoom (tab Nhận về)</h1></header>
+<div class="ctl">
+  <div class="grp" role="group" aria-label="Mờ nền"><span>Mờ nền</span><button data-k="on" data-v="1" aria-pressed="true">Bật</button><button data-k="on" data-v="0" aria-pressed="false">Tắt</button></div>
+  <div class="grp" role="group" aria-label="Phòng"><span>Phòng</span><button data-k="st" data-v="ok" aria-pressed="true">Trong phòng</button><button data-k="st" data-v="none" aria-pressed="false">Chưa vào</button></div>
+  <div class="grp" role="group" aria-label="Ngôn ngữ"><span>Chữ</span><button data-k="lang" data-v="vi" aria-pressed="true">Việt</button><button data-k="lang" data-v="en" aria-pressed="false">Anh</button></div>
+  <div class="grp" role="group" aria-label="Xem"><button id="hl" aria-pressed="false">Tô nút Mờ nền</button><button id="fit" aria-pressed="true">Vừa màn</button><button id="real" aria-pressed="false">100%</button></div>
+</div>
+<p class="note">Ô thật rộng 420 điểm (cửa sổ 1512, 1920). Bấm thẳng vào nút Mờ nền trong ô để bật tắt. Cả hai phương án: không còn góc trống, hàng Bố cục và Tiếng trải hết bề ngang ô, đáy cột nút thẳng đáy khung hình.</p>
+<div id="vp"><div id="stage">
+  <div class="col"><h2><b>A. Nút thường, Mờ nền cạnh LED</b> (khuyên dùng)</h2><div class="cell" id="a"></div>
+    <ol><li>Hàng đầu cột: <b>LED F4</b> và nút <b>Mờ nền</b> chung một hàng. Mờ nền là nút bật tắt: bật thì viền và chữ cam.</li>
+    <li>Rồi Dải ⚙, Nhắc, Bảng Sân khấu lấp tới đáy khung, như thói quen hiện tại.</li>
+    <li>Bố cục và Tiếng trải đủ 396 điểm, không còn khoảng trống bên phải.</li>
+    <li>Ít đổi nhất so với bản bạn đang dùng.</li></ol></div>
+  <div class="col"><h2><b>B. Ô vuông có biểu tượng</b></h2><div class="cell" id="b"></div>
+    <ol><li>Cột nút thành lưới 2 × 3 ô vuông, mỗi ô có biểu tượng và tên: LED, Mờ nền · Dải, ⚙ Dải · Nhắc, Bảng.</li>
+    <li>LED và Mờ nền đứng đầu, chung một hàng. Ô đang bật sáng màu.</li>
+    <li>Gọn mắt, giống bàn phím bấm nhanh; nhưng chữ nhỏ hơn (11 điểm) và khác kiểu nút ở các ô khác của dải màn hình.</li></ol></div>
+</div></div>
+<script>
+{
+const S={on:'1',st:'ok',lang:'vi',hl:false,mode:'fit'};
+const T={vi:{in:'Nhận về',out:'Gửi đi',cue:'Nhắc: kín',cueS:'Nhắc',strip:'Dải ⌃⌘U',stripS:'Dải',style:'Kiểu dải',board:'Bảng',board2:'Sân khấu',grid:['Lưới','Tiêu điểm','Người nói'],aud:['Theo hình','Bật','Tắt'],line:'10 người · 8 bật camera · Đang nói: Oneway Camera',none:'Chưa vào phòng',bd:'Mờ nền',tip:'Làm mờ, tối nền khi bật Zoom'},
+en:{in:'Incoming',out:'Outgoing',cue:'Cue: full',cueS:'Cue',strip:'Strip ⌃⌘U',stripS:'Strip',style:'Strip style',board:'Stage',board2:'Board',grid:['Grid','Spotlight','Speaker'],aud:['Follow picture','On','Off'],line:'10 people · 8 turned on camera · Speaking: Oneway Camera',none:'Not in a room',bd:'Dim',tip:'Blur and darken the background when Zoom is on'}};
+const ic={grid:'<svg width="11" height="11" viewBox="0 0 11 11" fill="#9a999f"><rect width="4.5" height="4.5" rx="1"/><rect x="6.5" width="4.5" height="4.5" rx="1"/><rect y="6.5" width="4.5" height="4.5" rx="1"/><rect x="6.5" y="6.5" width="4.5" height="4.5" rx="1"/></svg>',
+spk:'<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#9a999f" stroke-width="1.2"><path d="M2 4.5h2l3-2.5v8L4 7.5H2z" fill="#9a999f"/><path d="M8.5 4a2.5 2.5 0 0 1 0 4M9.8 2.6a4.5 4.5 0 0 1 0 6.8"/></svg>'};
+const sv=(d,c)=>'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="'+c+'" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+const P={led:'<rect x="1.5" y="3" width="13" height="8.5" rx="1"/><path d="M5 14h6"/>',dim:'<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/>',strip:'<rect x="1.5" y="3" width="13" height="10" rx="1"/><path d="M1.5 10h13"/><path d="M4 11.5h2M7 11.5h2M10 11.5h2"/>',gear:'<circle cx="8" cy="8" r="2"/><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4 5 11M11 5l1.4-1.4"/>',cue:'<rect x="2" y="2.5" width="12" height="8" rx="1"/><path d="M5 13.5h6M4.5 5.5h7M4.5 7.8h4"/>',board:'<rect x="1.5" y="2.5" width="13" height="11" rx="1"/><rect x="2.3" y="3.3" width="5" height="9.4" fill="currentColor" stroke="none"/>'};
+const seg=(a,on)=>'<span class="seg fill">'+a.map((x,i)=>'<span class="'+(i===on?'on':'')+'">'+x+'</span>').join('')+'</span>';
+const tiles='<div class="tiles">'+'<i></i>'.repeat(8)+'</div><div class="hid"></div>';
+function head(t,inRoom){return '<div class="row" style="gap:12px"><span class="row" style="width:264px;gap:6px"><span class="chev">‹</span><span class="lamp" style="background:'+(inRoom?'var(--ok)':'#5a5a61')+'"></span><span class="title">ZOOM</span><span class="room">'+(inRoom?'TNHN':'Chọn phòng')+' ⌃⌄</span></span><span class="tabs" style="width:120px"><span class="on">'+t.in+'</span><i></i><span>'+t.out+'</span></span></div>'}
+function rows(t,inRoom){const dim=inRoom?'':' dim';return '<div class="status"><span class="gut"><span class="dot" style="background:'+(inRoom?'var(--ok)':'#9a999f')+'"></span></span>'+(inRoom?t.line:'<span style="color:var(--text-3)">'+t.none+'</span>')+'</div>'
+ +'<div class="row r6'+dim+'"><span class="gut">'+ic.grid+'</span>'+seg(t.grid,0)+'</div><div class="row r6"><span class="gut">'+ic.spk+'</span>'+seg(t.aud,0)+'</div>'}
+function pv(t,inRoom){return inRoom?'<div class="pv" style="width:264px;height:148px">'+tiles+'</div>':'<div class="pv" style="width:264px;height:148px"><div class="empty">'+t.none+'</div></div>'}
+function A(){const t=T[S.lang],inRoom=S.st!=='none',on=S.on==='1',dim=inRoom?'':' dim',hl=S.hl?' hl':'';
+ const col='<div class="btns" style="width:120px"><div class="b2"><div class="b on" style="flex:1">LED <small>F4</small></div><span class="chip'+(on?' on':'')+hl+'" data-toggle title="'+t.tip+'" style="width:52px">'+t.bd+'</span></div><div class="b2'+dim+'"><div class="b">'+t.strip+'</div><div class="b sq">⚙</div></div><div class="b on">'+t.cue+'</div><div class="b big'+dim+'" style="height:64px">'+t.board+'<small>'+t.board2+'</small></div></div>';
+ return head(t,inRoom)+'<div class="main">'+pv(t,inRoom)+col+'</div>'+rows(t,inRoom)}
+function B(){const t=T[S.lang],inRoom=S.st!=='none',on=S.on==='1',dim=inRoom?'':' dim',hl=S.hl?' hl':'';
+ const tile=(cls,icon,label,extra,attr)=>'<div class="tile '+cls+'"'+(attr||'')+' style="height:46px">'+icon+'<span>'+label+'</span>'+(extra||'')+'</div>';
+ const pad='<div class="pad">'
+  +tile('led',sv(P.led,'#1a1600'),'LED','<small>F4</small>')
+  +tile((on?'on':'')+hl,sv(P.dim,on?'#f0814a':'#a7a6aa'),t.bd,'',' data-toggle title="'+t.tip+'"')
+  +tile(dim,sv(P.strip,'#a7a6aa'),t.stripS,'<small>⌃⌘U</small>')
+  +tile(dim,sv(P.gear,'#a7a6aa'),t.style)
+  +tile('led',sv(P.cue,'#1a1600'),t.cueS,'<small>'+(S.lang==='vi'?'kín':'full')+'</small>')
+  +tile(dim,sv(P.board,'#a7a6aa'),t.board,'<small>⌥S</small>')+'</div>';
+ return head(t,inRoom)+'<div class="main">'+pv(t,inRoom)+pad+'</div>'+rows(t,inRoom)}
+const st=document.getElementById('stage'),vp=document.getElementById('vp');
+function scale(){const w=vp.clientWidth-40;const s=S.mode==='fit'?Math.min(1,w/1020):1;st.style.transform='scale('+s+')';vp.style.height=S.mode==='fit'?(st.scrollHeight*s+30)+'px':'auto'}
+function paint(){document.getElementById('a').innerHTML=A();document.getElementById('b').innerHTML=B();
+ document.querySelectorAll('.ctl button[data-k]').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.k]===b.dataset.v));
+ document.getElementById('hl').setAttribute('aria-pressed',S.hl);document.getElementById('fit').setAttribute('aria-pressed',S.mode==='fit');document.getElementById('real').setAttribute('aria-pressed',S.mode!=='fit');scale()}
+document.querySelector('.ctl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k){S[b.dataset.k]=b.dataset.v}else if(b.id==='hl'){S.hl=!S.hl}else if(b.id==='fit'){S.mode='fit'}else if(b.id==='real'){S.mode='real'}paint()});
+st.addEventListener('click',e=>{if(e.target.closest('[data-toggle]')){S.on=S.on==='1'?'0':'1';paint()}});
+const ro=new ResizeObserver(scale);ro.observe(vp);paint();
+}
+</script>
+</body>
+</html>
