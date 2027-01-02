@@ -10,8 +10,9 @@ public struct QuickRun: Sendable, Equatable {
         case slide(LivePosition)
         /// Lớp hình có media hay nguồn vào ghim (Nền, Zoom, Clip, Lớp phủ).
         case layer(LayerKind, LayerState)
-        /// Một lần phát ở lớp Âm thanh.
-        case audio(playbackID: UUID)
+        /// Bản nhạc ở lớp Âm thanh, theo tệp: bản lặp phát lại mỗi vòng với `playbackID` mới (``ShowCommand/advanceAudio(playbackID:)``),
+        /// nên không theo lần phát (lỗi A của PR 728: nhạc lặp không tắt khi ô khác lên).
+        case audio(MediaID)
         case ledCountdown(LedCountdown)
         case zoomRibbon
 
@@ -31,7 +32,7 @@ public struct QuickRun: Sendable, Equatable {
             switch self {
             case .slide(let position): return state.live == position
             case .layer(let kind, let layer): return state.layers[kind] == layer
-            case .audio(let id): return state.audio?.playbackID == id && state.audio?.fadeOutUntil == nil
+            case .audio(let id): return state.audio?.mediaID == id && state.audio?.fadeOutUntil == nil
             case .ledCountdown(let countdown): return state.ledCountdown == countdown
             case .zoomRibbon: return state.zoomRibbon
             }
@@ -71,7 +72,7 @@ public struct QuickRun: Sendable, Equatable {
             }
         }
         if let audio = after.audio, audio.fadeOutUntil == nil, audio.playbackID != before.audio?.playbackID {
-            result.append(.audio(playbackID: audio.playbackID))
+            result.append(.audio(audio.mediaID))
         }
         if let countdown = after.ledCountdown, countdown != before.ledCountdown {
             result.append(.ledCountdown(countdown))
@@ -85,6 +86,36 @@ public struct QuickRun: Sendable, Equatable {
     /// Lệnh gỡ những thứ của ô còn đúng dấu, theo thứ tự ô đưa lên.
     public func releaseCommands(state: ShowState) -> [ShowCommand] {
         marks.filter { $0.matches(state) }.map { $0.release(state) }
+    }
+
+    /// Chỗ của những dấu còn đúng trên màn. Rỗng: ô trong sổ không còn gì trên màn.
+    public func livePlaces(state: ShowState) -> Set<String> {
+        Set(marks.filter { $0.matches(state) }.map(\.place))
+    }
+
+    /// Dấu cho thứ đích `target` đang giữ trên màn (ô nhận lấy thứ đã lên sẵn, như bấm ô nhạc khi bản đó đang phát).
+    /// Thao tác nhanh: `nil` (lớp tính theo lệnh đã chạy).
+    @MainActor static func mark(
+        holding target: QuickTarget, state: ShowState, provider: any ShowContentProvider
+    ) -> Mark? {
+        guard QuickBoardResolver.isActive(target, state: state, provider: provider) else { return nil }
+        switch target {
+        case .media(let id, .audio):
+            return .audio(id)
+        case .media(let id, let stored):
+            let kind = QuickBoardResolver.visualLayer(id, stored: stored, provider: provider)
+            return state.layers[kind].map { .layer(kind, $0) }
+        case .slide, .document:
+            return state.live.map { .slide($0) }
+        case .input(_, let layer):
+            return state.layers[layer.layer].map { .layer(layer.layer, $0) }
+        case .ledCountdown:
+            return state.ledCountdown.map { .ledCountdown($0) }
+        case .zoomRibbon:
+            return .zoomRibbon
+        case .macro:
+            return nil
+        }
     }
 }
 
@@ -100,24 +131,36 @@ extension QuickBoardResolver {
             return (false, run)
         }
         let before = state()
-        let commands = commands(for: slot, state: before, provider: provider)
+        // Ô đang giữ chỗ của ô khác trong sổ (cùng bản nhạc) không tính là đang lên: bấm là lên lại và nhận lấy.
+        let lit = isLit(
+            slot.item, run: run, live: run?.livePlaces(state: before) ?? [], state: before, provider: provider)
+        let commands = commands(for: slot, state: before, provider: provider, active: lit)
         for command in commands {
             send(command)
         }
         let after = state()
+        var fresh = QuickRun.marks(before: before, after: after)
+        // Thứ của ô đã lên sẵn (cùng bản nhạc, cùng ảnh): ô vẫn nhận lấy, để ô sau gỡ được và chỉ ô này sáng.
+        if let own = QuickRun.mark(holding: slot.item.target, state: after, provider: provider),
+            !fresh.contains(where: { $0.place == own.place })
+        {
+            fresh.append(own)
+        }
         var carried: [QuickRun.Mark] = []
         var released = false
         if let run, run.itemID == slot.item.id {
             carried = run.marks
         } else if let run {
-            // Ô mới đã lên; giờ mới gỡ ô cũ để màn không trống giữa chừng.
-            for command in run.releaseCommands(state: after) {
+            // Ô mới đã lên; giờ mới gỡ ô cũ để màn không trống giữa chừng. Chỗ ô mới vừa nhận (cùng bản nhạc ô cũ đang
+            // phát) là của ô mới, không gỡ.
+            let taken = Set(fresh.map(\.place))
+            let old = QuickRun(itemID: run.itemID, marks: run.marks.filter { !taken.contains($0.place) })
+            for command in old.releaseCommands(state: after) {
                 send(command)
                 released = true
             }
         }
         let final = state()
-        let fresh = QuickRun.marks(before: before, after: after)
         var marks: [QuickRun.Mark] = []
         for mark in carried + fresh where mark.matches(final) {
             marks.removeAll { $0.place == mark.place }

@@ -45,7 +45,7 @@ Gói là **cách bấm** của một ô. Đây không phải loại nội dung m
 - Bấm ô mới thì ô đang chạy tắt, kể cả nhạc (nhỏ dần theo "Mờ khi dừng nhạc"). Áp cho Lối tắt và Gói, mọi trang, `⌃1`–`⌃9`, remote, OSC/MIDI.
 - Ô mới lên trước, rồi mới gỡ lớp của ô cũ, để màn không chớp trống (cùng một lô lệnh).
 - Lối tắt chỉ gỡ đúng lớp ô cũ đã đưa lên; không đụng thứ đưa lên từ Chương trình, Media, trang chiếu. Gói thì dọn theo mục 2.
-- Sổ "ô đang chạy" (`QuickRun` trong lõi, không lưu tệp): mã ô + từng lớp ô đã đưa lên kèm dấu của lớp lúc đó (media, `playbackID` của lần phát, nguồn vào). Lúc gỡ, lớp nào không còn khớp dấu (đã bị thay từ nơi khác, đã phát hết và tự gỡ) thì bỏ qua.
+- Sổ "ô đang chạy" (`QuickRun` trong lõi, không lưu tệp): mã ô + từng lớp ô đã đưa lên kèm dấu của lớp lúc đó (media, tệp nhạc đang phát: bản lặp đổi `playbackID` mỗi vòng nên dấu theo tệp, nguồn vào). Lúc gỡ, lớp nào không còn khớp dấu (đã bị thay từ nơi khác, đã phát hết và tự gỡ) thì bỏ qua.
 - Ca:
   - Khác lớp: ô 1 Nền, ô 2 Lớp phủ → bấm ô 2: Lớp phủ lên, Nền của ô 1 gỡ.
   - Cùng lớp: ô mới thay luôn, không gỡ thêm.
@@ -90,7 +90,7 @@ Gói là **cách bấm** của một ô. Đây không phải loại nội dung m
 
 ## 5. Đã làm (PR Gói / Lối tắt, 2027-01-02)
 
-- Lõi: `QuickKind`, `QuickItem.kind` (chỉ ghi khi là Gói); `QuickRun` và `QuickBoardResolver.press` (mỗi lúc chỉ một ô, dấu theo `LivePosition`, `LayerState`, `playbackID`, đếm ngược LED, Dải Zoom); `packageCleanup`, `packageUses` (Thao tác nhanh đọc bước, lồng một tầng).
+- Lõi: `QuickKind`, `QuickItem.kind` (chỉ ghi khi là Gói); `QuickRun` và `QuickBoardResolver.press` (mỗi lúc chỉ một ô, dấu theo `LivePosition`, `LayerState`, tệp nhạc, đếm ngược LED, Dải Zoom; ô nhận lấy thứ đã lên sẵn; ô sáng theo sổ `isLit`); `packageCleanup`, `packageUses` (Thao tác nhanh đọc bước, lồng một tầng).
 - Sổ ghi bằng so trạng thái trước và sau lệnh của ô, nên mọi loại ô (kể cả Thao tác nhanh và hành động theo trang) dùng chung một đường.
 - Giả định đã báo coordinator: ô chỉ đổi Cảnh vẫn gỡ lớp của ô cũ; đếm ngược LED, Dải Zoom do ô bật tính như một lớp.
 - Chưa làm: dòng Nhạc luôn có trong bảng Lưu đang chiếu (bỏ tích thì ghi "dừng nhạc đang phát"); hiện bảng Gói gồm dùng cho Sửa ô.

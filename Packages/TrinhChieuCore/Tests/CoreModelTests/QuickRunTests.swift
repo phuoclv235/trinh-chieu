@@ -101,6 +101,69 @@ import Testing
         #expect(world.state.live != nil)
     }
 
+    /// Ô đang sáng theo sổ, như dải Bảng bấm nhanh vẽ.
+    static func lit(_ item: QuickItem, in world: World) -> Bool {
+        QuickBoardResolver.isLit(
+            item, run: world.run, live: world.run?.livePlaces(state: world.state) ?? [], state: world.state,
+            provider: world.base.library.provider)
+    }
+
+    @Test("Lỗi A PR 728: nhạc rồi hình, kể cả khi bản nhạc đã lặp vòng, nhạc của ô cũ tắt dần")
+    func audioThenImageAfterLoop() {
+        let world = World()
+        let music = Self.item(5, .media(world.base.audio, layer: .audio))
+        world.press(music)
+        let first = world.state.audio?.playbackID
+        // Bản lặp hết vòng: bộ phát báo hết, lõi phát lại với lần phát mới.
+        world.base.controller.send(.advanceAudio(playbackID: first ?? UUID()))
+        #expect(world.state.audio?.playbackID != first)
+        #expect(Self.lit(music, in: world))
+        let fade = world.state.settings.audioFadeDuration
+        let overlay = Self.item(6, .media(world.second, layer: .overlay))
+        let sent = world.press(overlay)
+        #expect(sent == [.setLayerMedia(.overlay, world.second), .stopAudio(fade: fade)])
+        #expect(world.state.audio?.fadeOutUntil != nil)
+        #expect(!Self.lit(music, in: world))
+        #expect(Self.lit(overlay, in: world))
+    }
+
+    @Test("Lỗi B PR 728: Gói và Lối tắt cùng tệp nhạc, chỉ ô vừa bấm sáng, nhạc của ô mới không bị tắt")
+    func sameAudioTwoCells() {
+        let world = World()
+        let macroID = fixedID(951)
+        world.base.library.provider.macros[macroID] = Macro(
+            id: macroID, name: "Nền và nhạc",
+            steps: [.setLayerMedia(.background, world.second), .playAudio(world.base.audio, loop: true)])
+        let shortcut = Self.item(5, .media(world.base.audio, layer: .audio))
+        let package = Self.item(7, .macro(macroID), kind: .package)
+
+        world.press(shortcut)
+        let sent = world.press(package)
+        #expect(!sent.contains { if case .stopAudio = $0 { return true } else { return false } })
+        #expect(world.state.audio?.mediaID == world.base.audio)
+        #expect(world.state.audio?.fadeOutUntil == nil)
+        #expect(world.state.backgroundOverride == world.second)
+        #expect(Self.lit(package, in: world))
+        #expect(!Self.lit(shortcut, in: world))
+
+        // Bấm Lối tắt khi gói đang giữ bản đó: nhạc lên lại theo ô, Nền của gói gỡ, không tắt nhạc.
+        let back = world.press(shortcut)
+        #expect(back == [.playAudio(world.base.audio, loop: true), .setLayerMedia(.background, nil)])
+        #expect(world.state.audio?.fadeOutUntil == nil)
+        #expect(Self.lit(shortcut, in: world))
+        #expect(!Self.lit(package, in: world))
+    }
+
+    @Test("Chưa có ô trong sổ: ô sáng theo màn (nhạc đưa lên từ Media)")
+    func litFromScreenWithoutRun() {
+        let world = World()
+        world.base.controller.send(.playAudio(world.base.audio, loop: true))
+        #expect(Self.lit(Self.item(5, .media(world.base.audio, layer: .audio)), in: world))
+        // Nhạc đang phát từ Media: bấm ô nhạc thì ô nhận lấy, ô khác lên thì nhạc tắt dần.
+        let music = Self.item(5, .media(world.base.audio, layer: .audio))
+        #expect(world.press(music) == [.stopAudio(fade: world.state.settings.audioFadeDuration)])
+    }
+
     @Test("Ô cũ là trang: ô khác lên thì trang của ô được gỡ")
     func slideReleased() {
         let world = World()

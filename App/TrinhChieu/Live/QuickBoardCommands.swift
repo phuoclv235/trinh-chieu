@@ -14,7 +14,7 @@ extension AppEnvironment {
         guard let library, let content, let state = show?.state else { return [] }
         let plan = state.activePlanID.flatMap { library.plans[$0] }
         return QuickBoardResolver.slots(
-            board: library.quickBoard, plan: plan, provider: content, state: state, limit: limit)
+            board: library.quickBoard, plan: plan, provider: content, state: state, limit: limit, run: quickRun)
     }
 
     /// Bảng sửa được (thư viện đã mở, không Khoá).
