@@ -4,8 +4,8 @@ import SwiftUI
 
 /// Khay Bảng bấm nhanh riêng, nằm trên khay Media (Phuoc chốt 2027-01-02 phương án D: "Khay nằm trên Media, vẫn theo
 /// kiểu co giãn ô bấm nhanh, thêm mới hiện ô giống như hiện tại"; trước đó là dải trong đầu khung Media). TD.7, làm
-/// lại 2027-01-01 theo mẫu `design/quick-board-pages.html`: bốn trang chín ô, đổi trang ở các nút 1 đến 4 cạnh tên bảng (`⌃⇧1` đến `⌃⇧4`), `⌃1` đến `⌃9` bấm ô của
-/// trang đang mở. Một hàng: chỉ các ô đã có, nối tiếp từ `⌃1`, thêm một ô "+" khi trang còn chỗ. Chiều cao ô cố định
+/// lại 2027-01-01 theo mẫu `design/quick-board-pages.html`: bốn trang chín ô, đổi trang ở các nút 1 đến 4 cạnh tên
+/// bảng (`⌃⇧1` đến `⌃⇧4`), `⌃1` đến `⌃9` bấm ô của trang đang mở. Một hàng: chỉ các ô đã có, nối tiếp từ `⌃1`, thêm một ô "+" khi trang còn chỗ. Chiều cao ô cố định
 /// theo nấc ở thanh trượt (2:1 mặc định, 16:9, 4:3, 1:1); thêm ô thì ô hẹp lại và hình cắt hai bên. Nhãn in hoa canh
 /// giữa nằm thẳng trên hình, số phím lớn dập chìm giữa ô; ô đang lên màn thở: số sáng lên, hình tối lại.
 struct QuickBoardStrip: View {
