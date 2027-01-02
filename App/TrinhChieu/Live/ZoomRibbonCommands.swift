@@ -22,6 +22,7 @@ extension AppEnvironment {
         if on, canShowZoomRibbon, content?.inputs[.zoomFeed(.stage)] == nil {
             content?.inputs[.zoomFeed(.stage)] = InputRef(id: .zoomFeed(.stage))
         }
+        if on, !isZoomRibbonLive { zoomRibbon.markRequested() }
         let applied = send(.setZoomRibbon(on)) == .applied
         if applied, on {
             applyRibbonSampleFrameIfNeeded()
