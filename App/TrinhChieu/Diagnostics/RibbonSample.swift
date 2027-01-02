@@ -27,7 +27,7 @@ enum RibbonSample {
 
     static var names: [StageTileID: String] {
         // giữ tiếng Việt: tên mẫu chỉ có ở bản Debug
-        Dictionary(uniqueKeysWithValues: tiles.enumerated().map { ($1, "Người dự \($0 + 1)") })
+        Dictionary(tiles.enumerated().map { ($1, "Người dự \($0 + 1)") }, uniquingKeysWith: { first, _ in first })
     }
 
     /// "x,y,w,h[,bleed]" → vị trí; sai dạng hay ngoài khoảng thì `nil` (bỏ qua, không văng).

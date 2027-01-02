@@ -40,5 +40,6 @@ Không.
 | `MetricKitReceiver.swift` | `MetricKitReceiver`: Nhận báo cáo chẩn đoán của macOS qua MetricKit (TR.4 PR 2): crash, treo, CPU, ghi đĩa. |
 | `RibbonSample.swift` | `RibbonSample`, `AppEnvironment` (mở rộng): Dải Zoom bằng thẻ tên mẫu ngoài phòng Zoom và đặt sẵn khối dải lúc mở app (`TC_DIAG_FAKE_ZOOM_RIBBON`, `TC_DIAG_RIBBON_FRAME`), chỉ bản Debug |
 | `SystemLogReader.swift` | `SystemLogReader`: Nhật ký hệ thống của chính app cho gói chẩn đoán (`nhat-ky-he-thong.txt`, TR.9 mục 3.1 phương án B, PR 8). |
+| `ZoomRoomsSample.swift` | `ZoomRoomsSample`: phòng Zoom mẫu trong bộ nhớ, coi như có Client ID (`TC_DIAG_FAKE_ZOOM_ROOMS=N`), không đọc ghi `zoom.rooms` hay Keychain; chỉ bản Debug |
 
 <!-- /ban-do:tep -->
