@@ -54,6 +54,9 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
         var unavailable = false
         /// Z5: lần bắt đầu dựng gần nhất (đồng hồ `CACurrentMediaTime`), để dải đứng yên vẫn vẽ lại theo nhịp hình.
         var lastRenderStart: CFTimeInterval = 0
+        /// Lúc bấm đưa dải lên (đo trễ tới khung đầu, thử tay PR 700), và đã ghi mốc lớp LED hỏi khung chưa.
+        var requestedAt: CFTimeInterval?
+        var demandLogged = false
     }
 
     private let feeds: ZoomFeedHub
@@ -98,6 +101,14 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
             if tiles.isEmpty {
                 state.latest = nil
             }
+        }
+    }
+
+    /// Bấm đưa dải lên: nhật ký ghi trễ từ lúc này tới lúc LED hỏi khung đầu và tới khung đầu dựng xong (`ZoomRibbon`).
+    func markRequested() {
+        state.withLock { state in
+            state.requestedAt = CACurrentMediaTime()
+            state.demandLogged = false
         }
     }
 
@@ -146,8 +157,13 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
 
     func latestFrame() -> InputFrame? {
         let time = CACurrentMediaTime()
+        var demandDelay: CFTimeInterval?
         let (frame, shouldStart) = state.withLock { state -> (InputFrame?, Bool) in
             state.lastDemand = time
+            if let requested = state.requestedAt, !state.demandLogged {
+                state.demandLogged = true
+                demandDelay = time - requested
+            }
             let start = !state.running && !state.unavailable && state.active
             if start {
                 state.running = true
@@ -157,6 +173,12 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
             }
             let slot = state.slots[index]
             return (InputFrame(texture: slot.texture, timestamp: state.latestTime, retain: slot.surface), start)
+        }
+        if let demandDelay {
+            logger.notice(
+                // giữ tiếng Việt: nhật ký
+                "Dải Zoom: LED hỏi khung sau \(Int(demandDelay * 1000), privacy: .public) ms từ lúc bấm, bộ vẽ \(shouldStart ? "khởi động" : "đang chạy", privacy: .public)"
+            )
         }
         if shouldStart {
             queue.async { [weak self] in self?.startTimer() }
@@ -191,10 +213,12 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
     private func prepare() -> Bool {
         if renderer != nil { return true }
         do {
+            let started = CACurrentMediaTime()
             let gpu = try GPUContext()
             let renderer = try StageRenderer(gpu: gpu)
             self.gpu = gpu
             self.renderer = renderer
+            logger.notice("Dải Zoom: dựng bộ vẽ \(Int((CACurrentMediaTime() - started) * 1000), privacy: .public) ms")
             return true
         } catch {
             logger.error("Không dựng được Dải Zoom: \(String(describing: error), privacy: .public)")
@@ -298,15 +322,25 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
         buffer.addCompletedHandler { [weak self] finished in
             _ = retained
             let ok = finished.status == .completed
-            self?.state.withLock { state in
-                guard state.generation == generation else { return }
+            let firstDelay = self?.state.withLock { state -> CFTimeInterval? in
+                guard state.generation == generation else { return nil }
                 state.inFlight.remove(index)
                 if ok, state.active {
                     state.latest = index
                     state.latestTime = CACurrentMediaTime()
+                    if let requested = state.requestedAt {
+                        state.requestedAt = nil
+                        return state.latestTime - requested
+                    }
                 } else if !ok {
                     state.dirty = true
                 }
+                return nil
+            }
+            if let delay = firstDelay ?? nil {
+                self?.logger.notice(
+                    // giữ tiếng Việt: nhật ký
+                    "Dải Zoom: khung đầu dựng xong sau \(Int(delay * 1000), privacy: .public) ms từ lúc bấm")
             }
         }
         buffer.commit()
