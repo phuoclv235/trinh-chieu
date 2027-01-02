@@ -251,5 +251,6 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Zoom/ZoomStreamBudget.swift` | `ZoomResolution`, `ZoomStreamBudget`, `ZoomBridgeRole`, `ZoomReceiveConfig`: Ngân sách luồng nhận của **một** Cầu nối (một tiến trình SDK), theo buổi đo trước TZ.7 (2026-12-10, `docs/ket-qua-ban-thu-zoom-sdk.md` mục 5.1). |
 | `Zoom/ZoomStreamWatch.swift` | `ZoomStreamWatch`, `ZoomBridgeRestartPolicy`: Theo dõi từng luồng đã đăng ký (TZ.6, theo bản thử TZ.5): luồng im quá lâu thì đăng ký lại, luồng vừa huỷ thì chưa đăng ký lại được ngay, ô mất hình giữ khung cuối rồi thành thẻ tên. |
 | `Zoom/ZoomSubscriptionPlanner.swift` | `ZoomStreamTarget`, `ZoomStreamDemand`, `ZoomSubscription`, `ZoomStreamKey`, `ZoomSubscriptionPlan`, `ZoomBridgeBudgets`, ...: Luồng nào cần đăng ký, ở Cầu nối nào, cỡ nào (TZ.6, `TZ.10-san-khau-zoom.md` mục 8.2, 8.3). |
+| `Zoom/ZoomSwitchHold.swift` | `ZoomSwitchHold`: giữ khung Sân khấu Zoom trên LED khi Cầu nối đổi phòng (phòng phụ); có hình lại thì chuyển mờ 0,4 giây, quá 30 giây thì mờ về nền. |
 
 <!-- /ban-do:tep -->

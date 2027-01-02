@@ -51,6 +51,14 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
         var lastStarted: Int?
         /// Không dựng được (không có GPU, thiếu shader): thôi thử.
         var unavailable = false
+        /// Giữ khung khi Cầu nối đổi phòng (``ZoomSwitchHold``, đề xuất A 2/1/2027).
+        var hold = ZoomSwitchHold()
+        /// Cầu nối đang ở phòng phụ hay đang nối lại sau khi đổi phòng (``setSwitching(_:)``).
+        var switching = false
+        /// Lúc hết đổi phòng: chỉ khung mới hơn mốc này mới là hình thật của phòng chính (Hub còn giữ khung cũ 5 giây).
+        var switchEndedAt: CFTimeInterval = 0
+        /// Bề mặt giữ khung đóng băng: không vẽ đè trong lúc giữ và chuyển mờ.
+        var pinned: Int?
     }
 
     private let feeds: ZoomFeedHub
@@ -84,6 +92,14 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
             if transition == nil {
                 state.latest = nil
             }
+        }
+    }
+
+    /// Cầu nối bắt đầu hay hết đổi phòng (``ZoomBreakoutPresence`` khác `.none`, hay đang nối lại sau khi đổi phòng).
+    func setSwitching(_ on: Bool) {
+        state.withLock { state in
+            if state.switching, !on { state.switchEndedAt = CACurrentMediaTime() }
+            state.switching = on
         }
     }
 
@@ -187,7 +203,7 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
             let count = state.slots.count
             let start = state.lastStarted.map { $0 + 1 } ?? 0
             let free = (0..<count).lazy.map { (start + $0) % count }.first {
-                !state.inFlight.contains($0) && $0 != state.latest
+                !state.inFlight.contains($0) && $0 != state.latest && $0 != state.pinned
             }
             guard let index = free else { return nil }
             state.inFlight.insert(index)
@@ -205,8 +221,42 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
             state.withLock { _ = $0.inFlight.remove(index) }
             return
         }
-        let visuals = transition.sample(at: now())
-        let frames = visuals.map { feeds.latestFrame(forTarget: $0.id) }
+        var visuals = transition.sample(at: now())
+        var frames = visuals.map { feeds.latestFrame(forTarget: $0.id) }
+        // Đổi phòng: giữ khung đóng băng, chuyển mờ khi có hình thật lại, quá hạn thì thả cho nền lộ ra.
+        let phase = state.withLock { state -> ZoomSwitchHold.Phase in
+            let hasLive = !state.switching && frames.contains { ($0?.timestamp ?? 0) > state.switchEndedAt }
+            let phase = state.hold.update(
+                switching: state.switching, hasLive: hasLive, now: .milliseconds(Int64(time * 1000)))
+            switch phase {
+            case .holding:
+                if state.pinned == nil { state.pinned = state.latest }
+            case .live:
+                state.pinned = nil
+            case .released:
+                state.pinned = nil
+                state.latest = nil
+            case .fadingIn, .fadingOut:
+                break
+            }
+            return phase
+        }
+        var snapshot: (any MTLTexture)?
+        var snapshotOpacity: Float = 0
+        switch phase {
+        case .holding, .released:
+            state.withLock { _ = $0.inFlight.remove(index) }
+            return
+        case .live:
+            break
+        case .fadingIn(let opacity), .fadingOut(let opacity):
+            snapshot = state.withLock { state in state.pinned.map { state.slots[$0].texture } }
+            snapshotOpacity = Float(opacity)
+            if case .fadingOut = phase {
+                visuals = []
+                frames = []
+            }
+        }
         // Một khung có thể có hai đường (mờ chéo): độ rõ tính theo người, không theo đường.
         var seen = Set<StageTileID>()
         let entries = zip(visuals, frames).compactMap { visual, frame in
@@ -222,7 +272,9 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
         if renderer.style.cornerFraction != corner {
             renderer.style.cornerFraction = corner
         }
-        renderer.encode(tiles, into: slot.texture, clip: area, commandBuffer: buffer)
+        renderer.encode(
+            tiles, into: slot.texture, clip: area, commandBuffer: buffer, snapshot: snapshot,
+            snapshotOpacity: snapshotOpacity)
         // Giữ các khung nguồn tới khi GPU đọc xong.
         let retained = UncheckedBox(tiles.compactMap(\.frame))
         buffer.addCompletedHandler { [weak self] finished in

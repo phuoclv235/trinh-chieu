@@ -85,6 +85,8 @@ import os
     @ObservationIgnored private(set) var client: ZoomBridgeClient?
     @ObservationIgnored private var tracker = ActiveSpeakerTracker()
     @ObservationIgnored private var pickTask: Task<Void, Never>?
+    /// Cầu nối đang đổi phòng (vào phòng phụ, chưa nhận hình lại ở phòng chính): Sân khấu giữ khung cuối.
+    @ObservationIgnored private var roomSwitching = false
     @ObservationIgnored private let startedAt = ContinuousClock.now
     @ObservationIgnored private let logger = Logger(.zoom, "ZoomMeeting")
 
@@ -333,6 +335,8 @@ import os
         director = StageDirector(
             area: director.area, state: director.state, parameters: Self.stageParameters, now: now)
         director.setMotion(stageMotion, at: now)
+        roomSwitching = false
+        stage.setSwitching(false)
         stage.publish(nil, names: [:])
         ribbon.publish(tiles: [], speaker: nil, names: [:])
         board = StageBoardSnapshot(state: director.state, frame: director.frame)
@@ -525,10 +529,23 @@ import os
         pickTask?.cancel()
         pickTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
+                self?.trackRoomSwitch()
                 self?.pickStreams()
                 try? await Task.sleep(for: Self.pickInterval)
             }
         }
+    }
+
+    /// Đổi phòng (đề xuất A 2/1/2027): từ lúc Cầu nối vào phòng phụ tới khi về phòng chính nhận hình lại, Sân khấu trên
+    /// LED giữ khung cuối thay vì xếp lại theo danh sách phòng phụ (``ZoomSwitchHold``).
+    private func trackRoomSwitch() {
+        guard let bridge = client else { return }
+        if bridge.breakout != .none {
+            roomSwitching = true
+        } else if bridge.status == .receiving || bridge.status == .idle || bridge.status == .meetingEnded {
+            roomSwitching = false
+        }
+        stage.setSwitching(roomSwitching)
     }
 
     // MARK: Chọn luồng (người đang nói 720p, màn chia sẻ, các khung của Sân khấu theo cỡ khung)
