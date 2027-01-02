@@ -102,6 +102,17 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
         await refreshWindows(autoSelect: false)
     }
 
+    /// App vừa được kích hoạt lại khi hộp đang ở bước xin quyền: chỉ hỏi ScreenCaptureKit nếu bạn vừa bấm mở Cài đặt hệ
+    /// thống, nên bấm qua lại giữa các app không làm hộp xin quyền của macOS hiện lặp (Phuoc 02/01/2027).
+    func refreshPermissionAfterSettings() async {
+        switch phase {
+        case .needsPermission, .denied: break
+        default: return
+        }
+        guard await ScreenCaptureAccess.confirmAfterSettings() else { return }
+        await refreshWindows(autoSelect: false)
+    }
+
     /// Vùng cắt hiện tại.
     var crop: UnitRect { settings().crop }
 
@@ -157,6 +168,7 @@ struct ZoomSourceSettings: Codable, Equatable, Sendable {
 
     /// Mở đúng trang Ghi màn hình trong Cài đặt hệ thống.
     func openSystemSettings() {
+        ScreenCaptureAccess.expectGrant()
         let url = URL(
             string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
         if let url { NSWorkspace.shared.open(url) }

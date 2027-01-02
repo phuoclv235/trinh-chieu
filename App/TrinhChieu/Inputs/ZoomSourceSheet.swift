@@ -36,7 +36,7 @@ struct ZoomSourceSheet: View {
         // Bật quyền trong Cài đặt hệ thống rồi quay lại app: tự sang bước chọn cửa sổ, không đứng ở bước "chưa có
         // quyền" (Phuoc 30/12).
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            Task { await zoom.refreshPermission(userInitiated: true) }
+            Task { await zoom.refreshPermissionAfterSettings() }
         }
     }
 

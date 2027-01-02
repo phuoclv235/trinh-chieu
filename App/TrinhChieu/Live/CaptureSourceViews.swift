@@ -148,6 +148,7 @@ struct InputSourcesSection: View {
     }
 
     static func openPrivacySettings() {
+        ScreenCaptureAccess.expectGrant()
         let url = "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
         if let link = URL(string: url) { NSWorkspace.shared.open(link) }
     }
