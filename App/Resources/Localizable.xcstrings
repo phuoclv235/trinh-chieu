@@ -70917,7 +70917,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete room “%@”?"
+            "value": "Delete meeting “%@”?"
           }
         }
       }
