@@ -33,16 +33,34 @@ struct QuickBoardStrip: View {
 
     // MARK: - Đầu bảng
 
+    private var title: some View {
+        Text("Quick board").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
+    }
+
     /// "Bảng bấm nhanh · 1 2 3 4 ··· ▭ ─○─ ▯". Phím `⌃1` đến `⌃9` in trên từng ô nên không ghi lại ở đây.
     private func header(all: [QuickBoardResolver.Slot], page: Int) -> some View {
-        HStack(spacing: 8) {
-            Text("Quick board").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
-            pageTabs(all: all, page: page)
-            Spacer(minLength: 8)
-            shapeSlider
+        // Khung Media hẹp (vách giữa kéo sát, vùng dưới 680 điểm thì chia đôi, có khi chỉ ~300 điểm): bỏ dần thanh nấc rồi
+        // tên bảng, để hàng đầu không đẩy cả khung Media tràn ra (Mac Studio 02/01, split 0.73).
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                title
+                pageTabs(all: all, page: page)
+                Spacer(minLength: 8)
+                shapeSlider
+            }
+            HStack(spacing: 8) {
+                title
+                pageTabs(all: all, page: page)
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 8) {
+                pageTabs(all: all, page: page)
+                Spacer(minLength: 0)
+            }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .lineLimit(1)
-        .frame(height: 22)
+        .frame(height: 28)
         .contentShape(Rectangle())
         .contextMenu {
             QuickBoardAddMenu(index: nil)
@@ -124,7 +142,10 @@ struct QuickBoardStrip: View {
                 QuickAddCell(position: page * QuickBoard.pageSize + slots.count, width: width, height: height)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // `minWidth: 0`: khung theo bề rộng được đưa xuống, không theo tổng bề rộng ô. Thiếu nó, khung không bao giờ hẹp
+        // hơn hàng ô vừa dựng, nên giãn khung Media ra rồi thu lại thì bề rộng đo được vẫn giữ số lớn, ô không co và ô cuối
+        // bị đẩy ra ngoài (Phuoc 02/01 19:00).
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .frame(height: height)
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
@@ -206,13 +227,14 @@ private struct QuickPageTab: View {
         } label: {
             VStack(spacing: 1) {
                 Text(verbatim: "\(page + 1)")
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(isSelected ? Palette.text : Palette.text3)
                 Circle()
                     .fill(hasLive ? Palette.accent : (count > 0 ? Palette.text3 : Color.clear))
-                    .frame(width: 3, height: 3)
+                    .frame(width: 4, height: 4)
             }
-            .frame(width: 20, height: 18)
+            // 28 × 24: Phuoc 02/01 19:03 "số bấm 4 trang nhỏ quá" (trước 20 × 18, chữ 10,5).
+            .frame(width: 28, height: 24)
             .background(
                 RoundedRectangle(cornerRadius: 3)
                     .fill(isTargeted ? Palette.accent.opacity(0.25) : (isSelected ? Palette.bgPressed : .clear))
