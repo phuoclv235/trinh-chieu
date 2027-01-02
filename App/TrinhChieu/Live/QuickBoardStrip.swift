@@ -480,22 +480,23 @@ struct QuickSlotCard: View {
     /// Nền của ô: ảnh riêng, màu riêng, hay hình của đích; luôn phủ kín và cắt hai bên khi ô cao.
     @ViewBuilder private func picture(title: String) -> some View {
         if let image = appearance?.image, let info = environment.library?.media[image] {
-            MediaThumbnailView(info: info, bare: true)
+            QuickPressedThumbnail(info: info)
                 .onAppear { requestThumbnail(info) }
-        } else if appearance?.color != nil {
-            tones.base
+        } else if let rgb = appearance?.color.flatMap(QuickTones.rgb) {
+            QuickPressedImages.tone(rgb)
         } else {
             content(title: title)
         }
     }
 
-    /// Số phím lớn dập chìm giữa ô (Phuoc 2027-01-01 "dập chìm", "Mẫu số ở giữa"): màu tối hơn nền, bóng tối ở mép
-    /// trên trong chữ và một đường sáng ở mép dưới.
+    /// Số phím lớn dập giữa ô, kiểu Ép tối (Phuoc chọn 2027-01-02, mẫu `so-dap-moi` hướng 1): hình ô đã ép về dải
+    /// tối, số sáng ngả theo sắc chủ đạo của hình, dập bằng bóng tối ở mép trên và đường sáng mờ ở mép dưới.
     private var number: some View {
         Text(verbatim: "\(keyNumber)")
             .font(.system(size: numberSize, weight: .heavy))
-            .foregroundStyle(tones.number.shadow(.inner(color: .black.opacity(0.5), radius: 0.8, x: 0, y: 1)))
-            .shadow(color: tones.highlight, radius: 0, x: 0, y: 1)
+            .foregroundStyle(numberColor)
+            .shadow(color: .black.opacity(0.6), radius: 0, x: 0, y: -1.3)
+            .shadow(color: .white.opacity(0.3), radius: 0, x: 0, y: 1)
             .offset(y: -height * 0.06)
             .accessibilityHidden(true)
     }
@@ -514,6 +515,29 @@ struct QuickSlotCard: View {
                 .strokeBorder(Palette.accent, lineWidth: 2)
                 .shadow(color: Palette.accent, radius: 4)
         }
+    }
+
+    /// Màu số: theo sắc chủ đạo của hình ô (ảnh đã ép xong), của màu riêng, hay xám sáng trên ô biểu tượng.
+    private var numberColor: Color {
+        if let rgb = appearance?.color.flatMap(QuickTones.rgb), appearance?.image == nil {
+            return QuickPressedImages.number(rgb)
+        }
+        guard let media = pictureMedia else { return QuickPressedImages.number(QuickTones.raised) }
+        let thumbs = environment.mediaThumbnails
+        let _ = thumbs.revision
+        guard let source = thumbs.image(for: media),
+            let pressed = QuickPressedImages.shared.pressed(media, source: source)
+        else { return QuickPressedImages.neutralNumber }
+        return pressed.number
+    }
+
+    /// Media có ảnh làm hình ô: ảnh riêng của ô, không thì media đích (trừ âm thanh).
+    private var pictureMedia: MediaID? {
+        if let image = appearance?.image, environment.library?.media[image] != nil { return image }
+        guard appearance?.color == nil, case .media(let id, let layer) = slot.item.target, layer != .audio,
+            let info = environment.library?.media[id], info.kind != .audio, !info.isGeneratedBackground
+        else { return nil }
+        return id
     }
 
     private var numberSize: CGFloat {
@@ -553,7 +577,7 @@ struct QuickSlotCard: View {
                 if layer == .audio || info.kind == .audio {
                     symbol("waveform")
                 } else {
-                    MediaThumbnailView(info: info, isMissing: !slot.isAvailable, bare: true)
+                    QuickPressedThumbnail(info: info, isMissing: !slot.isAvailable)
                         .onAppear { requestThumbnail(info) }
                 }
             } else {
@@ -575,7 +599,7 @@ struct QuickSlotCard: View {
     /// Ô không có ảnh thu nhỏ: biểu tượng nhỏ ở góc trên trái trên nền tối (số giữa ô vẫn rõ).
     private func symbol(_ name: String) -> some View {
         ZStack(alignment: .topLeading) {
-            Palette.bgRaised
+            QuickPressedImages.tone(QuickTones.raised)
             if appearance?.symbol == nil {
                 Image(systemName: name)
                     .font(.system(size: 11, weight: .light))
@@ -746,25 +770,23 @@ struct QuickSlotCard: View {
     }
 }
 
-/// Màu của ô có màu riêng (mẫu: `tones()`): nhãn trộn trắng 78%, số chìm trộn đen 62%, đường sáng trộn trắng 55%. Ô
-/// không có màu riêng: nhãn trắng, số đen mờ trên hình.
+/// Màu nhãn của ô có màu riêng (mẫu: `tones()`): nhãn trộn trắng 78%, đường sáng trộn trắng 55%. Ô không có màu
+/// riêng: nhãn trắng. Nền và số của ô theo Ép tối (``QuickPressedImages``).
 struct QuickTones {
+    /// Màu gốc (ô chọn màu trong Hình ô); trên ô thì nền là bản ép tối của màu này.
     let base: Color
     let label: Color
-    let number: Color
     let highlight: Color
 
     init(hex: String?) {
         guard let hex, let rgb = Self.rgb(hex) else {
             base = Palette.bgRaised
             label = Color.white.opacity(0.94)
-            number = Color.black.opacity(0.34)
             highlight = Color.white.opacity(0.22)
             return
         }
         base = Self.color(rgb)
         label = Self.color(Self.mix(rgb, toward: 1, by: 0.78))
-        number = Self.color(Self.mix(rgb, toward: 0, by: 0.62), opacity: 0.62)
         highlight = Self.color(Self.mix(rgb, toward: 1, by: 0.55), opacity: 0.35)
     }
 
@@ -779,6 +801,9 @@ struct QuickTones {
     }
 
     typealias RGB = (Double, Double, Double)
+
+    /// `Palette.bgRaised` (#2A2C33), nền của ô không có hình, trước khi ép tối.
+    static let raised: RGB = (0x2A / 255.0, 0x2C / 255.0, 0x33 / 255.0)
 
     static func mix(_ rgb: RGB, toward target: Double, by amount: Double) -> RGB {
         (

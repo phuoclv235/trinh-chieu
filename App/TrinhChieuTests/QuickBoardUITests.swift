@@ -1,3 +1,4 @@
+import CoreGraphics
 import CoreModel
 import Foundation
 import Testing
@@ -57,6 +58,27 @@ struct QuickBoardUITests {
         #expect(QuickTones.rgb("xanh") == nil)
         let light = QuickTones.mix((0, 0, 0), toward: 1, by: 0.78)
         #expect(abs(light.0 - 0.78) < 0.0001)
+    }
+
+    @Test("Ép tối: ảnh trắng thành xám tối, số sáng; ảnh hỏng không văng")
+    func pressedImage() throws {
+        let side = 8
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let ctx = try #require(
+            CGContext(
+                data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
+        ctx.fill(CGRect(x: 0, y: 0, width: side, height: side))
+        let white = try #require(ctx.makeImage())
+        let (pressed, dominant) = try #require(QuickPressedImages.press(white))
+        #expect(pressed.width == side && pressed.height == side)
+        let data = try #require(pressed.dataProvider?.data as Data?)
+        // Trắng ép về độ sáng 30% (khoảng 77/255), sai số của bảng màu 3D.
+        #expect(abs(Int(data[0]) - 77) <= 4)
+        #expect(dominant.red > 0.9)
+        let number = QuickPressedTone.number(dominant: dominant)
+        #expect(QuickPressedTone.contrast(number, QuickPressedTone.tone((1, 1, 1))) >= 4.5)
     }
 
     @Test("Nhãn loại ô ở chú giải: media không có, trang, bài, thao tác có")
