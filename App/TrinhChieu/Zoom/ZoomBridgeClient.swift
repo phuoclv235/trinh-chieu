@@ -110,6 +110,8 @@ import os
     /// Cầu nối đang mở đã bị xếp qua phòng phụ (tin `room`). Sự cố 31/12/2026: Rời rồi Vào lại trên Cầu nối đó thì
     /// không vào được, nên lần vào sau mở Cầu nối mới (SDK sạch) thay vì dùng lại.
     @ObservationIgnored private var bridgeSwitchedRoom = false
+    /// Cầu nối đang ở phòng phụ của Zoom (tin `room`), để ô Zoom báo đúng thay vì "chưa có ai bật camera".
+    private(set) var breakout = ZoomBreakoutPresence.none
     @ObservationIgnored private var meeting: (number: String, passcode: String)?
     @ObservationIgnored private var policy = ZoomBridgeRestartPolicy()
     @ObservationIgnored private var watchdog: Task<Void, Never>?
@@ -256,6 +258,7 @@ import os
     }
 
     func leave() {
+        breakout = .none
         meeting = nil
         restartTask?.cancel()
         joinDeadline?.cancel()
@@ -423,6 +426,7 @@ import os
     private func tearDown() {
         isOpen = false
         bridgeSwitchedRoom = false
+        breakout = .none
         generation += 1
         watchdog?.cancel()
         joinDeadline?.cancel()
@@ -582,6 +586,7 @@ import os
             }
         case "room":
             bridgeSwitchedRoom = true
+            breakout = breakout.after(room: event.state, code: event.code)
             let code = event.code ?? 0
             if event.state == "rejoinMain" {
                 // giữ tiếng Việt: nhật ký
@@ -655,6 +660,7 @@ import os
             status = .reconnecting(attempt: max(1, policy.attempts))
         case "ended":
             joinDeadline?.cancel()
+            breakout = .none
             roster = .empty
             resetRoomSpotlight()
             // SDK báo "kết thúc" ngay sau lỗi vào phòng (phòng không có): giữ lời báo lỗi, đúng nguyên nhân hơn.

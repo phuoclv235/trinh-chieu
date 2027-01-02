@@ -78185,6 +78185,28 @@
           }
         }
       }
+    },
+    "Đang ở phòng phụ, Hệ thống đang đưa Oneway Studio về phòng chính…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In a breakout room, bringing Oneway Studio back to the main session…"
+          }
+        }
+      }
+    },
+    "Đang ở phòng phụ, chờ chủ phòng đưa về phòng chính.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In a breakout room, waiting for the host to bring it back to the main session."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

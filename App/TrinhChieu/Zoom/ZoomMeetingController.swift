@@ -146,6 +146,8 @@ import os
     var joinedAsAccount: Bool { client?.joinedWithZAK ?? false }
     /// Zoom từ chối ZAK, Cầu nối đã vào lại như khách.
     var accountRejected: Bool { client?.zakRejected ?? false }
+    /// Cầu nối đang ở phòng phụ của Zoom (ô Zoom báo thay "chưa có ai bật camera").
+    var breakout: ZoomBreakoutPresence { client?.breakout ?? .none }
 
     var status: ZoomSessionStatus {
         if let client { return client.status }

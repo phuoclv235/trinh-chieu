@@ -53,6 +53,10 @@
     int _returnAttempts;
     /// Đã dùng cách cuối (rời rồi vào lại phòng chính) cho lần xếp phòng phụ này; vào lại vẫn bị đưa vào phòng phụ thì ở lại.
     BOOL _boRejoinUsed;
+    /// Vừa về phòng chính bằng `leaveBO`: thử thật 2/1/2027 sau đó mất quyền ghi cục bộ, không có hình.
+    BOOL _returnedByLeaveBO;
+    /// Đang chờ quyền ghi cục bộ sau khi xin: kiểm lại mỗi 2 giây, phòng khi SDK không gọi lại delegate.
+    int _privilegePolls;
     NSString *_lastState;
     /// Luồng Hệ thống muốn nhận (lệnh `subscribe` cuối), áp lại khi có quyền ghi.
     NSArray<NSDictionary *> *_wanted;
@@ -463,10 +467,11 @@
     [self reattachMicAfter:3.0 reason:@"roomChange"];
     if (raw == 14) {
         // Phuoc chọn 31/12/2026: Oneway Studio là hình và tiếng hội trường cho phòng chính, bị xếp vào phòng phụ thì tự
-        // về phòng chính. SDK chỉ cho rời phòng phụ khi đã vào hẳn phiên mới và có quyền người dự: thử tới 60 giây,
+        // về phòng chính. SDK chỉ cho rời phòng phụ khi đã vào hẳn phiên mới và có quyền người dự hay trợ lý: thử tới
+        // 22 giây (thử thật 2/1/2027: có quyền thì tới sau khoảng 1,5 giây), hết thì rời rồi vào lại,
         // và tự đóng bảng "trạng thái hoạt động" của SDK (thử thật 1/1/2027) nếu nó hiện.
         _returnAttempts = 0;
-        for (NSNumber *delay in @[@2, @6, @15, @25, @40, @60]) {
+        for (NSNumber *delay in @[@2, @4, @7, @11, @16, @22]) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)),
                 dispatch_get_main_queue(), ^{ [self returnToMainSession]; });
         }
@@ -493,6 +498,19 @@
     id controller = [ms respondsToSelector:controllerSel] ? ((id (*)(id, SEL))objc_msgSend)(ms, controllerSel) : nil;
     id attendee = [controller respondsToSelector:attendeeSel]
         ? ((id (*)(id, SEL))objc_msgSend)(controller, attendeeSel) : nil;
+    // Thử thật 2/1/2027: vốn là đồng chủ trì thì SDK không cấp quyền người dự phòng phụ (người dự nil suốt 60 giây).
+    // Đồng chủ trì trong phòng phụ có quyền trợ lý (`getBOMeetingAssistant`), cũng có `leaveBO`, không cần chủ phòng cho.
+    if (![attendee respondsToSelector:leaveSel]) {
+        SEL assistantSel = NSSelectorFromString(@"getBOMeetingAssistant");
+        id assistant = [controller respondsToSelector:assistantSel]
+            ? ((id (*)(id, SEL))objc_msgSend)(controller, assistantSel) : nil;
+        if ([assistant respondsToSelector:leaveSel]) {
+            int e = ((int (*)(id, SEL))objc_msgSend)(assistant, leaveSel);
+            NSLog(@"Cầu nối Zoom: tự về phòng chính bằng quyền trợ lý phòng phụ = %d", e);
+            if (e == ZoomSDKError_Success) { _returnAttempts = 6; _returnedByLeaveBO = YES; }
+            return;
+        }
+    }
     if (![attendee respondsToSelector:leaveSel]) {
         NSLog(@"Cầu nối Zoom: chưa có quyền người dự phòng phụ (lần %d), chờ thử lại", _returnAttempts);
         NSLog(@"Cầu nối Zoom: bộ điều khiển phòng phụ %@, người dự %@", controller ? @"có" : @"nil", attendee ? @"có" : @"nil");
@@ -508,7 +526,7 @@
     }
     int e = ((int (*)(id, SEL))objc_msgSend)(attendee, leaveSel);
     NSLog(@"Cầu nối Zoom: tự về phòng chính = %d", e);
-    if (e == ZoomSDKError_Success) _returnAttempts = 6;
+    if (e == ZoomSDKError_Success) { _returnAttempts = 6; _returnedByLeaveBO = YES; }
 }
 
 // MARK: Bảng nhắc của SDK, quyền phòng phụ
@@ -517,10 +535,17 @@
 - (void)attachSessionDelegates:(NSString *)when {
     ZoomSDKReminderController *reminder = ZoomSDK.sharedSDK.getReminderHelper;
     ZoomSDKNewBreakoutRoomController *bo = ZoomSDK.sharedSDK.getMeetingService.getNewBreakoutRoomController;
+    ZoomSDKMeetingService *ms = ZoomSDK.sharedSDK.getMeetingService;
     reminder.delegate = self;
     bo.delegate = self;
-    NSLog(@"Cầu nối Zoom: gán delegate (%@): bảng nhắc %@, phòng phụ %@ %p, người dự %@", when,
-        reminder ? @"có" : @"nil", bo ? @"có" : @"nil", bo, bo.getBOMeetingAttendee ? @"có" : @"nil");
+    // Phiên mới sau khi đổi phòng có thể dựng bộ ghi, bộ thao tác mới: gán lại để không lỡ tin quyền ghi, đồng chủ trì.
+    ms.delegate = self;
+    ms.getMeetingActionController.delegate = self;
+    ms.getRecordController.delegate = self;
+    ms.getASController.delegate = self;
+    NSLog(@"Cầu nối Zoom: gán delegate (%@): bảng nhắc %@, phòng phụ %@ %p, người dự %@, trợ lý %@, bộ ghi %p", when,
+        reminder ? @"có" : @"nil", bo ? @"có" : @"nil", bo, bo.getBOMeetingAttendee ? @"có" : @"nil",
+        bo.getBOMeetingAssistant ? @"có" : @"nil", ms.getRecordController);
 }
 
 /// Bảng "Trạng thái hoạt động của bạn đang được chia sẻ với người chủ trì" (nút "Rời khỏi phòng", "Đã hiểu") là cửa sổ
@@ -581,6 +606,14 @@
 }
 
 /// Đã vào hẳn phòng phụ, có quyền người dự: lúc này `leaveBO` mới chạy được. Thử về phòng chính lại từ đầu.
+- (void)onHasAssistantPermission:(ZoomSDKBOMeetingAssistant *)assistantObject {
+    NSLog(@"Cầu nối Zoom: có quyền trợ lý phòng phụ");
+    if (!_inBreakout || _leaving) return;
+    _returnAttempts = 0;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(),
+        ^{ [self returnToMainSession]; });
+}
+
 - (void)onHasAttendeePermission:(ZoomSDKBOMeetingAttendee *)attendeeObject {
     NSLog(@"Cầu nối Zoom: có quyền người dự phòng phụ");
     if (!_inBreakout || _leaving) return;
@@ -601,7 +634,7 @@
     }
     _boRejoinUsed = YES;
     _roomSwitchRejoined = NO;
-    NSLog(@"Cầu nối Zoom: không có quyền người dự phòng phụ sau 60 giây, rời rồi vào lại phòng chính");
+    NSLog(@"Cầu nối Zoom: không có quyền rời phòng phụ sau 22 giây, rời rồi vào lại phòng chính");
     [self emit:@{@"ev": @"room", @"state": @"rejoinMain", @"code": @(-2)}];
     [ZoomSDK.sharedSDK.getMeetingService leaveMeetingWithCmd:LeaveMeetingCmd_Leave];
 }
@@ -618,7 +651,7 @@
     [self tryStartRaw];
     if (!_rawStarted) {
         [self status:@"needsPermission"];
-        [ZoomSDK.sharedSDK.getMeetingService.getRecordController requestLocalRecordingPrivilege];
+        [self requestPrivilege];
     }
 }
 
@@ -718,7 +751,7 @@
     [self tryStartRaw];
     if (!_rawStarted) {
         [self status:@"needsPermission"];
-        [ZoomSDK.sharedSDK.getMeetingService.getRecordController requestLocalRecordingPrivilege];
+        [self requestPrivilege];
     }
 }
 
@@ -749,7 +782,32 @@
 }
 
 - (void)onLocalRecordingPrivilegeRequestStatus:(ZoomSDKRequestLocalRecordingStatus)status {
+    NSLog(@"Cầu nối Zoom: trả lời xin quyền ghi cục bộ = %d (0 cho, 1 từ chối, 2 quá hạn)", (int)status);
     [self tryStartRaw];
+}
+
+/// Xin quyền ghi cục bộ, ghi nhật ký kết quả, rồi kiểm lại mỗi 2 giây trong 60 giây (SDK có lúc không gọi lại delegate
+/// sau khi đổi phòng). Mỗi lượt chỉ xin một lần, không làm phiền chủ phòng.
+- (void)requestPrivilege {
+    ZoomSDKMeetingRecordController *rc = ZoomSDK.sharedSDK.getMeetingService.getRecordController;
+    ZoomSDKError can = rc.canStartRawRecording;
+    ZoomSDKError e = [rc requestLocalRecordingPrivilege];
+    NSLog(@"Cầu nối Zoom: xin quyền ghi cục bộ: được ghi = %d, xin = %d, vừa về bằng leaveBO = %d", (int)can, (int)e,
+        _returnedByLeaveBO);
+    _returnedByLeaveBO = NO;
+    _privilegePolls = 30;
+    [self pollPrivilege];
+}
+
+- (void)pollPrivilege {
+    if (_rawStarted || !_inMeeting || _leaving || _privilegePolls <= 0) return;
+    _privilegePolls--;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (self->_rawStarted || !self->_inMeeting || self->_leaving) return;
+        [self tryStartRaw];
+        if (self->_rawStarted) NSLog(@"Cầu nối Zoom: đã có quyền ghi cục bộ (kiểm lại), nhận hình");
+        else [self pollPrivilege];
+    });
 }
 
 - (void)onMeetingCoHostChanged:(unsigned int)userID isCoHost:(BOOL)isCoHost {
