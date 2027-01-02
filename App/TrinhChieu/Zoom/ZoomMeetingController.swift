@@ -540,7 +540,7 @@ import os
     /// LED giữ khung cuối thay vì xếp lại theo danh sách phòng phụ (``ZoomSwitchHold``).
     private func trackRoomSwitch() {
         guard let bridge = client else { return }
-        if bridge.breakout != .none {
+        if bridge.breakout.inBreakout {
             roomSwitching = true
         } else if bridge.status == .receiving || bridge.status == .idle || bridge.status == .meetingEnded {
             roomSwitching = false

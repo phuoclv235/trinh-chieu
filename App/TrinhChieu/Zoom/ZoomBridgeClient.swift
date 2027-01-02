@@ -112,6 +112,7 @@ import os
     @ObservationIgnored private var bridgeSwitchedRoom = false
     /// Cầu nối đang ở phòng phụ của Zoom (tin `room`), để ô Zoom báo đúng thay vì "chưa có ai bật camera".
     private(set) var breakout = ZoomBreakoutPresence.none
+    @ObservationIgnored private var regainTask: Task<Void, Never>?
     /// Phiên trước trên Cầu nối đang mở đã xong êm (đã vào phòng hẳn, hay chưa từng vào). Phuoc 1/1/2027: vào phòng có phòng
     /// chờ thì kẹt, quá hạn hay Rời lúc còn ở phòng chờ, rồi vào phòng khác cũng không được. SDK có thể còn giữ phiên dở,
     /// nên lần vào sau mở Cầu nối mới (SDK sạch) thay vì dùng lại.
@@ -437,6 +438,16 @@ import os
         connection?.remoteObjectProxyWithErrorHandler(onError) as? ZoomBridgeServiceXPC
     }
 
+    /// Vừa về phòng chính: thôi báo "đang nhận lại hình" sau ``ZoomBreakoutPresence/regainWindow`` nếu chưa đổi.
+    private func clearRegainingLater() {
+        regainTask?.cancel()
+        regainTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: ZoomBreakoutPresence.regainWindow)
+            guard !Task.isCancelled, let self, self.breakout == .regaining else { return }
+            self.breakout = .none
+        }
+    }
+
     private func tearDown() {
         isOpen = false
         bridgeSwitchedRoom = false
@@ -603,6 +614,7 @@ import os
         case "room":
             bridgeSwitchedRoom = true
             breakout = breakout.after(room: event.state, code: event.code)
+            if breakout == .regaining { clearRegainingLater() }
             let code = event.code ?? 0
             if event.state == "rejoinMain" {
                 // giữ tiếng Việt: nhật ký

@@ -78526,6 +78526,16 @@
           }
         }
       }
+    },
+    "Đã về phòng chính, đang nhận lại hình…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back in the main room, getting video again…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
