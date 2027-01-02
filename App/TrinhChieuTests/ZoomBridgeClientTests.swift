@@ -219,6 +219,27 @@ struct ZoomBridgeClientTests {
         try await until { client.status == .receiving }
     }
 
+    @Test("Gỡ micro ảo vì đổi phòng (2/1/2027): sổ sự cố không ghi; sau đó vẫn không gửi được thì ghi một lần")
+    func roomChangeAudioIsNotAnIncident() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        var stalls = 0
+        client.onSendAudioStall = { stalls += 1 }
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        func audio(_ state: String, _ failure: String? = nil) {
+            fake.emit(ZoomBridgeWire.Event(ev: "sendAudio", state: state, failure: failure).encoded())
+        }
+        audio("sending")
+        audio("recovering", "roomChange")
+        try await until { client.sendAudioState == "recovering" }
+        #expect(stalls == 0)
+        audio("waiting")
+        audio("recovering", "notStarted")
+        try await until { client.sendAudioReason == "notStarted" }
+        #expect(stalls == 1)
+    }
+
     @Test("Chờ hộp hỏi quyền Keychain (2/1/2027): không tính quá hạn, không tốn lượt thử lại")
     func keychainWaitDoesNotTimeOut() async throws {
         let fake = FakeBridge()

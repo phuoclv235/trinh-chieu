@@ -123,6 +123,8 @@ import os
     /// Lần vào phòng này đã tự thử lại sau quá hạn chưa (thử thật 2/1/2027: SDK kẹt ở Connecting, không mã lỗi, khi vào
     /// lại ít phút sau khi rời hay lần đầu sau khi cài gói Cầu nối mới). Đặt lại mỗi lần người điều khiển bấm Vào.
     @ObservationIgnored private var timeoutRetried = false
+    /// Tiếng gửi đang gắn lại vì đổi phòng (chưa tính là sự cố).
+    @ObservationIgnored private var sendAudioRoomChange = false
     /// macOS đang hỏi quyền Keychain (đọc khoá Zoom, mã đăng nhập chưa xong): không tính quá hạn vào phòng.
     @ObservationIgnored private let keychainWaiting: @MainActor () -> Bool
     @ObservationIgnored private var restartTask: Task<Void, Never>?
@@ -613,7 +615,15 @@ import os
         case "audio":
             audioState = event.state
         case "sendAudio":
-            if ZoomSendAudioHealth.troubleStarted(from: sendAudioState, to: event.state) { onSendAudioStall?() }
+            // Thử thật 2/1/2027: Cầu nối gỡ micro ảo lúc đổi phòng (`roomChange`) là chủ ý, gắn lại ngay khi vào phiên mới;
+            // sổ sự cố không ghi "phòng không nhận tiếng" cho lần này. Sau đó vẫn hỏng (notStarted, stalled) mới ghi.
+            if event.failure == "roomChange" {
+                sendAudioRoomChange = true
+            } else {
+                let from = sendAudioRoomChange ? nil : sendAudioState
+                if ZoomSendAudioHealth.troubleStarted(from: from, to: event.state) { onSendAudioStall?() }
+                sendAudioRoomChange = false
+            }
             sendAudioState = event.state
             sendAudioReason = event.failure
             sendAudioCode = event.code
