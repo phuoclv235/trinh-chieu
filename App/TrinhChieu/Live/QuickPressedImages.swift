@@ -21,6 +21,10 @@ import os
     nonisolated static let blurSigma: Double = 2
     nonisolated static let cubeSize = 32
 
+    /// Kết quả ép một ảnh: ảnh đã ép, sắc chủ đạo, điểm sáng nhất. Một tên cho cả `press` và `finish`, để đổi hình dạng
+    /// thì trình biên dịch bắt cả hai (CI-85).
+    typealias Made = (image: CGImage, dominant: QuickPressedTone.RGB, brightest: QuickPressedTone.RGB)
+
     struct Pressed {
         let source: CGImage
         let image: CGImage
@@ -53,7 +57,7 @@ import os
         }
     }
 
-    private func finish(_ id: MediaID, source: CGImage, made: (CGImage, QuickPressedTone.RGB)?) {
+    private func finish(_ id: MediaID, source: CGImage, made: Made?) {
         guard working[id] === source else { return }
         working[id] = nil
         guard let made else {
@@ -61,7 +65,7 @@ import os
             return
         }
         if entries[id] == nil { order.append(id) }
-        entries[id] = Pressed(source: source, image: made.0, dominant: made.1, brightest: made.2)
+        entries[id] = Pressed(source: source, image: made.image, dominant: made.dominant, brightest: made.brightest)
         if order.count > Self.capacity {
             entries[order.removeFirst()] = nil
         }
@@ -105,7 +109,7 @@ import os
     /// Ảnh ép tối, sắc chủ đạo và điểm sáng nhất. Ảnh có vùng trong suốt được đặt lên nền tối trước (PNG lớp phủ).
     nonisolated static func press(
         _ source: CGImage
-    ) -> (CGImage, QuickPressedTone.RGB, QuickPressedTone.RGB)? {
+    ) -> Made? {
         guard source.width > 0, source.height > 0, !Task.isCancelled else { return nil }
         let input = CIImage(cgImage: source, options: [.colorSpace: NSNull()])
         let extent = input.extent
