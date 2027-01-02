@@ -38,6 +38,11 @@ struct PaletteTemplateTests {
             query: "", scriptureParse: nil, scripture: nil, hits: [], commands: [row], planItems: [], recents: [],
             commandUsage: [:])
         #expect(!sections.flatMap(\.rows).map(\.target).contains(.quickItem(id: id)))
+        let edit = PaletteCommand(
+            id: .editQuickItem, title: "Sửa ô ⌃1: Biểu trưng", keywords: ["sua o"], quickItemID: id)
+        #expect(edit.target == .editQuickItem(id: id))
+        #expect(edit.target.key == "quick-edit:\(id.uuidString)")
+        #expect(!edit.target.hasSecondaryAction && !edit.target.isRecordable)
     }
 
     @Test("Dòng Thao tác nhanh (TD.4 PR 2b) mang đích macro, không vào danh sách dùng gần đây")

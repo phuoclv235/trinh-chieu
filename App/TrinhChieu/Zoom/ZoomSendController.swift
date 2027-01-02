@@ -194,16 +194,21 @@ enum ZoomSendState: Equatable, Sendable {
         audioWatch.noteDetail(reason: client.sendAudioReason, code: client.sendAudioCode)
         let problem = audioWatch.update(
             wanted: wanted, inMeeting: inMeeting, state: client.sendAudioState, at: ContinuousClock.now - clockOrigin)
-        reportAudio(problem)
+        reportAudio(problem, sendAudioState: client.sendAudioState)
     }
 
-    private func reportAudio(_ problem: ZoomAudioSendWatch.Problem?) {
+    private func reportAudio(_ problem: ZoomAudioSendWatch.Problem?, sendAudioState: String? = nil) {
         let message = problem?.message
         guard warnings?.zoomAudioProblem != message else { return }
         if let message {
             logger.error("Cảnh báo tiếng gửi Zoom: \(message, privacy: .public)")
         } else if warnings?.zoomAudioProblem != nil {
-            logger.info("Tiếng gửi Zoom đã chạy lại")
+            // Thử thật 2/1/2027: hết cảnh báo không có nghĩa là đã gửi (Cầu nối còn "waiting" sau khi gắn lại micro).
+            if sendAudioState == "sending" {
+                logger.info("Tiếng gửi Zoom đã chạy lại")
+            } else {
+                logger.info("Hết cảnh báo tiếng gửi Zoom, Cầu nối báo \(sendAudioState ?? "-", privacy: .public)")
+            }
         }
         warnings?.zoomAudioProblem = message
     }

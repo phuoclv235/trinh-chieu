@@ -242,45 +242,55 @@ private struct QuickAddCell: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var isTargeted = false
     @State private var isHovered = false
+    @State private var isAdding = false
 
     var body: some View {
-        // Khung nét đứt vẽ ngoài `Menu`: trên macOS nhãn của `Menu` kiểu nút chỉ giữ chữ và biểu tượng, khung vẽ trong
-        // nhãn bị bỏ (Mac Studio 01/01: ô "+" chỉ còn dấu cộng).
-        RoundedRectangle(cornerRadius: Metrics.radius)
-            .strokeBorder(
-                // `lineStrong` trùng màu nút (#2A2C33) nên gần như mất trên nền khung: dùng chữ mờ cho nét đứt.
-                isTargeted ? Palette.accent : (isHovered ? Palette.text3 : Palette.text3.opacity(0.5)),
-                style: StrokeStyle(lineWidth: 1, dash: isTargeted ? [] : [3, 2])
-            )
-            .frame(width: width, height: height)
-            .overlay {
-                Menu {
-                    QuickBoardAddMenu(index: position)
-                } label: {
+        // Cả ô là một nút (Phuoc 01/01: "chỉ cho click vào dấu +, chứ chưa cho click vào ô có dấu +"): `Menu` kiểu nút
+        // của macOS chỉ nhận bấm trên nhãn, nên ô mở bảng nổi chọn nội dung; chuột phải vẫn có menu cũ.
+        Button {
+            isAdding = true
+        } label: {
+            RoundedRectangle(cornerRadius: Metrics.radius)
+                .strokeBorder(
+                    // `lineStrong` trùng màu nút (#2A2C33) nên gần như mất trên nền khung: dùng chữ mờ cho nét đứt.
+                    isTargeted || isAdding
+                        ? Palette.accent : (isHovered ? Palette.text3 : Palette.text3.opacity(0.5)),
+                    style: StrokeStyle(lineWidth: 1, dash: isTargeted ? [] : [3, 2])
+                )
+                .background(
+                    RoundedRectangle(cornerRadius: Metrics.radius)
+                        .fill(isHovered || isAdding ? Palette.bgHover.opacity(0.55) : Color.clear)
+                )
+                .overlay {
                     Image(systemName: "plus")
                         .font(.system(size: 13, weight: .light))
-                        .foregroundStyle(isHovered || isTargeted ? Palette.text2 : Palette.text3)
+                        .foregroundStyle(isHovered || isTargeted || isAdding ? Palette.text2 : Palette.text3)
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .menuHover(radius: Metrics.radius)
                 .frame(width: width, height: height)
                 .contentShape(Rectangle())
-            }
-            .onHover { isHovered = $0 }
-            .help(
-                Text(
-                    verbatim: UIText.s(
-                        "Thêm ô ⌃%@: kéo media, trang, bài hát vào đây, hoặc bấm để ghim Thao tác nhanh",
-                        "\(position % QuickBoard.pageSize + 1)"))
-            )
-            .accessibilityLabel(Text("Thêm ô"))
-            .dropDestination(for: String.self) { values, _ in
-                guard let value = values.first else { return false }
-                return environment.dropOnQuickBoard(value, at: position)
-            } isTargeted: {
-                isTargeted = $0
-            }
+        }
+        .buttonStyle(.plain)  // tự đổi màu khi rê
+        .contextMenu { QuickBoardAddMenu(index: position) }
+        .popover(isPresented: $isAdding, arrowEdge: .bottom) {
+            QuickAddPanel(position: position) { isAdding = false }
+        }
+        .onChange(of: isAdding) { _, open in
+            if !open { QuickPopoverFocus.release() }
+        }
+        .onHover { isHovered = $0 }
+        .help(
+            Text(
+                verbatim: UIText.s(
+                    "Thêm ô ⌃%@: kéo media, trang, bài hát vào đây, hoặc bấm để ghim Thao tác nhanh",
+                    "\(position % QuickBoard.pageSize + 1)"))
+        )
+        .accessibilityLabel(Text("Thêm ô"))
+        .dropDestination(for: String.self) { values, _ in
+            guard let value = values.first else { return false }
+            return environment.dropOnQuickBoard(value, at: position)
+        } isTargeted: {
+            isTargeted = $0
+        }
     }
 }
 
@@ -345,9 +355,7 @@ struct QuickSlotCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
     @State private var isTargeted = false
-    @State private var isRenaming = false
-    @State private var isStyling = false
-    @State private var draftTitle = ""
+    @State private var isEditing = false
 
     /// Ô thấp hơn mức này thì không in nhãn (nhãn đè số).
     static let labelMinHeight: CGFloat = 34
@@ -355,6 +363,17 @@ struct QuickSlotCard: View {
     static let tagMinWidth: CGFloat = 52
 
     private var keyNumber: Int { slot.index % QuickBoard.pageSize + 1 }
+
+    /// Bảng Sửa ô mở từ chuột phải hay từ `⌘K` ("Sửa ô ⌃n: …").
+    private var editorShown: Binding<Bool> {
+        Binding(
+            get: { isEditing || environment.editingQuickItemID == slot.item.id },
+            set: { shown in
+                guard !shown else { return }
+                isEditing = false
+                if environment.editingQuickItemID == slot.item.id { environment.editingQuickItemID = nil }
+            })
+    }
     private var appearance: QuickAppearance? { slot.item.appearance }
     private var tones: QuickTones { QuickTones(hex: appearance?.color) }
 
@@ -423,23 +442,11 @@ struct QuickSlotCard: View {
         }
         .contextMenu { menu }
         .help(Text(verbatim: helpText(title)))
-        .popover(isPresented: $isStyling, arrowEdge: .bottom) {
-            QuickAppearanceEditor(itemID: slot.item.id, keyNumber: keyNumber)
+        .popover(isPresented: editorShown, arrowEdge: .bottom) {
+            QuickCellEditor(itemID: slot.item.id) { editorShown.wrappedValue = false }
         }
-        .alert(Text("Đổi tên ô"), isPresented: $isRenaming) {
-            TextField(text: $draftTitle) { Text("Tên ô") }
-            Button {
-                environment.renameQuickItem(slot.item.id, to: draftTitle)
-            } label: {
-                Text("Đổi tên")
-            }
-            Button(role: .cancel) {
-                isRenaming = false
-            } label: {
-                Text("Huỷ")
-            }
-        } message: {
-            Text("Để trống thì dùng lại tên của đích.")
+        .onChange(of: editorShown.wrappedValue) { _, open in
+            if !open { QuickPopoverFocus.release() }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "⌃\(keyNumber) \(title)"))
@@ -630,16 +637,9 @@ struct QuickSlotCard: View {
         let editable = environment.canEditQuickBoard
         if slot.isPinned {
             Button {
-                draftTitle = slot.item.title ?? ""
-                isRenaming = true
+                isEditing = true
             } label: {
-                Text("Đổi tên…")
-            }
-            .disabled(!editable)
-            Button {
-                isStyling = true
-            } label: {
-                Text("Hình ô…")
+                Text("Sửa ô…")
             }
             .disabled(!editable)
             if case .media(let id, let layer) = slot.item.target, layer != .audio {
@@ -772,9 +772,8 @@ struct QuickTones {
 
 /// Bảng "Hình ô" (chuột phải ô › Hình ô…): Media (hình của đích), Biểu tượng (màu + biểu tượng), Ảnh (ảnh trong thư
 /// viện). Đổi là lưu ngay.
-private struct QuickAppearanceEditor: View {
+struct QuickAppearanceSection: View {
     let itemID: UUID
-    let keyNumber: Int
     @Environment(AppEnvironment.self) private var environment
     /// Chế độ vừa chọn ở thanh phân đoạn (thư viện chưa có ảnh thì chọn Ảnh chưa lưu gì).
     @State private var picked: Mode?
@@ -805,31 +804,32 @@ private struct QuickAppearanceEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: UIText.s("Hình ô ⌃%@", "\(keyNumber)"))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Palette.text)
-            Picker(selection: Binding(get: { mode }, set: { choose($0) })) {
-                Text("Media").tag(Mode.media)
-                Text("Biểu tượng").tag(Mode.symbol)
-                Text("Ảnh").tag(Mode.image)
-            } label: {
-                Text("Hình ô")
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            // Thanh phân đoạn của app (vạch cam), giãn đúng bề ngang bảng. `Picker(.segmented)` của hệ thống đòi bề
+            // ngang riêng lớn hơn bảng nổi nên đẩy cả bảng tràn, cắt mép trái, và tô xanh dương hệ thống (ảnh Phuoc 01/01).
+            SegmentedChoice(
+                options: [
+                    .init(value: Mode.media, title: UIText.s("Media")),
+                    .init(value: Mode.symbol, title: UIText.s("Biểu tượng")),
+                    .init(value: Mode.image, title: UIText.s("Ảnh")),
+                ],
+                selection: Binding(get: { mode }, set: { choose($0) }),
+                accessibilityTitle: Text("Hình ô"),
+                small: true,
+                fills: true
+            )
+            .frame(maxWidth: .infinity)
             switch mode {
             case .media:
                 Text("Ô dùng hình của media, trang hay bài đã ghim.")
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text3)
+                    .fixedSize(horizontal: false, vertical: true)
             case .symbol:
                 symbolPicker
             case .image:
                 imagePicker
             }
         }
-        .padding(12)
-        .frame(width: 252)
     }
 
     private var symbolPicker: some View {
@@ -1055,5 +1055,18 @@ final class QuickPulseView: NSView {
         pulse.repeatCount = .infinity
         pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         layer.add(pulse, forKey: Self.pulseKey)
+    }
+}
+
+/// Bảng nổi của Bảng bấm nhanh đóng thì không để con trỏ gõ rơi vào ô chữ nào của cửa sổ (Mac Studio 02/01: sau `↩`
+/// con trỏ nhảy vào ô "Thông báo cho người đứng trên bục", phím tắt khi đang nhóm thành chữ). Trả về cửa sổ, để phím
+/// Trực tiếp chạy như trước khi mở bảng.
+enum QuickPopoverFocus {
+    @MainActor static func release() {
+        DispatchQueue.main.async {
+            guard let window = NSApp.keyWindow, window.firstResponder is NSText
+            else { return }
+            window.makeFirstResponder(nil)
+        }
     }
 }

@@ -12,6 +12,9 @@ public enum PlacedLayer: String, Sendable, Hashable, Codable, CaseIterable {
     case zoom
     /// Phụ đề phiên dịch.
     case captions
+    /// Dải Zoom (TB.6) khi lớp Zoom đang ở kiểu Dải (Phuoc 2026-12-31 chọn A "Luôn đè"). Không thuộc Cảnh nên không
+    /// "Lưu vào Cảnh…" được; ``OutputLook/applying(_:zoomInput:)`` bỏ qua khối này.
+    case ribbon
 }
 
 /// Cỡ và chỗ của một khối, toạ độ đơn vị theo vùng xem chính của Cảnh (như ``LookRegion/frame``).
@@ -279,7 +282,7 @@ public struct LivePlacementGeometry: Sendable, Equatable {
 
 extension SceneResolver {
     /// Khối `layer` trên Màn LED lúc này. `nil` khi không chỉnh được: lớp Zoom không có nguồn hay đang ở kiểu Dải Zoom
-    /// (Dải có kiểu riêng), Cảnh ẩn vùng của khối.
+    /// (khi đó chỉnh khối ``PlacedLayer/ribbon``), Cảnh ẩn vùng của khối, Dải Zoom chưa lên.
     public func livePlacementGeometry(
         _ layer: PlacedLayer, state: ShowState, provider: any ShowContentProvider
     ) -> LivePlacementGeometry? {
@@ -307,6 +310,25 @@ extension SceneResolver {
             return LivePlacementGeometry(
                 lookID: stored.id, isBuiltIn: provider.look(stored.id) == nil, canvas: canvas, area: area,
                 frame: region?.frame ?? OutputLook.defaultCaptionFrame, bleed: false, isPlaced: placed != nil)
+        case .ribbon:
+            let viewing = provider.viewingArea(for: target)
+            guard let ribbon = Self.ribbonPlacement(state: state, canvas: canvas, area: viewing, look: stored.id)
+            else { return nil }
+            let area = viewing.rect(in: canvas)
+            var geometry = LivePlacementGeometry(
+                lookID: stored.id, isBuiltIn: provider.look(stored.id) == nil, canvas: canvas, area: area,
+                frame: .full, bleed: placed?.bleed ?? state.settings.zoomRibbonStyle.entersBlindZone,
+                isPlaced: placed != nil)
+            // Khung theo dải thật (đã kẹp cỡ khung người dự), không theo số đã lưu: khối vẽ đúng chỗ dải trên LED.
+            var frame = geometry.unitFrame(ribbon.band)
+            // Dải tràn xuống phần khuất: khối vẫn nằm trong vùng xem chính, mép dưới ở đáy vùng (như khối Zoom cho tràn),
+            // để kéo góc trên giữ mép dưới đứng yên và khối không rơi hẳn ra dưới đáy (thử tay PR 700).
+            if frame.y + frame.height > 1 {
+                frame.height = min(frame.height, 1)
+                frame.y = max(1 - frame.height, 0)
+            }
+            geometry.frame = frame
+            return geometry
         }
     }
 }

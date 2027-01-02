@@ -83,6 +83,7 @@
     // Canh gửi tiếng (sự cố 16/12 và 17/12/2026): mốc lần cuối SDK nhận gói (khoá _sendLock); phần còn lại trên luồng chính.
     double _micLastSentAt;
     double _micNotSendingSince;  // 0 khi đang gửi hoặc không muốn gửi
+    double _micRoomJoinedAt;  // lúc vào hẳn phiên mới sau khi đổi phòng (canh micro chờ ngắn hơn)
     double _micNextRecoverAt;    // chưa tới mốc này thì chưa gắn lại lần nữa
     double _micHealthySince;     // đang gửi đều từ mốc này; đủ lâu thì quên số lần gắn lại
     int _micRecoveries;
@@ -652,9 +653,20 @@
 /// Chỉ chạy khi SDK chưa báo InMeeting cho phiên mới (`inMeeting` xoá `_roomSwitchUntil`), để chủ phòng không nhận hai
 /// lời xin quyền ghi.
 - (void)restoreAfterRoomSwitch {
-    if (!_inMeeting || _leaving || _rawStarted || _roomSwitchUntil == 0) return;
+    if (!_inMeeting || _leaving || _roomSwitchUntil == 0) return;
     ZoomSDKMeetingStatus now = [ZoomSDK.sharedSDK.getMeetingService getMeetingStatus];
     if (now != ZoomSDKMeetingStatus_InMeeting) return;
+    os_unfair_lock_lock(&_sendLock);
+    BOOL micSending = _micSending;
+    os_unfair_lock_unlock(&_sendLock);
+    if (_wantAudioSend && !micSending && _micRoomJoinedAt < _roomSwitchUntil - 45) {
+        // SDK không báo InMeeting cho phiên mới: gắn micro ảo mới ở đây (một lần mỗi lần đổi phòng).
+        if (_micAttached) [self detachMic];
+        _micRoomJoinedAt = CACurrentMediaTime();
+        _micNotSendingSince = 0;
+        [self applyAudioSending];
+    }
+    if (_rawStarted) return;
     NSLog(@"Cầu nối Zoom: nhận lại sau khi đổi phòng");
     [self emitRosterNow];
     [self applySending];
@@ -721,6 +733,7 @@
 
 - (void)inMeeting {
     _inMeeting = YES;
+    BOOL switchedRoom = _inBreakout || _roomSwitchUntil != 0;
     // Vào phòng phụ hay về phòng chính là phiên mới: SDK có thể dựng bộ điều khiển phòng phụ mới, gán lại delegate.
     if (_inBreakout || _roomSwitchUntil != 0) [self attachSessionDelegates:@"phiên mới"];
     if (_boRejoinUsed) {
@@ -747,6 +760,13 @@
         [self resetSending];
     }
     [self applySending];
+    if (switchedRoom) {
+        // Thử thật 2/1/2027: micro ảo gắn lúc SDK còn đang chuyển phiên (hẹn giờ 3 giây sau khi đổi phòng) thì phiên mới
+        // không gọi `onMicStartSend`, mất tiếng gửi 21 giây tới lượt canh notStarted. Vào hẳn phiên mới: gỡ, gắn lại.
+        if (_micAttached) [self detachMic];
+        _micRoomJoinedAt = CACurrentMediaTime();
+        _micNotSendingSince = 0;
+    }
     [self applyAudioSending];
     if (_rawStarted) {
         // Mạng chập chờn, SDK tự nối lại xong (Z1): trạng thái Reconnecting không gỡ nhận thô, nên `tryStartRaw`
@@ -1096,6 +1116,8 @@
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         self->_micReattachPending = NO;
         if (!self->_wantAudioSend || !self->_inMeeting || self->_leaving) return;
+        // Còn đang đổi phòng (chưa vào hẳn phiên mới): `inMeeting` hay `restoreAfterRoomSwitch` sẽ gắn.
+        if (CACurrentMediaTime() < self->_roomSwitchUntil) return;
         [self applyAudioSending];
     });
 }
@@ -1138,7 +1160,9 @@ static double ZBMicBackoff(int recoveries) {
     }
     _micHealthySince = 0;
     if (_micNotSendingSince == 0) _micNotSendingSince = now;
-    if (now - _micNotSendingSince > 15) {
+    // Vừa vào phiên mới sau khi đổi phòng: SDK thường gọi `onMicStartSend` trong 1 giây, chờ 4 giây thay vì 15.
+    double limit = (_micRoomJoinedAt > 0 && now - _micRoomJoinedAt < 30) ? 4 : 15;
+    if (now - _micNotSendingSince > limit) {
         _micNotSendingSince = 0;
         _micNextRecoverAt = now + ZBMicBackoff(_micRecoveries + 1);
         [self reattachMicAfter:1.5 reason:@"notStarted"];
@@ -1547,6 +1571,13 @@ static ZoomSDKVideoCapabilityItem *ZBBestCapability(NSArray *list, ZoomSDKVideoC
 /// ngay, thà mất tiếng Zoom còn hơn để SDK phát thẳng ra loa hội trường.
 - (void)guardSpeaker {
     if (!_audioJoined || !_inMeeting) return;
+    // Thử thật 2/1/2027: trong phòng phụ có lúc SDK trả danh sách loa rỗng (BlackHole vẫn cắm). Danh sách rỗng thì SDK
+    // cũng không có loa thật nào để phát: không rời tiếng vì lần chập chờn này, lượt sau kiểm lại.
+    NSArray *devices = [ZoomSDK.sharedSDK.getSettingService.getAudioSetting getAudioDeviceList:NO];
+    if (devices.count == 0) {
+        NSLog(@"Cầu nối Zoom: SDK chưa có danh sách loa (đang đổi phòng?), giữ tiếng, kiểm lại sau");
+        return;
+    }
     if ([self selectMuteSpeaker]) return;
     ZoomSDKMeetingActionController *ac = ZoomSDK.sharedSDK.getMeetingService.getMeetingActionController;
     [ac actionMeetingWithCmd:ActionMeetingCmd_LeaveVoip userID:0 onScreen:ScreenType_First];

@@ -13,13 +13,15 @@ struct ZoomBreakoutPresenceTests {
         #expect(p == .held)
         #expect(p.message?.contains("chờ chủ phòng") == true)
         p = p.after(room: "switched", code: 15)
-        #expect(p == .none)
-        #expect(p.message == nil)
+        #expect(p == .regaining)
+        #expect(!p.inBreakout)
+        #expect(p.message?.contains("nhận lại hình") == true)
+        #expect(ZoomBreakoutPresence.none.after(room: "switched", code: 15) == .none)
     }
 
     @Test("Rời rồi vào lại phòng chính hay tin lạ: không giữ báo sai")
     func rejoinAndUnknown() {
-        #expect(ZoomBreakoutPresence.held.after(room: "rejoinMain", code: -2) == .none)
+        #expect(ZoomBreakoutPresence.held.after(room: "rejoinMain", code: -2) == .regaining)
         #expect(ZoomBreakoutPresence.returning.after(room: "lạ", code: nil) == .returning)
         #expect(ZoomBreakoutPresence.none.after(room: "switched", code: 3) == .none)
     }

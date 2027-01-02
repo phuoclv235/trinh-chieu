@@ -112,6 +112,7 @@ import os
     @ObservationIgnored private var bridgeSwitchedRoom = false
     /// Cầu nối đang ở phòng phụ của Zoom (tin `room`), để ô Zoom báo đúng thay vì "chưa có ai bật camera".
     private(set) var breakout = ZoomBreakoutPresence.none
+    @ObservationIgnored private var regainTask: Task<Void, Never>?
     /// Phiên trước trên Cầu nối đang mở đã xong êm (đã vào phòng hẳn, hay chưa từng vào). Phuoc 1/1/2027: vào phòng có phòng
     /// chờ thì kẹt, quá hạn hay Rời lúc còn ở phòng chờ, rồi vào phòng khác cũng không được. SDK có thể còn giữ phiên dở,
     /// nên lần vào sau mở Cầu nối mới (SDK sạch) thay vì dùng lại.
@@ -123,6 +124,10 @@ import os
     /// Lần vào phòng này đã tự thử lại sau quá hạn chưa (thử thật 2/1/2027: SDK kẹt ở Connecting, không mã lỗi, khi vào
     /// lại ít phút sau khi rời hay lần đầu sau khi cài gói Cầu nối mới). Đặt lại mỗi lần người điều khiển bấm Vào.
     @ObservationIgnored private var timeoutRetried = false
+    /// Tiếng gửi đang gắn lại vì đổi phòng (chưa tính là sự cố).
+    @ObservationIgnored private var sendAudioRoomChange = false
+    /// macOS đang hỏi quyền Keychain (đọc khoá Zoom, mã đăng nhập chưa xong): không tính quá hạn vào phòng.
+    @ObservationIgnored private let keychainWaiting: @MainActor () -> Bool
     @ObservationIgnored private var restartTask: Task<Void, Never>?
     /// Hạn chờ trả lời của lệnh Tiêu điểm phòng Zoom.
     @ObservationIgnored private var roomSpotlightDeadline: Task<Void, Never>?
@@ -134,9 +139,11 @@ import os
     init(
         role: ZoomBridgeRole = .main, baseName: String = "Oneway Studio", timing: Timing = .standard,
         feedHub: ZoomFeedHub? = nil, audioSink: ZoomAudioOutput? = nil, makeConnection: @escaping ConnectionFactory,
-        zak: @escaping ZAKProvider = { nil }, token: @escaping TokenProvider
+        zak: @escaping ZAKProvider = { nil }, token: @escaping TokenProvider,
+        keychainWaiting: @escaping @MainActor () -> Bool = { KeychainSecrets.waitingForPermission }
     ) {
         self.zak = zak
+        self.keychainWaiting = keychainWaiting
         self.role = role
         self.feedHub = feedHub
         self.audioSink = audioSink
@@ -441,6 +448,16 @@ import os
         connection?.remoteObjectProxyWithErrorHandler(onError) as? ZoomBridgeServiceXPC
     }
 
+    /// Vừa về phòng chính: thôi báo "đang nhận lại hình" sau ``ZoomBreakoutPresence/regainWindow`` nếu chưa đổi.
+    private func clearRegainingLater() {
+        regainTask?.cancel()
+        regainTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: ZoomBreakoutPresence.regainWindow)
+            guard !Task.isCancelled, let self, self.breakout == .regaining else { return }
+            self.breakout = .none
+        }
+    }
+
     private func tearDown() {
         isOpen = false
         bridgeSwitchedRoom = false
@@ -490,6 +507,13 @@ import os
             try? await Task.sleep(for: timing.joinTimeout)
             guard let self, !Task.isCancelled, self.generation == current else { return }
             if self.status == .joining || self.status == .reconnecting(attempt: self.policy.attempts) {
+                if self.keychainWaiting() {
+                    // Thử thật 2/1/2027: hộp hỏi quyền Keychain chưa được bấm thì hai lần quá hạn (cả lượt tự thử lại)
+                    // trôi qua trước khi Keychain trả lời. Chờ Keychain: tính lại hạn, không tốn lượt thử lại.
+                    self.logger.notice("Cầu nối Zoom: còn chờ Keychain, chưa tính quá hạn vào phòng")
+                    self.armJoinDeadline()
+                    return
+                }
                 self.lastSessionClean = false
                 if !self.timeoutRetried, self.meeting != nil {
                     // Quá hạn lần đầu: thử lại một lần bằng Cầu nối mới (SDK sạch) trước khi báo lỗi.
@@ -602,7 +626,15 @@ import os
         case "audio":
             audioState = event.state
         case "sendAudio":
-            if ZoomSendAudioHealth.troubleStarted(from: sendAudioState, to: event.state) { onSendAudioStall?() }
+            // Thử thật 2/1/2027: Cầu nối gỡ micro ảo lúc đổi phòng (`roomChange`) là chủ ý, gắn lại ngay khi vào phiên mới;
+            // sổ sự cố không ghi "phòng không nhận tiếng" cho lần này. Sau đó vẫn hỏng (notStarted, stalled) mới ghi.
+            if event.failure == "roomChange" {
+                sendAudioRoomChange = true
+            } else {
+                let from = sendAudioRoomChange ? nil : sendAudioState
+                if ZoomSendAudioHealth.troubleStarted(from: from, to: event.state) { onSendAudioStall?() }
+                sendAudioRoomChange = false
+            }
             sendAudioState = event.state
             sendAudioReason = event.failure
             sendAudioCode = event.code
@@ -619,6 +651,7 @@ import os
         case "room":
             bridgeSwitchedRoom = true
             breakout = breakout.after(room: event.state, code: event.code)
+            if breakout == .regaining { clearRegainingLater() }
             let code = event.code ?? 0
             if event.state == "rejoinMain" {
                 // giữ tiếng Việt: nhật ký
@@ -705,7 +738,9 @@ import os
             meeting = nil
             status = .meetingEnded
         case "idle":
-            if meeting == nil { status = .idle }
+            // Thử thật 2/1/2027: quá hạn rồi Cầu nối trả "idle" cho lệnh rời thì ô Zoom ghi "Chưa vào phòng" trong khi
+            // bảng phòng vẫn như đang trong phòng. Giữ lời báo lỗi tới khi người điều khiển bấm Rời hay Vào lại.
+            if meeting == nil, !isTerminalFailure { status = .idle }
         case "failed":
             joinDeadline?.cancel()
             lastSessionClean = false

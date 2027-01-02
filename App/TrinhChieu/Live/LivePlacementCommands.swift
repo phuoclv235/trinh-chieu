@@ -7,8 +7,8 @@ import os
 
 private let placementLog = Logger(.output, "LivePlacement")
 
-/// Chế độ Chỉnh vị trí (TB.8, mẫu `design/layer-placement.html`): kéo, đổi cỡ khối Zoom và khối phụ đề ngay trên
-/// khung xem trước LED. Vị trí nhớ theo từng Cảnh trong ``AppSettings/livePlacements`` (đi theo `.tccfg`), không sửa
+/// Chế độ Chỉnh vị trí (TB.8, mẫu `design/layer-placement.html`): kéo, đổi cỡ khối Zoom (hay Dải Zoom khi lớp Zoom ở
+/// kiểu Dải, mẫu `design/zoom-ribbon-move.html`) và khối phụ đề ngay trên khung xem trước LED. Vị trí nhớ theo từng Cảnh trong ``AppSettings/livePlacements`` (đi theo `.tccfg`), không sửa
 /// tệp Cảnh; "Lưu vào Cảnh…" mới ghi vào Cảnh.
 @MainActor @Observable final class LivePlacementEditor {
     /// Đang ở chế độ Chỉnh vị trí.
@@ -60,11 +60,36 @@ private let placementLog = Logger(.output, "LivePlacement")
     }
 }
 
+extension PlacedLayer {
+    /// Hai khối chọn được ở hàng Chỉnh vị trí. Dải Zoom chiếm chỗ khối Zoom khi lớp Zoom đang ở kiểu Dải
+    /// (``AppEnvironment/storedPlacementLayer(_:)``).
+    static let editable: [PlacedLayer] = [.zoom, .captions]
+}
+
 extension AppEnvironment {
-    /// Khối `layer` trên Màn LED lúc này; `nil` khi không chỉnh được (chưa có hình Zoom, đang Dải Zoom, Cảnh ẩn khối).
+    /// Khối thật được chỉnh khi chọn `layer`: chọn Zoom lúc lớp Zoom đang ở kiểu Dải là chỉnh khối Dải Zoom (Phuoc
+    /// 2026-12-31: "Dải Zoom có thể thay đổi vị trí như lớp Zoom", chọn A "Luôn đè").
+    func storedPlacementLayer(_ layer: PlacedLayer) -> PlacedLayer {
+        layer == .zoom && isZoomRibbonLive ? .ribbon : layer
+    }
+
+    /// Tên khối trên giao diện: "Dải Zoom" khi đang chỉnh dải.
+    func placementTitle(_ layer: PlacedLayer) -> String {
+        storedPlacementLayer(layer).title
+    }
+
+    /// Khối `layer` trên Màn LED lúc này; `nil` khi không chỉnh được (chưa có hình Zoom, Cảnh ẩn khối). Chọn Zoom lúc
+    /// Dải Zoom đang lên thì trả khối Dải Zoom.
     func livePlacementGeometry(_ layer: PlacedLayer) -> LivePlacementGeometry? {
         guard let show, let content else { return nil }
-        return SceneResolver().livePlacementGeometry(layer, state: show.state, provider: content)
+        return SceneResolver().livePlacementGeometry(
+            storedPlacementLayer(layer), state: show.state, provider: content)
+    }
+
+    /// Dải Zoom đang lên và che chữ trang chiếu trên LED (chỉ báo ở hàng Chỉnh vị trí, không lên LED).
+    var zoomRibbonCoversText: Bool {
+        guard isZoomRibbonLive, let scene = show?.lastProgramPublished else { return false }
+        return ZoomRibbonPlacement.covers(text: scene, band: zoomRibbonPlacement.band)
     }
 
     /// `⌃⌘K`, nút ở khung LED: vào hoặc thoát chế độ Chỉnh vị trí. Vào thì chọn khối đang có trên LED.
@@ -75,10 +100,7 @@ extension AppEnvironment {
             return
         }
         let other: PlacedLayer = editor.layer == .zoom ? .captions : .zoom
-        let ribbon = isZoomRibbonLive
-        if livePlacementGeometry(editor.layer) == nil, !(editor.layer == .zoom && ribbon),
-            livePlacementGeometry(other) != nil || (other == .zoom && ribbon)
-        {
+        if livePlacementGeometry(editor.layer) == nil, livePlacementGeometry(other) != nil {
             editor.layer = other
         }
         LivePlacementEditor.keyHandler = { [weak self] keyCode, flags in
@@ -131,17 +153,10 @@ extension AppEnvironment {
         return true
     }
 
-    /// Dời khối đang chọn một bước theo hướng `dx`, `dy` (−1, 0, 1). Dải Zoom chỉ lên xuống.
+    /// Dời khối đang chọn một bước theo hướng `dx`, `dy` (−1, 0, 1).
     func nudgeLivePlacement(dx: Int, dy: Int, large: Bool) {
         let layer = livePlacementEditor.layer
         let step = large ? 0.05 : 0.005
-        if layer == .zoom, isZoomRibbonLive {
-            guard dy != 0 else { return }
-            var style = zoomRibbonStyle
-            style.lift -= Double(dy) * step
-            updateZoomRibbonStyle(style)
-            return
-        }
         guard let geometry = livePlacementGeometry(layer) else { return }
         var frame = geometry.frame
         frame.x += Double(dx) * step
@@ -151,9 +166,11 @@ extension AppEnvironment {
 
     /// Kéo dở: đổi ngay trên LED và xem trước, chưa ghi cài đặt. Gọi ``commitLivePlacementDraft()`` khi thả chuột.
     func dragLivePlacement(_ frame: UnitRect, layer: PlacedLayer, lookID: UUID, bleed: Bool) {
-        livePlacementEditor.setDraft(LivePlacement(frame: frame, bleed: bleed), look: lookID, layer: layer)
+        livePlacementEditor.setDraft(
+            LivePlacement(frame: frame, bleed: bleed), look: lookID, layer: storedPlacementLayer(layer))
         show?.updateSettings(showSettings)
         show?.tick()
+        syncRibbonPlacement(layer)
     }
 
     /// Thả chuột: ghi vị trí đang kéo vào cài đặt (một bước Hoàn tác).
@@ -164,7 +181,9 @@ extension AppEnvironment {
     }
 
     /// Đặt (hoặc bỏ, `nil` là "Đặt lại theo Cảnh") vị trí của khối trên Cảnh `lookID`; có hiệu lực ngay.
-    func setLivePlacement(_ placement: LivePlacement?, layer: PlacedLayer, lookID: UUID) {
+    func setLivePlacement(_ placement: LivePlacement?, layer requested: PlacedLayer, lookID: UUID) {
+        let layer = storedPlacementLayer(requested)
+        defer { syncRibbonPlacement(layer) }
         var value = settings.value.livePlacements
         guard value.placement(look: lookID, layer: layer) != placement else {
             show?.updateSettings(showSettings)
@@ -187,6 +206,13 @@ extension AppEnvironment {
         settings.value.livePlacements = previous
         show?.updateSettings(showSettings)
         show?.tick()
+        syncRibbonPlacement(.ribbon)
+    }
+
+    /// Dải đổi chỗ, đổi cỡ: bộ dựng dải dựng lại theo cỡ mới.
+    private func syncRibbonPlacement(_ layer: PlacedLayer) {
+        guard storedPlacementLayer(layer) == .ribbon else { return }
+        syncZoomRibbon()
     }
 
     /// Kết quả "Lưu vào Cảnh…".
@@ -205,6 +231,8 @@ extension AppEnvironment {
     @discardableResult
     func saveLivePlacementToLook(_ layer: PlacedLayer) -> LookSaveOutcome {
         commitLivePlacementDraft()
+        // Dải Zoom không phải vùng của Cảnh: chỉ nhớ theo Cảnh trên máy này.
+        guard storedPlacementLayer(layer) != .ribbon else { return .unavailable }
         guard let show, let library, let geometry = livePlacementGeometry(layer), geometry.isPlaced,
             let look = content?.look(geometry.lookID), !look.builtIn,
             let placement = settings.value.livePlacements.placement(look: geometry.lookID, layer: layer)

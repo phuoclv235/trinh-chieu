@@ -22,6 +22,8 @@ struct MediaPanel: View {
     @State private var everything: EverythingResult = .empty
     /// Chữ tìm mà `everything` là kết quả của nó (G4: ↩ ngay sau khi gõ không được chạy kết quả của chữ cũ).
     @State private var everythingQuery = ""
+    /// Chữ bộ gõ đang ghép trong ô tìm (``MarkedTextProbe``); `nil` khi không ghép.
+    @State private var composing: String?
     /// Nhóm "Gần nghĩa" (TA.5 PR 3), tìm sau kết quả khớp chữ.
     @State private var related: RelatedResult = .empty
     /// Công tắc "Tìm theo nghĩa" (nhớ theo máy, mặc định bật: chạy hoàn toàn trên máy).
@@ -277,7 +279,11 @@ struct MediaPanel: View {
                     },
                     onUndo: { _ = environment.undoMediaDelete() }
                 )
-                .padding(.bottom, 16 + LiveCenterDrawer.height + (picks.isActive ? Self.selectionBarHeight : 0))
+                .padding(
+                    .bottom,
+                    16 + LiveCenterDrawer.height
+                        + (picks.isActive && !isSearching && !inputsOpen ? Self.selectionBarHeight : 0)
+                )
                 .task(id: name) {
                     try? await Task.sleep(for: .seconds(6))
                     if environment.mediaDeletedNotice == name { environment.mediaDeletedNotice = nil }
@@ -352,9 +358,11 @@ struct MediaPanel: View {
         .task(id: Reload(tab: tab, list: listRaw, revision: environment.contentRevision)) {
             reload()
         }
-        .task(id: SearchKey(query: query, revision: environment.contentRevision, meaning: searchesMeaning)) {
+        .task(id: SearchKey(query: searchText, revision: environment.contentRevision, meaning: searchesMeaning)) {
             await searchEverything()
         }
+        // Chữ đã chốt (hay bị xoá từ nơi khác): bỏ phần đang ghép cũ.
+        .onChange(of: query) { composing = nil }
         // Ảnh vừa đọc xong mà có kênh trong suốt: ghi ngăn Lớp phủ (chỉ ảnh chưa xếp tay).
         .onChange(of: environment.mediaThumbnails.revision) {
             environment.saveDetectedOverlayRoles()
@@ -752,7 +760,6 @@ struct MediaPanel: View {
     private var header: some View {
         ViewThatFits(in: .horizontal) {
             titledRow(.all)
-            titledRow(.all, tight: true)
             titledRow(.selected)
             titledRow(.none)
             headerRow(.none)
@@ -762,25 +769,20 @@ struct MediaPanel: View {
         .overlay(alignment: .bottom) { Hairline() }
     }
 
-    /// `tight`: thu khe và đệm ngăn để tên MEDIA cùng đủ chữ năm ngăn ở cửa sổ 1920 (khay Media ~385 điểm); chấm nhận
-    /// phím nổi cạnh tên, không chiếm chỗ.
-    private func titledRow(_ titles: RoleTabs.Titles, tight: Bool = false) -> some View {
-        HStack(spacing: tight ? 6 : 10) {
+    /// Phương án A "Giãn đều" (Phuoc chọn 2027-01-02, mẫu https://claude.ai/artifact/8fxRqseLeLXxpwuJ2KWxod): tên
+    /// MEDIA và chấm nhận phím là một cụm (chấm luôn giữ chỗ), vạch dọc mảnh ngăn với hàng ngăn; hàng ngăn giãn khe đều
+    /// tới mép phải (``RoleTabs``).
+    private func titledRow(_ titles: RoleTabs.Titles) -> some View {
+        HStack(spacing: 8) {
             Text("Media").blockTitleStyle().fixedSize()
-                .overlay(alignment: .trailing) {
-                    if tight { PaneKeyDot(active: hasKeys).offset(x: 5) }
-                }
-            if !tight { PaneKeyDot(active: hasKeys) }
-            tabSwitch(titles, tight: tight)
-            Spacer(minLength: 0)
+            PaneKeyDot(active: hasKeys)
+            Rectangle().fill(Palette.lineStrong).frame(width: 1, height: 16).padding(.horizontal, 4)
+            tabSwitch(titles)
         }
     }
 
     private func headerRow(_ titles: RoleTabs.Titles) -> some View {
-        HStack(spacing: 8) {
-            tabSwitch(titles)
-            Spacer(minLength: 0)
-        }
+        tabSwitch(titles)
     }
 
     /// Thanh đáy của khay Media (mẫu tổng màn Trực tiếp ý 27, 28; Phuoc 2026-12-30 "Dải dưới cùng ... cần tách ra làm
@@ -802,10 +804,10 @@ struct MediaPanel: View {
         .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
     }
 
-    private func tabSwitch(_ titles: RoleTabs.Titles, tight: Bool = false) -> some View {
+    private func tabSwitch(_ titles: RoleTabs.Titles) -> some View {
         RoleTabs(
             tab: Binding(get: { tab }, set: { tabRaw = $0.rawValue }), inputsOpen: $inputsOpen, counts: tabCounts,
-            titles: titles, tight: tight)
+            titles: titles)
     }
 
     private var tools: some View {
@@ -841,7 +843,8 @@ struct MediaPanel: View {
             MediaDrawerSearch(
                 query: $query, focusTick: searchFocusTick,
                 onBlur: { if query.isEmpty { isSearchOpen = false } },
-                onMove: { moveResult($0) }, onReturn: { searchReturn(secondary: $0) }
+                onMove: { moveResult($0) }, onReturn: { searchReturn(secondary: $0) },
+                onComposing: { composing = $0 }
             )
             .frame(minWidth: 150, maxWidth: 240)
         } else {
@@ -868,7 +871,7 @@ struct MediaPanel: View {
     /// `Enter` ở ô tìm: làm như bấm dòng đang chọn; `⌘Enter` là việc phụ.
     private func searchReturn(secondary: Bool) -> KeyPress.Result {
         guard isSearching else { return .ignored }
-        guard everythingQuery == query else {
+        guard everythingQuery == searchText else {
             // Kết quả còn của chữ cũ (đang chờ 120 ms): tìm ngay chữ đang gõ rồi mới làm (G4).
             performAfterSearch(secondary: secondary)
             return .handled
@@ -1007,8 +1010,11 @@ struct MediaPanel: View {
     }
 
     private var isSearching: Bool {
-        !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
+
+    /// Chữ để tìm: cả phần bộ gõ tiếng Việt đang ghép (chưa chốt) nếu có, để kết quả theo kịp từng chữ gõ.
+    private var searchText: String { composing ?? query }
 
     private var selectedRow: EverythingRow? {
         let rows = keyboardRows
@@ -1023,10 +1029,10 @@ struct MediaPanel: View {
     /// `↩` khi kết quả chưa theo kịp chữ đang gõ: tìm ngay, không chờ, rồi làm như bấm dòng đầu. Chữ đổi tiếp trong
     /// lúc tìm thì thôi (lần tìm theo khoá sẽ cập nhật lưới).
     private func performAfterSearch(secondary: Bool) {
-        let asked = query
+        let asked = searchText
         Task { @MainActor in
             let result = await environment.searchEverything(asked)
-            guard query == asked else { return }
+            guard searchText == asked else { return }
             everything = result
             everythingQuery = asked
             related = .empty
@@ -1049,7 +1055,7 @@ struct MediaPanel: View {
         }
         try? await Task.sleep(for: .milliseconds(120))
         guard !Task.isCancelled else { return }
-        let asked = query
+        let asked = searchText
         let result = await environment.searchEverything(asked)
         guard !Task.isCancelled else { return }
         everything = result
@@ -1061,7 +1067,7 @@ struct MediaPanel: View {
         // Gần nghĩa sau khi ngừng gõ 250 ms (tính từ phím cuối); lần gõ mới huỷ lần tìm này.
         try? await Task.sleep(for: .milliseconds(130))
         guard !Task.isCancelled else { return }
-        let near = await environment.searchRelated(query, excluding: result)
+        let near = await environment.searchRelated(asked, excluding: result)
         guard !Task.isCancelled else { return }
         related = near
         selectRowIfNeeded()
@@ -1158,18 +1164,23 @@ private struct RoleTabs: View {
     @Binding var inputsOpen: Bool
     let counts: [MediaRoleTab: Int]
     var titles: Titles = .all
-    /// Đệm ngang mỗi ngăn 4 thay 8, khe biểu tượng và chữ 4 thay 5 (đầu khay Media khi kèm tên khung).
-    var tight = false
     @Environment(AppEnvironment.self) private var environment
     @State private var dropTarget: MediaRoleTab?
 
+    /// Khe giãn thêm tối đa giữa hai ngăn khi khay rộng (phương án A "Giãn đều", Phuoc chọn 2027-01-02).
+    private static let maxStretch: CGFloat = 24
+
+    /// Ngăn giữ bề rộng tự nhiên (vạch cam đúng chiều chữ); phần khay còn dư chia đều vào khe giữa các ngăn, mỗi khe thêm
+    /// tối đa ``maxStretch``. Bề rộng lý tưởng chỉ tính ngăn, nên `ViewThatFits` ở đầu khung vẫn đo đúng.
     var body: some View {
         HStack(spacing: 2) {
             ForEach(MediaRoleTab.allCases) { value in
                 segment(value)
+                Spacer(minLength: 0).frame(maxWidth: Self.maxStretch)
             }
             inputsSegment
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .layoutPriority(1)
         // Vạch cam trượt giữa các ngăn (Phuoc chọn "Cam hết" 2027-01-01).
         // Ngăn Nguồn vào mở cũng có vạch như các ngăn khác (Phuoc 2026-12-31 "Nút Nguồn vào đang không có indicator").
@@ -1239,7 +1250,7 @@ private struct RoleTabs: View {
 
     /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ sáng, vạch cam trượt ở hàng ngăn (`slidingTabIndicator`).
     private func label(tag: LayerTagKind, title: String, selected: Bool, targeted: Bool, live: Bool) -> some View {
-        HStack(spacing: tight ? 4 : 5) {
+        HStack(spacing: 4) {
             LayerTag(kind: tag, size: 13)
             if titles == .all || (titles == .selected && selected) {
                 Text(verbatim: title)
@@ -1247,9 +1258,15 @@ private struct RoleTabs: View {
                     .lineLimit(1)
                     .fixedSize()
             }
+            // Đèn "đang có trên màn": xanh lá như mọi đèn online (quy tắc 2026-12-31), nằm giữa dòng ngay sau tên ngăn
+            // thay cho chấm cam treo góc trên (Phuoc 2027-01-02 "không cân đối").
+            if live {
+                Circle().fill(Palette.ok).frame(width: 6, height: 6)
+                    .accessibilityLabel(Text("Đang có trên màn"))
+            }
         }
         .foregroundStyle(selected || targeted ? Palette.text : Palette.text2)
-        .padding(.horizontal, tight ? 4 : 8)
+        .padding(.horizontal, 4)
         .frame(height: Metrics.controlHeightSmall + 4)
         .background(
             RoundedRectangle(cornerRadius: Metrics.radius).fill(targeted ? Palette.accentSoft : Color.clear)
@@ -1257,12 +1274,6 @@ private struct RoleTabs: View {
         .overlay {
             if targeted {
                 RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.accent, lineWidth: 1)
-            }
-        }
-        .overlay(alignment: .topTrailing) {
-            if live {
-                Circle().fill(Palette.accent).frame(width: 6, height: 6).padding(2)
-                    .accessibilityLabel(Text("Đang có trên màn"))
             }
         }
         .contentShape(Rectangle())
