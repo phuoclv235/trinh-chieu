@@ -30,11 +30,11 @@ struct ZoomRibbonButton: View {
                 verbatim: isLive
                     ? String(
                         localized:
-                            "Gỡ Dải Zoom khỏi LED: hàng khung người dự dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)"
+                            "Gỡ Dải Zoom khỏi LED: hàng khung người dự nằm đè trên LED, chữ trang chiếu giữ nguyên (⌃⌘U)"
                     )
                     : String(
                         localized:
-                            "Đưa Dải Zoom lên LED: hàng khung người dự dưới màn LED, chữ trang chiếu dời lên trên (⌃⌘U)"
+                            "Đưa Dải Zoom lên LED: hàng khung người dự nằm đè trên LED, chữ trang chiếu giữ nguyên (⌃⌘U)"
                     ))
         )
         .contextMenu {
@@ -71,7 +71,8 @@ struct ZoomRibbonStyleButton: View {
 }
 
 /// Bảng kiểu Dải Zoom: Chuyển động (Trôi, Tĩnh), Tốc độ trôi, Giây mỗi trang, Cỡ khung, Tràn xuống phần khuất, Ẩn người
-/// tắt camera, Viền người nói. Đổi là có hiệu lực ngay trên LED và ô xem trước.
+/// tắt camera, Viền người nói. Chỗ và bề rộng dải chỉnh bằng Chỉnh vị trí ⌃⌘K (thanh "Nâng lên" bỏ 2026-12-31). Đổi
+/// là có hiệu lực ngay trên LED và ô xem trước.
 struct ZoomRibbonPanel: View {
     @Environment(AppEnvironment.self) private var environment
 
@@ -79,7 +80,7 @@ struct ZoomRibbonPanel: View {
         let style = environment.zoomRibbonStyle
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Dải Zoom dưới LED").font(Typography.bodyStrong).foregroundStyle(Palette.text)
+                Text("Dải Zoom").font(Typography.bodyStrong).foregroundStyle(Palette.text)
                 Spacer(minLength: 8)
                 Text(verbatim: summary(style)).font(Typography.caption).foregroundStyle(Palette.text2)
             }
@@ -107,25 +108,26 @@ struct ZoomRibbonPanel: View {
             }
             field(String(localized: "Cỡ khung")) {
                 HStack(spacing: 8) {
-                    Slider(value: binding(\.tileHeight), in: ZoomRibbonStyle.tileHeightRange, step: 0.005)
-                        .tint(Palette.accent)
-                    Text(verbatim: Self.percent(style.tileHeight))
+                    Slider(
+                        value: Binding(
+                            get: { environment.ribbonTileHeight }, set: { environment.ribbonTileHeight = $0 }),
+                        in: ZoomRibbonStyle.tileHeightRange, step: 0.005
+                    )
+                    .tint(Palette.accent)
+                    Text(verbatim: Self.percent(environment.ribbonTileHeight))
                         .font(Typography.number).foregroundStyle(Palette.text2)
                         .frame(width: 56, alignment: .trailing)
                 }
             }
-            field(String(localized: "Nâng lên")) {
-                HStack(spacing: 8) {
-                    Slider(value: binding(\.lift), in: ZoomRibbonStyle.liftRange, step: 0.005)
-                        .tint(Palette.accent)
-                    Text(verbatim: Self.percent(style.lift))
-                        .font(Typography.number).foregroundStyle(Palette.text2)
-                        .frame(width: 56, alignment: .trailing)
-                }
-            }
-            toggle(String(localized: "Tràn xuống phần khuất"), binding(\.entersBlindZone))
+            toggle(
+                String(localized: "Tràn xuống phần khuất"),
+                Binding(get: { environment.ribbonBleeds }, set: { environment.ribbonBleeds = $0 }))
             toggle(String(localized: "Ẩn người tắt camera"), binding(\.hidesNoVideo))
             toggle(String(localized: "Viền cam cho người đang nói"), binding(\.emphasizesSpeaker))
+            // Dải kéo tới bất kỳ chỗ nào, đổi rộng cao trên khung LED (Phuoc 2026-12-31), nhớ theo từng Cảnh.
+            Text("Dời dải, đổi bề rộng: Chỉnh vị trí ⌃⌘K, kéo khối Dải Zoom trên khung LED.")
+                .font(Typography.caption).foregroundStyle(Palette.text3)
+                .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer(minLength: 8)
                 Button {

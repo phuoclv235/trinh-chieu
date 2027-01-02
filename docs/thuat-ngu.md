@@ -70,7 +70,7 @@
 | Một trong bốn đồng hồ của người trực: đếm ngược, đếm ngược tới giờ, đếm lên | Đồng hồ | `TimerState`, `TimerSetup` | Timer, stopwatch |
 | Khối đếm ngược riêng trên LED, theo một khe Đồng hồ, có kiểu chữ và chuyển động (TB.5) | Đếm ngược trên LED | `LedCountdown`, `CountdownStyle`, `LedCountdownLayout` | Countdown overlay, đồng hồ LED |
 | Kiểu của khối đếm ngược: phông, cỡ, màu, vị trí, nền, chuyển động, khi hết giờ | Kiểu đếm ngược | `CountdownStyle` | Giao diện đồng hồ |
-| Lớp Zoom ở kiểu một hàng khung người dự nhỏ trôi hay đứng yên ngay trên phần khuất của Màn LED, chữ co lên trên (TB.6) | Dải Zoom | `ZoomRibbonStyle`, `ZoomRibbonPlacement`, `ZoomRibbonReel`, `ShowState.zoomRibbon` | Filmstrip, ribbon, dải người dự |
+| Lớp Zoom ở kiểu một hàng khung người dự nhỏ trôi hay đứng yên, mặc định ngay trên phần khuất của Màn LED, kéo tới chỗ khác được ở Chỉnh vị trí; dải nằm đè, chữ giữ nguyên cỡ (TB.6, đổi 2026-12-31) | Dải Zoom | `ZoomRibbonStyle`, `ZoomRibbonPlacement`, `ZoomRibbonReel`, `ShowState.zoomRibbon` | Filmstrip, ribbon, dải người dự |
 | Cỡ và chỗ của khối Zoom hay khối phụ đề, kéo ngay trên khung xem trước LED, nhớ theo từng Cảnh đầu ra mà không sửa tệp Cảnh (TB.8); chế độ kéo là "Chỉnh vị trí" | Vị trí trực tiếp | `LivePlacement`, `LivePlacements`, `PlacedLayer`, `ShowSettings.livePlacements` | Override, ghi đè vị trí, khung tự do |
 | Chuyển động riêng của một lớp có khe khi hiện, ẩn, đổi nội dung | Chuyển động của lớp | `LayerMotion` | Animation lớp |
 | Webcam, máy quay (FX30 qua USB hoặc card thu) cắm vào máy này, đưa lên như một Nguồn vào | Camera | `InputSource` với `kind` `.camera`, `CameraIdentity` | Webcam, máy quay (trên giao diện) |
