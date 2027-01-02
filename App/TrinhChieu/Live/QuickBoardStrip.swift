@@ -60,7 +60,7 @@ struct QuickBoardStrip: View {
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .lineLimit(1)
-        .frame(height: 22)
+        .frame(height: 28)
         .contentShape(Rectangle())
         .contextMenu {
             QuickBoardAddMenu(index: nil)
@@ -227,13 +227,14 @@ private struct QuickPageTab: View {
         } label: {
             VStack(spacing: 1) {
                 Text(verbatim: "\(page + 1)")
-                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundStyle(isSelected ? Palette.text : Palette.text3)
                 Circle()
                     .fill(hasLive ? Palette.accent : (count > 0 ? Palette.text3 : Color.clear))
-                    .frame(width: 3, height: 3)
+                    .frame(width: 4, height: 4)
             }
-            .frame(width: 20, height: 18)
+            // 28 × 24: Phuoc 02/01 19:03 "số bấm 4 trang nhỏ quá" (trước 20 × 18, chữ 10,5).
+            .frame(width: 28, height: 24)
             .background(
                 RoundedRectangle(cornerRadius: 3)
                     .fill(isTargeted ? Palette.accent.opacity(0.25) : (isSelected ? Palette.bgPressed : .clear))
