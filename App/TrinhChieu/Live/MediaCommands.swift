@@ -91,7 +91,7 @@ extension AppEnvironment {
         else { return false }
         // Mỗi lúc chỉ một ô (Phuoc 2027-01-02): ô mới lên trước, rồi gỡ những gì ô đang chạy trước đã đưa lên.
         let result = QuickBoardResolver.press(
-            slot, run: quickRun, provider: content, state: { show.state }, send: { self.send($0) })
+            slot, run: quickRun, provider: content, state: { show.state }, send: { _ = self.send($0) })
         quickRun = result.run
         return result.didRun
     }

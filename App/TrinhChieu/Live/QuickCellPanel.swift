@@ -623,6 +623,7 @@ struct QuickKindChoice: View {
             fills: true
         )
         .help(
-            Text(selection == .package ? "Gói: gỡ các lớp ô không dùng, nhạc theo gói" : "Lối tắt: chỉ đổi lớp của ô"))
+            selection == .package
+                ? Text("Gói: gỡ các lớp ô không dùng, nhạc theo gói") : Text("Lối tắt: chỉ đổi lớp của ô"))
     }
 }
