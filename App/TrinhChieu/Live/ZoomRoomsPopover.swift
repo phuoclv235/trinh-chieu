@@ -72,10 +72,6 @@ struct ZoomRoomsPopover: View {
         }
         .frame(width: 420)
         .background(Palette.bgOverlay)
-        .confirmingDelete(
-            $removingRoom, title: { UIText.s("Xoá phòng “%@”?", "\($0.name)") },
-            message: String(localized: "Mã phòng và mật khẩu đã cất của phòng này mất khỏi máy. Không hoàn tác được."),
-            perform: { meeting.remove($0.id) })
     }
 
     // MARK: Phòng đã lưu
@@ -122,7 +118,52 @@ struct ZoomRoomsPopover: View {
         .padding(14)
     }
 
-    private func roomRow(_ room: ZoomRoom, meeting: ZoomMeetingController) -> some View {
+    @ViewBuilder private func roomRow(_ room: ZoomRoom, meeting: ZoomMeetingController) -> some View {
+        if removingRoom?.id == room.id {
+            removeConfirmRow(room, meeting: meeting)
+        } else {
+            plainRoomRow(room, meeting: meeting)
+        }
+    }
+
+    /// Hỏi lại ngay trong hàng của phòng vừa bấm thùng rác (không dùng dải `confirmingDelete` ở đáy: lớp nổi có ba
+    /// mục, dải đáy đè lên mục Cầu nối Zoom, xa nút vừa bấm). Không bấm gì sau ``ConfirmDeleteBar/timeout`` thì
+    /// thôi, như mọi chỗ hỏi xoá khác.
+    private func removeConfirmRow(_ room: ZoomRoom, meeting: ZoomMeetingController) -> some View {
+        HStack(spacing: 8) {
+            Text(verbatim: UIText.s("Xoá phòng “%@”?", room.name))
+                .font(Typography.controlStrong).foregroundStyle(Palette.text)
+                .lineLimit(1).truncationMode(.middle)
+            Spacer(minLength: 8)
+            Button {
+                removingRoom = nil
+            } label: {
+                Text("Giữ lại")
+            }
+            .buttonStyle(ControlButtonStyle(small: true))
+            .focusable(false)
+            Button {
+                removingRoom = nil
+                meeting.remove(room.id)
+            } label: {
+                Text("Xoá")
+            }
+            .buttonStyle(ControlButtonStyle(kind: .danger, small: true))
+            .focusable(false)
+            .help(Text("Mã phòng và mật khẩu đã cất của phòng này mất khỏi máy. Không hoàn tác được."))
+        }
+        .padding(.vertical, 5)
+        .padding(.horizontal, 8)
+        .frame(minHeight: 40)
+        .background(RoundedRectangle(cornerRadius: Metrics.radius).fill(Palette.bgRaised))
+        .task(id: room.id) {
+            try? await Task.sleep(for: ConfirmDeleteBar.timeout)
+            guard !Task.isCancelled, removingRoom?.id == room.id else { return }
+            removingRoom = nil
+        }
+    }
+
+    private func plainRoomRow(_ room: ZoomRoom, meeting: ZoomMeetingController) -> some View {
         let isCurrent = meeting.currentRoom?.meetingNumber == room.meetingNumber && meeting.currentRoom != nil
         return HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
@@ -145,6 +186,11 @@ struct ZoomRoomsPopover: View {
                 .buttonStyle(ControlButtonStyle(small: true))
                 .disabled(meeting.currentRoom != nil)
                 .help(Text(verbatim: meeting.currentRoom != nil ? "Rời phòng đang vào trước" : "Vào phòng này"))
+            }
+            // Phuoc 01/01/2027: xoá phòng đã lưu phải thấy được, không chỉ giấu trong chuột phải. Hỏi lại qua
+            // `removeConfirmRow` ngay trong hàng. Phòng đang vào và phòng tạm (chưa lưu) không có nút.
+            if !isCurrent, meeting.book[room.id] != nil {
+                IconButton(systemImage: "trash", label: "Xoá phòng này", small: true) { removingRoom = room }
             }
         }
         .padding(.vertical, 5)
@@ -385,7 +431,8 @@ enum ZoomStatusText {
         // Ở phòng phụ (thử thật 2/1/2027): nói rõ thay vì "chưa có ai bật camera" hay "đang nối lại".
         if let message = breakout.message {
             switch status {
-            case .receiving, .needsRecordingPermission, .reconnecting: return message
+            // Thử thật 2/1/2027: lúc đổi phòng SDK báo "đang vào" thoáng qua, chen "Đang vào phòng Zoom…" giữa hai câu.
+            case .receiving, .needsRecordingPermission, .reconnecting, .joining: return message
             default: break
             }
         }

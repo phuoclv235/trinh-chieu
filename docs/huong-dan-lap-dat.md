@@ -112,9 +112,11 @@ Mảng Đèn tắt sẵn; bàn đèn cũ chạy như thường. Khi dùng Hệ t
 | Quyền | Khi nào hỏi | Dùng cho | Bật ở |
 | --- | --- | --- | --- |
 | **Micrô** | Lần đầu bật phiên dịch, "Chỉ nghe để gợi ý câu", hoặc Tiếng gửi lên Zoom | Thu tiếng từ Wing | Cài đặt hệ thống › Quyền riêng tư và bảo mật › Micrô |
-| **Ghi màn hình và âm thanh hệ thống** | Lần đầu thêm Nguồn Zoom kiểu chụp cửa sổ | Đường lùi khi Cầu nối không chạy | … › Ghi màn hình và âm thanh hệ thống, rồi **thoát hẳn và mở lại** Hệ thống |
+| **Ghi màn hình và âm thanh hệ thống** | Lần đầu thêm Nguồn Zoom kiểu chụp cửa sổ hoặc Nguồn trang web (cả video YouTube) | Đường lùi khi Cầu nối không chạy; hình của Nguồn trang web | … › Ghi màn hình và âm thanh hệ thống, rồi **thoát hẳn và mở lại** Hệ thống |
 | **Phần mở rộng camera** | Bấm **Cài camera ảo…** ở Cài đặt › Đầu ra › Camera ảo | Zoom thấy "Hệ thống: Camera ảo" | Cài đặt hệ thống › Chung › Mục đăng nhập và Phần mở rộng › Phần mở rộng camera, bật Hệ thống, rồi **Mở lại Hệ thống** |
 | **Keychain** | Lần đầu đọc khoá | Khoá API | **Luôn cho phép** |
+
+**Hộp nhắc định kỳ của macOS 15:** "TrinhChieu is requesting to bypass the system private window picker and directly access your screen and audio". Đây là cách macOS 15 nhắc lại quyền Ghi màn hình sau một thời gian (chu kỳ cần xác nhận trên máy, thường khoảng một tháng), không phải lỗi của Hệ thống. Bấm **Cho phép**. Để hộp không bật ra giữa giờ nhóm, làm bước 1 ở mục E trước mỗi buổi. Hệ thống không bỏ được hộp này: thử chụp cửa sổ trang của chính app mà không cần quyền (PR 706, 02/01/2027) thì macOS báo lỗi `SCStreamErrorDomain -3812` và LED đen, nên đã bỏ hướng đó.
 
 Cầu nối lấy hình từng người qua quyền ghi: tài khoản chủ phòng bật **ghi cục bộ** (đã bật ở gói Workplace Pro); khi "Oneway Studio" vào phòng, chủ phòng **cho phép ghi** hoặc đặt làm đồng chủ trì. Mọi người thấy báo đang ghi.
 
@@ -122,14 +124,15 @@ Cầu nối lấy hình từng người qua quyền ghi: tài khoản chủ phò
 
 ## E. Thử trọn trước giờ nhóm (10 phút)
 
-1. **Tập dượt**, đi qua vài mục: LED đúng màn, không chữ nào trong 360 px dưới đáy; màn hình nhắc đúng trang kế.
-2. Phát một clip có tiếng: kênh 25 RETURN trên Wing nhảy, ra loa hội trường. Ảnh đại diện thẻ video lấy khung giây thứ 3; muốn đổi: chuột phải thẻ › **Ảnh đại diện**.
-3. Vào phòng Zoom bằng điện thoại, bật **Gửi lên phòng**: điện thoại thấy hình, nghe rõ tiếng hội trường và clip, **không** nghe lại chính mình.
-4. Người trên điện thoại nói, tiếng Zoom về đặt **Bật**: tiếng ra kênh ZOOM VỀ.
-5. **F4** đưa Sân khấu Zoom lên LED: lưới tối đa **16 ô mỗi trang**, quá 16 người thì lướt trang; người tắt camera thành **hàng thẻ tên** dưới lưới. **[kiểm tại chỗ]** đủ hình mọi người bật camera.
-6. Bật phiên dịch, nói thử tiếng Việt và tiếng Anh: phụ đề hiện trên LED và khung xem trước.
-7. Rút cáp màn hình nhắc rồi cắm lại; rút USB của Wing 5 giây rồi cắm lại: tự chạy tiếp, LED không giật.
-8. Thử dự phòng C4 một lần (2 phút).
+1. Mở Hệ thống và đưa một Nguồn trang web hay video YouTube lên lớp một lần. Nếu macOS hiện hộp "bypass the system private window picker" thì bấm **Cho phép** ngay lúc này, để hộp không hiện giữa giờ nhóm.
+2. **Tập dượt**, đi qua vài mục: LED đúng màn, không chữ nào trong 360 px dưới đáy; màn hình nhắc đúng trang kế.
+3. Phát một clip có tiếng: kênh 25 RETURN trên Wing nhảy, ra loa hội trường. Ảnh đại diện thẻ video lấy khung giây thứ 3; muốn đổi: chuột phải thẻ › **Ảnh đại diện**.
+4. Vào phòng Zoom bằng điện thoại, bật **Gửi lên phòng**: điện thoại thấy hình, nghe rõ tiếng hội trường và clip, **không** nghe lại chính mình.
+5. Người trên điện thoại nói, tiếng Zoom về đặt **Bật**: tiếng ra kênh ZOOM VỀ.
+6. **F4** đưa Sân khấu Zoom lên LED: lưới tối đa **16 ô mỗi trang**, quá 16 người thì lướt trang; người tắt camera thành **hàng thẻ tên** dưới lưới. **[kiểm tại chỗ]** đủ hình mọi người bật camera.
+7. Bật phiên dịch, nói thử tiếng Việt và tiếng Anh: phụ đề hiện trên LED và khung xem trước.
+8. Rút cáp màn hình nhắc rồi cắm lại; rút USB của Wing 5 giây rồi cắm lại: tự chạy tiếp, LED không giật.
+9. Thử dự phòng C4 một lần (2 phút).
 
 ---
 

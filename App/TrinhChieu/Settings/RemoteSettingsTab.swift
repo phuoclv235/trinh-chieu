@@ -236,7 +236,8 @@ struct RemoteSettingsTab: View {
 
     private func deviceRow(_ device: RemoteDevice, now: Date) -> some View {
         let online = bridge.connected.contains(device.id)
-        return HStack(spacing: 12) {
+        // Hai dòng: tên và lúc nối gần nhất ở trên, quyền và nút Gỡ ở dưới. Một dòng thì cột này chỉ còn chỗ cho "May…".
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Lamp(style: online ? .steady(Palette.ok) : .idle)
                 Text(verbatim: device.name)
@@ -244,23 +245,25 @@ struct RemoteSettingsTab: View {
                     .foregroundStyle(Palette.text)
                     .lineLimit(1).truncationMode(.tail)
                     .help(Text(verbatim: device.name))
+                Spacer(minLength: 8)
+                Text(verbatim: RemoteSettingsText.lastSeen(device.lastSeen, connected: online, now: now))
+                    .font(Typography.caption).foregroundStyle(Palette.text2)
+                    .lineLimit(1)
+                    .fixedSize()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            SegmentedChoice(
-                options: RemoteRole.choices(short: true),
-                selection: Binding(get: { device.role }, set: { bridge.setRole($0, for: device.id) }),
-                accessibilityTitle: Text(verbatim: UIText.s("Quyền của %@", "\(device.name)"))
-            )
-            .frame(width: 200, alignment: .leading)
-            Text(verbatim: RemoteSettingsText.lastSeen(device.lastSeen, connected: online, now: now))
-                .font(Typography.caption).foregroundStyle(Palette.text2)
-                .lineLimit(1)
-                .frame(width: 110, alignment: .leading)
-            Button("Gỡ") { removing = device }
-                .buttonStyle(ControlButtonStyle(small: true))
+            HStack(spacing: 8) {
+                SegmentedChoice(
+                    options: RemoteRole.choices(short: true),
+                    selection: Binding(get: { device.role }, set: { bridge.setRole($0, for: device.id) }),
+                    accessibilityTitle: Text(verbatim: UIText.s("Quyền của %@", "\(device.name)"))
+                )
+                Spacer(minLength: 8)
+                Button("Gỡ") { removing = device }
+                    .buttonStyle(ControlButtonStyle(small: true))
+            }
         }
         .padding(.horizontal, 16)
-        .frame(height: 48)
+        .padding(.vertical, 10)
         .overlay(alignment: .bottom) { Hairline() }
     }
 
