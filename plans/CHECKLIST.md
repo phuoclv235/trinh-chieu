@@ -464,6 +464,7 @@ Chép nguyên văn. Cột "Đã đưa vào" ghi nơi yêu cầu được thực 
 | 2026-12-31 | "Có nút thao tác nhanh để bấm sẽ tự chạy combo nhiều thứ như Nền A, Slide C, tiếng D, Cảnh F... cùng nhau không" (23:39 giờ VN) | Đối chiếu mã: Thao tác nhanh đã chạy được Nền, tiếng, Cảnh, thiếu bước đưa trang và bước Clip bị bỏ khi đọc. Đề xuất **TD.10**: bước "Đưa trang lên" chỉ cho Thao tác nhanh + "Lưu đang chiếu thành Thao tác nhanh". Mẫu `design/macro-slide-capture.html` (artifact https://claude.ai/artifact/PdguE38MwjKA4aKwFeeiD1), mục 4.10 |
 | 2027-01-01 | "Đồng ý đề xuất thao tác nhanh" (09:30 giờ VN); bấm thẻ "2A · Từ ô + (đề xuất)" (11:30) | TD.10 code cả hai phần, PR 703 (sau PR 701); lưu từ ô "+" của Bảng bấm nhanh › "Lưu đang chiếu thành ô…", `⌃⌥⌘S`, nút trong hộp quản lý. Đang Khoá vẫn cho lưu (coordinator chốt, dễ đổi). Phuoc duyệt phần 1 ("Duyệt đưa trang chiếu lên", 13:28 giờ VN 01/01) |
 | 2027-01-01 | Thử tay PR 700: "Bấm Dải khi LED F4 tắt thì không có gì xảy ra"; coordinator chọn theo khuyến nghị (Phuoc đổi được): một lần bấm là dải lên, Tập dượt vẫn giữ LED thật | `setZoomRibbon` đăng ký nguồn Sân khấu trước khi gửi lệnh (nguồn chỉ có sau lần bấm F4 đầu); PR "Bấm Dải một lần là lên" |
+| 2027-01-02 | Coordinator: "Làm công tắc hình mẫu", chỉ bản Debug, kèm cách đặt sẵn vị trí dải (Mac Studio không vào phòng Zoom, không kéo chuột được) | `RibbonSample` (`TC_DIAG_FAKE_ZOOM_RIBBON`, `TC_DIAG_FAKE_ZOOM_RIBBON_COUNT`, `TC_DIAG_RIBBON_FRAME`); PR "Dải Zoom bằng hình mẫu cho bản Debug" |
 
 ## 2. Nguyên tắc xếp thứ tự và cách làm việc
 

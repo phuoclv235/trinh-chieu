@@ -9,7 +9,8 @@ extension AppEnvironment {
     var isZoomRibbonLive: Bool { show?.state.zoomRibbon == true }
 
     /// Bật được dải: đã vào phòng Zoom bằng Cầu nối (dải dùng hình nhận riêng qua Cầu nối, không dùng chụp cửa sổ).
-    var canShowZoomRibbon: Bool { zoomMeeting.isInMeeting }
+    /// Bản Debug có ``RibbonSample`` thì bật được cả ngoài phòng (hình mẫu).
+    var canShowZoomRibbon: Bool { zoomMeeting.isInMeeting || RibbonSample.enabled }
 
     /// Bật hoặc gỡ dải. Lõi bỏ qua khi chưa vào phòng bằng Cầu nối (`.ignored(.notFound)`).
     ///
@@ -18,10 +19,14 @@ extension AppEnvironment {
     /// giữ LED thật như mọi lệnh khác.
     @discardableResult
     func setZoomRibbon(_ on: Bool) -> Bool {
-        if on, zoomMeeting.isInMeeting, content?.inputs[.zoomFeed(.stage)] == nil {
+        if on, canShowZoomRibbon, content?.inputs[.zoomFeed(.stage)] == nil {
             content?.inputs[.zoomFeed(.stage)] = InputRef(id: .zoomFeed(.stage))
         }
         let applied = send(.setZoomRibbon(on)) == .applied
+        if applied, on {
+            applyRibbonSampleFrameIfNeeded()
+            publishRibbonSampleIfNeeded()
+        }
         syncZoomRibbon()
         return applied
     }

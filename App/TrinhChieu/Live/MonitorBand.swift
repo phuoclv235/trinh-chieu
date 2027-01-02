@@ -1036,10 +1036,10 @@ private struct ZoomOutputRail: View {
             environment.toggleZoomRibbon()
         }
         .disabled(environment.show == nil || !environment.canShowZoomRibbon)
-        .opacity(inMeeting ? (dimmed ? 0.55 : 1) : 0.4)
+        .opacity(environment.canShowZoomRibbon ? (dimmed ? 0.55 : 1) : 0.4)
         .help(
             Text(
-                verbatim: inMeeting
+                verbatim: environment.canShowZoomRibbon
                     ? String(localized: "Dải Zoom dưới màn LED (⌃⌘U). Chuột phải: kiểu dải, ghim Bảng bấm nhanh")
                     : String(localized: "Dùng được khi vào phòng"))
         )
