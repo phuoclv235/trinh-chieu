@@ -27,7 +27,8 @@ struct EditorStage: View {
             let size = fitted(canvas: canvas, in: proxy.size)
             ZStack {
                 CanvasView(
-                    slide: saved, theme: theme ?? Theme.fallback(), image: image,
+                    slide: saved, theme: theme ?? Theme.fallback(),
+                    image: image ?? placeholder(selected, theme: theme),
                     selectedElementID: editing.selectedElementID, callbacks: callbacks)
                 if selected == nil {
                     Text("Chưa chọn trang")
@@ -54,6 +55,15 @@ struct EditorStage: View {
         .background(Palette.bgStage)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Canvas"))
+    }
+
+    /// Ảnh thu nhỏ của đúng nội dung trang, hiện tạm khi vừa vào Thiết kế mà ảnh lớn chưa dựng xong (trước đây khung
+    /// trống gần một giây, Mac Studio thấy 2027-01-01). Chưa có ảnh thu nhỏ thì khung đen.
+    private func placeholder(_ slide: Slide?, theme: Theme?) -> CGImage? {
+        guard let slide, let theme else { return nil }
+        // Đọc số này để khung nhận ảnh thu nhỏ vừa dựng xong.
+        let _ = environment.thumbnails.renderedCount
+        return environment.thumbnails.image(for: ThumbnailKey(slide: slide, theme: theme))
     }
 
     /// Trang dựng thử: trang đã lưu, thay khung đang kéo nếu có, bỏ chữ của ô đang sửa tại chỗ.
@@ -130,7 +140,7 @@ struct EditorStage: View {
             slide, at: index, in: provider.sequence, provider: provider,
             size: PixelSize(width: pixelWidth, height: pixelHeight))
         guard !Task.isCancelled || live, renders.accept(ticket) else { return }
-        // Dựng hỏng thì để khung đen, không giữ ảnh của trang trước.
+        // Dựng hỏng thì về ảnh thu nhỏ của chính trang này (không có thì khung đen), không giữ ảnh của trang trước.
         image = rendered
     }
 }
