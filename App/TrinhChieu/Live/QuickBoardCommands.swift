@@ -99,6 +99,22 @@ extension AppEnvironment {
         }
     }
 
+    /// Khi phát hết riêng của ô video (`nil`: theo media). Chỉ cho lần phát do ô mở, cài đặt của media không đổi.
+    func setQuickEndAction(_ id: UUID, _ action: EndAction?) {
+        editQuickBoard { board in
+            _ = board.update(id) { $0.endAction = action }
+        }
+    }
+
+    /// Bấm lần nữa khi đích của ô đang lên. Trùng mặc định của loại ô thì không lưu (ô cũ và ô mới chạy như nhau).
+    func setQuickRepress(_ id: UUID, _ repress: QuickRepress) {
+        editQuickBoard { board in
+            _ = board.update(id) { item in
+                item.repress = repress == QuickRepress.default(for: item.target) ? nil : repress
+            }
+        }
+    }
+
     /// Bật, tắt tự lấp ô trống của trang 1 bằng media của chương trình.
     func setQuickAutoFill(_ on: Bool) {
         editWholeQuickBoard { $0.autoFill = on }

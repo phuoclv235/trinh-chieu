@@ -299,7 +299,7 @@ struct QuickCellEditor: View {
             if let info = mediaInfo {
                 CuePickerSheet(sourceID: info.id, title: UIText.s("Hết “%@” thì phát tiếp", "\(info.originalName)")) {
                     target in
-                    environment.setEndAction(info, .cue(target))
+                    environment.setQuickEndAction(itemID, .cue(target))
                 }
             }
         }
@@ -347,38 +347,88 @@ struct QuickCellEditor: View {
         .background(RoundedRectangle(cornerRadius: 4).fill(Palette.bgStage))
     }
 
-    /// Khi bấm: chỉ ô media hình hay video có lớp đích và Khi phát hết (theo media).
+    /// Khi bấm: ô media có lớp đích (hình, video), Khi phát hết riêng của ô (video) và Bấm lần nữa (mọi ô media).
     @ViewBuilder private func pressSection(_ item: QuickItem) -> some View {
-        if case .media(_, let layer) = item.target, layer != .audio, let info = mediaInfo {
+        if case .media(_, let layer) = item.target, let info = mediaInfo {
             Divider()
             sectionTitle(String(localized: "Khi bấm"))
-            let followsRole = info.role != nil
-            field(String(localized: "Lên lớp")) {
-                SegmentedChoice(
-                    options: [
-                        .init(value: QuickMediaLayer.background, title: UIText.s("Nền")),
-                        .init(value: QuickMediaLayer.overlay, title: UIText.s("Lớp phủ")),
-                    ],
-                    selection: Binding(
-                        get: { layer }, set: { environment.setQuickLayer(itemID, layer: $0) }),
-                    accessibilityTitle: Text("Lên lớp"),
-                    small: true,
-                    fills: true,
-                    disabled: followsRole ? [.background, .overlay] : [],
-                    disabledHelp: String(localized: "Đang theo ngăn của media")
-                )
+            if layer != .audio {
+                let followsRole = info.role != nil
+                field(String(localized: "Lên lớp")) {
+                    SegmentedChoice(
+                        options: [
+                            .init(value: QuickMediaLayer.background, title: UIText.s("Nền")),
+                            .init(value: QuickMediaLayer.overlay, title: UIText.s("Lớp phủ")),
+                        ],
+                        selection: Binding(
+                            get: { layer }, set: { environment.setQuickLayer(itemID, layer: $0) }),
+                        accessibilityTitle: Text("Lên lớp"),
+                        small: true,
+                        fills: true,
+                        disabled: followsRole ? [.background, .overlay] : [],
+                        disabledHelp: String(localized: "Đang theo ngăn của media")
+                    )
+                }
             }
             if info.kind == .video {
                 field(String(localized: "Khi phát hết")) {
                     Menu {
-                        EndActionMenuItems(info: info) { isPickingCue = true }
+                        cellEndActionItems(item, info: info)
                     } label: {
-                        Text(verbatim: endActionLabel(info))
+                        Text(verbatim: cellEndActionLabel(item, info: info))
                             .font(Typography.control)
                     }
                     .menuStyle(.borderlessButton)
                     .menuHover()
                     .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            field(String(localized: "Bấm lần nữa")) {
+                SegmentedChoice(
+                    options: [
+                        .init(value: QuickRepress.nothing, title: UIText.s("Giữ")),
+                        .init(value: QuickRepress.off, title: UIText.s("Tắt lớp")),
+                        .init(value: QuickRepress.restart, title: UIText.s("Phát lại")),
+                    ],
+                    selection: Binding(
+                        get: { item.repress ?? QuickRepress.default(for: item.target) },
+                        set: { environment.setQuickRepress(itemID, $0) }),
+                    accessibilityTitle: Text("Bấm lần nữa"),
+                    small: true,
+                    fills: true,
+                    disabled: info.kind == .image ? [.restart] : [],
+                    disabledHelp: String(localized: "Ảnh không phát lại được")
+                )
+            }
+        }
+    }
+
+    /// Trình đơn Khi phát hết của ô: "Theo media" (cài đặt của media) hay một chế độ riêng chỉ cho lần phát do ô mở.
+    @ViewBuilder private func cellEndActionItems(_ item: QuickItem, info: MediaAssetInfo) -> some View {
+        Toggle(
+            isOn: Binding(
+                get: { item.endAction == nil }, set: { _ in environment.setQuickEndAction(itemID, nil) })
+        ) {
+            Text(verbatim: UIText.s("Theo media · %@", EndActionText.title(info.effectiveEndAction)))
+        }
+        Divider()
+        let current = item.endAction ?? info.effectiveEndAction
+        ForEach(Array(EndActionText.choices(current: current).enumerated()), id: \.offset) { _, choice in
+            Toggle(
+                isOn: Binding(
+                    get: { item.endAction.map { EndActionText.sameMode(choice, $0) } ?? false },
+                    set: { _ in
+                        if case .cue = choice {
+                            isPickingCue = true
+                        } else {
+                            environment.setQuickEndAction(itemID, choice)
+                        }
+                    })
+            ) {
+                Label {
+                    Text(verbatim: EndActionText.title(choice))
+                } icon: {
+                    Image(systemName: EndActionText.icon(choice))
                 }
             }
         }
@@ -460,9 +510,15 @@ struct QuickCellEditor: View {
             environment: environment)
     }
 
-    private func endActionLabel(_ info: MediaAssetInfo) -> String {
-        let title = EndActionText.title(info.effectiveEndAction)
-        return info.endAction == nil ? title + String(localized: " · tự chọn") : title
+    /// Nhãn nút Khi phát hết của ô: chế độ riêng của ô, hay "Theo media · <chế độ của media>".
+    private func cellEndActionLabel(_ item: QuickItem, info: MediaAssetInfo) -> String {
+        if let own = item.endAction {
+            if case .cue(let next) = own, let name = environment.library?.media[next]?.originalName {
+                return "→ " + name
+            }
+            return EndActionText.title(own)
+        }
+        return UIText.s("Theo media · %@", EndActionText.title(info.effectiveEndAction))
     }
 
     private func commitTitle() {
