@@ -35,6 +35,7 @@ Không.
 | `HangSampler.swift` | `HangSampler`: Chụp stack khi luồng chính đứng (vụ 0.9.4 đứng 39,6 giây giữa buổi nhóm 2026-12-11, macOS không ghi lại stack). |
 | `HealthBoardWindow.swift` | `HealthBoardModel`, `HealthBoardWindow`, `HealthBoardView`, `DeviceRowView`, `TraceView`, `MetricRowView`, ...: Bảng Tình trạng (TR.9 mục 2.2, mẫu `design/diagnostics.html` mục 1): thiết bị và kết nối có dải nhịp 10 phút, sức khoẻ máy, dòng thời gian của buổi. |
 | `HealthSampler.swift` | `HealthSampler`: Bộ đo sức khoẻ (TR.9 mục 3.4): mỗi 10 giây, ở hàng đợi nền, đo bộ nhớ (`phys_footprint`), CPU, nhiệt, đĩa trống của ổ thư viện và khung rớt từng đầu ra |
+| `KeychainGate.swift` | `KeychainGate`: mọi lệnh Keychain của app đi qua đây; bản Debug có `TC_DIAG_NO_KEYCHAIN=1` thì coi Keychain trống, không đọc ghi Keychain thật |
 | `MainThreadWatchdog.swift` | `MainThreadBeacon` (cũng là `uiAge` của nhịp tim máy dự phòng), `MainThreadWatchdog`: Bộ canh luồng chính (TR.4 PR 2, phương án 1.1 B). |
 | `MetricKitReceiver.swift` | `MetricKitReceiver`: Nhận báo cáo chẩn đoán của macOS qua MetricKit (TR.4 PR 2): crash, treo, CPU, ghi đĩa. |
 | `RibbonSample.swift` | `RibbonSample`, `AppEnvironment` (mở rộng): Dải Zoom bằng thẻ tên mẫu ngoài phòng Zoom và đặt sẵn khối dải lúc mở app (`TC_DIAG_FAKE_ZOOM_RIBBON`, `TC_DIAG_RIBBON_FRAME`), chỉ bản Debug |

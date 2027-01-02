@@ -58,7 +58,7 @@ enum NodeKeychainStore {
 
     static func clear(account: String) async {
         _ = await KeychainVault.inBackground(timeout: .seconds(4), fallback: false) {
-            SecItemDelete(base(account) as CFDictionary) == errSecSuccess
+            KeychainGate.delete(base(account) as CFDictionary) == errSecSuccess
         }
     }
 
@@ -70,10 +70,10 @@ enum NodeKeychainStore {
     }
 
     private static func blockingWrite(_ text: String, _ account: String) -> Bool {
-        SecItemDelete(base(account) as CFDictionary)
+        KeychainGate.delete(base(account) as CFDictionary)
         var item = base(account)
         item[kSecValueData as String] = Data(text.utf8)
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+        return KeychainGate.add(item as CFDictionary, nil) == errSecSuccess
     }
 }

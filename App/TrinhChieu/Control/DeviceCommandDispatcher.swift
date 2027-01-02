@@ -216,7 +216,7 @@ enum PJLinkPasswordStore {
             query[kSecReturnData as String] = true
             query[kSecMatchLimit as String] = kSecMatchLimitOne
             var result: AnyObject?
-            guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data
+            guard KeychainGate.copyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data
             else { return nil }
             let text = String(decoding: data, as: UTF8.self)
             return text.isEmpty ? nil : text
@@ -226,12 +226,12 @@ enum PJLinkPasswordStore {
     /// Lưu (rỗng hay `nil` là xoá).
     static func save(_ password: String?, for id: UUID) async {
         _ = await KeychainVault.inBackground(timeout: .seconds(4), fallback: false) {
-            SecItemDelete(base(id) as CFDictionary)
+            KeychainGate.delete(base(id) as CFDictionary)
             guard let password, !password.isEmpty else { return true }
             var item = base(id)
             item[kSecValueData as String] = Data(password.utf8)
             item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+            return KeychainGate.add(item as CFDictionary, nil) == errSecSuccess
         }
     }
 
