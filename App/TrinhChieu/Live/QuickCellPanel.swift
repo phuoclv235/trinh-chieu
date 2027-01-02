@@ -154,10 +154,12 @@ struct QuickContentPicker: View {
     }
 
     private var filtered: [QuickContentChoice] {
-        let needle = CuePickerSheet.fold(query.trimmingCharacters(in: .whitespaces))
+        // Khớp từng từ riêng lẻ, không dấu, không theo thứ tự: "bia 24" ra "Ảnh bìa chương trình… 24.png".
+        let words = CuePickerSheet.fold(query).split(whereSeparator: \.isWhitespace)
         return environment.quickContentChoices.filter { choice in
-            (group == .all || choice.group == group)
-                && (needle.isEmpty || CuePickerSheet.fold(choice.title).contains(needle))
+            guard group == .all || choice.group == group else { return false }
+            let title = CuePickerSheet.fold(choice.title)
+            return words.allSatisfy { title.contains($0) }
         }
     }
 
