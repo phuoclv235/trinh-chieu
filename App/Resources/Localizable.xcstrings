@@ -78527,6 +78527,16 @@
         }
       }
     },
+    "Đã về phòng chính, đang nhận lại hình…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back in the main room, getting video again…"
+          }
+        }
+      }
+    },
     "hoặc bạn đăng nhập Zoom ở Phòng Zoom để lần sau tự vào thẳng.": {
       "extractionState": "manual",
       "localizations": {
