@@ -371,12 +371,13 @@ struct QuickCellEditor: View {
                 }
             }
             if info.kind == .video {
-                field(String(localized: "Khi phát hết")) {
+                field(String(localized: "Khi phát hết ô")) {  // bản Việt "Khi phát hết", bản Anh ngắn "At end"
                     Menu {
                         cellEndActionItems(item, info: info)
                     } label: {
                         Text(verbatim: cellEndActionLabel(item, info: info))
                             .font(Typography.control)
+                            .lineLimit(1)
                     }
                     .menuStyle(.borderlessButton)
                     .menuHover()
@@ -483,6 +484,8 @@ struct QuickCellEditor: View {
             Text(verbatim: label)
                 .font(Typography.control)
                 .foregroundStyle(Palette.text2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 .frame(width: 84, alignment: .leading)
             content()
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -516,9 +519,15 @@ struct QuickCellEditor: View {
             if case .cue(let next) = own, let name = environment.library?.media[next]?.originalName {
                 return "→ " + name
             }
-            return EndActionText.title(own)
+            return Self.shortTitle(own)
         }
-        return UIText.s("Theo media · %@", EndActionText.title(info.effectiveEndAction))
+        return UIText.s("Theo media · %@", Self.shortTitle(info.effectiveEndAction))
+    }
+
+    /// Tên chế độ cho nút hẹp của bảng: "Dừng ở khung cuối" bản Anh rút còn "Hold last frame" (Mac Studio 02/01, 1180).
+    private static func shortTitle(_ action: EndAction) -> String {
+        if case .hold = action { return String(localized: "Dừng ở khung cuối (ngắn)") }
+        return EndActionText.title(action)
     }
 
     private func commitTitle() {
