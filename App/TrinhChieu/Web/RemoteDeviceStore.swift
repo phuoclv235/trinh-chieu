@@ -57,10 +57,10 @@ enum RemoteDeviceStore {
     }
 
     private static func blockingWrite(_ text: String) -> Bool {
-        SecItemDelete(base as CFDictionary)
+        KeychainGate.delete(base as CFDictionary)
         var item = base
         item[kSecValueData as String] = Data(text.utf8)
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+        return KeychainGate.add(item as CFDictionary, nil) == errSecSuccess
     }
 }

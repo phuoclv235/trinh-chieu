@@ -104,9 +104,10 @@ import os
         self.stage = stage ?? ZoomStageSource(feeds: feeds)
         self.ribbon = ribbon ?? ZoomRibbonSource(feeds: feeds)
         self.defaults = defaults
-        self.book = Self.loadBook(defaults)
+        // Bản Debug có ``ZoomRoomsSample``: phòng mẫu trong bộ nhớ, coi như đã có khoá, không đọc `zoom.rooms`.
+        self.book = ZoomRoomsSample.enabled ? ZoomRoomsSample.book : Self.loadBook(defaults)
         // Không đọc Keychain trên luồng chính (macOS có thể hỏi quyền và chặn tới khi có người bấm): đọc ở nền.
-        self.hasCredentials = Self.cachedCredentials
+        self.hasCredentials = ZoomRoomsSample.enabled || Self.cachedCredentials
         self.makeClient =
             makeClient ?? {
                 ZoomBridgeClient(
@@ -245,6 +246,10 @@ import os
 
     /// Đọc lại khoá ứng dụng Zoom ở nền (có thời hạn) rồi cập nhật ``hasCredentials``.
     func refreshCredentials() async {
+        guard !ZoomRoomsSample.enabled else {
+            hasCredentials = true
+            return
+        }
         let id = await KeychainSecrets.value(ZoomJWT.clientIDKey)
         let secret = await KeychainSecrets.value(ZoomJWT.clientSecretKey)
         hasCredentials = id != nil && secret != nil
@@ -266,7 +271,7 @@ import os
         var room = room
         if let passcode { room.hasPasscode = !passcode.isEmpty }
         guard let saved = book.save(room) else { return nil }
-        if let passcode {
+        if let passcode, !ZoomRoomsSample.enabled {
             KeychainSecrets.saveSoon(saved.passcodeKey, value: passcode)
             if passcode.isEmpty { book.setHasPasscode(false, for: saved.id) }
         }
@@ -276,7 +281,7 @@ import os
 
     func remove(_ id: UUID) {
         guard let room = book[id] else { return }
-        KeychainSecrets.saveSoon(room.passcodeKey, value: "")
+        if !ZoomRoomsSample.enabled { KeychainSecrets.saveSoon(room.passcodeKey, value: "") }
         book.remove(id)
         persist()
     }
@@ -699,6 +704,7 @@ import os
     // MARK: Lưu
 
     private func persist() {
+        guard !ZoomRoomsSample.enabled else { return }
         guard let data = try? JSONEncoder().encode(book) else { return }
         defaults.set(data, forKey: Self.roomsKey)
     }
