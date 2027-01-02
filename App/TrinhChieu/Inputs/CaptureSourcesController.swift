@@ -57,6 +57,8 @@ import os
     private(set) var adjustFrame: CGImage?
 
     @ObservationIgnored private var supervisor: ScreenCaptureSupervisor?
+    /// Theo dõi app được kích hoạt lại: nhận quyền Ghi màn hình vừa bật sau khi bạn bấm mở Cài đặt hệ thống.
+    @ObservationIgnored private var activationObserver: (any NSObjectProtocol)?
     /// Các trang của Nguồn trang web (TH.1): tạo, đỗ, giải phóng; bộ chụp chụp cửa sổ trang.
     let webPages = WebPageSources()
     /// Camera (TV.1 PR 2): ngân sách và đường bắt riêng, cùng bảng trạng thái với Nguồn bắt hình.
@@ -118,6 +120,17 @@ import os
             self?.publishAudioDelay()
         }
         self.supervisor = supervisor
+        // Vòng thử lại nền của bộ chụp chỉ đọc quyền (không làm macOS hiện hộp xin quyền lặp, Phuoc 02/01/2027). Bạn bấm
+        // "Mở Cài đặt hệ thống", bật quyền rồi quay lại app: hỏi ScreenCaptureKit một lần để nhận quyền mà không cần mở
+        // lại app; lượt thử lại kế tiếp của bộ chụp sẽ chụp được.
+        activationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard await ScreenCaptureAccess.confirmAfterSettings() else { return }
+                self?.hasPermission = true
+            }
+        }
         webPages.onWindowsChange = { [weak supervisor] windows in supervisor?.webPageWindows = windows }
         webPages.hub = hub
         webPages.onZoomChange = { [weak self] id, zoom in self?.setWebPageZoom(zoom, for: id) }

@@ -1498,7 +1498,7 @@ private struct ZoomMeetingFrame: View {
                 .onTapGesture { LiveCenterPane.set(boardOpen: true) }
                 .help(Text("Bấm để mở Bảng Zoom (⌥S)"))
             if meeting.status != .receiving || meeting.speakerID == nil {
-                Text(verbatim: ZoomStatusText.detail(meeting.status))
+                Text(verbatim: ZoomStatusText.detail(meeting.status, breakout: meeting.breakout))
                     .font(Typography.caption)
                     .foregroundStyle(Palette.text2)
                     .multilineTextAlignment(.center)

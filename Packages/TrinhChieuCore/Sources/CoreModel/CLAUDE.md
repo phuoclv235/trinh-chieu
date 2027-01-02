@@ -233,8 +233,10 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Stage/ZoomStageCanvas.swift` | `ZoomStageCanvas`, `SceneResolver` (mở rộng): Hình dáng của Sân khấu Zoom theo khối Zoom trên Màn LED (sửa lỗi "to nhỏ vùng Zoom trên LED chưa được", Phuoc 2026-12-28). |
 | `Zoom/ActiveSpeakerTracker.swift` | `ActiveSpeakerTracker`: Người đang nói có quán tính (TZ.6), cho luồng ``ZoomFeed/speaker`` và cho Sân khấu nhấn ô người nói. |
 | `Zoom/ZoomAudioSendWatch.swift` | `ZoomAudioSendWatch`: Khi nào màn điều khiển báo phòng Zoom không nhận tiếng gửi (sự cố 16/12, 17/12/2026) và lời báo; Cầu nối tự gắn lại micro ảo. |
+| `Zoom/ZoomBreakoutPresence.swift` | `ZoomBreakoutPresence`: Cầu nối đang ở phòng phụ (breakout room) của Zoom hay không, theo tin `room` của Cầu nối. |
 | `Zoom/ZoomBridgeKit.swift` | `ZoomBridgeKit`, `ZoomBridgeKitPresence`, `ZoomBridgeKitStatus`, `ZoomBridgeKitAsset`, `ZoomBridgeKitFailure`: Gói Cầu nối Zoom tải riêng (TZ.16, `plans/giai-doan-1b/TZ.16-cai-cau-noi-trong-app.md`): quy ước tên trên kho riêng tư, đọc bản phát hành của GitHub, đánh giá gói trên máy và lời báo lỗi khi cài. |
 | `Zoom/ZoomFeed.swift` | `ZoomFeed`, `InputSourceID` (mở rộng): Một luồng hình Zoom nhận riêng qua Cầu nối (TZ.6), đưa lên như một Nguồn vào có mã cố định. |
+| `Zoom/ZoomJoinError.swift` | `ZoomJoinError`: Lời báo cho các mã lỗi vào phòng của Zoom Meeting SDK mà Cầu nối gửi qua dạng `sdk` (Phuoc gặp lỗi 63 ngày 1/1/2027, lời báo cũ chỉ có số và bảo "Thử nối lại" dù nối lại không giúp gì). |
 | `Zoom/ZoomOAuth.swift` | `ZoomOAuth`, `ZoomAccountProfile`, `ZoomZAKCache`: Đăng nhập tài khoản Zoom cho Cầu nối (TZ.17) |
 | `Zoom/ZoomReceiveFeedback.swift` | `ZoomReceiveFeedback`, `ZoomRejectionGuard`: Đối chiếu kế hoạch nhận với cỡ Cầu nối báo đang chạy thật (tin `streams`, TZ.15 mục 4.4, 4.5). |
 | `Zoom/ZoomRoom.swift` | `ZoomRoom`, `ZoomRoomBook`, `ZoomInvite`, `String` (mở rộng): Phòng Zoom đã lưu (TZ.8): tên gợi nhớ và số phòng. |
@@ -249,5 +251,6 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Zoom/ZoomStreamBudget.swift` | `ZoomResolution`, `ZoomStreamBudget`, `ZoomBridgeRole`, `ZoomReceiveConfig`: Ngân sách luồng nhận của **một** Cầu nối (một tiến trình SDK), theo buổi đo trước TZ.7 (2026-12-10, `docs/ket-qua-ban-thu-zoom-sdk.md` mục 5.1). |
 | `Zoom/ZoomStreamWatch.swift` | `ZoomStreamWatch`, `ZoomBridgeRestartPolicy`: Theo dõi từng luồng đã đăng ký (TZ.6, theo bản thử TZ.5): luồng im quá lâu thì đăng ký lại, luồng vừa huỷ thì chưa đăng ký lại được ngay, ô mất hình giữ khung cuối rồi thành thẻ tên. |
 | `Zoom/ZoomSubscriptionPlanner.swift` | `ZoomStreamTarget`, `ZoomStreamDemand`, `ZoomSubscription`, `ZoomStreamKey`, `ZoomSubscriptionPlan`, `ZoomBridgeBudgets`, ...: Luồng nào cần đăng ký, ở Cầu nối nào, cỡ nào (TZ.6, `TZ.10-san-khau-zoom.md` mục 8.2, 8.3). |
+| `Zoom/ZoomSwitchHold.swift` | `ZoomSwitchHold`: giữ khung Sân khấu Zoom trên LED khi Cầu nối đổi phòng (phòng phụ); có hình lại thì chuyển mờ 0,4 giây, quá 30 giây thì mờ về nền. |
 
 <!-- /ban-do:tep -->
