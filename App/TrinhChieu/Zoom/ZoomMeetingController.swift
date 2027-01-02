@@ -87,6 +87,8 @@ import os
     @ObservationIgnored private var pickTask: Task<Void, Never>?
     /// Cầu nối đang đổi phòng (vào phòng phụ, chưa nhận hình lại ở phòng chính): Sân khấu giữ khung cuối.
     @ObservationIgnored private var roomSwitching = false
+    /// Câu trạng thái ô Zoom đã ghi nhật ký lần cuối.
+    @ObservationIgnored private var loggedDetail = ""
     @ObservationIgnored private let startedAt = ContinuousClock.now
     @ObservationIgnored private let logger = Logger(.zoom, "ZoomMeeting")
 
@@ -546,6 +548,12 @@ import os
             roomSwitching = false
         }
         stage.setSwitching(roomSwitching)
+        // Câu ô Zoom lúc chưa có hình: ghi nhật ký khi đổi, để kiểm quãng đổi phòng (vài giây) bằng nhật ký.
+        let detail = ZoomStatusText.detail(bridge.status, breakout: bridge.breakout)
+        if detail != loggedDetail {
+            loggedDetail = detail
+            logger.info("Ô Zoom: \(detail, privacy: .public)")
+        }
     }
 
     // MARK: Chọn luồng (người đang nói 720p, màn chia sẻ, các khung của Sân khấu theo cỡ khung)

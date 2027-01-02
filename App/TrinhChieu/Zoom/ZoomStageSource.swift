@@ -59,6 +59,8 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
         var switchEndedAt: CFTimeInterval = 0
         /// Bề mặt giữ khung đóng băng: không vẽ đè trong lúc giữ và chuyển mờ.
         var pinned: Int?
+        /// Pha giữ khung ghi nhật ký lần cuối (kiểm quãng đổi phòng bằng nhật ký, 2/1/2027).
+        var loggedPhase = "live"
     }
 
     private let feeds: ZoomFeedHub
@@ -224,7 +226,7 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
         var visuals = transition.sample(at: now())
         var frames = visuals.map { feeds.latestFrame(forTarget: $0.id) }
         // Đổi phòng: giữ khung đóng băng, chuyển mờ khi có hình thật lại, quá hạn thì thả cho nền lộ ra.
-        let phase = state.withLock { state -> ZoomSwitchHold.Phase in
+        let (phase, changed) = state.withLock { state -> (ZoomSwitchHold.Phase, Bool) in
             let hasLive = !state.switching && frames.contains { ($0?.timestamp ?? 0) > state.switchEndedAt }
             let phase = state.hold.update(
                 switching: state.switching, hasLive: hasLive, now: .milliseconds(Int64(time * 1000)))
@@ -239,7 +241,13 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
             case .fadingIn, .fadingOut:
                 break
             }
-            return phase
+            let changed = phase.logName != state.loggedPhase
+            state.loggedPhase = phase.logName
+            return (phase, changed)
+        }
+        if changed {
+            // giữ tiếng Việt: nhật ký
+            logger.info("Sân khấu Zoom giữ khung khi đổi phòng: \(phase.logName, privacy: .public)")
         }
         var snapshot: (any MTLTexture)?
         var snapshotOpacity: Float = 0

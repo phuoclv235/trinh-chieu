@@ -25,6 +25,17 @@ public struct ZoomSwitchHold: Equatable, Sendable {
         /// Đã thả: không có khung nào, lớp dưới lộ ra, chờ hình thật.
         case released
 
+        /// Tên pha cho nhật ký (không có độ đục, để chỉ ghi khi đổi pha).
+        public var logName: String {
+            switch self {
+            case .live: "live"
+            case .holding: "holding"
+            case .fadingIn: "fadingIn"
+            case .fadingOut: "fadingOut"
+            case .released: "released"
+            }
+        }
+
         /// Pha này cần giữ khung đóng băng.
         public var usesSnapshot: Bool {
             switch self {
