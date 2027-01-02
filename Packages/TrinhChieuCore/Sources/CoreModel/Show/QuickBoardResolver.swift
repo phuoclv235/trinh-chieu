@@ -94,14 +94,26 @@ public enum QuickBoardResolver {
         let active = isActive(target, state: state, provider: provider)
         switch target {
         case .media(let id, .audio):
-            return active ? [.stopAudio(fade: state.settings.audioFadeDuration)] : [.playAudio(id, loop: true)]
-        case .media(let id, let stored):
-            // Lớp theo ngăn của media (T1.23). Lớp phủ bật tắt; Nền và Clip đang lên thì bấm lại không làm gì.
-            let layer = visualLayer(id, stored: stored, provider: provider)
-            if layer == .overlay {
-                return [.setLayerMedia(.overlay, active ? nil : id)]
+            guard active else { return [.playAudio(id, loop: true)] }
+            switch slot.item.repress ?? .off {
+            case .nothing: return []
+            case .off: return [.stopAudio(fade: state.settings.audioFadeDuration)]
+            case .restart: return [.seekAudio(to: 0)]
             }
-            return active ? [] : [.setLayerMedia(layer, id)]
+        case .media(let id, let stored):
+            // Lớp theo ngăn của media (T1.23). Bấm lại khi đang lên: theo `repress` của ô, mặc định Lớp phủ tắt,
+            // Nền và Clip không làm gì.
+            let layer = visualLayer(id, stored: stored, provider: provider)
+            guard active else {
+                // Khi phát hết riêng của ô áp cho lần phát này (lệnh "đổi ý tại chỗ" của lớp), không đổi media.
+                let end: [ShowCommand] = slot.item.endAction.map { [.setLayerEndAction(layer, $0)] } ?? []
+                return [.setLayerMedia(layer, id)] + end
+            }
+            switch slot.item.repress ?? (layer == .overlay ? .off : .nothing) {
+            case .nothing: return []
+            case .off: return [.setLayerMedia(layer, nil)]
+            case .restart: return [.restartLayerMedia(layer)]
+            }
         case .slide(let document, let slideID):
             let source = LiveSource.presentation(id: document, arrangementID: nil)
             let slides = provider.sequence(for: source)?.slides ?? []
