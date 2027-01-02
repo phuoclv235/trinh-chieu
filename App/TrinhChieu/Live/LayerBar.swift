@@ -839,6 +839,26 @@ struct LayerRow: View {
                     .onAppear { runDeparture(id) }
             }
         }
+        .overlay(alignment: .topTrailing) {
+            // Lỡ thả tay: "Quay lại 1:23" 5 giây ngay ngoài dòng (Phuoc chọn A 2026-12-30; 2026-12-31 không gì che
+            // dải): kéo tua tiếp trên dòng vẫn ăn ngay. Dời hẳn ra ngoài bằng `offset` (``noteLift``).
+            // Đang kéo lần mới: ẩn nhãn của lần trước, không đè ô giờ (Mac Studio chấm PR 678).
+            // Gắn ở dòng, không ở nút lớp: `contentShape` của nút lớp chỉ nhận chuột trong khung dòng nên nút nằm ngoài
+            // khung bấm không ăn (Phuoc 2027-01-02 "Nút quay lại khi tua click không thấy tác dụng").
+            if let transportLayer, dragFraction == nil {
+                SeekUndoButton(source: .layerRow, layer: transportLayer)
+                    .offset(y: noteLift(SeekUndoButton.height))
+                    .padding(.trailing, Self.clearWidth + Self.clearGap)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if cancelNotice {
+                SeekCancelNotice()
+                    .offset(y: noteLift(SeekCancelNotice.height))
+                    .padding(.trailing, Self.clearWidth + Self.clearGap)
+                    .allowsHitTesting(false)
+            }
+        }
         .onAppear {
             leadItem = item
             leadShown = item != nil
@@ -887,22 +907,6 @@ struct LayerRow: View {
         .overlay(alignment: opensPeekUp ? .bottomLeading : .topLeading) {
             if let dragFraction, let playback {
                 seekPeek(dragFraction, playback: playback)
-            }
-        }
-        .overlay(alignment: .topTrailing) {
-            // Lỡ thả tay: "Quay lại 1:23" 5 giây ngay ngoài dòng (Phuoc chọn A 2026-12-30; 2026-12-31 không gì che
-            // dải): kéo tua tiếp trên dòng vẫn ăn ngay. Dời hẳn ra ngoài bằng `offset` (``noteLift``).
-            // Đang kéo lần mới: ẩn nhãn của lần trước, không đè ô giờ (Mac Studio chấm PR 678).
-            if let transportLayer, dragFraction == nil {
-                SeekUndoButton(source: .layerRow, layer: transportLayer)
-                    .offset(y: noteLift(SeekUndoButton.height))
-            }
-        }
-        .overlay(alignment: .topTrailing) {
-            if cancelNotice {
-                SeekCancelNotice()
-                    .offset(y: noteLift(SeekCancelNotice.height))
-                    .allowsHitTesting(false)
             }
         }
         .background {
