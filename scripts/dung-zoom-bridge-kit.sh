@@ -5,9 +5,23 @@
 # dựng cục bộ ký ad hoc thì "-" cũng được. OUT đổi nơi đặt (mặc định cài thẳng vào Application Support).
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-SDK=$(ls -d "$ROOT"/Vendor/ZoomSDK/zoom-sdk-macos-*/ZoomSDK 2>/dev/null | sort -V | tail -1)
-[ -d "$SDK" ] || { echo "Chưa có SDK trong Vendor/ZoomSDK. Chạy scripts/tai-zoom-sdk.sh <tệp zip>"; exit 1; }
+# Chịu cả SDK giải nén tay còn bọc một lớp thư mục (Vendor/ZoomSDK/ZoomSDK/zoom-sdk-macos-…).
+SDK=$(ls -d "$ROOT"/Vendor/ZoomSDK/zoom-sdk-macos-*/ZoomSDK "$ROOT"/Vendor/ZoomSDK/*/zoom-sdk-macos-*/ZoomSDK 2>/dev/null |
+    sort -V | tail -1 || true)  # ls lỗi khi một mẫu không khớp: pipefail không được làm script thoát im lặng
+[ -n "$SDK" ] && [ -d "$SDK" ] || { echo "Chưa có SDK trong Vendor/ZoomSDK. Chạy scripts/tai-zoom-sdk.sh <tệp zip>"; exit 1; }
 IDENTITY="${SIGN_IDENTITY:--}"
+# Tên chứng chỉ (vd "Developer ID Application") trùng nhiều mục trong Keychain (nhập hai lần) thì codesign báo mơ hồ:
+# đổi sang SHA-1. Mọi mục trùng là cùng một chứng chỉ thì dùng nó; khác nhau thì dừng, nhờ chọn SIGN_IDENTITY=<SHA-1>.
+if [ "$IDENTITY" != "-" ] && ! [[ "$IDENTITY" =~ ^[0-9A-Fa-f]{40}$ ]]; then
+    HASHES=$(security find-identity -v -p codesigning | grep -F "\"$IDENTITY" | awk '{print $2}' | sort -u || true)
+    case $(printf '%s\n' "$HASHES" | grep -c .) in
+        0) echo "Không thấy chứng chỉ ký \"$IDENTITY\" (security find-identity -v -p codesigning)."; exit 1 ;;
+        1) echo "Ký bằng \"$IDENTITY\" (SHA-1 $HASHES)."; IDENTITY=$HASHES ;;
+        *) echo "Có nhiều chứng chỉ khác nhau khớp \"$IDENTITY\":"
+           security find-identity -v -p codesigning | grep -F "\"$IDENTITY"
+           echo "Chọn một: SIGN_IDENTITY=<SHA-1> $0"; exit 1 ;;
+    esac
+fi
 TS="--timestamp=none"; [ "$IDENTITY" != "-" ] && TS="--timestamp"
 OUT=${OUT:-"$HOME/Library/Application Support/TrinhChieu/ZoomBridge"}
 KIT="$OUT/ZoomBridgeHost.app"
