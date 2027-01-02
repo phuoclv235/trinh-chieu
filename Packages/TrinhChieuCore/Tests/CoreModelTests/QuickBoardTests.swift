@@ -37,6 +37,18 @@ import Testing
         return QuickBoardResolver.commands(for: slot, state: state, provider: library.provider)
     }
 
+    /// Lệnh khi bấm một ô có cài đặt riêng (Khi phát hết, Bấm lần nữa).
+    @discardableResult
+    func tap(item: QuickItem) -> [ShowCommand] {
+        let active = slots(QuickBoard(pinned: [item])).first?.isActive ?? false
+        let slot = QuickBoardResolver.Slot(index: 0, item: item, isPinned: true, isAvailable: true, isActive: active)
+        let commands = QuickBoardResolver.commands(for: slot, state: state, provider: library.provider)
+        for command in commands {
+            controller.send(command)
+        }
+        return commands
+    }
+
     /// Bấm ô như giao diện: gửi lần lượt các lệnh.
     @discardableResult
     func tap(_ target: QuickTarget) -> [ShowCommand] {
@@ -540,5 +552,74 @@ struct QuickBoardPageResolverTests {
         #expect(world.slots(board, limit: QuickBoard.slotCount).map(\.index) == [0, 1, 9])
         board.autoFill = false
         #expect(world.slots(board, limit: QuickBoard.slotCount).map(\.index) == [0, 9])
+    }
+}
+
+@Suite("Bảng bấm nhanh: cài đặt riêng của ô (Khi phát hết, Bấm lần nữa)")
+@MainActor struct QuickItemOptionsTests {
+    @Test("Khứ hồi endAction, repress; ô không đặt thì không ghi; giá trị lạ thành nil, ô vẫn đọc được")
+    func coding() throws {
+        let board = QuickBoard(pinned: [
+            QuickItem(
+                id: fixedID(1), target: .media("abcdef012345", layer: .background), endAction: .hold,
+                repress: .restart),
+            QuickItem(id: fixedID(2), target: .macro(fixedID(3))),
+        ])
+        let data = try DocumentCoding.encode(board)
+        let text = String(decoding: data, as: UTF8.self)
+        #expect(text.components(separatedBy: "\"repress\"").count == 2)
+        #expect(text.components(separatedBy: "\"endAction\"").count == 2)
+        #expect(try DocumentCoding.decode(QuickBoard.self, from: data) == board)
+        let json =
+            ##"{"schemaVersion":1,"pinned":[{"id":"\##(fixedID(1))","repress":"bounce","endAction":{"x":1},"target":{"type":"macro","macro":"\##(fixedID(5))"}}]}"##
+        let lenient = try DocumentCoding.decode(QuickBoard.self, from: Data(json.utf8))
+        #expect(lenient.pinned.count == 1)
+        #expect(lenient.pinned[0].repress == nil)
+        #expect(lenient.pinned[0].endAction == nil)
+    }
+
+    @Test("Mặc định giữ cách chạy cũ: Lớp phủ, Âm thanh tắt; Nền không làm gì")
+    func defaults() {
+        #expect(QuickRepress.default(for: .media("abcdef012345", layer: .overlay)) == .off)
+        #expect(QuickRepress.default(for: .media("abcdef012345", layer: .audio)) == .off)
+        #expect(QuickRepress.default(for: .media("abcdef012345", layer: .background)) == .nothing)
+        #expect(QuickRepress.default(for: .macro(fixedID(1))) == .nothing)
+    }
+
+    @Test("Ô nền: Bấm lần nữa Tắt lớp gỡ nền, Phát lại chạy lại từ đầu, Không làm gì giữ nguyên")
+    func repressBackground() {
+        let world = QuickWorld()
+        let target = QuickTarget.media(world.image, layer: .background)
+        var item = QuickItem(id: fixedID(40), target: target, repress: .off)
+        #expect(world.tap(item: item) == [.setLayerMedia(.background, world.image)])
+        #expect(world.tap(item: item) == [.setLayerMedia(.background, nil)])
+        #expect(world.state.backgroundOverride == nil)
+        item.repress = .restart
+        world.tap(item: item)
+        #expect(world.tap(item: item) == [.restartLayerMedia(.background)])
+        item.repress = .nothing
+        #expect(world.tap(item: item).isEmpty)
+    }
+
+    @Test("Ô lớp phủ Không làm gì: bấm lại không tắt; ô nhạc Phát lại tua về đầu")
+    func repressOverlayAndAudio() {
+        let world = QuickWorld()
+        let overlay = QuickItem(id: fixedID(41), target: .media(world.image, layer: .overlay), repress: .nothing)
+        world.tap(item: overlay)
+        #expect(world.tap(item: overlay).isEmpty)
+        #expect(world.state.overlayMedia == world.image)
+        let audio = QuickItem(id: fixedID(42), target: .media(world.audio, layer: .audio), repress: .restart)
+        #expect(world.tap(item: audio) == [.playAudio(world.audio, loop: true)])
+        #expect(world.tap(item: audio) == [.seekAudio(to: 0)])
+    }
+
+    @Test("Khi phát hết riêng của ô: gửi sau khi lên lớp, cho lần phát này; ô không đặt thì không gửi")
+    func endActionOverride() {
+        let world = QuickWorld()
+        let target = QuickTarget.media(world.image, layer: .background)
+        let item = QuickItem(id: fixedID(43), target: target, endAction: .hold)
+        #expect(
+            world.tap(item: item) == [.setLayerMedia(.background, world.image), .setLayerEndAction(.background, .hold)])
+        #expect(world.commands(.media(world.image, layer: .overlay)) == [.setLayerMedia(.overlay, world.image)])
     }
 }

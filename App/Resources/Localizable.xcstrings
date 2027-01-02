@@ -2801,6 +2801,22 @@
         }
       }
     },
+    "Dừng ở khung cuối (ngắn)": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dừng ở khung cuối"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold last frame"
+          }
+        }
+      }
+    },
     "Each screen shows a large number for 3 seconds so you know which is which.": {
       "localizations": {
         "vi": {
@@ -3917,6 +3933,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keyboard shortcuts"
+          }
+        }
+      }
+    },
+    "Khi phát hết ô": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi phát hết"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At end"
           }
         }
       }
@@ -78950,6 +78982,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show the Zoom strip on the LED: a row of attendee tiles over the LED wall, slide text stays as is (⌃⌘U)"
+          }
+        }
+      }
+    },
+    "Bấm lần nữa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press again"
+          }
+        }
+      }
+    },
+    "Tắt lớp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off"
+          }
+        }
+      }
+    },
+    "Phát lại": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart"
+          }
+        }
+      }
+    },
+    "Ảnh không phát lại được": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images can't restart"
+          }
+        }
+      }
+    },
+    "Theo media · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media · %@"
           }
         }
       }

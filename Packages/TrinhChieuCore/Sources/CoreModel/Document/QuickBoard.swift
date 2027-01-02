@@ -255,16 +255,23 @@ public struct QuickItem: Sendable, Hashable, Codable, Identifiable {
     public var position: Int?
     /// Hình riêng của ô (màu, biểu tượng, ảnh). `nil`: hình của đích. Trường cộng thêm (2027-01-01).
     public var appearance: QuickAppearance?
+    /// Khi phát hết riêng của ô, đè cài đặt của media cho lần phát do ô này mở (chỉ ô video). `nil`: theo media.
+    /// Trường cộng thêm (2027-01-02).
+    public var endAction: EndAction?
+    /// Bấm ô khi đích đang lên. `nil`: theo loại ô (``QuickRepress/default(for:)``). Trường cộng thêm (2027-01-02).
+    public var repress: QuickRepress?
 
     public init(
         id: UUID = UUID(), title: String? = nil, target: QuickTarget, position: Int? = nil,
-        appearance: QuickAppearance? = nil
+        appearance: QuickAppearance? = nil, endAction: EndAction? = nil, repress: QuickRepress? = nil
     ) {
         self.id = id
         self.title = title
         self.target = target
         self.position = position
         self.appearance = appearance.flatMap { $0.isEmpty ? nil : $0 }
+        self.endAction = endAction
+        self.repress = repress
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -273,6 +280,8 @@ public struct QuickItem: Sendable, Hashable, Codable, Identifiable {
         case target
         case position
         case appearance
+        case endAction
+        case repress
     }
 
     public init(from decoder: any Decoder) throws {
@@ -283,6 +292,9 @@ public struct QuickItem: Sendable, Hashable, Codable, Identifiable {
         position = try? container.decodeIfPresent(Int.self, forKey: .position)
         appearance = (try? container.decodeIfPresent(QuickAppearance.self, forKey: .appearance))
             .flatMap { $0.isEmpty ? nil : $0 }
+        // Khoan dung: giá trị lạ (bản mới hơn) thành `nil`, ô vẫn chạy theo mặc định.
+        endAction = try? container.decodeIfPresent(EndAction.self, forKey: .endAction)
+        repress = try? container.decodeIfPresent(QuickRepress.self, forKey: .repress)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -293,6 +305,26 @@ public struct QuickItem: Sendable, Hashable, Codable, Identifiable {
         try container.encodeIfPresent(position, forKey: .position)
         if let appearance, !appearance.isEmpty {
             try container.encode(appearance, forKey: .appearance)
+        }
+        try container.encodeIfPresent(endAction, forKey: .endAction)
+        try container.encodeIfPresent(repress, forKey: .repress)
+    }
+}
+
+/// Bấm lại một ô khi đích của nó đang lên (Phuoc 2027-01-02, giả định theo đề xuất, dễ đổi).
+public enum QuickRepress: String, Sendable, Hashable, Codable, CaseIterable {
+    /// Không làm gì (mặc định của ô Nền, Clip).
+    case nothing
+    /// Tắt lớp của ô (mặc định của ô Lớp phủ, Âm thanh).
+    case off
+    /// Phát lại từ đầu.
+    case restart
+
+    /// Cách bấm lại khi ô không đặt riêng, giữ đúng cách chạy trước khi có trường này.
+    public static func `default`(for target: QuickTarget) -> QuickRepress {
+        switch target {
+        case .media(_, .audio), .media(_, .overlay): return .off
+        default: return .nothing
         }
     }
 }
