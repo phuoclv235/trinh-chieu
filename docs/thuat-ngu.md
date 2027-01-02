@@ -91,6 +91,7 @@
 | Danh sách bản chờ phát sau bản đang phát ở lớp Âm thanh | Hàng chờ | `audioQueue`, `setAudioQueue` | Playlist, Up next |
 | Giữ một media ở lớp nền hoặc lớp phủ qua mọi trang, độc lập với trang đang chiếu | Ghim (nền ghim) | `setLayerMedia`, `backgroundOverride` | Lock, Pin background |
 | Hàng ô bấm nhanh ở đầu khung Media (media, trang chiếu, bài, Thao tác nhanh), phím `⌃1` đến `⌃9` | Bảng bấm nhanh (giao diện còn ghi "Hay dùng" tới TD.7 PR 2) | `QuickBoard`, `QuickItem`, `QuickBoardResolver` (`QuickMedia` là vỏ cũ, gỡ sau TD.7 PR 2) | Quick board, favorites, Quick bar |
+| Cách bấm của một ô Bảng bấm nhanh (Phuoc 2027-01-02): Gói là cả màn hình (gỡ lớp hình ô không dùng, nhạc theo gói), Lối tắt chỉ đổi lớp của ô | Loại ô: Gói, Lối tắt | `QuickKind` (`.package`, `.shortcut`), `QuickItem.kind` | Bộ, Preset, Cue |
 | Ảnh, video, âm thanh trong thư viện | Media | `MediaAsset` | Tài nguyên, asset |
 | Các mốc chuyển trang của một bộ trình chiếu ghi theo một bản nhạc thu sẵn; phát bản nhạc thì trang tự chuyển đúng nhịp (TA.6, ĐC17) | Nhịp trang | `PageTimingTrack`, `PageTimingRecorder`, `PageTimingPlayer` | Timeline, cue track, auto-sync |
 | Danh sách media có tên và thứ tự trong khung Media (thay "Nhóm" cũ), có Khi phát hết theo danh sách. Mỗi danh sách thuộc một ngăn (Nền, Clip, Lớp phủ, Âm thanh; `defaultLayer`) và chỉ hiện ở ngăn đó (Phuoc 2026-12-29) | Danh sách phát | `MediaPlaylist`, `PlaylistLayer`, `PlaylistEndBehavior` | Playlist, Nhóm, bin |
@@ -285,6 +286,9 @@ Giao diện tiếng Anh (Phuoc chọn 2026-12-24, `plans/giai-doan-8/TQ.1-giao-d
 | Cảnh | Look |
 | Cảnh đèn | Light cue |
 | Bảng bấm nhanh | Quick board |
+| Gói (ô) | Package |
+| Lối tắt | Shortcut |
+| Loại ô | Cell type |
 | Thao tác nhanh | Quick action |
 | Nền chuyển động | Motion background |
 | Ngăn (khung Media) | Bin |

@@ -41,7 +41,9 @@ extension AppEnvironment {
     /// Lưu thành Thao tác nhanh mới rồi ghim. Việc này chỉ thêm, không sửa cái có sẵn, nên vẫn làm được khi đang Khoá
     /// (coordinator chốt 2027-01-01, dễ đổi); ghim theo luật của Bảng bấm nhanh. Trả mã Thao tác nhanh mới.
     @discardableResult
-    func saveCapturedMacro(name: String, steps: [SlideAction], pinAt index: Int?, pin: Bool) -> UUID? {
+    func saveCapturedMacro(
+        name: String, steps: [SlideAction], pinAt index: Int?, pin: Bool, kind: QuickKind? = nil
+    ) -> UUID? {
         guard let library, !steps.isEmpty else { return nil }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let wanted = trimmed.isEmpty ? capturedMacroName() : String(trimmed.prefix(80))
@@ -50,9 +52,9 @@ extension AppEnvironment {
         library.save(macro)
         guard pin, canEditQuickBoard else { return macro.id }
         if let index {
-            pinQuickTarget(.macro(macro.id), at: index)
+            pinQuickTarget(.macro(macro.id), at: index, kind: kind)
         } else {
-            toggleQuickPin(.macro(macro.id))
+            toggleQuickPin(.macro(macro.id), kind: kind)
         }
         return macro.id
     }
@@ -71,6 +73,8 @@ struct MacroCaptureSheet: View {
     @State private var parts: Set<MacroCapture.Part> = []
     @State private var clearEmpty = true
     @State private var pin = true
+    /// Loại ô khi ghim: mặc định Gói (đặc tả ô Gói 2027-01-02), vì lưu đang chiếu là lưu cả màn hình.
+    @State private var kind = QuickKind.package
     @State private var name = ""
 
     var body: some View {
@@ -96,7 +100,14 @@ struct MacroCaptureSheet: View {
                         unavailableRow(item)
                     }
                 }
-                if !capture.emptyParts.isEmpty {
+                if pin {
+                    HStack(spacing: 8) {
+                        Text("Loại ô").font(Typography.small).foregroundStyle(Palette.text2)
+                        QuickKindChoice(selection: $kind)
+                            .frame(width: 180)
+                    }
+                }
+                if !capture.emptyParts.isEmpty, !(pin && kind == .package) {
                     Toggle(isOn: $clearEmpty) {
                         Text(
                             verbatim: UIText.s(
@@ -144,7 +155,8 @@ struct MacroCaptureSheet: View {
     }
 
     private var steps: [SlideAction] {
-        capture?.steps(including: parts, clearEmpty: clearEmpty) ?? []
+        // Gói tự dọn lớp không dùng và dừng nhạc khi bấm, không cần bước xoá lớp trống.
+        capture?.steps(including: parts, clearEmpty: clearEmpty && !(pin && kind == .package)) ?? []
     }
 
     private var pinLabel: String {
@@ -192,7 +204,8 @@ struct MacroCaptureSheet: View {
 
     private func save() {
         guard !steps.isEmpty else { return }
-        if let id = environment.saveCapturedMacro(name: name, steps: steps, pinAt: request.pinAt, pin: pin) {
+        if let id = environment.saveCapturedMacro(name: name, steps: steps, pinAt: request.pinAt, pin: pin, kind: kind)
+        {
             onSaved(id)
         }
         dismiss()

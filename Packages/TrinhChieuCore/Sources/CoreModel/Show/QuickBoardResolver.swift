@@ -84,10 +84,27 @@ public enum QuickBoardResolver {
 
     /// Lệnh khi bấm ô. Ô không khả dụng: rỗng. Ô media lớp phủ hoặc lớp Âm thanh đang lên: tắt (bật tắt). Ô nền, ô
     /// trang chiếu, ô bài đang lên: rỗng. Trạng thái đang lên tính lại theo `state`, không theo `slot`.
+    /// Ô Gói (2027-01-02): lần lên (và mỗi lần chạy Thao tác nhanh) kèm lệnh dọn lớp ô không dùng sau lệnh lên
+    /// (``packageCleanup(for:state:provider:)``); bấm lại khi đang lên theo `repress`, mặc định Giữ.
     @MainActor public static func commands(
         for slot: Slot, state: ShowState, provider: any ShowContentProvider
     ) -> [ShowCommand] {
+        let main = targetCommands(for: slot, state: state, provider: provider)
+        guard slot.item.isPackage, !main.isEmpty else {
+            return main
+        }
+        if isActive(slot.item.target, state: state, provider: provider) {
+            // Bấm lại gói đang lên (Tắt lớp, Phát lại): chỉ đụng lớp của ô. Thao tác nhanh không bao giờ "đang lên".
+            return main
+        }
+        return main + packageCleanup(for: slot.item.target, state: state, provider: provider)
+    }
+
+    @MainActor static func targetCommands(
+        for slot: Slot, state: ShowState, provider: any ShowContentProvider
+    ) -> [ShowCommand] {
         let target = slot.item.target
+        let isPackage = slot.item.isPackage
         guard isAvailable(target, provider: provider) else {
             return []
         }
@@ -95,7 +112,7 @@ public enum QuickBoardResolver {
         switch target {
         case .media(let id, .audio):
             guard active else { return [.playAudio(id, loop: true)] }
-            switch slot.item.repress ?? .off {
+            switch slot.item.repress ?? (isPackage ? .nothing : .off) {
             case .nothing: return []
             case .off: return [.stopAudio(fade: state.settings.audioFadeDuration)]
             case .restart: return [.seekAudio(to: 0)]
@@ -109,7 +126,7 @@ public enum QuickBoardResolver {
                 let end: [ShowCommand] = slot.item.endAction.map { [.setLayerEndAction(layer, $0)] } ?? []
                 return [.setLayerMedia(layer, id)] + end
             }
-            switch slot.item.repress ?? (layer == .overlay ? .off : .nothing) {
+            switch slot.item.repress ?? (layer == .overlay && !isPackage ? .off : .nothing) {
             case .nothing: return []
             case .off: return [.setLayerMedia(layer, nil)]
             case .restart: return [.restartLayerMedia(layer)]

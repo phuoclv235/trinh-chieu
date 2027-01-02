@@ -184,6 +184,7 @@ struct QuickAddPanel: View {
     let position: Int
     let onDone: () -> Void
     @Environment(AppEnvironment.self) private var environment
+    @State private var kind = QuickKind.shortcut
 
     var body: some View {
         let editable = environment.canEditQuickBoard
@@ -196,8 +197,16 @@ struct QuickAddPanel: View {
                     .font(Typography.caption)
                     .foregroundStyle(Palette.lock)
             }
+            HStack(spacing: 8) {
+                Text("Loại ô")
+                    .font(Typography.control)
+                    .foregroundStyle(Palette.text2)
+                    .frame(width: 84, alignment: .leading)
+                QuickKindChoice(selection: $kind)
+            }
+            .disabled(!editable)
             QuickContentPicker(current: nil) { target in
-                if environment.pinQuickTarget(target, at: position) { onDone() }
+                if environment.pinQuickTarget(target, at: position, kind: kind) { onDone() }
             }
             .disabled(!editable)
             Divider()
@@ -276,6 +285,14 @@ struct QuickCellEditor: View {
                         QuickContentPicker(current: item.target) { target in
                             if environment.replaceQuickTarget(itemID, with: target) { isChangingContent = false }
                         }
+                    }
+                    field(String(localized: "Loại ô")) {
+                        QuickKindChoice(
+                            selection: Binding(
+                                get: { item.kind ?? .shortcut }, set: { environment.setQuickKind(itemID, $0) }))
+                    }
+                    if item.isPackage {
+                        packageSection(item)
                     }
                     Divider()
                     sectionTitle(String(localized: "Hình ô"))
@@ -392,7 +409,7 @@ struct QuickCellEditor: View {
                         .init(value: QuickRepress.restart, title: UIText.s("Phát lại")),
                     ],
                     selection: Binding(
-                        get: { item.repress ?? QuickRepress.default(for: item.target) },
+                        get: { item.repress ?? QuickRepress.default(for: item.target, kind: item.kind) },
                         set: { environment.setQuickRepress(itemID, $0) }),
                     accessibilityTitle: Text("Bấm lần nữa"),
                     small: true,
@@ -479,6 +496,59 @@ struct QuickCellEditor: View {
         }
     }
 
+    /// Khối "Gói gồm" của ô Gói: từng lớp hình và nhạc khi bấm gói. Lớp gói không dùng ghi "gỡ" (mờ); gói không có
+    /// nhạc thì nhạc đang phát dừng (chữ cam, vì đây là thứ dễ bất ngờ nhất).
+    @ViewBuilder private func packageSection(_ item: QuickItem) -> some View {
+        if let content = environment.content {
+            let uses = QuickBoardResolver.packageUses(item.target, provider: content)
+            let own: String = {
+                if case .macro = item.target { return String(localized: "Theo các bước") }
+                return targetTitle(item)
+            }()
+            VStack(alignment: .leading, spacing: 4) {
+                // Bản Việt "Gói gồm"; khoá "Gói gồm" đã là của gói chẩn đoán.
+                sectionTitle(String(localized: "Gói gồm (ô)"))
+                ForEach(Self.packageRows, id: \.layer) { row in
+                    packageLine(
+                        row.title, value: uses.layers.contains(row.layer) ? own : nil, removed: String(localized: "gỡ"))
+                }
+                packageLine(
+                    String(localized: "Nhạc"), value: uses.audio ? own : nil,
+                    removed: String(localized: "dừng nhạc đang phát"), warns: true)
+            }
+        }
+    }
+
+    private struct PackageRow {
+        let layer: LayerKind
+        let title: String
+    }
+
+    private static var packageRows: [PackageRow] {
+        [
+            PackageRow(layer: .background, title: String(localized: "Nền")),
+            PackageRow(layer: .slide, title: String(localized: "Trang")),
+            PackageRow(layer: .clip, title: String(localized: "Clip")),
+            PackageRow(layer: .overlay, title: String(localized: "Lớp phủ")),
+        ]
+    }
+
+    private func packageLine(_ title: String, value: String?, removed: String, warns: Bool = false) -> some View {
+        HStack(spacing: 8) {
+            Text(verbatim: title)
+                .foregroundStyle(Palette.text2)
+                .frame(width: 84, alignment: .leading)
+            if let value {
+                Text(verbatim: value).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.middle)
+            } else if warns {
+                Text(verbatim: removed).foregroundStyle(Palette.accent)
+            } else {
+                Text(verbatim: removed).foregroundStyle(Palette.text3)
+            }
+        }
+        .font(Typography.control)
+    }
+
     private func field<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 8) {
             Text(verbatim: label)
@@ -533,5 +603,26 @@ struct QuickCellEditor: View {
     private func commitTitle() {
         guard let item, (item.title ?? "") != draftTitle else { return }
         environment.renameQuickItem(itemID, to: draftTitle)
+    }
+}
+
+/// Chọn loại ô (Phuoc 2027-01-02: "Phân loại theo kiểu package và short cut"): Lối tắt chỉ đổi lớp của ô, Gói dọn các
+/// lớp không dùng và nhạc theo gói.
+struct QuickKindChoice: View {
+    @Binding var selection: QuickKind
+
+    var body: some View {
+        SegmentedChoice(
+            options: [
+                .init(value: QuickKind.shortcut, title: UIText.s("Lối tắt")),
+                .init(value: QuickKind.package, title: UIText.s("Gói")),
+            ],
+            selection: $selection,
+            accessibilityTitle: Text("Loại ô"),
+            small: true,
+            fills: true
+        )
+        .help(
+            Text(selection == .package ? "Gói: gỡ các lớp ô không dùng, nhạc theo gói" : "Lối tắt: chỉ đổi lớp của ô"))
     }
 }

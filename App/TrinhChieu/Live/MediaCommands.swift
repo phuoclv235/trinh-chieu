@@ -86,14 +86,14 @@ extension AppEnvironment {
 
     /// Bấm ô ở vị trí tuyệt đối `position` (0 đến 35).
     @discardableResult func runQuickPosition(_ position: Int) -> Bool {
-        guard let content, let state = show?.state,
+        guard let content, let show,
             let slot = quickBoardAllSlots.first(where: { $0.index == position })
         else { return false }
-        let commands = QuickBoardResolver.commands(for: slot, state: state, provider: content)
-        for command in commands {
-            send(command)
-        }
-        return !commands.isEmpty
+        // Mỗi lúc chỉ một ô (Phuoc 2027-01-02): ô mới lên trước, rồi gỡ những gì ô đang chạy trước đã đưa lên.
+        let result = QuickBoardResolver.press(
+            slot, run: quickRun, provider: content, state: { show.state }, send: { self.send($0) })
+        quickRun = result.run
+        return result.didRun
     }
 
     /// `⌃⇧1` đến `⌃⇧4`: mở trang Bảng bấm nhanh. Trang ngoài 0...3: không làm gì.

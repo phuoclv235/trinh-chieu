@@ -28,13 +28,13 @@ extension AppEnvironment {
     }
 
     /// Ghim nếu chưa có, gỡ nếu đã có.
-    func toggleQuickPin(_ target: QuickTarget) {
+    func toggleQuickPin(_ target: QuickTarget, kind: QuickKind? = nil) {
         guard let board = library?.quickBoard else { return }
         if let item = board.pinned.first(where: { QuickBoardEdit.sameTarget($0.target, target) }) {
             unpinQuickItem(item.id)
         } else if let position = board.firstFreePosition(preferringPage: quickBoardPage) {
             // Ô mới vào cuối trang đang mở; trang đầy thì sang trang còn chỗ kế tiếp.
-            editQuickBoard { _ = $0.place(QuickItem(target: target), at: position) }
+            editQuickBoard { _ = $0.place(QuickItem(target: target, kind: kind), at: position) }
         } else {
             noteQuickBoardFull()
         }
@@ -110,7 +110,18 @@ extension AppEnvironment {
     func setQuickRepress(_ id: UUID, _ repress: QuickRepress) {
         editQuickBoard { board in
             _ = board.update(id) { item in
-                item.repress = repress == QuickRepress.default(for: item.target) ? nil : repress
+                item.repress = repress == QuickRepress.default(for: item.target, kind: item.kind) ? nil : repress
+            }
+        }
+    }
+
+    /// Loại ô: Lối tắt hay Gói (Phuoc 2027-01-02). Đổi loại thì Bấm lần nữa về mặc định của loại mới.
+    func setQuickKind(_ id: UUID, _ kind: QuickKind) {
+        editQuickBoard { board in
+            _ = board.update(id) { item in
+                guard (item.kind ?? .shortcut) != kind else { return }
+                item.kind = kind == .shortcut ? nil : kind
+                item.repress = nil
             }
         }
     }
@@ -161,7 +172,7 @@ extension AppEnvironment {
 
     /// Ghim một đích vào vị trí tuyệt đối `index` (đã có thì dời tới đó). Trang đó đầy thì vào trang còn chỗ kế tiếp;
     /// bảng đầy: `false`.
-    @discardableResult func pinQuickTarget(_ target: QuickTarget, at index: Int) -> Bool {
+    @discardableResult func pinQuickTarget(_ target: QuickTarget, at index: Int, kind: QuickKind? = nil) -> Bool {
         guard canEditQuickBoard, let board = library?.quickBoard else { return false }
         if let existing = board.pinned.first(where: { QuickBoardEdit.sameTarget($0.target, target) }) {
             moveQuickItem(existing.id, to: index)
@@ -175,7 +186,7 @@ extension AppEnvironment {
             noteQuickBoardFull()
             return false
         }
-        editQuickBoard { _ = $0.place(QuickItem(target: target), at: position) }
+        editQuickBoard { _ = $0.place(QuickItem(target: target, kind: kind), at: position) }
         return true
     }
 

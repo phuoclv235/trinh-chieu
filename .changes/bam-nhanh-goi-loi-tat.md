@@ -1,0 +1,2 @@
+minor
+Bảng bấm nhanh có hai loại ô (Phuoc 02/01): Lối tắt chỉ đổi lớp của ô; Gói là cả màn hình, gỡ các lớp hình ô không dùng và nhạc theo gói (gói không có nhạc thì nhạc đang phát nhỏ dần rồi dừng). Mỗi lúc chỉ một ô chạy: bấm ô mới thì ô cũ tắt, kể cả nhạc, nhưng thứ đã bị thay từ Chương trình hay Media thì ở yên. Đặt loại ở Thêm ô, Sửa ô và Lưu đang chiếu thành ô (mặc định Gói); ô Gói có dấu chồng lớp ở góc.
