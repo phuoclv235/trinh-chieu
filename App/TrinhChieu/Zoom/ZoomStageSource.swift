@@ -226,8 +226,10 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
         var visuals = transition.sample(at: now())
         var frames = visuals.map { feeds.latestFrame(forTarget: $0.id) }
         // Đổi phòng: giữ khung đóng băng, chuyển mờ khi có hình thật lại, quá hạn thì thả cho nền lộ ra.
+        // Chỉ đưa mốc giờ (Sendable) vào khoá, không đưa khung (MTLTexture) hay biến `frames`.
+        let newest = frames.compactMap { $0?.timestamp }.max() ?? 0
         let (phase, changed) = state.withLock { state -> (ZoomSwitchHold.Phase, Bool) in
-            let hasLive = !state.switching && frames.contains { ($0?.timestamp ?? 0) > state.switchEndedAt }
+            let hasLive = !state.switching && newest > state.switchEndedAt
             let phase = state.hold.update(
                 switching: state.switching, hasLive: hasLive, now: .milliseconds(Int64(time * 1000)))
             switch phase {
@@ -258,7 +260,9 @@ final class ZoomStageSource: InputFrameSource, @unchecked Sendable {
         case .live:
             break
         case .fadingIn(let opacity), .fadingOut(let opacity):
-            snapshot = state.withLock { state in state.pinned.map { state.slots[$0].texture } }
+            if let pinned = state.withLock({ $0.pinned }) {
+                snapshot = state.withLock { $0.slots[pinned] }.texture
+            }
             snapshotOpacity = Float(opacity)
             if case .fadingOut = phase {
                 visuals = []
