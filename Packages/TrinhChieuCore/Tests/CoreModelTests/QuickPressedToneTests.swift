@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import CoreModel
@@ -16,7 +17,7 @@ struct QuickPressedToneTests {
         for color in hard {
             let toned = QuickPressedTone.tone(color)
             let lightness = QuickPressedTone.toHSL(toned).lightness
-            #expect(lightness >= 0.099 && lightness <= 0.301)
+            #expect(lightness >= 0.099 && lightness <= QuickPressedTone.lightnessCap + 0.001)
         }
     }
 
@@ -38,6 +39,34 @@ struct QuickPressedToneTests {
         let number = QuickPressedTone.number(dominant: QuickPressedTone.dominant(pattern))
         for color in pattern {
             #expect(QuickPressedTone.contrast(number, QuickPressedTone.tone(color)) >= 4.5)
+        }
+    }
+
+    /// Thân số dập chìm (mức 2: đỉnh tối tới 30 %): từ đỉnh tới đáy đạt 4,5:1 trên 8 nền khó; hình tối được tối đủ đỉnh.
+    @Test func debossedFaceReadsOnEveryHardBackground() {
+        for color in hard {
+            let face = QuickPressedTone.face(dominant: color, brightest: color, maxDarkening: 0.3)
+            let toned = QuickPressedTone.tone(color)
+            #expect(QuickPressedTone.contrast(face.top, toned) >= 4.5)
+            #expect(QuickPressedTone.contrast(face.bottom, toned) >= 4.5)
+            #expect(QuickPressedTone.luminance(face.top) <= QuickPressedTone.luminance(face.bottom))
+        }
+        let black = QuickPressedTone.face(dominant: (0, 0, 0), brightest: (0, 0, 0), maxDarkening: 0.3)
+        #expect(abs(black.top.red - black.bottom.red * 0.7) < 0.001)
+    }
+
+    /// Hoa văn dày: đỉnh số tính theo điểm sáng nhất của hình, nên vẫn đạt trên mọi điểm ảnh.
+    @Test func debossedFaceReadsOnDensePattern() {
+        let pattern: [RGB] = (0..<64).map { index in
+            [(0.1, 0.1, 0.1), (0.95, 0.1, 0.1), (1, 0.9, 0.1), (1, 1, 1)][index % 4]
+        }
+        // Vàng ép ra sáng hơn trắng ép (trắng chạm trần độ sáng), nên điểm sáng nhất là vàng.
+        let brightest = QuickPressedTone.brightest(pattern)
+        #expect(brightest.red == 1 && brightest.green == 0.9)
+        let face = QuickPressedTone.face(
+            dominant: QuickPressedTone.dominant(pattern), brightest: brightest, maxDarkening: 0.3)
+        for color in pattern {
+            #expect(QuickPressedTone.contrast(face.top, QuickPressedTone.tone(color)) >= 4.5)
         }
     }
 
@@ -72,9 +101,25 @@ struct QuickPressedToneTests {
         #expect(cube.count == 16 * 16 * 16 * 4)
         // Ô cuối (trắng) ép về xám tối.
         let last = Array(cube.suffix(4))
-        #expect(last[0] > 0.29 && last[0] < 0.31 && last[3] == 1)
+        #expect(last[0] > 0.21 && last[0] < 0.23 && last[3] == 1)
         // Số không hợp lệ không văng.
         let odd = QuickPressedTone.tone((.nan, 2, -1))
         #expect(odd.red.isFinite && odd.green.isFinite)
+    }
+}
+
+/// In số đo mặt số trên 8 nền khó (chạy tay: `TC_PRINT_DEBOSS=1 swift test --filter printDebossTable`).
+@Test func printDebossTable() {
+    guard ProcessInfo.processInfo.environment["TC_PRINT_DEBOSS"] == "1" else { return }
+    let names = ["trắng", "đen", "đỏ gắt", "vàng", "xanh trời", "xám giữa", "tím", "lục"]
+    for (name, color) in zip(names, QuickPressedToneTests().hard) {
+        let face = QuickPressedTone.face(dominant: color, brightest: color, maxDarkening: 0.3)
+        let toned = QuickPressedTone.tone(color)
+        let top = QuickPressedTone.contrast(face.top, toned)
+        let bottom = QuickPressedTone.contrast(face.bottom, toned)
+        let darkening = 1 - face.top.red / max(face.bottom.red, 0.0001)
+        print(
+            "DEBOSS \(name) nền L=\(QuickPressedTone.toHSL(toned).lightness) đỉnh tối \(darkening) đỉnh \(top) đáy \(bottom)"
+        )
     }
 }

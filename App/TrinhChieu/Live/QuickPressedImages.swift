@@ -24,7 +24,9 @@ import os
     struct Pressed {
         let source: CGImage
         let image: CGImage
-        let number: Color
+        /// Sắc chủ đạo và điểm sáng nhất (màu gốc) của hình, để dựng mặt số (``QuickPressedTone/face``).
+        let dominant: QuickPressedTone.RGB
+        let brightest: QuickPressedTone.RGB
     }
 
     /// Tăng mỗi khi có ảnh mới, để ô vẽ lại.
@@ -59,8 +61,7 @@ import os
             return
         }
         if entries[id] == nil { order.append(id) }
-        entries[id] = Pressed(
-            source: source, image: made.0, number: Self.color(QuickPressedTone.number(dominant: made.1)))
+        entries[id] = Pressed(source: source, image: made.0, dominant: made.1, brightest: made.2)
         if order.count > Self.capacity {
             entries[order.removeFirst()] = nil
         }
@@ -74,13 +75,19 @@ import os
         color(QuickPressedTone.tone(rgb))
     }
 
-    /// Màu số phím trên một màu phẳng.
-    static func number(_ rgb: QuickPressedTone.RGB) -> Color {
-        color(QuickPressedTone.number(dominant: rgb))
+    /// Mặt số phím (đỉnh, đáy) trên hình có sắc chủ đạo `dominant` và điểm sáng nhất `brightest`; màu phẳng thì hai
+    /// giá trị là một.
+    static func face(
+        dominant: QuickPressedTone.RGB, brightest: QuickPressedTone.RGB, maxDarkening: Double
+    ) -> (top: Color, bottom: Color) {
+        let face = QuickPressedTone.face(dominant: dominant, brightest: brightest, maxDarkening: maxDarkening)
+        return (color(face.top), color(face.bottom))
     }
 
-    /// Màu số khi chưa biết sắc chủ đạo (ảnh đang ép): xám sáng trung tính.
-    static let neutralNumber = color(QuickPressedTone.number(dominant: (0.5, 0.5, 0.5)))
+    /// Mặt số khi chưa biết hình (ảnh đang ép): tính như hình trắng, an toàn cho mọi hình.
+    static func neutralFace(maxDarkening: Double) -> (top: Color, bottom: Color) {
+        face(dominant: (0.5, 0.5, 0.5), brightest: (1, 1, 1), maxDarkening: maxDarkening)
+    }
 
     static func color(_ rgb: QuickPressedTone.RGB) -> Color {
         Color(.sRGB, red: rgb.red, green: rgb.green, blue: rgb.blue, opacity: 1)
@@ -95,8 +102,10 @@ import os
         QuickPressedTone.cube(size: cubeSize).withUnsafeBufferPointer { Data(buffer: $0) }
     }()
 
-    /// Ảnh ép tối và sắc chủ đạo. Ảnh có vùng trong suốt được đặt lên nền tối trước (PNG lớp phủ).
-    nonisolated static func press(_ source: CGImage) -> (CGImage, QuickPressedTone.RGB)? {
+    /// Ảnh ép tối, sắc chủ đạo và điểm sáng nhất. Ảnh có vùng trong suốt được đặt lên nền tối trước (PNG lớp phủ).
+    nonisolated static func press(
+        _ source: CGImage
+    ) -> (CGImage, QuickPressedTone.RGB, QuickPressedTone.RGB)? {
         guard source.width > 0, source.height > 0, !Task.isCancelled else { return nil }
         let input = CIImage(cgImage: source, options: [.colorSpace: NSNull()])
         let extent = input.extent
@@ -110,11 +119,12 @@ import os
         guard let output = filter.outputImage, let pressed = context.createCGImage(output, from: extent) else {
             return nil
         }
-        return (pressed, dominant(source))
+        let points = samples(source)
+        return (pressed, QuickPressedTone.dominant(points), QuickPressedTone.brightest(points))
     }
 
-    /// Sắc chủ đạo từ ảnh thu về 16 × 16 điểm.
-    nonisolated static func dominant(_ source: CGImage) -> QuickPressedTone.RGB {
+    /// Điểm ảnh của ảnh thu về 16 × 16 (trên nền tối). Không vẽ được: một điểm trắng, để số tính theo ca khó nhất.
+    nonisolated static func samples(_ source: CGImage) -> [QuickPressedTone.RGB] {
         let side = 16
         var pixels = [UInt8](repeating: 0, count: side * side * 4)
         let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
@@ -130,11 +140,10 @@ import os
             ctx.draw(source, in: CGRect(x: 0, y: 0, width: side, height: side))
             return true
         }
-        guard drawn else { return (0.5, 0.5, 0.5) }
-        let samples = stride(from: 0, to: pixels.count, by: 4).map { index in
+        guard drawn else { return [(1, 1, 1)] }
+        return stride(from: 0, to: pixels.count, by: 4).map { index in
             (Double(pixels[index]) / 255, Double(pixels[index + 1]) / 255, Double(pixels[index + 2]) / 255)
         }
-        return QuickPressedTone.dominant(samples)
     }
 }
 

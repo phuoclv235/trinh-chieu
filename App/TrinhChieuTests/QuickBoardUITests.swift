@@ -71,14 +71,15 @@ struct QuickBoardUITests {
         ctx.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
         ctx.fill(CGRect(x: 0, y: 0, width: side, height: side))
         let white = try #require(ctx.makeImage())
-        let (pressed, dominant) = try #require(QuickPressedImages.press(white))
+        let (pressed, dominant, brightest) = try #require(QuickPressedImages.press(white))
         #expect(pressed.width == side && pressed.height == side)
         let data = try #require(pressed.dataProvider?.data as Data?)
-        // Trắng ép về độ sáng 30% (khoảng 77/255), sai số của bảng màu 3D.
-        #expect(abs(Int(data[0]) - 77) <= 4)
+        // Trắng ép về trần độ sáng 22% (khoảng 56/255), sai số của bảng màu 3D.
+        #expect(abs(Int(data[0]) - 56) <= 4)
         #expect(dominant.red > 0.9)
-        let number = QuickPressedTone.number(dominant: dominant)
-        #expect(QuickPressedTone.contrast(number, QuickPressedTone.tone((1, 1, 1))) >= 4.5)
+        #expect(brightest.red > 0.9 && brightest.blue > 0.9)
+        let face = QuickPressedTone.face(dominant: dominant, brightest: brightest, maxDarkening: 0.3)
+        #expect(QuickPressedTone.contrast(face.top, QuickPressedTone.tone((1, 1, 1))) >= 4.5)
     }
 
     @Test("Nhãn loại ô ở chú giải: media không có, trang, bài, thao tác có")

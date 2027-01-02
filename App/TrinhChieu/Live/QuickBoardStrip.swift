@@ -494,12 +494,12 @@ struct QuickSlotCard: View {
     /// thở (số trắng, hình tối) khác hẳn các ô khác.
     private var number: some View {
         let style = QuickDeboss.style(forKey: keyNumber)
-        let color = numberColor
+        let face = numberFace(maxDarkening: style.gradient)
         return Text(verbatim: "\(keyNumber)")
             .font(.system(size: numberSize, weight: .heavy))
-            .foregroundStyle(style.fill(color, size: numberSize))
+            .foregroundStyle(style.fill(top: face.top, bottom: face.bottom, size: numberSize))
             .shadow(color: .black.opacity(style.outerShadow), radius: 0, x: 0, y: -1)
-            .shadow(color: style.rimColor(color), radius: 0, x: 0, y: 1)
+            .shadow(color: style.rimColor(face.bottom), radius: 0, x: 0, y: 1)
             .opacity(slot.isActive ? 0.45 : 1)
             .offset(y: -height * 0.06)
             .accessibilityHidden(true)
@@ -521,18 +521,23 @@ struct QuickSlotCard: View {
         }
     }
 
-    /// Màu số: theo sắc chủ đạo của hình ô (ảnh đã ép xong), của màu riêng, hay xám sáng trên ô biểu tượng.
-    private var numberColor: Color {
+    /// Mặt số (đỉnh, đáy): theo sắc chủ đạo và điểm sáng nhất của hình ô (ảnh đã ép xong), của màu riêng, hay của ô
+    /// biểu tượng. Đỉnh tối đi tới `maxDarkening` nhưng không dưới 4,5:1 (``QuickPressedTone/face``).
+    private func numberFace(maxDarkening: Double) -> (top: Color, bottom: Color) {
         if let rgb = appearance?.color.flatMap(QuickTones.rgb), appearance?.image == nil {
-            return QuickPressedImages.number(rgb)
+            return QuickPressedImages.face(dominant: rgb, brightest: rgb, maxDarkening: maxDarkening)
         }
-        guard let media = pictureMedia else { return QuickPressedImages.number(QuickTones.raised) }
+        guard let media = pictureMedia else {
+            return QuickPressedImages.face(
+                dominant: QuickTones.raised, brightest: QuickTones.raised, maxDarkening: maxDarkening)
+        }
         let thumbs = environment.mediaThumbnails
         let _ = thumbs.revision
         guard let source = thumbs.image(for: media),
             let pressed = QuickPressedImages.shared.pressed(media, source: source)
-        else { return QuickPressedImages.neutralNumber }
-        return pressed.number
+        else { return QuickPressedImages.neutralFace(maxDarkening: maxDarkening) }
+        return QuickPressedImages.face(
+            dominant: pressed.dominant, brightest: pressed.brightest, maxDarkening: maxDarkening)
     }
 
     /// Media có ảnh làm hình ô: ảnh riêng của ô, không thì media đích (trừ âm thanh).
@@ -1138,7 +1143,7 @@ struct QuickDeboss {
     var blur: CGFloat
     var offset: CGFloat
     var grow: CGFloat = 0
-    /// Đáy thân số sáng lên bao nhiêu (0: không chuyển sắc). Đỉnh giữ màu số để không tụt dưới mức tương phản.
+    /// Đỉnh thân số tối đi tối đa bao nhiêu (0: không chuyển sắc); hình sáng thì ít hơn để còn 4,5:1.
     var gradient: Double
     var outerShadow: Double
     /// Đường sáng mép dưới: đục bao nhiêu; `white` thì trắng như bản cũ, không thì cùng sắc với số.
@@ -1174,11 +1179,10 @@ struct QuickDeboss {
         private static let diagnostic = ProcessInfo.processInfo.environment["TC_DIAG_QUICK_DEBOSS"]
     #endif
 
-    /// Mặt số: đỉnh giữ đúng màu số (điểm tối nhất của thân, vẫn đạt 4,5:1 với nền đã ép: thấp nhất 5,3:1 ở nền trắng),
-    /// đáy sáng lên theo ``gradient``, kèm bóng trong ở mép trên.
-    func fill(_ color: Color, size: CGFloat) -> some ShapeStyle {
-        let bottom = gradient > 0 ? color.mix(with: .white, by: gradient) : color
-        return LinearGradient(colors: [color, bottom], startPoint: .top, endPoint: .bottom)
+    /// Mặt số: đỉnh tối, đáy là màu số (``QuickPressedTone/face`` đã chặn đỉnh ở 4,5:1 theo nền từng ô), kèm bóng
+    /// trong ở mép trên.
+    func fill(top: Color, bottom: Color, size: CGFloat) -> some ShapeStyle {
+        LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
             .shadow(.inner(color: .black.opacity(inner), radius: blur, x: 0, y: max(offset, size * grow)))
     }
 
