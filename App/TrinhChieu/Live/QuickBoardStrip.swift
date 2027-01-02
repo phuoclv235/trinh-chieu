@@ -480,22 +480,27 @@ struct QuickSlotCard: View {
     /// Nền của ô: ảnh riêng, màu riêng, hay hình của đích; luôn phủ kín và cắt hai bên khi ô cao.
     @ViewBuilder private func picture(title: String) -> some View {
         if let image = appearance?.image, let info = environment.library?.media[image] {
-            MediaThumbnailView(info: info, bare: true)
+            QuickPressedThumbnail(info: info)
                 .onAppear { requestThumbnail(info) }
-        } else if appearance?.color != nil {
-            tones.base
+        } else if let rgb = appearance?.color.flatMap(QuickTones.rgb) {
+            QuickPressedImages.tone(rgb)
         } else {
             content(title: title)
         }
     }
 
-    /// Số phím lớn dập chìm giữa ô (Phuoc 2027-01-01 "dập chìm", "Mẫu số ở giữa"): màu tối hơn nền, bóng tối ở mép
-    /// trên trong chữ và một đường sáng ở mép dưới.
+    /// Số phím lớn dập giữa ô, kiểu Ép tối (Phuoc chọn 2027-01-02, mẫu `so-dap-moi` hướng 1): hình ô đã ép về dải
+    /// tối, số sáng ngả theo sắc chủ đạo của hình. Dập chìm theo ``QuickDeboss``. Ô đang lên: số thường mờ đi để nhịp
+    /// thở (số trắng, hình tối) khác hẳn các ô khác.
     private var number: some View {
-        Text(verbatim: "\(keyNumber)")
+        let style = QuickDeboss.style(forKey: keyNumber)
+        let face = numberFace(maxDarkening: style.gradient)
+        return Text(verbatim: "\(keyNumber)")
             .font(.system(size: numberSize, weight: .heavy))
-            .foregroundStyle(tones.number.shadow(.inner(color: .black.opacity(0.5), radius: 0.8, x: 0, y: 1)))
-            .shadow(color: tones.highlight, radius: 0, x: 0, y: 1)
+            .foregroundStyle(style.fill(top: face.top, bottom: face.bottom, size: numberSize))
+            .shadow(color: .black.opacity(style.outerShadow), radius: 0, x: 0, y: -1)
+            .shadow(color: style.rimColor(face.bottom), radius: 0, x: 0, y: 1)
+            .opacity(slot.isActive ? 0.45 : 1)
             .offset(y: -height * 0.06)
             .accessibilityHidden(true)
     }
@@ -503,7 +508,7 @@ struct QuickSlotCard: View {
     /// Mặt sáng của nhịp thở: hình tối lại, số trắng phát quang cam, viền cam sáng hơn.
     private var pulseFace: some View {
         ZStack {
-            Color.black.opacity(0.55)
+            Color.black.opacity(0.7)
             Text(verbatim: "\(keyNumber)")
                 .font(.system(size: numberSize, weight: .heavy))
                 .foregroundStyle(.white)
@@ -514,6 +519,34 @@ struct QuickSlotCard: View {
                 .strokeBorder(Palette.accent, lineWidth: 2)
                 .shadow(color: Palette.accent, radius: 4)
         }
+    }
+
+    /// Mặt số (đỉnh, đáy): theo sắc chủ đạo và điểm sáng nhất của hình ô (ảnh đã ép xong), của màu riêng, hay của ô
+    /// biểu tượng. Đỉnh tối đi tới `maxDarkening` nhưng không dưới 4,5:1 (``QuickPressedTone/face``).
+    private func numberFace(maxDarkening: Double) -> (top: Color, bottom: Color) {
+        if let rgb = appearance?.color.flatMap(QuickTones.rgb), appearance?.image == nil {
+            return QuickPressedImages.face(dominant: rgb, brightest: rgb, maxDarkening: maxDarkening)
+        }
+        guard let media = pictureMedia else {
+            return QuickPressedImages.face(
+                dominant: QuickTones.raised, brightest: QuickTones.raised, maxDarkening: maxDarkening)
+        }
+        let thumbs = environment.mediaThumbnails
+        let _ = thumbs.revision
+        guard let source = thumbs.image(for: media),
+            let pressed = QuickPressedImages.shared.pressed(media, source: source)
+        else { return QuickPressedImages.neutralFace(maxDarkening: maxDarkening) }
+        return QuickPressedImages.face(
+            dominant: pressed.dominant, brightest: pressed.brightest, maxDarkening: maxDarkening)
+    }
+
+    /// Media có ảnh làm hình ô: ảnh riêng của ô, không thì media đích (trừ âm thanh).
+    private var pictureMedia: MediaID? {
+        if let image = appearance?.image, environment.library?.media[image] != nil { return image }
+        guard appearance?.color == nil, case .media(let id, let layer) = slot.item.target, layer != .audio,
+            let info = environment.library?.media[id], info.kind != .audio, !info.isGeneratedBackground
+        else { return nil }
+        return id
     }
 
     private var numberSize: CGFloat {
@@ -553,7 +586,7 @@ struct QuickSlotCard: View {
                 if layer == .audio || info.kind == .audio {
                     symbol("waveform")
                 } else {
-                    MediaThumbnailView(info: info, isMissing: !slot.isAvailable, bare: true)
+                    QuickPressedThumbnail(info: info, isMissing: !slot.isAvailable)
                         .onAppear { requestThumbnail(info) }
                 }
             } else {
@@ -575,7 +608,7 @@ struct QuickSlotCard: View {
     /// Ô không có ảnh thu nhỏ: biểu tượng nhỏ ở góc trên trái trên nền tối (số giữa ô vẫn rõ).
     private func symbol(_ name: String) -> some View {
         ZStack(alignment: .topLeading) {
-            Palette.bgRaised
+            QuickPressedImages.tone(QuickTones.raised)
             if appearance?.symbol == nil {
                 Image(systemName: name)
                     .font(.system(size: 11, weight: .light))
@@ -746,25 +779,23 @@ struct QuickSlotCard: View {
     }
 }
 
-/// Màu của ô có màu riêng (mẫu: `tones()`): nhãn trộn trắng 78%, số chìm trộn đen 62%, đường sáng trộn trắng 55%. Ô
-/// không có màu riêng: nhãn trắng, số đen mờ trên hình.
+/// Màu nhãn của ô có màu riêng (mẫu: `tones()`): nhãn trộn trắng 78%, đường sáng trộn trắng 55%. Ô không có màu
+/// riêng: nhãn trắng. Nền và số của ô theo Ép tối (``QuickPressedImages``).
 struct QuickTones {
+    /// Màu gốc (ô chọn màu trong Hình ô); trên ô thì nền là bản ép tối của màu này.
     let base: Color
     let label: Color
-    let number: Color
     let highlight: Color
 
     init(hex: String?) {
         guard let hex, let rgb = Self.rgb(hex) else {
             base = Palette.bgRaised
             label = Color.white.opacity(0.94)
-            number = Color.black.opacity(0.34)
             highlight = Color.white.opacity(0.22)
             return
         }
         base = Self.color(rgb)
         label = Self.color(Self.mix(rgb, toward: 1, by: 0.78))
-        number = Self.color(Self.mix(rgb, toward: 0, by: 0.62), opacity: 0.62)
         highlight = Self.color(Self.mix(rgb, toward: 1, by: 0.55), opacity: 0.35)
     }
 
@@ -779,6 +810,9 @@ struct QuickTones {
     }
 
     typealias RGB = (Double, Double, Double)
+
+    /// `Palette.bgRaised` (#2A2C33), nền của ô không có hình, trước khi ép tối.
+    static let raised: RGB = (0x2A / 255.0, 0x2C / 255.0, 0x33 / 255.0)
 
     static func mix(_ rgb: RGB, toward target: Double, by amount: Double) -> RGB {
         (
@@ -1090,5 +1124,69 @@ enum QuickPopoverFocus {
             else { return }
             window.makeFirstResponder(nil)
         }
+    }
+}
+
+/// Độ dập chìm của số phím (coordinator 2027-01-02 sau ảnh Mac Studio: bản bóng trong cứng gãy nét số 4, 5, 6).
+///
+/// Mặc định là mức ``deeper``: chiều sâu đến từ thân số chuyển sắc dọc (trên tối, dưới sáng, như mặt lõm hứng sáng từ
+/// trên) và bóng trong mềm lệch 1,3 điểm, nhoè 2, không dày theo cỡ số. Vùng tối chỉ rộng chừng 2 đến 3 điểm và nhạt
+/// dần, nên không cắt ngang nét ngang của số 5 (dày khoảng 6 điểm ở cỡ ô 2:1) hay tạo bậc trong khe số 4, 6 như bóng
+/// cứng nhoè 0,4 lệch 8 % cỡ số. Mép dưới ngoài là đường sáng 1 điểm cùng sắc với số (lấy từ màu ô), không phải trắng.
+///
+/// Bản Debug so các mức trong một lần chụp: `TC_DIAG_QUICK_DEBOSS=cycle` (ô ⌃1 mức 0, ⌃2 mức 1, ⌃3 mức 2, ⌃4 mức 3,
+/// ⌃5 lại mức 0…), hay `TC_DIAG_QUICK_DEBOSS=0…3` cho mọi ô một mức.
+struct QuickDeboss {
+    /// Đậm của bóng trong mép trên.
+    var inner: Double
+    /// Nhoè và lệch của bóng trong; `grow` là phần lệch thêm theo cỡ số (chỉ mức cứng cũ).
+    var blur: CGFloat
+    var offset: CGFloat
+    var grow: CGFloat = 0
+    /// Đỉnh thân số tối đi tối đa bao nhiêu (0: không chuyển sắc); hình sáng thì ít hơn để còn 4,5:1.
+    var gradient: Double
+    var outerShadow: Double
+    /// Đường sáng mép dưới: đục bao nhiêu; `white` thì trắng như bản cũ, không thì cùng sắc với số.
+    var rim: Double
+    var whiteRim = false
+
+    /// Mức 0: bản 98fdfa8d (bóng cứng nhẹ, trông phẳng ở màn 1x).
+    static let flat = QuickDeboss(
+        inner: 0.8, blur: 0.8, offset: 1.2, grow: 0.045, gradient: 0, outerShadow: 0.35, rim: 0.22, whiteRim: true)
+    /// Mức 1: mềm, thân chuyển sắc (ảnh Mac Studio 02/01: vẫn hơi phẳng).
+    static let soft = QuickDeboss(inner: 0.5, blur: 1.75, offset: 1, gradient: 0.2, outerShadow: 0.3, rim: 0.35)
+    /// Mức 2, mặc định (coordinator chọn 2027-01-02 sau ảnh Mac Studio, giả định chờ Phuoc, dễ đổi): sâu hơn mức 1
+    /// một bậc, vẫn mềm.
+    static let deeper = QuickDeboss(inner: 0.58, blur: 2, offset: 1.3, gradient: 0.3, outerShadow: 0.4, rim: 0.42)
+    /// Mức 3: bản ad713256 (quá tay, gãy nét), chỉ để so.
+    static let hard = QuickDeboss(
+        inner: 0.95, blur: 0.4, offset: 2, grow: 0.08, gradient: 0, outerShadow: 0.5, rim: 0.3, whiteRim: true)
+
+    static let levels = [flat, soft, deeper, hard]
+
+    static func style(forKey key: Int) -> QuickDeboss {
+        #if DEBUG
+            switch diagnostic {
+            case "cycle": return levels[(max(key, 1) - 1) % levels.count]
+            case let value?: if let level = Int(value), levels.indices.contains(level) { return levels[level] }
+            case nil: break
+            }
+        #endif
+        return deeper
+    }
+
+    #if DEBUG
+        private static let diagnostic = ProcessInfo.processInfo.environment["TC_DIAG_QUICK_DEBOSS"]
+    #endif
+
+    /// Mặt số: đỉnh tối, đáy là màu số (``QuickPressedTone/face`` đã chặn đỉnh ở 4,5:1 theo nền từng ô), kèm bóng
+    /// trong ở mép trên.
+    func fill(top: Color, bottom: Color, size: CGFloat) -> some ShapeStyle {
+        LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
+            .shadow(.inner(color: .black.opacity(inner), radius: blur, x: 0, y: max(offset, size * grow)))
+    }
+
+    func rimColor(_ color: Color) -> Color {
+        whiteRim ? .white.opacity(rim) : color.opacity(rim)
     }
 }

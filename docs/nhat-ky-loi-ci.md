@@ -724,6 +724,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** đổi kiểu riêng của ô nhập thành `ViewModifier` và một hàm mở rộng của `View` (`.editorField()`).
 - **Phòng:** không viết `TextFieldStyle` riêng; kiểu ô nhập mới làm bằng `ViewModifier`.
 
+### CI-85. Đổi kiểu trả về (bộ nhiều giá trị) ở hàm chỉ build trên Mac: nơi nhận còn kiểu cũ
+
+- **Dấu hiệu:** `binary operator '\?\?' cannot be applied to operands of type '\(.*\)\?\?'|value of tuple type '\(.*\)' has no member`
+- **Lần gặp:** 1 (02/01/2027, PR 726 `QuickPressedImages.swift`, build trên Mac Studio).
+- **Nguyên nhân:** `press()` đổi từ bộ 2 sang bộ 3 giá trị, còn tham số `made` của `finish` viết tay kiểu bộ 2; tệp app nên container Linux không biên dịch tới.
+- **Cách sửa:** đặt một `typealias` có nhãn (`QuickPressedImages.Made`) dùng chung cho hàm trả và hàm nhận, đọc theo nhãn thay vì `.0`, `.1`.
+- **Phòng:** trước khi đẩy thay đổi kiểu trong mã app, `grep` mọi chỗ viết lại kiểu đó (kiểu bộ viết tay); kiểu bộ dùng ở hai chỗ trở lên thì đặt `typealias`.
+
 ## 5. Mẫu thêm mục mới
 
 ```

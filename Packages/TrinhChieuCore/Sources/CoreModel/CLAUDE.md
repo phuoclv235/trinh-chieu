@@ -198,6 +198,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Show/PlaylistFollow.swift` | `PlaylistFollow`: phát tiếp video theo danh sách phát (T1.21): mỗi bước đặt đổi ý tại chỗ "Phát tiếp…" tới mục kế; thôi theo khi lớp đổi media khác. |
 | `Show/QuickBoardResolver.swift` | `QuickBoardResolver`: Giải Bảng bấm nhanh (TD.7) thành các ô hiện trên màn điều khiển và thành lệnh khi bấm. |
 | `Show/QuickMedia.swift` | `QuickMedia`: Hàng "Hay dùng" ở đầu khung Media (T1.17): bấm hoặc `⌃1` đến `⌃9` là lên lớp. |
+| `Show/QuickPressedTone.swift` | `QuickPressedTone`: Số dập "Ép tối" của ô Bảng bấm nhanh (Phuoc 2027-01-02 chọn hướng 1: "luôn nhìn rõ trong mọi màu, hoa văn, nhưng dập chìm, có thể thay đổi màu nền để không cạnh tranh"). |
 | `Show/SceneResolver+Camera.swift` | `SceneResolver` (mở rộng): Cảnh "camera + lời" (TV.2): vùng camera luôn bật và "Chữ dàn theo vùng". |
 | `Show/SceneResolver+EndAction.swift` | `LivePlayback`, `LayerKind` (mở rộng), `SceneResolver` (mở rộng): Một lần phát video đang trên màn (T1.19): bộ phát báo hết theo `playbackID`, bộ điều khiển tra ở đây để biết video đó nằm đâu và phải làm gì. |
 | `Show/SceneResolver+Layers.swift` | `SceneResolver` (mở rộng), `RenderItem` (mở rộng): Cảnh đầu ra nhiều lớp và bộ lọc (TB.3 PR 2). |
