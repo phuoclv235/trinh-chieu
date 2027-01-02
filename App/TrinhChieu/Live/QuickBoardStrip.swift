@@ -274,6 +274,9 @@ private struct QuickAddCell: View {
         .popover(isPresented: $isAdding, arrowEdge: .bottom) {
             QuickAddPanel(position: position) { isAdding = false }
         }
+        .onChange(of: isAdding) { _, open in
+            if !open { QuickPopoverFocus.release() }
+        }
         .onHover { isHovered = $0 }
         .help(
             Text(
@@ -1072,5 +1075,18 @@ final class QuickPulseView: NSView {
         pulse.repeatCount = .infinity
         pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         layer.add(pulse, forKey: Self.pulseKey)
+    }
+}
+
+/// Bảng nổi của Bảng bấm nhanh đóng thì không để con trỏ gõ rơi vào ô chữ nào của cửa sổ (Mac Studio 02/01: sau `↩`
+/// con trỏ nhảy vào ô "Thông báo cho người đứng trên bục", phím tắt khi đang nhóm thành chữ). Trả về cửa sổ, để phím
+/// Trực tiếp chạy như trước khi mở bảng.
+enum QuickPopoverFocus {
+    @MainActor static func release() {
+        DispatchQueue.main.async {
+            guard let window = NSApp.keyWindow, window.firstResponder is NSText
+            else { return }
+            window.makeFirstResponder(nil)
+        }
     }
 }
