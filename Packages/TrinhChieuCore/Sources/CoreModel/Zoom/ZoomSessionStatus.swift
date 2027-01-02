@@ -111,8 +111,9 @@ public enum ZoomSessionStatus: Sendable, Hashable {
         case .joining:
             return UIText.t("Đang vào phòng Zoom…")
         case .waitingRoom:
-            return UIText.t("Đang ở phòng chờ. Máy quản lý phòng cần cho Oneway Studio vào, ")
-                + UIText.t("hoặc bạn đăng nhập Zoom ở Phòng Zoom để lần sau tự vào thẳng.")
+            return UIText.t("Đang ở phòng chờ, chờ chủ phòng cho vào. ")
+                + UIText.t("Chủ phòng bấm Cho vào (Admit) với Oneway Studio; Hệ thống chờ, không tính quá hạn. ")
+                + UIText.t("Đăng nhập Zoom ở Phòng Zoom để lần sau tự vào thẳng.")
         case .needsRecordingPermission:
             return UIText.t("Máy quản lý phòng cần cho Oneway Studio quyền ghi cục bộ hoặc làm đồng chủ phòng.")
         case .permissionRevoked:
@@ -150,7 +151,8 @@ extension ZoomFailure {
         case .silentOutputMissing:
             return UIText.t("Chưa có loa câm cho Zoom. Tiếng Zoom vẫn đi qua ứng dụng Zoom.")
         case .sdk(let code):
-            return UIText.s("Zoom báo lỗi %@. Thử nối lại.", "\(code)")
+            // Mã có lời riêng (vd 63: phòng của tài khoản Zoom khác) không tự hết khi nối lại: nói rõ việc cần làm.
+            return ZoomJoinError.message(for: code) ?? UIText.s("Zoom báo lỗi %@. Thử nối lại.", "\(code)")
         }
     }
 }

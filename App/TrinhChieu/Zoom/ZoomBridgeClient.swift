@@ -107,10 +107,22 @@ import os
     @ObservationIgnored private var generation = 0
     /// Kết nối hiện tại đã mở thành phần Cầu nối thành công (dùng lại được khi vào phòng lần nữa, Z4).
     @ObservationIgnored private var isOpen = false
+    /// Cầu nối đang mở đã bị xếp qua phòng phụ (tin `room`). Sự cố 31/12/2026: Rời rồi Vào lại trên Cầu nối đó thì
+    /// không vào được, nên lần vào sau mở Cầu nối mới (SDK sạch) thay vì dùng lại.
+    @ObservationIgnored private var bridgeSwitchedRoom = false
+    /// Cầu nối đang ở phòng phụ của Zoom (tin `room`), để ô Zoom báo đúng thay vì "chưa có ai bật camera".
+    private(set) var breakout = ZoomBreakoutPresence.none
+    /// Phiên trước trên Cầu nối đang mở đã xong êm (đã vào phòng hẳn, hay chưa từng vào). Phuoc 1/1/2027: vào phòng có phòng
+    /// chờ thì kẹt, quá hạn hay Rời lúc còn ở phòng chờ, rồi vào phòng khác cũng không được. SDK có thể còn giữ phiên dở,
+    /// nên lần vào sau mở Cầu nối mới (SDK sạch) thay vì dùng lại.
+    @ObservationIgnored private var lastSessionClean = true
     @ObservationIgnored private var meeting: (number: String, passcode: String)?
     @ObservationIgnored private var policy = ZoomBridgeRestartPolicy()
     @ObservationIgnored private var watchdog: Task<Void, Never>?
     @ObservationIgnored private var joinDeadline: Task<Void, Never>?
+    /// Lần vào phòng này đã tự thử lại sau quá hạn chưa (thử thật 2/1/2027: SDK kẹt ở Connecting, không mã lỗi, khi vào
+    /// lại ít phút sau khi rời hay lần đầu sau khi cài gói Cầu nối mới). Đặt lại mỗi lần người điều khiển bấm Vào.
+    @ObservationIgnored private var timeoutRetried = false
     @ObservationIgnored private var restartTask: Task<Void, Never>?
     /// Hạn chờ trả lời của lệnh Tiêu điểm phòng Zoom.
     @ObservationIgnored private var roomSpotlightDeadline: Task<Void, Never>?
@@ -135,8 +147,12 @@ import os
     }
 
     /// Kết nối tới dịch vụ XPC Cầu nối đóng trong ứng dụng.
+    /// Z21: kết nối đòi đầu kia ký cùng Team ID (xem ``KitLoader/protect(_:)``).
     static func serviceConnection() -> NSXPCConnection {
-        NSXPCConnection(serviceName: ZoomBridgeIdentity.serviceName(hostBundleID: Bundle.main.bundleIdentifier))
+        let connection = NSXPCConnection(
+            serviceName: ZoomBridgeIdentity.serviceName(hostBundleID: Bundle.main.bundleIdentifier))
+        KitLoader.protect(connection)
+        return connection
     }
 
     // MARK: Lệnh
@@ -145,6 +161,7 @@ import os
     func join(meeting number: String, passcode: String) {
         meeting = (number, passcode)
         policy.reset()
+        timeoutRetried = false
         restartTask?.cancel()
         Task { await connectAndJoin() }
     }
@@ -249,6 +266,8 @@ import os
     }
 
     func leave() {
+        breakout = .none
+        if !Self.isSettled(status) { lastSessionClean = false }
         meeting = nil
         restartTask?.cancel()
         joinDeadline?.cancel()
@@ -276,6 +295,15 @@ import os
         status = .idle
     }
 
+    /// Trạng thái mà SDK đã vào hẳn phòng hoặc đã ra hẳn: Rời lúc này thì Cầu nối dùng lại được. Đang vào, ở phòng chờ,
+    /// đang nối lại hay vừa lỗi thì SDK có thể còn giữ phiên dở.
+    static func isSettled(_ status: ZoomSessionStatus) -> Bool {
+        switch status {
+        case .idle, .notConfigured, .receiving, .needsRecordingPermission, .permissionRevoked, .meetingEnded: true
+        case .joining, .waitingRoom, .reconnecting, .sdkOutdated, .failed: false
+        }
+    }
+
     /// Đóng hẳn cầu nối (thoát Hệ thống): rời phòng, cắt kết nối, cầu nối tự thoát.
     func shutdown() {
         leave()
@@ -290,7 +318,9 @@ import os
         // tiến trình Cầu nối tự thoát, kết nối mới chạm tiến trình đang thoát nên bị ngắt, mỗi lần tốn thêm khoảng 3
         // giây và lượt sập cho phép của ``ZoomBridgeRestartPolicy``.
         // Chỉ dùng lại sau khi rời êm (về nghỉ, phòng kết thúc); lỗi SDK hay quá hạn thì mở Cầu nối mới cho sạch.
-        if isOpen, connection != nil, policy.attempts == 0, status == .idle || status == .meetingEnded {
+        if isOpen, connection != nil, policy.attempts == 0, !bridgeSwitchedRoom, lastSessionClean,
+            status == .idle || status == .meetingEnded
+        {
             await joinOnOpenConnection(meeting)
             return
         }
@@ -413,6 +443,9 @@ import os
 
     private func tearDown() {
         isOpen = false
+        bridgeSwitchedRoom = false
+        breakout = .none
+        lastSessionClean = true
         generation += 1
         watchdog?.cancel()
         joinDeadline?.cancel()
@@ -457,6 +490,19 @@ import os
             try? await Task.sleep(for: timing.joinTimeout)
             guard let self, !Task.isCancelled, self.generation == current else { return }
             if self.status == .joining || self.status == .reconnecting(attempt: self.policy.attempts) {
+                self.lastSessionClean = false
+                if !self.timeoutRetried, self.meeting != nil {
+                    // Quá hạn lần đầu: thử lại một lần bằng Cầu nối mới (SDK sạch) trước khi báo lỗi.
+                    self.timeoutRetried = true
+                    self.logger.error("Cầu nối Zoom: vào phòng quá hạn, thử lại một lần bằng Cầu nối mới")
+                    // Cắt kết nối trước khi giết tiến trình: tin mất kết nối của Cầu nối cũ khi đó mang thế hệ cũ, không bị
+                    // tính là sập (``lost(generation:)``).
+                    let pid = self.connection?.processIdentifier ?? 0
+                    self.tearDown()
+                    if pid > 0, pid != getpid() { kill(pid, SIGKILL) }
+                    Task { await self.connectAndJoin() }
+                    return
+                }
                 self.logger.error("Cầu nối Zoom: vào phòng quá hạn")
                 self.send(.leave)
                 self.meeting = nil
@@ -533,6 +579,7 @@ import os
             spotlight = event.ids ?? []
         case "role":
             meetingRole = event.state.flatMap(ZoomRoomSpotlight.Role.init(rawValue:))
+            logger.info("Vai của Cầu nối trong phòng Zoom: \(event.state ?? "?", privacy: .public)")
         case "roomSpotlight":
             guard let operation = roomSpotlightPending else { break }
             roomSpotlightDeadline?.cancel()
@@ -540,6 +587,7 @@ import os
             if event.state == "ok" {
                 // Đổi ngay danh sách đang hiện; tin `spotlight` của Zoom tới sau sẽ khớp lại.
                 spotlight = ZoomRoomSpotlight.applying(operation, to: spotlight)
+                logger.info("Tiêu điểm phòng Zoom: \(operation.wireName, privacy: .public) đạt")
             } else {
                 let failure = ZoomRoomSpotlight.Failure(wire: event.failure)
                 if !failure.isBenign { roomSpotlightFailure = failure }
@@ -569,8 +617,18 @@ import os
                 logger.info("Gửi tiếng lên phòng: \(event.state ?? "?", privacy: .public)")
             }
         case "room":
-            logger.error(
-                "Cầu nối bị chuyển phòng trong cuộc họp (mã \(event.code ?? 0, privacy: .public)), gắn lại micro ảo")
+            bridgeSwitchedRoom = true
+            breakout = breakout.after(room: event.state, code: event.code)
+            let code = event.code ?? 0
+            if event.state == "rejoinMain" {
+                // giữ tiếng Việt: nhật ký
+                logger.error("Cầu nối không có quyền rời phòng phụ, rời rồi vào lại phòng chính")
+            } else if event.state == "stuckInBreakout" {
+                // giữ tiếng Việt: nhật ký
+                logger.error("Cầu nối không tự về phòng chính được (mã \(code, privacy: .public))")
+            } else {
+                logger.error("Cầu nối bị chuyển phòng (mã \(code, privacy: .public)), nhận lại hình và tiếng")
+            }
         case "streams":
             guard let reports = event.streams?.elements else { break }
             applyStreams(reports)
@@ -580,6 +638,9 @@ import os
                 joinedWithZAK = false
                 logger.info("Zoom từ chối ZAK (mã \(event.code ?? 0, privacy: .public)), vào lại như khách")
             }
+        case "reminder":
+            // Cầu nối tự nhận bảng nhắc của Zoom (1/1/2027: bảng "trạng thái hoạt động" chặn ở phòng phụ).
+            logger.info("Cầu nối nhận bảng nhắc Zoom loại \(event.code ?? -1, privacy: .public): \(event.state ?? "")")
         default:
             break
         }
@@ -612,7 +673,12 @@ import os
     private func apply(state: String, failure: String?, code: Int?) {
         switch state {
         case "joining":
-            if meeting != nil, policy.attempts == 0 { status = .joining }
+            // Mỗi lần Cầu nối báo đang vào (vào lại như khách sau khi Zoom từ chối ZAK, chủ phòng vừa cho qua phòng chờ) là
+            // Zoom còn đang xử lý: tính lại hạn chờ từ đây, để thời gian ở phòng chờ hay lần vào trước không bị tính vào.
+            if meeting != nil, policy.attempts == 0 {
+                status = .joining
+                armJoinDeadline()
+            }
         case "waitingRoom":
             joinDeadline?.cancel()
             status = .waitingRoom
@@ -631,6 +697,7 @@ import os
             status = .reconnecting(attempt: max(1, policy.attempts))
         case "ended":
             joinDeadline?.cancel()
+            breakout = .none
             roster = .empty
             resetRoomSpotlight()
             // SDK báo "kết thúc" ngay sau lỗi vào phòng (phòng không có): giữ lời báo lỗi, đúng nguyên nhân hơn.
@@ -641,6 +708,7 @@ import os
             if meeting == nil { status = .idle }
         case "failed":
             joinDeadline?.cancel()
+            lastSessionClean = false
             meeting = nil
             status = Self.status(forFailure: failure, code: code)
         default:

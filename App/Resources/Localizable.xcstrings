@@ -61408,17 +61408,6 @@
         }
       }
     },
-    "hoặc bạn đăng nhập Zoom ở Phòng Zoom để lần sau tự vào thẳng.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "or sign in to Zoom in Zoom room so it joins directly next time."
-          }
-        }
-      }
-    },
     "lỗi giả lập": {
       "extractionState": "manual",
       "localizations": {
@@ -61635,17 +61624,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Joining the Zoom room…"
-          }
-        }
-      }
-    },
-    "Đang ở phòng chờ. Máy quản lý phòng cần cho Oneway Studio vào, ": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In the waiting room. The room's host needs to admit Oneway Studio, "
           }
         }
       }
@@ -78182,6 +78160,369 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zoom Strip Style…"
+          }
+        }
+      }
+    },
+    "Đang ở phòng phụ, Hệ thống đang đưa Oneway Studio về phòng chính…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In a breakout room, bringing Oneway Studio back to the main session…"
+          }
+        }
+      }
+    },
+    "Đang ở phòng phụ, chờ chủ phòng đưa về phòng chính.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In a breakout room, waiting for the host to bring it back to the main session."
+          }
+        }
+      }
+    },
+    "Đăng nhập Zoom ở Phòng Zoom để lần sau tự vào thẳng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to Zoom under Zoom Rooms to join directly next time."
+          }
+        }
+      }
+    },
+    "Đang ở phòng chờ, chờ chủ phòng cho vào. ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the waiting room, waiting for the host to admit you. "
+          }
+        }
+      }
+    },
+    "Chủ phòng bấm Cho vào (Admit) với Oneway Studio; Hệ thống chờ, không tính quá hạn. ": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host clicks Admit for Oneway Studio; the system keeps waiting without timing out. "
+          }
+        }
+      }
+    },
+    "Zoom không ghi được tệp cài đặt trên máy này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom could not write its settings file on this Mac."
+          }
+        }
+      }
+    },
+    "Thoát hẳn Hệ thống rồi mở lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit the app completely and open it again."
+          }
+        }
+      }
+    },
+    "Phòng này chỉ cho người trong tổ chức của chủ phòng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting only admits people from the host's organization."
+          }
+        }
+      }
+    },
+    "Đăng nhập Zoom ở Phòng Zoom bằng tài khoản thuộc tổ chức đó.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to Zoom in Zoom room with an account from that organization."
+          }
+        }
+      }
+    },
+    "Chủ phòng đã mời Oneway Studio ra khỏi phòng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host removed Oneway Studio from the meeting."
+          }
+        }
+      }
+    },
+    "Nhờ chủ phòng cho vào lại rồi bấm Vào.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask the host to let it back in, then click Join."
+          }
+        }
+      }
+    },
+    "Chủ phòng không cho người ngoài tài khoản vào.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host does not admit users from outside their account."
+          }
+        }
+      }
+    },
+    "Đăng nhập Zoom ở Phòng Zoom bằng tài khoản cùng tổ chức.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to Zoom in Zoom room with an account from the same organization."
+          }
+        }
+      }
+    },
+    "Hoặc nhờ chủ phòng bỏ giới hạn này.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or ask the host to lift this restriction."
+          }
+        }
+      }
+    },
+    "Phòng này thuộc một tài khoản Zoom khác.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting belongs to a different Zoom account."
+          }
+        }
+      }
+    },
+    "Ứng dụng Zoom của Hệ thống chưa được Zoom công bố,": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This app's Zoom integration is not published on the Zoom Marketplace,"
+          }
+        }
+      }
+    },
+    "nên chỉ vào được phòng do chính tài khoản đã tạo Client ID mở.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "so it can only join meetings started by the account that created the Client ID."
+          }
+        }
+      }
+    },
+    "Mở phòng bằng tài khoản đó rồi vào lại; nối lại không giúp gì.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the meeting with that account, then join again; reconnecting will not help."
+          }
+        }
+      }
+    },
+    "Quản trị tài khoản Zoom của chủ phòng đã chặn ứng dụng Zoom của Hệ thống.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The host's Zoom account admin has blocked this app's Zoom integration."
+          }
+        }
+      }
+    },
+    "Nhờ quản trị bỏ chặn, hoặc mở phòng bằng tài khoản đã tạo Client ID.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask the admin to unblock it, or start the meeting with the account that created the Client ID."
+          }
+        }
+      }
+    },
+    "Phòng riêng tư: phải đăng nhập đúng tài khoản Zoom của người tổ chức.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private meeting: you must sign in with the organizer's Zoom account."
+          }
+        }
+      }
+    },
+    "Đăng nhập Zoom ở Phòng Zoom rồi vào lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to Zoom in Zoom room, then join again."
+          }
+        }
+      }
+    },
+    "Tên phòng riêng cần xác nhận thêm.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This personal link name needs extra confirmation."
+          }
+        }
+      }
+    },
+    "Dùng số phòng Zoom (9 đến 11 chữ số) thay cho tên đường dẫn.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the Zoom meeting ID (9 to 11 digits) instead of the link name."
+          }
+        }
+      }
+    },
+    "Zoom không nhận mã cấp quyền của tài khoản.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom rejected the account's authorization token."
+          }
+        }
+      }
+    },
+    "Đăng xuất rồi đăng nhập Zoom lại ở Phòng Zoom.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out, then sign in to Zoom again in Zoom room."
+          }
+        }
+      }
+    },
+    "Tài khoản Zoom đã đăng nhập phải đang có mặt trong phòng.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The signed-in Zoom account must already be in the meeting."
+          }
+        }
+      }
+    },
+    "Vào phòng bằng tài khoản đó trước rồi thử lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Join the meeting with that account first, then try again."
+          }
+        }
+      }
+    },
+    "Tài khoản Zoom đăng nhập ở Phòng Zoom khác tài khoản cấp mã.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zoom account signed in here differs from the account that issued the token."
+          }
+        }
+      }
+    },
+    "Phòng không cho vào khi chưa đăng nhập.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This meeting does not admit users who are not signed in."
+          }
+        }
+      }
+    },
+    "Email tài khoản Zoom đã đăng nhập không khớp với người được mời.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The signed-in Zoom account's email does not match the invitee."
+          }
+        }
+      }
+    },
+    "Đăng nhập đúng tài khoản rồi vào lại.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with the right account, then join again."
+          }
+        }
+      }
+    },
+    "(lỗi %@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(error %@)"
           }
         }
       }
