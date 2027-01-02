@@ -156,7 +156,6 @@ struct MainWindowView: View {
                 .zIndex(1)
             StartupBanners()
             // Dải cảnh báo và dải "Live đang tắt" nay nằm trong bảng của nút Kiểm tra trên thanh công cụ (Phuoc 2026-12-30).
-            LockStrip()
             PlannedStartStrip()
             Group {
                 switch mode {
@@ -168,6 +167,8 @@ struct MainWindowView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Dải khoá nổi trên vùng làm việc, không đẩy bố cục xuống (trước nằm trong VStack, đẩy cả màn 30 điểm).
+            .overlay(alignment: .top) { LockStrip() }
             .overlay(alignment: .bottomTrailing) {
                 if mode == .editor {
                     MiniOutputPreview()
