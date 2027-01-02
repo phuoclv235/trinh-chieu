@@ -196,14 +196,126 @@ struct ZoomBridgeClientTests {
         try await until { client.status == .receiving }
     }
 
-    @Test("Vào phòng quá hạn: báo quá hạn")
+    @Test("Vào phòng quá hạn: tự thử lại một lần bằng Cầu nối mới, vẫn quá hạn thì báo quá hạn")
     func timesOut() async throws {
         let fake = FakeBridge()
         fake.joinReply = [.status("joining")]
         let client = fake.makeClient()
         client.join(meeting: "1", passcode: "")
-        try await until(timeout: .seconds(3)) { client.status == .failed(.timedOut) }
+        try await until(timeout: .seconds(5)) { client.status == .failed(.timedOut) }
+        #expect(fake.opens == 2)
         try await until { fake.commands.last?.cmd == "leave" }
+    }
+
+    @Test("Quá hạn lần đầu (thử thật 2/1/2027, SDK kẹt ở Connecting): Cầu nối mới vào được thì không báo lỗi")
+    func retriesOnceAfterTimeout() async throws {
+        let fake = FakeBridge()
+        fake.joinReply = [.status("joining")]
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .joining }
+        fake.joinReply = nil
+        try await until(timeout: .seconds(4)) { fake.opens == 2 }
+        try await until { client.status == .receiving }
+    }
+
+    @Test("Gỡ micro ảo vì đổi phòng (2/1/2027): sổ sự cố không ghi; sau đó vẫn không gửi được thì ghi một lần")
+    func roomChangeAudioIsNotAnIncident() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        var stalls = 0
+        client.onSendAudioStall = { stalls += 1 }
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        func audio(_ state: String, _ failure: String? = nil) {
+            fake.emit(ZoomBridgeWire.Event(ev: "sendAudio", state: state, failure: failure).encoded())
+        }
+        audio("sending")
+        audio("recovering", "roomChange")
+        try await until { client.sendAudioState == "recovering" }
+        #expect(stalls == 0)
+        audio("waiting")
+        audio("recovering", "notStarted")
+        try await until { client.sendAudioReason == "notStarted" }
+        #expect(stalls == 1)
+    }
+
+    @Test("Chờ hộp hỏi quyền Keychain (2/1/2027): không tính quá hạn, không tốn lượt thử lại")
+    func keychainWaitDoesNotTimeOut() async throws {
+        let fake = FakeBridge()
+        fake.joinReply = [.status("joining")]
+        let waiting = LockedFlag()
+        waiting.value = true
+        let client = ZoomBridgeClient(
+            timing: Self.fastTiming, makeConnection: fake.connect, token: { "jwt" },
+            keychainWaiting: { waiting.value })
+        client.join(meeting: "1", passcode: "")
+        try await Task.sleep(for: .milliseconds(2_500))
+        #expect(client.status == .joining)
+        #expect(fake.opens == 1)
+        waiting.value = false
+        try await until(timeout: .seconds(3)) { fake.opens == 2 }  // quá hạn thật đầu tiên mới tự thử lại
+    }
+
+    @Test("Quá hạn rồi Cầu nối trả nghỉ cho lệnh rời: giữ lời báo quá hạn, không về Chưa vào phòng")
+    func timeoutKeepsMessageAfterIdleReply() async throws {
+        let fake = FakeBridge()
+        fake.joinReply = [.status("joining")]
+        fake.leaveReply = [.status("idle")]
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until(timeout: .seconds(5)) { client.status == .failed(.timedOut) }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(client.status == .failed(.timedOut))
+    }
+
+    @Test("Phòng chờ (1/1/2027): Rời lúc còn ở phòng chờ rồi vào phòng khác thì mở Cầu nối mới, vào được")
+    func leaveFromWaitingRoomOpensFreshBridge() async throws {
+        let fake = FakeBridge()
+        fake.joinReply = [.status("joining"), .status("waitingRoom")]
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .waitingRoom }
+        try await Task.sleep(for: .milliseconds(1_300))
+        #expect(client.status == .waitingRoom)  // ngồi phòng chờ lâu hơn hạn vào phòng mà không bị tính quá hạn
+        client.leave()
+        try await until { fake.commands.last?.cmd == "leave" }
+        fake.joinReply = nil
+        client.join(meeting: "2", passcode: "")
+        try await until { fake.opens == 2 }
+        try await until { client.status == .receiving }
+    }
+
+    @Test("Lỗi 63 rồi Rời, Cầu nối báo nghỉ (nhật ký Mac Studio 1/1/2027): vào phòng khác mở Cầu nối mới, vào được")
+    func rejoinAfterJoinErrorOpensFreshBridge() async throws {
+        let fake = FakeBridge()
+        fake.joinReply = [
+            .status("joining"), .status("failed", failure: "sdk", code: 63), .status("ended"),
+        ]
+        fake.leaveReply = [.status("idle")]
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .failed(.sdk(code: 63)) }
+        client.leave()
+        try await until { client.status == .idle }
+        fake.joinReply = nil
+        client.join(meeting: "2", passcode: "")
+        try await until { fake.opens == 2 }
+        try await until { client.status == .receiving }
+    }
+
+    @Test("Quá hạn vào phòng rồi vào lại: mở Cầu nối mới, không dùng lại Cầu nối còn giữ phiên dở")
+    func rejoinAfterTimeoutOpensFreshBridge() async throws {
+        let fake = FakeBridge()
+        fake.joinReply = [.status("joining")]
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until(timeout: .seconds(5)) { client.status == .failed(.timedOut) }
+        client.leave()
+        fake.joinReply = nil
+        client.join(meeting: "1", passcode: "")
+        try await until { fake.opens == 3 }
+        try await until { client.status == .receiving }
     }
 
     @Test("Phòng kết thúc: báo kết thúc, không vào lại")
@@ -285,6 +397,25 @@ struct ZoomBridgeClientTests {
         try await until { client.status == .receiving }
         #expect(fake.opens == 1)
         #expect(fake.commands.map(\.cmd) == ["configure", "join", "leave", "configure", "join"])
+    }
+
+    @Test("Phòng phụ (31/12): Cầu nối bị xếp qua phòng phụ thì Rời rồi Vào lại mở Cầu nối mới, không dùng lại")
+    func rejoinAfterBreakoutOpensFreshBridge() async throws {
+        let fake = FakeBridge()
+        let client = fake.makeClient()
+        client.join(meeting: "1", passcode: "")
+        try await until { client.status == .receiving }
+        fake.emit(ZoomBridgeWire.Event(ev: "room", state: "switched", code: 14).encoded())
+        fake.emit(ZoomBridgeWire.Event.status("reconnecting").encoded())
+        try await until {
+            if case .reconnecting = client.status { return true }
+            return false
+        }
+        client.leave()
+        try await until { fake.commands.last?.cmd == "leave" }
+        client.join(meeting: "1", passcode: "")
+        try await until { fake.opens == 2 }
+        try await until { client.status == .receiving }
     }
 
     @Test("Khung qua XPC vào Hub; luồng đăng ký gửi lại sau khi cầu nối mở lại")
@@ -455,6 +586,8 @@ final class FakeBridge {
     var subscribeReply: ((ZoomBridgeWire.Command) -> [ZoomBridgeWire.Event])?
     /// Sự kiện trả cho lệnh `join`; `nil` là vào phòng trơn tru.
     var joinReply: [ZoomBridgeWire.Event]?
+    /// Tin Cầu nối trả sau lệnh `leave` (Kit thật báo `idle` khi SDK đã ra).
+    var leaveReply: [ZoomBridgeWire.Event]?
     var crashOnOpen = false
     var hangPings: Bool {
         get { service.hangPings.value }
@@ -508,6 +641,10 @@ final class FakeBridge {
         commands.append(command)
         if command.cmd == "subscribe", let reply = subscribeReply {
             for event in reply(command) { emit(event.encoded()) }
+            return
+        }
+        if command.cmd == "leave", let reply = leaveReply {
+            for event in reply { emit(event.encoded()) }
             return
         }
         guard command.cmd == "join" else { return }

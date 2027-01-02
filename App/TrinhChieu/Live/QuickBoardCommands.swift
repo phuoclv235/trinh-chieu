@@ -140,8 +140,7 @@ extension AppEnvironment {
         }
         let media = MediaID(value)
         guard let info = library.media[media] else { return false }
-        let layer: QuickMediaLayer = info.kind == .audio ? .audio : (info.role == .overlay ? .overlay : .background)
-        return pinQuickTarget(.media(media, layer: layer), at: index)
+        return pinQuickTarget(quickMediaTarget(info), at: index)
     }
 
     /// Ghim một đích vào vị trí tuyệt đối `index` (đã có thì dời tới đó). Trang đó đầy thì vào trang còn chỗ kế tiếp;
@@ -168,6 +167,16 @@ extension AppEnvironment {
     private func noteQuickPageFull() {
         slideAttachNotice = SlideAttachNotice(
             text: String(localized: "Trang này đã đủ 9 ô. Gỡ bớt một ô rồi kéo lại."), canUndo: false)
+    }
+
+    /// Đổi nội dung của ô, giữ tên đặt riêng, hình, vị trí và phím tắt. Nội dung đã có ô khác: không đổi.
+    @discardableResult func replaceQuickTarget(_ id: UUID, with target: QuickTarget) -> Bool {
+        guard canEditQuickBoard, let board = library?.quickBoard else { return false }
+        if board.pinned.contains(where: { $0.id != id && QuickBoardEdit.sameTarget($0.target, target) }) {
+            return false
+        }
+        editQuickBoard { _ = $0.update(id) { $0.target = target } }
+        return true
     }
 
     /// Thao tác nhanh của thư viện theo tên, để ghim.
