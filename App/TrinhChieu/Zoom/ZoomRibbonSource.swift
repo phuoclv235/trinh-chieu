@@ -157,9 +157,10 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
 
     func latestFrame() -> InputFrame? {
         let time = CACurrentMediaTime()
-        var demandDelay: CFTimeInterval?
-        let (frame, shouldStart) = state.withLock { state -> (InputFrame?, Bool) in
+        let (frame, shouldStart, demandDelay) = state.withLock {
+            state -> (InputFrame?, Bool, CFTimeInterval?) in
             state.lastDemand = time
+            var demandDelay: CFTimeInterval?
             if let requested = state.requestedAt, !state.demandLogged {
                 state.demandLogged = true
                 demandDelay = time - requested
@@ -169,10 +170,12 @@ final class ZoomRibbonSource: InputFrameSource, @unchecked Sendable {
                 state.running = true
             }
             guard state.active, let index = state.latest, state.slots.indices.contains(index) else {
-                return (nil, start)
+                return (nil, start, demandDelay)
             }
             let slot = state.slots[index]
-            return (InputFrame(texture: slot.texture, timestamp: state.latestTime, retain: slot.surface), start)
+            return (
+                InputFrame(texture: slot.texture, timestamp: state.latestTime, retain: slot.surface), start, demandDelay
+            )
         }
         if let demandDelay {
             logger.notice(
