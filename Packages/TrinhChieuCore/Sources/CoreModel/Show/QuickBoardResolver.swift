@@ -33,25 +33,27 @@ public enum QuickBoardResolver {
     /// không có ô: ``Slot/index`` là vị trí, nên giữa các ô có thể có khoảng trống. Xếp theo vị trí.
     @MainActor public static func slots(
         board: QuickBoard, plan: ServicePlan?, provider: any ShowContentProvider, state: ShowState,
-        limit: Int = rowSize
+        limit: Int = rowSize, run: QuickRun? = nil
     ) -> [Slot] {
         slots(
             board: board, plan: plan, provider: provider, state: state,
-            positions: 0..<min(max(limit, 0), QuickBoard.slotCount))
+            positions: 0..<min(max(limit, 0), QuickBoard.slotCount), run: run)
     }
 
     /// Chín vị trí của trang `page` (0 là trang 1; ngoài `0..<QuickBoard.pageCount` thì rỗng).
     @MainActor public static func slots(
-        board: QuickBoard, plan: ServicePlan?, provider: any ShowContentProvider, state: ShowState, page: Int
+        board: QuickBoard, plan: ServicePlan?, provider: any ShowContentProvider, state: ShowState, page: Int,
+        run: QuickRun? = nil
     ) -> [Slot] {
         guard let first = QuickBoard.position(page: page, column: 0) else { return [] }
         return slots(
-            board: board, plan: plan, provider: provider, state: state, positions: first..<first + QuickBoard.pageSize)
+            board: board, plan: plan, provider: provider, state: state,
+            positions: first..<first + QuickBoard.pageSize, run: run)
     }
 
     @MainActor static func slots(
         board: QuickBoard, plan: ServicePlan?, provider: any ShowContentProvider, state: ShowState,
-        positions: Range<Int>
+        positions: Range<Int>, run: QuickRun? = nil
     ) -> [Slot] {
         var entries: [Int: (QuickItem, Bool)] = [:]
         for item in board.pinned {
@@ -73,29 +75,78 @@ public enum QuickBoardResolver {
                 entries[position] = (QuickItem(id: media.contentUUID, target: .media(media, layer: .background)), false)
             }
         }
+        let live = run?.livePlaces(state: state) ?? []
         return entries.keys.sorted().compactMap { position in
             guard let (item, isPinned) = entries[position] else { return nil }
             return Slot(
                 index: position, item: item, isPinned: isPinned,
                 isAvailable: isAvailable(item.target, provider: provider),
-                isActive: isActive(item.target, state: state, provider: provider))
+                isActive: isLit(item, run: run, live: live, state: state, provider: provider))
+        }
+    }
+
+    /// Ô sáng (lỗi B của PR 728: Gói có nhạc làm sáng nhầm ô Lối tắt cùng tệp). Ô trong sổ ``QuickRun`` còn thứ trên
+    /// màn thì sáng; ô khác chỉ suy từ màn ở những chỗ ô trong sổ không giữ (thứ đưa lên từ Media, từ nơi khác).
+    @MainActor static func isLit(
+        _ item: QuickItem, run: QuickRun?, live: Set<String>, state: ShowState, provider: any ShowContentProvider
+    ) -> Bool {
+        if run?.itemID == item.id, !live.isEmpty {
+            return true
+        }
+        guard isActive(item.target, state: state, provider: provider) else {
+            return false
+        }
+        guard let place = place(of: item.target, provider: provider) else {
+            return true
+        }
+        return !live.contains(place)
+    }
+
+    /// Chỗ trên màn của đích (cùng cách gọi với ``QuickRun/Mark``). Thao tác nhanh: `nil`.
+    @MainActor static func place(of target: QuickTarget, provider: any ShowContentProvider) -> String? {
+        switch target {
+        case .media(_, .audio): return "audio"
+        case .media(let id, let stored): return "layer." + visualLayer(id, stored: stored, provider: provider).rawValue
+        case .slide, .document: return "slide"
+        case .input(_, let layer): return "layer." + layer.layer.rawValue
+        case .ledCountdown: return "ledCountdown"
+        case .zoomRibbon: return "zoomRibbon"
+        case .macro: return nil
         }
     }
 
     /// Lệnh khi bấm ô. Ô không khả dụng: rỗng. Ô media lớp phủ hoặc lớp Âm thanh đang lên: tắt (bật tắt). Ô nền, ô
     /// trang chiếu, ô bài đang lên: rỗng. Trạng thái đang lên tính lại theo `state`, không theo `slot`.
+    /// Ô Gói (2027-01-02): lần lên (và mỗi lần chạy Thao tác nhanh) kèm lệnh dọn lớp ô không dùng sau lệnh lên
+    /// (``packageCleanup(for:state:provider:)``); bấm lại khi đang lên theo `repress`, mặc định Giữ.
+    /// `active`: ô đang sáng theo sổ ô đang chạy (``isLit(_:run:live:state:provider:)``); `nil` thì suy từ màn.
     @MainActor public static func commands(
-        for slot: Slot, state: ShowState, provider: any ShowContentProvider
+        for slot: Slot, state: ShowState, provider: any ShowContentProvider, active: Bool? = nil
+    ) -> [ShowCommand] {
+        let isUp = active ?? isActive(slot.item.target, state: state, provider: provider)
+        let main = targetCommands(for: slot, state: state, provider: provider, active: isUp)
+        guard slot.item.isPackage, !main.isEmpty else {
+            return main
+        }
+        if isUp {
+            // Bấm lại gói đang lên (Tắt lớp, Phát lại): chỉ đụng lớp của ô. Thao tác nhanh không bao giờ "đang lên".
+            return main
+        }
+        return main + packageCleanup(for: slot.item.target, state: state, provider: provider)
+    }
+
+    @MainActor static func targetCommands(
+        for slot: Slot, state: ShowState, provider: any ShowContentProvider, active: Bool
     ) -> [ShowCommand] {
         let target = slot.item.target
+        let isPackage = slot.item.isPackage
         guard isAvailable(target, provider: provider) else {
             return []
         }
-        let active = isActive(target, state: state, provider: provider)
         switch target {
         case .media(let id, .audio):
             guard active else { return [.playAudio(id, loop: true)] }
-            switch slot.item.repress ?? .off {
+            switch slot.item.repress ?? (isPackage ? .nothing : .off) {
             case .nothing: return []
             case .off: return [.stopAudio(fade: state.settings.audioFadeDuration)]
             case .restart: return [.seekAudio(to: 0)]
@@ -109,7 +160,7 @@ public enum QuickBoardResolver {
                 let end: [ShowCommand] = slot.item.endAction.map { [.setLayerEndAction(layer, $0)] } ?? []
                 return [.setLayerMedia(layer, id)] + end
             }
-            switch slot.item.repress ?? (layer == .overlay ? .off : .nothing) {
+            switch slot.item.repress ?? (layer == .overlay && !isPackage ? .off : .nothing) {
             case .nothing: return []
             case .off: return [.setLayerMedia(layer, nil)]
             case .restart: return [.restartLayerMedia(layer)]

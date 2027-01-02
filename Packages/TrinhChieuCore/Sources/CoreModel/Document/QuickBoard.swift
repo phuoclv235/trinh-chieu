@@ -260,10 +260,13 @@ public struct QuickItem: Sendable, Hashable, Codable, Identifiable {
     public var endAction: EndAction?
     /// Bấm ô khi đích đang lên. `nil`: theo loại ô (``QuickRepress/default(for:)``). Trường cộng thêm (2027-01-02).
     public var repress: QuickRepress?
+    /// Cách bấm của ô: Lối tắt hay Gói (Phuoc 2027-01-02). `nil`: Lối tắt. Trường cộng thêm, đọc lỏng.
+    public var kind: QuickKind?
 
     public init(
         id: UUID = UUID(), title: String? = nil, target: QuickTarget, position: Int? = nil,
-        appearance: QuickAppearance? = nil, endAction: EndAction? = nil, repress: QuickRepress? = nil
+        appearance: QuickAppearance? = nil, endAction: EndAction? = nil, repress: QuickRepress? = nil,
+        kind: QuickKind? = nil
     ) {
         self.id = id
         self.title = title
@@ -272,7 +275,11 @@ public struct QuickItem: Sendable, Hashable, Codable, Identifiable {
         self.appearance = appearance.flatMap { $0.isEmpty ? nil : $0 }
         self.endAction = endAction
         self.repress = repress
+        self.kind = kind == .shortcut ? nil : kind
     }
+
+    /// Ô là Gói: bấm thì dọn các lớp hình ô không dùng và nhạc theo gói.
+    public var isPackage: Bool { kind == .package }
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -282,6 +289,7 @@ public struct QuickItem: Sendable, Hashable, Codable, Identifiable {
         case appearance
         case endAction
         case repress
+        case kind
     }
 
     public init(from decoder: any Decoder) throws {
@@ -295,6 +303,8 @@ public struct QuickItem: Sendable, Hashable, Codable, Identifiable {
         // Khoan dung: giá trị lạ (bản mới hơn) thành `nil`, ô vẫn chạy theo mặc định.
         endAction = try? container.decodeIfPresent(EndAction.self, forKey: .endAction)
         repress = try? container.decodeIfPresent(QuickRepress.self, forKey: .repress)
+        let kind = try? container.decodeIfPresent(QuickKind.self, forKey: .kind)
+        self.kind = kind == .shortcut ? nil : kind
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -308,7 +318,20 @@ public struct QuickItem: Sendable, Hashable, Codable, Identifiable {
         }
         try container.encodeIfPresent(endAction, forKey: .endAction)
         try container.encodeIfPresent(repress, forKey: .repress)
+        if isPackage {
+            try container.encode(QuickKind.package, forKey: .kind)
+        }
     }
+}
+
+/// Cách bấm của một ô (Phuoc 2027-01-02: "Phân loại theo kiểu package và short cut"). Đây là cách bấm, không phải loại
+/// nội dung: ô nào cũng đặt được hai kiểu.
+public enum QuickKind: String, Sendable, Hashable, Codable, CaseIterable {
+    /// Lối tắt: chỉ đổi lớp của ô, các lớp khác ở yên.
+    case shortcut
+    /// Gói: ô là toàn bộ màn hình. Lớp hình nào ô không dùng (Trang chiếu, Nền ghim, Clip, Lớp phủ) thì gỡ; nhạc theo
+    /// gói, gói không có nhạc thì dừng nhạc đang phát.
+    case package
 }
 
 /// Bấm lại một ô khi đích của nó đang lên (Phuoc 2027-01-02, giả định theo đề xuất, dễ đổi).
@@ -320,8 +343,11 @@ public enum QuickRepress: String, Sendable, Hashable, Codable, CaseIterable {
     /// Phát lại từ đầu.
     case restart
 
-    /// Cách bấm lại khi ô không đặt riêng, giữ đúng cách chạy trước khi có trường này.
-    public static func `default`(for target: QuickTarget) -> QuickRepress {
+    /// Cách bấm lại khi ô không đặt riêng, giữ đúng cách chạy trước khi có trường này. Ô Gói: Giữ.
+    public static func `default`(for target: QuickTarget, kind: QuickKind? = nil) -> QuickRepress {
+        if kind == .package {
+            return .nothing
+        }
         switch target {
         case .media(_, .audio), .media(_, .overlay): return .off
         default: return .nothing

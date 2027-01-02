@@ -74,7 +74,8 @@ extension AppEnvironment {
         guard let library, let content, let state = show?.state else { return [] }
         let plan = state.activePlanID.flatMap { library.plans[$0] }
         return QuickBoardResolver.slots(
-            board: library.quickBoard, plan: plan, provider: content, state: state, page: quickBoardPage)
+            board: library.quickBoard, plan: plan, provider: content, state: state, page: quickBoardPage,
+            run: quickRun)
     }
 
     /// `⌃1` đến `⌃9`: bấm ô thứ `index` (0 là `⌃1`) của trang đang mở. Số từ 9 trở lên là vị trí tuyệt đối (gán phím
@@ -86,14 +87,14 @@ extension AppEnvironment {
 
     /// Bấm ô ở vị trí tuyệt đối `position` (0 đến 35).
     @discardableResult func runQuickPosition(_ position: Int) -> Bool {
-        guard let content, let state = show?.state,
+        guard let content, let show,
             let slot = quickBoardAllSlots.first(where: { $0.index == position })
         else { return false }
-        let commands = QuickBoardResolver.commands(for: slot, state: state, provider: content)
-        for command in commands {
-            send(command)
-        }
-        return !commands.isEmpty
+        // Mỗi lúc chỉ một ô (Phuoc 2027-01-02): ô mới lên trước, rồi gỡ những gì ô đang chạy trước đã đưa lên.
+        let result = QuickBoardResolver.press(
+            slot, run: quickRun, provider: content, state: { show.state }, send: { _ = self.send($0) })
+        quickRun = result.run
+        return result.didRun
     }
 
     /// `⌃⇧1` đến `⌃⇧4`: mở trang Bảng bấm nhanh. Trang ngoài 0...3: không làm gì.

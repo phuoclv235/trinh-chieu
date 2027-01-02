@@ -79073,6 +79073,100 @@
           }
         }
       }
+    },
+    "Loại ô": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cell type"
+          }
+        }
+      }
+    },
+    "Lối tắt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut"
+          }
+        }
+      }
+    },
+    "Gói": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Package"
+          }
+        }
+      }
+    },
+    "Gói gồm (ô)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Package contents"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói gồm"
+          }
+        }
+      }
+    },
+    "Theo các bước": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the steps"
+          }
+        }
+      }
+    },
+    "dừng nhạc đang phát": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stops current music"
+          }
+        }
+      }
+    },
+    "Gói: gỡ các lớp ô không dùng, nhạc theo gói": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Package: clears layers the cell doesn't use; music follows the package"
+          }
+        }
+      }
+    },
+    "Lối tắt: chỉ đổi lớp của ô": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut: changes only the cell's own layer"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

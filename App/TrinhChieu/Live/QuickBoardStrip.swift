@@ -590,13 +590,22 @@ struct QuickSlotCard: View {
         min(height * 0.72, width * 1.1)
     }
 
-    /// Góc trên phải: dấu mất đích, không thì biểu tượng lớp của ô (khi ô đủ rộng).
+    /// Góc trên phải: dấu mất đích, không thì dấu Gói (ô Gói, cách 1 của mẫu `goi-loi-tat`: biểu tượng chồng lớp trên
+    /// nền xám sáng, không cam vì cam là "đang lên"), không thì biểu tượng lớp của ô (khi ô đủ rộng).
     @ViewBuilder private var cornerBadge: some View {
         if !slot.isAvailable {
             badge(Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 8)))
                 .foregroundStyle(Palette.late)
                 .padding(3)
                 .accessibilityLabel(Text("Mất đích"))
+        } else if slot.item.isPackage {
+            Image(systemName: "square.3.layers.3d")
+                .font(.system(size: 8, weight: .semibold))
+                .foregroundStyle(Palette.text)
+                .frame(width: 14, height: 14)
+                .background(RoundedRectangle(cornerRadius: 3).fill(QuickTones.packageChip))
+                .padding(3)
+                .help(Text("Gói"))
         } else if width >= Self.tagMinWidth, let kind = layerKind {
             badge(LayerTag(kind: kind, size: 10)).padding(3)
         }
@@ -850,6 +859,8 @@ struct QuickTones {
 
     /// `Palette.bgRaised` (#2A2C33), nền của ô không có hình, trước khi ép tối.
     static let raised: RGB = (0x2A / 255.0, 0x2C / 255.0, 0x33 / 255.0)
+    /// Nền dấu Gói ở góc ô (#4A4D57, một tầng trên nền bấm).
+    static let packageChip = Color(red: 0x4A / 255.0, green: 0x4D / 255.0, blue: 0x57 / 255.0)
 
     static func mix(_ rgb: RGB, toward target: Double, by amount: Double) -> RGB {
         (

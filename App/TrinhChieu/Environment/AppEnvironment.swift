@@ -856,6 +856,10 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         return result
     }
 
+    /// Ô Bảng bấm nhanh đang chạy (mỗi lúc chỉ một ô, Phuoc 2027-01-02): ô khác lên thì gỡ những gì ô này đưa lên mà
+    /// còn đúng dấu (``QuickBoardResolver/press(_:run:provider:state:send:)``). Chỉ trong phiên.
+    var quickRun: QuickRun?
+
     /// Ô Bảng bấm nhanh đang mở bảng Sửa ô từ `⌘K` (ô tự mở bảng nổi khi mã khớp, đóng thì về `nil`).
     var editingQuickItemID: UUID?
 
