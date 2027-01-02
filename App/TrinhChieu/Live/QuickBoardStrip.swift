@@ -434,6 +434,9 @@ struct QuickSlotCard: View {
         .popover(isPresented: $isEditing, arrowEdge: .bottom) {
             QuickCellEditor(itemID: slot.item.id) { isEditing = false }
         }
+        .onChange(of: isEditing) { _, open in
+            if !open { QuickPopoverFocus.release() }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "⌃\(keyNumber) \(title)"))
         .accessibilityAddTraits(slot.isActive ? [.isButton, .isSelected] : .isButton)
