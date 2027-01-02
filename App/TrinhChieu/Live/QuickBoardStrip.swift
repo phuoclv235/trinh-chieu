@@ -497,11 +497,12 @@ struct QuickSlotCard: View {
         Text(verbatim: "\(keyNumber)")
             .font(.system(size: numberSize, weight: .heavy))
             .foregroundStyle(
-                numberColor.shadow(
-                    .inner(color: .black.opacity(0.8), radius: 0.8, x: 0, y: max(1.2, numberSize * 0.045)))
+                numberColor
+                    .shadow(.inner(color: .black.opacity(0.95), radius: 0.4, x: 0, y: max(2, numberSize * 0.08)))
+                    .shadow(.inner(color: .white.opacity(0.28), radius: 0, x: 0, y: -1))
             )
-            .shadow(color: .black.opacity(0.35), radius: 0, x: 0, y: -1)
-            .shadow(color: .white.opacity(0.22), radius: 0, x: 0, y: 1)
+            .shadow(color: .black.opacity(0.5), radius: 0, x: 0, y: -1)
+            .shadow(color: .white.opacity(0.3), radius: 0, x: 0, y: 1.2)
             .opacity(slot.isActive ? 0.45 : 1)
             .offset(y: -height * 0.06)
             .accessibilityHidden(true)
