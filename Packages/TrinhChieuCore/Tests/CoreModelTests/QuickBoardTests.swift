@@ -593,7 +593,7 @@ struct QuickBoardPageResolverTests {
         var item = QuickItem(id: fixedID(40), target: target, repress: .off)
         #expect(world.tap(item: item) == [.setLayerMedia(.background, world.image)])
         #expect(world.tap(item: item) == [.setLayerMedia(.background, nil)])
-        #expect(world.state.backgroundMedia == nil)
+        #expect(world.state.backgroundOverride == nil)
         item.repress = .restart
         world.tap(item: item)
         #expect(world.tap(item: item) == [.restartLayerMedia(.background)])
