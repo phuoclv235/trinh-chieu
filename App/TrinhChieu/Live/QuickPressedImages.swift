@@ -99,7 +99,9 @@ import os
 
     // MARK: - Core Image (ngoài luồng chính)
 
-    nonisolated private static let context = CIContext(options: [
+    /// `nonisolated(unsafe)`: `CIContext` không đánh dấu Sendable nhưng Apple ghi là an toàn dùng từ nhiều luồng; ép tối
+    /// chạy ngoài luồng chính (CI-87).
+    nonisolated(unsafe) private static let context = CIContext(options: [
         .workingColorSpace: NSNull(), .outputColorSpace: NSNull(), .cacheIntermediates: false,
     ])
     nonisolated private static let cube: Data = {

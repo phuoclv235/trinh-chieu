@@ -740,6 +740,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** thêm `import CoreModel` ở đầu tệp.
 - **Phòng:** trước khi đẩy, với mọi tệp App đã đổi, tệp có `UIText.`, `ShowCommand`, `LayerKind`, `Quick…` của lõi phải có `import CoreModel` (kể cả dạng thụt trong `#if DEBUG`): `for f in $(git diff --name-only origin/main -- App); do grep -q 'UIText\.' $f && ! grep -q 'import CoreModel' $f && echo $f; done`.
 
+### CI-87. Hằng tĩnh `nonisolated` giữ kiểu không Sendable (CIContext)
+
+- **Dấu hiệu:** `error: static property '.*' is not concurrency-safe because non-'Sendable' type '(CIContext|.*)' may have shared mutable state` kèm `'nonisolated' can not be applied to variable with non-'Sendable' type`
+- **Lần gặp:** 1 (02/01/2027, job macos của PR 727/728 chạy trên main sau PR 726, `QuickPressedImages.swift`; Mac Studio build đạt).
+- **Nguyên nhân:** `nonisolated private static let context = CIContext(...)` để dùng ngoài luồng chính; trình biên dịch mới hơn trên máy CI GitHub (máy phát hành) bắt kiểu không Sendable, Swift trên Mac Studio không bắt. Cùng họ với CI-79.
+- **Cách sửa:** kiểu an toàn luồng theo tài liệu Apple (`CIContext`) thì `nonisolated(unsafe) static let` kèm chú thích lý do; kiểu không an toàn thì tạo mới trong hàm hay giữ trong actor.
+- **Phòng:** hằng tĩnh dùng ngoài luồng chính phải là kiểu Sendable, hoặc `nonisolated(unsafe)` có chú thích; PR đụng đồng thời phía App chờ cả job macos của GitHub, không chỉ `--full` local.
+
 ## 5. Mẫu thêm mục mới
 
 ```
