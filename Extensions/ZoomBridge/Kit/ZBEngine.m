@@ -499,15 +499,18 @@
     id attendee = [controller respondsToSelector:attendeeSel]
         ? ((id (*)(id, SEL))objc_msgSend)(controller, attendeeSel) : nil;
     // Thử thật 2/1/2027: vốn là đồng chủ trì thì SDK không cấp quyền người dự phòng phụ (người dự nil suốt 60 giây).
-    // Đồng chủ trì trong phòng phụ có quyền trợ lý (`getBOMeetingAssistant`), cũng có `leaveBO`, không cần chủ phòng cho.
-    if (![attendee respondsToSelector:leaveSel]) {
-        SEL assistantSel = NSSelectorFromString(@"getBOMeetingAssistant");
-        id assistant = [controller respondsToSelector:assistantSel]
-            ? ((id (*)(id, SEL))objc_msgSend)(controller, assistantSel) : nil;
-        if ([assistant respondsToSelector:leaveSel]) {
-            int e = ((int (*)(id, SEL))objc_msgSend)(assistant, leaveSel);
-            NSLog(@"Cầu nối Zoom: tự về phòng chính bằng quyền trợ lý phòng phụ = %d", e);
-            if (e == ZoomSDKError_Success) { _returnAttempts = 6; _returnedByLeaveBO = YES; }
+    // Đồng chủ trì trong phòng phụ có quyền trợ lý (`getBOMeetingAssistant`), cũng có `leaveBO`, và "Allow participants
+    // to return" không áp cho trợ lý. Phuoc dùng chia tự động, tắt cho người dự tự về, Cầu nối là đồng chủ trì: thử quyền
+    // trợ lý TRƯỚC, kể cả khi có đối tượng người dự.
+    SEL assistantSel = NSSelectorFromString(@"getBOMeetingAssistant");
+    id assistant = [controller respondsToSelector:assistantSel]
+        ? ((id (*)(id, SEL))objc_msgSend)(controller, assistantSel) : nil;
+    if ([assistant respondsToSelector:leaveSel]) {
+        int e = ((int (*)(id, SEL))objc_msgSend)(assistant, leaveSel);
+        NSLog(@"Cầu nối Zoom: tự về phòng chính bằng quyền trợ lý phòng phụ = %d", e);
+        if (e == ZoomSDKError_Success) {
+            _returnAttempts = 6;
+            _returnedByLeaveBO = YES;
             return;
         }
     }
