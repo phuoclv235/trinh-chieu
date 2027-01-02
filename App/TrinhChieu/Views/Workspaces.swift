@@ -12,6 +12,11 @@ struct LiveWorkspace: View {
     let onEdit: (UUID) -> Void
     @Environment(AppEnvironment.self) private var environment
     @AppStorage("live.mediaPanel") private var showsMediaPanel = true
+    /// Khay Bảng bấm nhanh trên khay Media (Phuoc chốt 2027-01-02): nấc ô và trạng thái gập, dùng chung với khay.
+    @AppStorage(QuickBoardShape.storageKey) private var quickShapeRaw = QuickBoardShape.wide.rawValue
+    @AppStorage(QuickBoardStrip.foldedKey) private var isQuickFolded = false
+    /// Chiều cao ô lúc bắt đầu kéo vạch dưới khay Bảng bấm nhanh.
+    @State private var quickDragBase: CGFloat = 0
     /// Bảng Sân khấu Zoom ở vùng giữa (TZ.12, `⌥S`), đổi bằng ngăn kéo ``LiveCenterDrawer`` ở đáy vùng giữa.
     @AppStorage(LiveCenterPane.storageKey) private var showsStageBoard = false
     /// Khung Thư viện gập về thanh mỏng ở đáy cột trái (`⌥⌘B`, Phuoc 2026-12-20 "Cho phép toogle Khung Bài hát để có
@@ -365,23 +370,64 @@ struct LiveWorkspace: View {
                             measure: Self.splitMeasure(slidesWidth / max(width, 1)),
                             accessibilityLabel: "Slides and media panel widths",
                             gutter: true)
-                        MediaPanel(hasKeys: mediaKeysActive) { showsMediaPanel = false }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .liveTray()
-                            .simultaneousGesture(TapGesture().onEnded { mediaHasKeys = true })
+                        VStack(spacing: 0) {
+                            quickTray
+                            quickDivider
+                            MediaPanel(hasKeys: mediaKeysActive) { showsMediaPanel = false }
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .liveTray()
+                                .simultaneousGesture(TapGesture().onEnded { mediaHasKeys = true })
+                        }
                     }
                 } else {
-                    HStack(spacing: 0) {
-                        slidesTray()
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .liveTray()
-                        // Phuoc 2026-12-20 "Làm sao để bật lên khung Media nếu lỡ đóng": dải mỏng mở lại.
-                        MediaFoldRail { showsMediaPanel = true }
+                    // Gập Media: khay Bảng bấm nhanh vẫn ở trên, chạy ngang trên lưới trang (giả định, coordinator ghi
+                    // 2027-01-02), không để khoảng trống ở cột phải.
+                    VStack(spacing: 0) {
+                        quickTray
+                        Color.clear.frame(height: LiveTray.gap)
+                        HStack(spacing: 0) {
+                            slidesTray()
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                .liveTray()
+                            // Phuoc 2026-12-20 "Làm sao để bật lên khung Media nếu lỡ đóng": dải mỏng mở lại.
+                            MediaFoldRail { showsMediaPanel = true }
+                        }
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: - Khay Bảng bấm nhanh
+
+    private var quickShape: QuickBoardShape { QuickBoardShape(rawValue: quickShapeRaw) ?? .wide }
+
+    /// Khay cao vừa một hàng ô theo nấc; gập thì còn đầu khay.
+    private var quickTray: some View {
+        QuickBoardStrip()
+            .frame(height: QuickBoardStrip.trayHeight(shape: quickShape, folded: isQuickFolded))
+            .liveTray()
+    }
+
+    /// Vạch giữa khay Bảng bấm nhanh và khay Media: kéo xuống thì ô cao lên theo nấc (2:1, 16:9, 4:3, 1:1), vẫn một
+    /// hàng (giả định, coordinator ghi 2027-01-02); bấm đúp về 2:1. Khay gập thì chỉ là khe.
+    @ViewBuilder private var quickDivider: some View {
+        if isQuickFolded {
+            Color.clear.frame(height: LiveTray.gap)
+        } else {
+            PaneDivider(
+                horizontal: true,
+                onDrag: { delta in
+                    quickShapeRaw = QuickBoardShape.nearest(height: quickDragBase + delta).rawValue
+                },
+                onBegin: { quickDragBase = quickShape.height },
+                onEnd: {},
+                onReset: { quickShapeRaw = QuickBoardShape.wide.rawValue },
+                measure: UIText.s("Ô %@", quickShape.ratioLabel),
+                accessibilityLabel: "Chiều cao ô Bảng bấm nhanh",
+                gutter: true)
+        }
     }
 
     /// "Trang chiếu 58% · Media 42%".

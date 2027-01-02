@@ -2,14 +2,19 @@ import AppKit
 import CoreModel
 import SwiftUI
 
-/// Dải Bảng bấm nhanh dưới đầu khung Media (TD.7; làm lại 2027-01-01 theo mẫu `design/quick-board-pages.html`, Phuoc
-/// duyệt): bốn trang chín ô, đổi trang ở các nút 1 đến 4 cạnh tên bảng (`⌃⇧1` đến `⌃⇧4`), `⌃1` đến `⌃9` bấm ô của
+/// Khay Bảng bấm nhanh riêng, nằm trên khay Media (Phuoc chốt 2027-01-02 phương án D: "Khay nằm trên Media, vẫn theo
+/// kiểu co giãn ô bấm nhanh, thêm mới hiện ô giống như hiện tại"; trước đó là dải trong đầu khung Media). TD.7, làm
+/// lại 2027-01-01 theo mẫu `design/quick-board-pages.html`: bốn trang chín ô, đổi trang ở các nút 1 đến 4 cạnh tên bảng (`⌃⇧1` đến `⌃⇧4`), `⌃1` đến `⌃9` bấm ô của
 /// trang đang mở. Một hàng: chỉ các ô đã có, nối tiếp từ `⌃1`, thêm một ô "+" khi trang còn chỗ. Chiều cao ô cố định
 /// theo nấc ở thanh trượt (2:1 mặc định, 16:9, 4:3, 1:1); thêm ô thì ô hẹp lại và hình cắt hai bên. Nhãn in hoa canh
 /// giữa nằm thẳng trên hình, số phím lớn dập chìm giữa ô; ô đang lên màn thở: số sáng lên, hình tối lại.
 struct QuickBoardStrip: View {
     @Environment(AppEnvironment.self) private var environment
     @AppStorage(QuickBoardShape.storageKey) private var shapeRaw = QuickBoardShape.wide.rawValue
+    /// Khay gập còn đầu khay (tên, nút trang); `⌃1`–`⌃9` vẫn chạy.
+    @AppStorage(Self.foldedKey) private var isFolded = false
+
+    static let foldedKey = "live.quickBoard.folded"
 
     /// Bề rộng hàng ô, đo để chia ô khi khung Media hẹp.
     @State private var rowWidth: CGFloat = 760
@@ -22,19 +27,40 @@ struct QuickBoardStrip: View {
         let slots = all.filter { QuickBoard.page(of: $0.index) == page }
         VStack(alignment: .leading, spacing: 6) {
             header(all: all, page: page)
-            row(slots, page: page)
+            if !isFolded {
+                row(slots, page: page)
+            }
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
-        .background(Palette.bgWindow)
-        .overlay(alignment: .bottom) { Hairline() }
+        .padding(.horizontal, 12)
+        .padding(.top, isFolded ? 4 : 8)
+        .padding(.bottom, isFolded ? 4 : 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Chiều cao khay theo nấc ô (để khay không giãn theo khung Media): đầu 28 + khe 6 + hàng ô + đệm 18; gập: 36.
+    static func trayHeight(shape: QuickBoardShape, folded: Bool) -> CGFloat {
+        folded ? 36 : 28 + 6 + shape.height + 18
     }
 
     // MARK: - Đầu bảng
 
     private var title: some View {
-        Text("Quick board").font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.text2)
+        Text("Quick board").blockTitleStyle()
+    }
+
+    /// Nút gập ở cuối đầu khay.
+    private var foldButton: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.18)) { isFolded.toggle() }
+        } label: {
+            Image(systemName: isFolded ? "chevron.down" : "chevron.up")
+                .font(.system(size: 10, weight: .semibold))
+                .frame(width: 24, height: 24)
+        }
+        .buttonStyle(.hoverPlain)
+        .foregroundStyle(Palette.text2)
+        .help(isFolded ? Text("Mở Bảng bấm nhanh") : Text("Gập Bảng bấm nhanh"))
+        .accessibilityLabel(isFolded ? Text("Mở Bảng bấm nhanh") : Text("Gập Bảng bấm nhanh"))
     }
 
     /// "Bảng bấm nhanh · 1 2 3 4 ··· ▭ ─○─ ▯". Phím `⌃1` đến `⌃9` in trên từng ô nên không ghi lại ở đây.
@@ -46,16 +72,19 @@ struct QuickBoardStrip: View {
                 title
                 pageTabs(all: all, page: page)
                 Spacer(minLength: 8)
-                shapeSlider
+                if !isFolded { shapeSlider }
+                foldButton
             }
             HStack(spacing: 8) {
                 title
                 pageTabs(all: all, page: page)
                 Spacer(minLength: 0)
+                foldButton
             }
             HStack(spacing: 8) {
                 pageTabs(all: all, page: page)
                 Spacer(minLength: 0)
+                foldButton
             }
         }
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
@@ -201,6 +230,12 @@ enum QuickBoardShape: String, CaseIterable, Sendable {
 
     var height: CGFloat {
         (Self.naturalWidth * ratio.height / ratio.width).rounded()
+    }
+
+    /// Nấc có chiều cao ô gần `height` nhất (kéo vạch dưới khay Bảng bấm nhanh).
+    static func nearest(height: CGFloat) -> QuickBoardShape {
+        guard height.isFinite else { return .wide }
+        return allCases.min { abs($0.height - height) < abs($1.height - height) } ?? .wide
     }
 
     /// Bề rộng mỗi ô khi hàng có `count` ô (kể cả ô "+") trong bề rộng `rowWidth`: tự nhiên nếu đủ chỗ, không thì chia
