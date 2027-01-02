@@ -301,6 +301,11 @@ private struct MainWindowSheets: ViewModifier {
                 MacroManagerSheet(request: request)
             }
             .sheet(
+                item: Binding(get: { environment.macroCapture }, set: { environment.macroCapture = $0 })
+            ) { request in
+                MacroCaptureSheet(request: request)
+            }
+            .sheet(
                 item: Binding(get: { environment.itemActions }, set: { environment.itemActions = $0 })
             ) { request in
                 ItemActionsSheet(request: request)

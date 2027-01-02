@@ -90,6 +90,11 @@ public enum IgnoreReason: Sendable, Equatable {
     @ObservationIgnored private var actionBudget = 0
     /// Đang chạy hành động theo trang hoặc tự sang trang: nhật ký ghi sự kiện với `fromSlide`.
     @ObservationIgnored private var runningSlideActions = false
+    /// Đang đưa trang lên từ bước Thao tác nhanh (TD.10): hành động của trang đó dùng chung trần lệnh của Thao tác
+    /// nhanh, bỏ "Chạy Thao tác nhanh" (không lồng, không vòng lặp).
+    @ObservationIgnored private var showingSlideFromMacro = false
+    /// Đang chạy các bước của một Thao tác nhanh: chỉ lúc này bước "Đưa trang lên" mới có hiệu lực.
+    @ObservationIgnored private var runningMacroSteps = false
     /// Nhịp trang (TA.6) đang đưa trang lên: lần lên màn này không phải bấm tay.
     @ObservationIgnored private var drivingPageTiming = false
     /// Lần phát của lớp Âm thanh mà người trực đã thôi theo nhịp (hoặc đã rời bộ của nhịp): không tự bật lại.
@@ -459,7 +464,9 @@ public enum IgnoreReason: Sendable, Equatable {
         let transition = pendingTransition
         let wasRunning = runningSlideActions
         runningSlideActions = true
-        actionBudget = Self.maxActionCommands
+        if !showingSlideFromMacro {
+            actionBudget = Self.maxActionCommands
+        }
         for action in actions {
             perform(action, slideID: slideID)
         }
@@ -509,15 +516,20 @@ public enum IgnoreReason: Sendable, Equatable {
             }
             _ = applyTimer(.startTimer(slot))
         case .runMacro(let id):
+            // Trang do Thao tác nhanh đưa lên không chạy Thao tác nhanh khác (TD.10): bỏ im lặng.
+            guard !showingSlideFromMacro else { return }
             guard let macro = provider.macro(id) else {
                 state.failedActions.append(action)
                 return
             }
             // Bước của Thao tác nhanh không lồng Thao tác nhanh khác, không tự sang trang (đã lọc khi đọc; lọc lại
             // phòng nguồn không qua `Macro.normalized`).
+            let wasRunning = runningMacroSteps
+            runningMacroSteps = true
             for step in macro.steps where !step.isMacro && !step.isAutoAdvance {
                 perform(step, slideID: nil)
             }
+            runningMacroSteps = wasRunning
         case .sendDeviceCommand(let device, let command):
             // Tập dượt giữ đầu ra: không bật máy chiếu, không gửi lệnh ra ngoài (không phải lỗi). Lệnh chỉ xếp hàng ở
             // nơi nhận, không chờ mạng trên đường đổi trang.
@@ -542,6 +554,8 @@ public enum IgnoreReason: Sendable, Equatable {
         case .stopRecording:
             guard !state.isRehearsal else { return }
             recordingSink?.stopRecordingByAction()
+        case .showSlide(let document, let slideID, let runActions):
+            performShowSlide(action, document: document, slideID: slideID, runActions: runActions)
         default:
             guard var command = action.command() else {
                 return
@@ -553,6 +567,28 @@ public enum IgnoreReason: Sendable, Equatable {
                 state.failedActions.append(action)
             }
         }
+    }
+
+    /// Bước "Đưa trang lên" của Thao tác nhanh (TD.10): như bấm trang trong bài. Chỉ chạy trong Thao tác nhanh
+    /// (hành động theo trang, theo mục đã lọc bỏ khi đọc; lọc lại phòng nguồn khác). Cảnh báo của các bước trước giữ
+    /// nguyên (lên trang mới vốn xoá `failedActions`).
+    private func performShowSlide(_ action: SlideAction, document: UUID, slideID: UUID, runActions: Bool) {
+        // Chỉ khi Thao tác nhanh được bấm trực tiếp (Bảng bấm nhanh, phím, remote, mốc video): không trong hành động của
+        // trang hay của mục (đang đổi trang dở), không lồng trong trang mà chính bước này đưa lên. Bỏ im lặng.
+        guard runningMacroSteps, !runningSlideActions, !showingSlideFromMacro else { return }
+        let source = LiveSource.presentation(id: document, arrangementID: nil)
+        guard let sequence = provider.sequence(for: source),
+            let index = sequence.slides.firstIndex(where: { $0.slide.id == slideID })
+        else {
+            state.failedActions.append(action)
+            return
+        }
+        let failed = state.failedActions
+        let wasShowing = showingSlideFromMacro
+        showingSlideFromMacro = true
+        goLive(sequence, at: index, runActions: runActions)
+        showingSlideFromMacro = wasShowing
+        state.failedActions = failed + state.failedActions
     }
 
     // MARK: - Đèn (TL.8)

@@ -128,7 +128,23 @@ import Foundation
             return lightLine(action, sceneID: id, fade: fade, directory: environment.lighting.sceneDirectory)
         case .startRecording, .stopRecording:
             return recordingLine(action)
+        case .showSlide(let document, let slideID, let runActions):
+            let tail = runActions ? "" : String(localized: ", không chạy hành động của trang")
+            guard let title = slideTitle(document: document, slideID: slideID, environment: environment) else {
+                return Line(
+                    text: String(localized: "Đưa trang lên: trang đã xoá, sẽ bỏ qua"), icon: "rectangle.on.rectangle",
+                    isMissing: true)
+            }
+            return Line(text: UIText.s("Đưa trang lên: “%@”", "\(title)") + tail, icon: "rectangle.on.rectangle")
         }
+    }
+
+    /// "<tên bài> · trang N" của một trang trong Thư viện (TD.10); bài hay trang không còn: `nil`.
+    static func slideTitle(document: UUID, slideID: UUID, environment: AppEnvironment) -> String? {
+        guard let presentation = environment.library?.presentations[document] else { return nil }
+        let slides = environment.sequence(for: .presentation(id: document, arrangementID: nil))?.slides ?? []
+        guard let index = slides.firstIndex(where: { $0.slide.id == slideID }) else { return nil }
+        return UIText.s("%@ · trang %@", "\(presentation.title)", "\(index + 1)")
     }
 
     /// Dòng của hành động ghi hình (TG.2, mẫu `design/recording.html` trạng thái "actions"). Trần phút hiện ở ô riêng

@@ -81,6 +81,7 @@ public enum ReservedChords {
             KeyChord(letter("I"), [.command, .option, .control]): UIText.t("Bật phiên dịch"),
             KeyChord(letter("N"), [.command, .option, .control]): UIText.t("Người nói mới (trao mic)"),
             KeyChord(letter("M"), [.command, .option, .control]): UIText.t("Thao tác nhanh…"),
+            KeyChord(letter("S"), [.command, .option, .control]): UIText.t("Lưu đang chiếu thành Thao tác nhanh…"),
             KeyChord(letter("J"), [.command, .option, .control]): UIText.t("Phụ đề thử (thêm một dòng)"),
             KeyChord(letter("N"), .option): UIText.t("Theo lại nhịp"),
             KeyChord(letter("="), .command): UIText.t("Thẻ to hơn"),
