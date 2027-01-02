@@ -760,7 +760,6 @@ struct MediaPanel: View {
     private var header: some View {
         ViewThatFits(in: .horizontal) {
             titledRow(.all)
-            titledRow(.all, tight: true)
             titledRow(.selected)
             titledRow(.none)
             headerRow(.none)
@@ -770,25 +769,20 @@ struct MediaPanel: View {
         .overlay(alignment: .bottom) { Hairline() }
     }
 
-    /// `tight`: thu khe và đệm ngăn để tên MEDIA cùng đủ chữ năm ngăn ở cửa sổ 1920 (khay Media ~385 điểm); chấm nhận
-    /// phím nổi cạnh tên, không chiếm chỗ.
-    private func titledRow(_ titles: RoleTabs.Titles, tight: Bool = false) -> some View {
-        HStack(spacing: tight ? 6 : 10) {
+    /// Phương án A "Giãn đều" (Phuoc chọn 2027-01-02, mẫu https://claude.ai/artifact/8fxRqseLeLXxpwuJ2KWxod): tên
+    /// MEDIA và chấm nhận phím là một cụm (chấm luôn giữ chỗ), vạch dọc mảnh ngăn với hàng ngăn; hàng ngăn giãn khe đều
+    /// tới mép phải (``RoleTabs``).
+    private func titledRow(_ titles: RoleTabs.Titles) -> some View {
+        HStack(spacing: 8) {
             Text("Media").blockTitleStyle().fixedSize()
-                .overlay(alignment: .trailing) {
-                    if tight { PaneKeyDot(active: hasKeys).offset(x: 5) }
-                }
-            if !tight { PaneKeyDot(active: hasKeys) }
-            tabSwitch(titles, tight: tight)
-            Spacer(minLength: 0)
+            PaneKeyDot(active: hasKeys)
+            Rectangle().fill(Palette.lineStrong).frame(width: 1, height: 16).padding(.horizontal, 4)
+            tabSwitch(titles)
         }
     }
 
     private func headerRow(_ titles: RoleTabs.Titles) -> some View {
-        HStack(spacing: 8) {
-            tabSwitch(titles)
-            Spacer(minLength: 0)
-        }
+        tabSwitch(titles)
     }
 
     /// Thanh đáy của khay Media (mẫu tổng màn Trực tiếp ý 27, 28; Phuoc 2026-12-30 "Dải dưới cùng ... cần tách ra làm
@@ -810,10 +804,10 @@ struct MediaPanel: View {
         .overlay(alignment: .top) { Rectangle().fill(Palette.line).frame(height: 1) }
     }
 
-    private func tabSwitch(_ titles: RoleTabs.Titles, tight: Bool = false) -> some View {
+    private func tabSwitch(_ titles: RoleTabs.Titles) -> some View {
         RoleTabs(
             tab: Binding(get: { tab }, set: { tabRaw = $0.rawValue }), inputsOpen: $inputsOpen, counts: tabCounts,
-            titles: titles, tight: tight)
+            titles: titles)
     }
 
     private var tools: some View {
@@ -1170,18 +1164,23 @@ private struct RoleTabs: View {
     @Binding var inputsOpen: Bool
     let counts: [MediaRoleTab: Int]
     var titles: Titles = .all
-    /// Đệm ngang mỗi ngăn 4 thay 8, khe biểu tượng và chữ 4 thay 5 (đầu khay Media khi kèm tên khung).
-    var tight = false
     @Environment(AppEnvironment.self) private var environment
     @State private var dropTarget: MediaRoleTab?
 
+    /// Khe giãn thêm tối đa giữa hai ngăn khi khay rộng (phương án A "Giãn đều", Phuoc chọn 2027-01-02).
+    private static let maxStretch: CGFloat = 24
+
+    /// Ngăn giữ bề rộng tự nhiên (vạch cam đúng chiều chữ); phần khay còn dư chia đều vào khe giữa các ngăn, mỗi khe thêm
+    /// tối đa ``maxStretch``. Bề rộng lý tưởng chỉ tính ngăn, nên `ViewThatFits` ở đầu khung vẫn đo đúng.
     var body: some View {
         HStack(spacing: 2) {
             ForEach(MediaRoleTab.allCases) { value in
                 segment(value)
+                Spacer(minLength: 0).frame(maxWidth: Self.maxStretch)
             }
             inputsSegment
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .layoutPriority(1)
         // Vạch cam trượt giữa các ngăn (Phuoc chọn "Cam hết" 2027-01-01).
         // Ngăn Nguồn vào mở cũng có vạch như các ngăn khác (Phuoc 2026-12-31 "Nút Nguồn vào đang không có indicator").
@@ -1251,7 +1250,7 @@ private struct RoleTabs: View {
 
     /// Một ngăn phẳng: biểu tượng tầng + tên; đang mở thì chữ sáng, vạch cam trượt ở hàng ngăn (`slidingTabIndicator`).
     private func label(tag: LayerTagKind, title: String, selected: Bool, targeted: Bool, live: Bool) -> some View {
-        HStack(spacing: tight ? 4 : 5) {
+        HStack(spacing: 4) {
             LayerTag(kind: tag, size: 13)
             if titles == .all || (titles == .selected && selected) {
                 Text(verbatim: title)
@@ -1259,9 +1258,15 @@ private struct RoleTabs: View {
                     .lineLimit(1)
                     .fixedSize()
             }
+            // Đèn "đang có trên màn": xanh lá như mọi đèn online (quy tắc 2026-12-31), nằm giữa dòng ngay sau tên ngăn
+            // thay cho chấm cam treo góc trên (Phuoc 2027-01-02 "không cân đối").
+            if live {
+                Circle().fill(Palette.ok).frame(width: 6, height: 6)
+                    .accessibilityLabel(Text("Đang có trên màn"))
+            }
         }
         .foregroundStyle(selected || targeted ? Palette.text : Palette.text2)
-        .padding(.horizontal, tight ? 4 : 8)
+        .padding(.horizontal, 4)
         .frame(height: Metrics.controlHeightSmall + 4)
         .background(
             RoundedRectangle(cornerRadius: Metrics.radius).fill(targeted ? Palette.accentSoft : Color.clear)
@@ -1269,12 +1274,6 @@ private struct RoleTabs: View {
         .overlay {
             if targeted {
                 RoundedRectangle(cornerRadius: Metrics.radius).strokeBorder(Palette.accent, lineWidth: 1)
-            }
-        }
-        .overlay(alignment: .topTrailing) {
-            if live {
-                Circle().fill(Palette.accent).frame(width: 6, height: 6).padding(2)
-                    .accessibilityLabel(Text("Đang có trên màn"))
             }
         }
         .contentShape(Rectangle())

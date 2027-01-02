@@ -36,6 +36,7 @@ Bản 0.9.49 (phát hành 14:42 VN 30/12) có tới PR 626. PR 627 đến 663 đ
 | 12 | "Tất cả các nút bấm phải có chuyển màu hover" và "Nút Nguồn vào đang không có indicator" (07:11 31/12) | Đã có (PR 679) | PR màu rê mọi nút: `.hoverPlain` cho 131 nút tự vẽ, kiểm `scripts/kiem-nut-re.py`; vạch trượt dưới ngăn Nguồn vào |
 | 13 | "Giao diện soạn thảo cũng theo nguyên tắc thiết kế gọn, nút không viền, có hover, cho phép thay đổi size slide" (07:11 31/12) | Đã có (PR 680, merge 01/01/2027), chờ Phuoc thử tay | mẫu `design/editor-lean.html` duyệt 07:18 31/12; thanh cỡ slide ở đáy lưới trang và đáy cột Trang; 12:23 01/01 Phuoc chọn bản "Kết hợp" (nút đang chọn và thanh kéo màu cam); 12:30 chọn "Cam hết" cho màn Trực tiếp (ngăn Media, nhóm nút, thẻ và chip Thư viện) |
 | 14 | Nhật ký lúc mở app: "onChange(of: Int) action tried to update multiple times per frame" (Mac Studio thấy khi thử PR 680, 31/12) | Cần xác nhận nơi gây ra; cửa sổ Soạn thảo không mở lúc khởi động nên nghi không từ PR 680, thử trước ở `MediaPanel.swift` (`mediaThumbnails.revision`) | PR 680 |
+| 15 | "Dòng MEDIA và các tab ko đc cân đối" (07:39 02/01/2027, ảnh bản PR 686): chấm cam dính chữ MEDIA, khe tên–ngăn khác khe giữa ngăn, chấm đang lên màn cam treo góc, bên phải trống | Phuoc chọn A · Giãn đều (07:46 02/01); đang code, chờ ảnh Mac Studio | `MediaPanel.swift` (`titledRow`, `RoleTabs`), mẫu https://claude.ai/artifact/8fxRqseLeLXxpwuJ2KWxod |
 
 ### Đã xong tối 30/12 (đã merge, chưa phát hành)
 
