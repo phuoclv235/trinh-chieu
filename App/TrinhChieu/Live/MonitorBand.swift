@@ -681,7 +681,8 @@ struct ZoomCell: View {
         }
         HStack(spacing: 6) {
             ledButton
-            if environment.zoomMeeting.isInMeeting {
+            // Nút Dải chỉ hiện khi bật được (trong phòng, hay hình mẫu ở bản Debug).
+            if environment.canShowZoomRibbon {
                 ZoomRibbonButton()
                 ZoomRibbonStyleButton()
             }
