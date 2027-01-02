@@ -381,7 +381,14 @@ enum ZoomStatusText {
     }
 
     /// Câu dài hơn cho khung ô Zoom khi chưa có hình (dùng ``ZoomSessionStatus/message`` của lõi).
-    static func detail(_ status: ZoomSessionStatus) -> String {
+    static func detail(_ status: ZoomSessionStatus, breakout: ZoomBreakoutPresence = .none) -> String {
+        // Ở phòng phụ (thử thật 2/1/2027): nói rõ thay vì "chưa có ai bật camera" hay "đang nối lại".
+        if let message = breakout.message {
+            switch status {
+            case .receiving, .needsRecordingPermission, .reconnecting: return message
+            default: break
+            }
+        }
         if status == .receiving { return "Đã vào phòng, chưa có ai bật camera." }
         if status == .idle { return "Chọn phòng đã lưu hoặc dán lời mời Zoom." }
         return status.message ?? short(status)

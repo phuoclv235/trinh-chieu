@@ -128,6 +128,8 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     case toggleBroadcastBlurCamera
     /// Bật tắt "Gửi cả nguồn vào lên Zoom" (TZ.19, nút "Nguồn vào LED" ở ô Zoom).
     case toggleBroadcastSendInputs
+    /// Bật tắt "Làm mờ, tối nền khi bật Zoom" (Phuoc 2026-12-31, nút Mờ nền ở ô Zoom).
+    case toggleZoomBackdrop
     /// "Chỉnh hình nguồn vào…" (N3a, G7): mở hộp Chỉnh hình của nguồn đang lên (ghim làm Nền), không thì camera chính,
     /// không thì nguồn đầu tiên.
     case adjustInputSource
