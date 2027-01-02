@@ -1124,8 +1124,8 @@ enum QuickPopoverFocus {
 
 /// Độ dập chìm của số phím (coordinator 2027-01-02 sau ảnh Mac Studio: bản bóng trong cứng gãy nét số 4, 5, 6).
 ///
-/// Mặc định là mức ``soft``: chiều sâu đến từ thân số chuyển sắc dọc (trên tối, dưới sáng, như mặt lõm hứng sáng từ
-/// trên) và bóng trong mềm lệch 1 điểm, nhoè 1,75, không dày theo cỡ số. Vùng tối chỉ rộng chừng 2 đến 3 điểm và nhạt
+/// Mặc định là mức ``deeper``: chiều sâu đến từ thân số chuyển sắc dọc (trên tối, dưới sáng, như mặt lõm hứng sáng từ
+/// trên) và bóng trong mềm lệch 1,3 điểm, nhoè 2, không dày theo cỡ số. Vùng tối chỉ rộng chừng 2 đến 3 điểm và nhạt
 /// dần, nên không cắt ngang nét ngang của số 5 (dày khoảng 6 điểm ở cỡ ô 2:1) hay tạo bậc trong khe số 4, 6 như bóng
 /// cứng nhoè 0,4 lệch 8 % cỡ số. Mép dưới ngoài là đường sáng 1 điểm cùng sắc với số (lấy từ màu ô), không phải trắng.
 ///
@@ -1138,7 +1138,7 @@ struct QuickDeboss {
     var blur: CGFloat
     var offset: CGFloat
     var grow: CGFloat = 0
-    /// Đỉnh thân số tối đi bao nhiêu (0: không chuyển sắc).
+    /// Đáy thân số sáng lên bao nhiêu (0: không chuyển sắc). Đỉnh giữ màu số để không tụt dưới mức tương phản.
     var gradient: Double
     var outerShadow: Double
     /// Đường sáng mép dưới: đục bao nhiêu; `white` thì trắng như bản cũ, không thì cùng sắc với số.
@@ -1148,9 +1148,10 @@ struct QuickDeboss {
     /// Mức 0: bản 98fdfa8d (bóng cứng nhẹ, trông phẳng ở màn 1x).
     static let flat = QuickDeboss(
         inner: 0.8, blur: 0.8, offset: 1.2, grow: 0.045, gradient: 0, outerShadow: 0.35, rim: 0.22, whiteRim: true)
-    /// Mức 1, mặc định: mềm, thân chuyển sắc.
+    /// Mức 1: mềm, thân chuyển sắc (ảnh Mac Studio 02/01: vẫn hơi phẳng).
     static let soft = QuickDeboss(inner: 0.5, blur: 1.75, offset: 1, gradient: 0.2, outerShadow: 0.3, rim: 0.35)
-    /// Mức 2: sâu hơn mức 1 một bậc, vẫn mềm.
+    /// Mức 2, mặc định (coordinator chọn 2027-01-02 sau ảnh Mac Studio, giả định chờ Phuoc, dễ đổi): sâu hơn mức 1
+    /// một bậc, vẫn mềm.
     static let deeper = QuickDeboss(inner: 0.58, blur: 2, offset: 1.3, gradient: 0.3, outerShadow: 0.4, rim: 0.42)
     /// Mức 3: bản ad713256 (quá tay, gãy nét), chỉ để so.
     static let hard = QuickDeboss(
@@ -1166,17 +1167,18 @@ struct QuickDeboss {
             case nil: break
             }
         #endif
-        return soft
+        return deeper
     }
 
     #if DEBUG
         private static let diagnostic = ProcessInfo.processInfo.environment["TC_DIAG_QUICK_DEBOSS"]
     #endif
 
-    /// Mặt số: màu số, đỉnh tối đi theo ``gradient``, kèm bóng trong.
+    /// Mặt số: đỉnh giữ đúng màu số (điểm tối nhất của thân, vẫn đạt 4,5:1 với nền đã ép: thấp nhất 5,3:1 ở nền trắng),
+    /// đáy sáng lên theo ``gradient``, kèm bóng trong ở mép trên.
     func fill(_ color: Color, size: CGFloat) -> some ShapeStyle {
-        let top = gradient > 0 ? color.mix(with: .black, by: gradient) : color
-        return LinearGradient(colors: [top, color], startPoint: .top, endPoint: .bottom)
+        let bottom = gradient > 0 ? color.mix(with: .white, by: gradient) : color
+        return LinearGradient(colors: [color, bottom], startPoint: .top, endPoint: .bottom)
             .shadow(.inner(color: .black.opacity(inner), radius: blur, x: 0, y: max(offset, size * grow)))
     }
 
