@@ -141,8 +141,9 @@ public struct ZoomRibbonPlacement: Sendable, Hashable {
     /// Khoảng hở giữa dải với phần khuất, theo chiều cao khung vẽ.
     public static let gap = 0.025
     /// Mép dưới khối cách đáy vùng xem chính dưới mức này (theo chiều cao vùng) thì coi là chạm đáy: "Cho tràn" kéo dải
-    /// xuống sát đáy màn.
-    public static let bottomSnap = 0.005
+    /// xuống sát đáy màn. Nhỏ hơn bước phím mũi tên (0,5%) để một lần ↑ là dải rời đáy (thử tay PR 700); kéo chuột đã
+    /// có hút mép ở ``LivePlacementSnap``.
+    public static let bottomSnap = 0.001
 
     /// Khung dải trên khung vẽ của đầu ra.
     public let band: PixelRect
@@ -192,11 +193,33 @@ public struct ZoomRibbonPlacement: Sendable, Hashable {
         scene.layers.contains { layer in
             layer.kind == .slide
                 && layer.items.contains { item in
-                    guard case .text(_, let frame) = item else { return false }
-                    return frame.x < band.x + band.width && band.x < frame.x + frame.width
-                        && frame.y < band.y + band.height && band.y < frame.y + frame.height
+                    guard case .text(let block, let frame) = item, !block.string.isEmpty else { return false }
+                    let ink = inkFrame(block, in: frame)
+                    return ink.x < band.x + band.width && band.x < ink.x + ink.width
+                        && ink.y < band.y + band.height && band.y < ink.y + ink.height
                 }
         }
+    }
+
+    /// Phần có chữ ước lượng trong khung chữ (thử tay PR 700: khung chữ của Mẫu trình bày thường cao gần hết màn, so cả
+    /// khung thì dải nằm dưới dòng chữ vẫn bị báo che). Số dòng theo xuống dòng và bề rộng ước (mỗi ký tự ~0,55 cỡ chữ),
+    /// cao mỗi dòng `fontSize × lineHeight`, canh theo canh dọc của kiểu; không biết cỡ co thì dùng cỡ gốc, nên ước lượng
+    /// chỉ lớn hơn chữ thật (không bỏ sót chỗ che). Bề ngang giữ cả khung.
+    static func inkFrame(_ block: TextBlock, in frame: PixelRect) -> PixelRect {
+        let size = max(block.style.fontSize, 1)
+        let charsPerLine = max(frame.width / (size * 0.55), 1)
+        var lines = block.string.split(separator: "\n", omittingEmptySubsequences: false).reduce(0.0) { total, line in
+            total + max((Double(line.count) / charsPerLine).rounded(.up), 1)
+        }
+        if let maxLines = block.maxLines, maxLines > 0 { lines = min(lines, Double(maxLines)) }
+        let height = min(lines * size * max(block.style.lineHeight, 1), frame.height)
+        let y: Double
+        switch block.style.verticalAlignment {
+        case .top: y = frame.y
+        case .middle: y = frame.y + (frame.height - height) / 2
+        case .bottom: y = frame.y + frame.height - height
+        }
+        return PixelRect(x: frame.x, y: y, width: frame.width, height: height)
     }
 
     /// Đáy dải khi chưa nâng (điểm ảnh khung vẽ): sát trên phần khuất, hay sát đáy màn khi tràn.

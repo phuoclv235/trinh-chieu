@@ -300,6 +300,32 @@ struct ZoomRibbonSceneTests {
         ).band
         #expect(abs((moved.y + moved.height) - (band.y + band.height)) < 0.5)
         #expect(moved.y < harness.program.canvasSize.height)
+        // Một lần phím ↑ (0,5% vùng) là dải rời đáy màn, không kẹt ở chỗ cũ.
+        var nudged = geometry.frame
+        nudged.y -= 0.005
+        let up = ZoomRibbonPlacement.make(
+            canvas: harness.program.canvasSize, area: .hallLED,
+            style: harness.controller.state.settings.zoomRibbonStyle,
+            placement: LivePlacement(frame: nudged, bleed: true)
+        ).band
+        #expect(up.y < band.y - 1)
+    }
+
+    @Test("Báo che chữ theo phần có chữ, không theo cả khung chữ")
+    func coversInkOnly() {
+        // Khung chữ cao gần hết màn, hai dòng canh giữa: dải ở đáy khung không che chữ, dải ở giữa thì che.
+        let style = ResolvedTextStyle(TextStyle(fontSize: 100, verticalAlignment: .middle, lineHeight: 1.2))
+        let block = TextBlock(
+            string: "Dòng một\nDòng hai", style: style, autoFit: AutoFit(mode: .shrink, minScale: 0.6))
+        let frame = PixelRect(x: 100, y: 100, width: 3640, height: 1600)
+        let scene = RenderScene(
+            canvasSize: PixelSize(width: 3840, height: 2160),
+            layers: [RenderLayer(kind: .slide, contentID: UUID(), items: [.text(block, frame: frame)])])
+        let ink = ZoomRibbonPlacement.inkFrame(block, in: frame)
+        #expect(abs(ink.height - 240) < 0.5)
+        #expect(abs(ink.y - (100 + (1600 - 240) / 2)) < 0.5)
+        #expect(!ZoomRibbonPlacement.covers(text: scene, band: PixelRect(x: 0, y: 1400, width: 3840, height: 300)))
+        #expect(ZoomRibbonPlacement.covers(text: scene, band: PixelRect(x: 0, y: 850, width: 3840, height: 200)))
     }
 
     @Test("Bật Zoom toàn màn thì thôi dải; tắt dải gỡ lớp Zoom")
