@@ -851,6 +851,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         nodes.setAudioRehearsal(rehearsal)
         updateZoomAudio()
         refreshClipAudioForZoom()
+        syncZoomRibbonSize()
         diagnostics.context.set(rehearsal: rehearsal, showing: isShowingOnProgram)
         return result
     }

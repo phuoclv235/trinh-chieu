@@ -49,11 +49,69 @@ extension AppEnvironment {
         syncZoomRibbon()
     }
 
-    /// Chỗ của dải trên Màn LED theo khung vẽ, phần khuất và kiểu hiện tại (kể cả khi dải chưa lên, để bộ dựng sẵn cỡ).
+    /// Chỗ của dải trên Màn LED theo khung vẽ, phần khuất, kiểu và vị trí đã chỉnh ở Cảnh đang dùng (kể cả khi dải chưa
+    /// lên, để bộ dựng sẵn cỡ).
     var zoomRibbonPlacement: ZoomRibbonPlacement {
+        if let show, let content {
+            return ZoomRibbonPlacement(band: SceneResolver().zoomRibbonBand(state: show.state, provider: content))
+        }
         let canvas = outputCanvas(for: .program) ?? PixelSize(width: 3840, height: 2160)
         return ZoomRibbonPlacement.make(
             canvas: canvas, area: viewingArea(for: .program), style: settings.value.zoomRibbon)
+    }
+
+    /// Vị trí đã chỉnh của dải ở Cảnh đang dùng (Chỉnh vị trí ⌃⌘K); `nil` là dải ở chỗ mặc định của kiểu.
+    private var ribbonLookPlacement: (look: UUID, placement: LivePlacement)? {
+        let look = currentLookID(for: .program)
+        return settings.value.livePlacements.placement(look: look, layer: .ribbon).map { (look, $0) }
+    }
+
+    /// Cỡ khung ở bảng kiểu Dải: chiều cao dải theo chiều cao màn. Cảnh đã chỉnh vị trí dải thì đổi cao khối đó (giữ mép
+    /// dưới), chưa chỉnh thì đổi cỡ mặc định của kiểu.
+    var ribbonTileHeight: Double {
+        get {
+            guard ribbonLookPlacement != nil else { return zoomRibbonStyle.tileHeight }
+            let canvas = outputCanvas(for: .program) ?? PixelSize(width: 3840, height: 2160)
+            return zoomRibbonPlacement.band.height / max(canvas.height, 1)
+        }
+        set {
+            guard let (look, placement) = ribbonLookPlacement else {
+                var style = zoomRibbonStyle
+                style.tileHeight = newValue
+                updateZoomRibbonStyle(style)
+                return
+            }
+            let canvas = outputCanvas(for: .program) ?? PixelSize(width: 3840, height: 2160)
+            let area = viewingArea(for: .program).rect(in: canvas)
+            guard area.height > 0 else { return }
+            var frame = placement.frame
+            let bottom = frame.y + frame.height
+            frame.height = newValue * canvas.height / area.height
+            frame.y = bottom - frame.height
+            setLivePlacement(LivePlacement(frame: frame, bleed: placement.bleed), layer: .ribbon, lookID: look)
+        }
+    }
+
+    /// "Tràn xuống phần khuất" ở bảng kiểu Dải: theo khối dải của Cảnh đang dùng nếu đã chỉnh, không thì theo kiểu.
+    var ribbonBleeds: Bool {
+        get { ribbonLookPlacement?.placement.bleed ?? zoomRibbonStyle.entersBlindZone }
+        set {
+            guard let (look, placement) = ribbonLookPlacement else {
+                var style = zoomRibbonStyle
+                style.entersBlindZone = newValue
+                updateZoomRibbonStyle(style)
+                return
+            }
+            setLivePlacement(LivePlacement(frame: placement.frame, bleed: newValue), layer: .ribbon, lookID: look)
+        }
+    }
+
+    /// Cỡ bộ dựng dải theo Cảnh đang dùng: mỗi Cảnh nhớ chỗ và cỡ dải riêng, lệnh nào đổi Cảnh (kể cả lõi tự đổi khi
+    /// bật Zoom) thì dải dựng lại đúng cỡ, không bị kéo giãn.
+    func syncZoomRibbonSize() {
+        guard isZoomRibbonLive else { return }
+        let band = zoomRibbonPlacement.band
+        zoomRibbon.setSize(PixelSize(width: band.width, height: band.height))
     }
 
     /// Đưa trạng thái, kiểu và cỡ dải cho phòng Zoom và bộ dựng. Gọi sau mỗi lệnh, khi đổi kiểu, khung vẽ, phần khuất;

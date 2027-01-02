@@ -6,12 +6,15 @@ import SwiftUI
 enum LivePlacementPreset: CaseIterable, Identifiable {
     case zoomRightCorner, zoomLeftCorner, zoomRightHalf, zoomTopBand, zoomLargeCenter, zoomFull
     case captionsTop, captionsAboveText, captionsTopSmall, captionsLeft, captionsRight, captionsLarge
+    case ribbonBottom, ribbonTop, ribbonNarrowBottom, ribbonBottomLeft, ribbonBottomRight, ribbonTopRight
 
     var id: Self { self }
 
     var layer: PlacedLayer {
         switch self {
         case .zoomRightCorner, .zoomLeftCorner, .zoomRightHalf, .zoomTopBand, .zoomLargeCenter, .zoomFull: .zoom
+        case .ribbonBottom, .ribbonTop, .ribbonNarrowBottom, .ribbonBottomLeft, .ribbonBottomRight, .ribbonTopRight:
+            .ribbon
         default: .captions
         }
     }
@@ -30,6 +33,12 @@ enum LivePlacementPreset: CaseIterable, Identifiable {
         case .captionsLeft: String(localized: "Trái")
         case .captionsRight: String(localized: "Phải")
         case .captionsLarge: String(localized: "Lớn")
+        case .ribbonBottom: String(localized: "Đáy")
+        case .ribbonTop: String(localized: "Đỉnh")
+        case .ribbonNarrowBottom: String(localized: "Giữa hẹp")
+        case .ribbonBottomLeft: String(localized: "Dưới trái")
+        case .ribbonBottomRight: String(localized: "Dưới phải")
+        case .ribbonTopRight: String(localized: "Đỉnh phải")
         }
     }
 
@@ -47,6 +56,13 @@ enum LivePlacementPreset: CaseIterable, Identifiable {
         case .captionsLeft: UnitRect(x: 0.03, y: 0.25, width: 0.4, height: 0.45)
         case .captionsRight: UnitRect(x: 0.57, y: 0.25, width: 0.4, height: 0.45)
         case .captionsLarge: UnitRect(x: 0.03, y: 0.03, width: 0.94, height: 0.32)
+        // Dải: cao như cỡ khung mặc định (13,5% màn ≈ 16% vùng xem chính), sát trên phần khuất hay sát mép trên.
+        case .ribbonBottom: UnitRect(x: 0.02, y: 0.81, width: 0.96, height: 0.16)
+        case .ribbonTop: UnitRect(x: 0.02, y: 0.03, width: 0.96, height: 0.16)
+        case .ribbonNarrowBottom: UnitRect(x: 0.22, y: 0.81, width: 0.56, height: 0.16)
+        case .ribbonBottomLeft: UnitRect(x: 0.02, y: 0.81, width: 0.42, height: 0.16)
+        case .ribbonBottomRight: UnitRect(x: 0.56, y: 0.81, width: 0.42, height: 0.16)
+        case .ribbonTopRight: UnitRect(x: 0.56, y: 0.03, width: 0.42, height: 0.16)
         }
     }
 
@@ -58,6 +74,7 @@ extension PlacedLayer {
         switch self {
         case .zoom: "Zoom"
         case .captions: String(localized: "Phụ đề")
+        case .ribbon: String(localized: "Dải Zoom")
         }
     }
 }
@@ -67,13 +84,12 @@ extension PlacedLayer {
 struct LivePlacementOverlay: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var dragStart: UnitRect?
-    @State private var ribbonStart: PixelRect?
     @FocusState private var focused: Bool
 
     var body: some View {
         let editor = environment.livePlacementEditor
         GeometryReader { proxy in
-            let blocks = PlacedLayer.allCases.compactMap { layer in
+            let blocks = PlacedLayer.editable.compactMap { layer in
                 environment.livePlacementGeometry(layer).map { (layer, $0) }
             }
             ZStack(alignment: .topLeading) {
@@ -83,9 +99,8 @@ struct LivePlacementOverlay: View {
                 }
                 ForEach(blocks, id: \.0) { layer, geometry in
                     block(layer, geometry, selected: layer == editor.layer, size: proxy.size, others: blocks)
-                }
-                if environment.isZoomRibbonLive {
-                    ribbonBlock(selected: editor.layer == .zoom, size: proxy.size)
+                        // Khối đang chọn nằm trên cùng để nhận chuột ở chỗ chồng khối khác (thử tay PR 700).
+                        .zIndex(layer == editor.layer ? 1 : 0)
                 }
             }
         }
@@ -184,7 +199,7 @@ struct LivePlacementOverlay: View {
                         tint, style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: selected ? [] : [4, 3]))
                 )
                 .overlay(alignment: .topLeading) {
-                    Text(verbatim: layer.title)
+                    Text(verbatim: environment.placementTitle(layer))
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(selected ? Palette.onAccent : Palette.text)
                         .padding(.horizontal, 5)
@@ -210,7 +225,7 @@ struct LivePlacementOverlay: View {
         .frame(width: max(rect.width, 1), height: max(rect.height, 1))
         .offset(x: rect.minX, y: rect.minY)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: UIText.s("Khối %@", "\(layer.title)")))
+        .accessibilityLabel(Text(verbatim: UIText.s("Khối %@", environment.placementTitle(layer))))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -284,87 +299,6 @@ struct LivePlacementOverlay: View {
         return result
     }
 
-    // MARK: Dải Zoom
-
-    /// Khung vẽ của Màn LED (như ``AppEnvironment/zoomRibbonPlacement``).
-    private var ledCanvas: PixelSize {
-        environment.outputCanvas(for: .program) ?? PixelSize(width: 3840, height: 2160)
-    }
-
-    /// Dải Zoom (TB.8, Phuoc 2026-12-24 "thay đổi chiều cao và vị trí xê lên dịch xuống của dải"): kéo cả dải lên
-    /// xuống, kéo mép trên hay mép dưới để đổi độ cao. Bề rộng dải cố định (hết màn trừ lề).
-    @ViewBuilder
-    private func ribbonBlock(selected: Bool, size: CGSize) -> some View {
-        let canvas = ledCanvas
-        let band = environment.zoomRibbonPlacement.band
-        let (scale, origin) = fit(canvas, size)
-        let rect = CGRect(
-            x: origin.x + band.x * scale, y: origin.y + band.y * scale, width: band.width * scale,
-            height: band.height * scale)
-        let tint = selected ? Palette.accent : Palette.text2
-        ZStack(alignment: .topLeading) {
-            Rectangle()
-                .fill(tint.opacity(selected ? 0.12 : 0.06))
-                .overlay(
-                    Rectangle().strokeBorder(
-                        tint, style: StrokeStyle(lineWidth: selected ? 2 : 1, dash: selected ? [] : [4, 3]))
-                )
-                .overlay(alignment: .topLeading) {
-                    Text("Dải Zoom")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(selected ? Palette.onAccent : Palette.text)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(Rectangle().fill(selected ? Palette.accent : Palette.bgRaised))
-                }
-                .contentShape(Rectangle())
-                .gesture(ribbonDrag(band: band, edges: .move, scale: scale))
-                .simultaneousGesture(TapGesture().onEnded { environment.livePlacementEditor.layer = .zoom })
-                .frame(width: max(rect.width, 1), height: max(rect.height, 1))
-            if selected {
-                ForEach([Handle.top, Handle.bottom], id: \.self) { handle in
-                    Rectangle()
-                        .fill(Palette.accent)
-                        .frame(width: 8, height: 8)
-                        .overlay(Rectangle().strokeBorder(Palette.bgStage, lineWidth: 1))
-                        .contentShape(Rectangle().inset(by: -4))
-                        .position(handle.point(in: CGRect(origin: .zero, size: rect.size)))
-                        .gesture(ribbonDrag(band: band, edges: handle.edges, scale: scale))
-                }
-            }
-        }
-        .frame(width: max(rect.width, 1), height: max(rect.height, 1))
-        .offset(x: rect.minX, y: rect.minY)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Dải Zoom"))
-    }
-
-    private func ribbonDrag(band: PixelRect, edges: LivePlacementSnap.Edges, scale: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 1, coordinateSpace: .global)
-            .onChanged { value in
-                environment.livePlacementEditor.layer = .zoom
-                guard scale > 0 else { return }
-                let start = ribbonStart ?? band
-                if ribbonStart == nil { ribbonStart = start }
-                let dy = value.translation.height / scale
-                var top = start.y
-                var height = start.height
-                if edges == .move {
-                    top += dy
-                } else if edges.contains(.top) {
-                    top += dy
-                    height -= dy
-                } else if edges.contains(.bottom) {
-                    height += dy
-                }
-                let style = ZoomRibbonPlacement.style(
-                    environment.zoomRibbonStyle, top: top, bandHeight: height, canvas: ledCanvas,
-                    area: environment.viewingArea(for: .program))
-                environment.updateZoomRibbonStyle(style)
-            }
-            .onEnded { _ in ribbonStart = nil }
-    }
-
     /// Tám tay nắm: bốn góc và giữa bốn cạnh.
     private enum Handle: CaseIterable {
         case topLeft, top, topRight, right, bottomRight, bottom, bottomLeft, left
@@ -413,20 +347,20 @@ struct LivePlacementToolbar: View {
         let editor = environment.livePlacementEditor
         let layer = editor.layer
         let geometry = environment.livePlacementGeometry(layer)
-        let ribbon = layer == .zoom && environment.isZoomRibbonLive
+        let ribbon = environment.storedPlacementLayer(layer) == .ribbon
         VStack(alignment: .leading, spacing: 6) {
             // Thẻ đủ rộng: một hàng. Thẻ hẹp (khung LED chưa phóng, cửa sổ nhỏ): ô số xuống hàng riêng, không tràn đè
             // ô bên cạnh (Phuoc 2026-12-28 "Giao diện bể tùm lum").
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
-                    selection(layer: layer, ribbon: ribbon, geometry: geometry)
+                    selection(layer: layer, geometry: geometry)
                     numbers(layer: layer, geometry: geometry)
                     Spacer(minLength: 4)
                     actions(editor)
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
-                        selection(layer: layer, ribbon: ribbon, geometry: geometry)
+                        selection(layer: layer, geometry: geometry)
                         Spacer(minLength: 4)
                         actions(editor)
                     }
@@ -448,13 +382,15 @@ struct LivePlacementToolbar: View {
                     } label: {
                         Text("Lưu vào Cảnh…")
                     }
-                    .disabled(!geometry.isPlaced || geometry.isBuiltIn)
+                    .disabled(!geometry.isPlaced || geometry.isBuiltIn || ribbon)
                     .help(
                         Text(
-                            verbatim: geometry.isBuiltIn
-                                ? String(
-                                    localized: "Cảnh dựng sẵn không sửa được: nhân bản Cảnh rồi chỉnh trên bản sao")
-                                : String(localized: "Ghi vị trí này vào tệp Cảnh, dùng cho mọi buổi sau")))
+                            verbatim: ribbon
+                                ? String(localized: "Dải Zoom nhớ theo từng Cảnh trên máy này, không ghi vào tệp Cảnh")
+                                : geometry.isBuiltIn
+                                    ? String(
+                                        localized: "Cảnh dựng sẵn không sửa được: nhân bản Cảnh rồi chỉnh trên bản sao")
+                                    : String(localized: "Ghi vị trí này vào tệp Cảnh, dùng cho mọi buổi sau")))
                 }
                 Text(verbatim: warning(layer, geometry) ?? status(geometry))
                     .help(Text(verbatim: warning(layer, geometry) ?? status(geometry)))
@@ -469,36 +405,32 @@ struct LivePlacementToolbar: View {
     }
 
     @ViewBuilder
-    private func selection(layer: PlacedLayer, ribbon: Bool, geometry: LivePlacementGeometry?) -> some View {
+    private func selection(layer: PlacedLayer, geometry: LivePlacementGeometry?) -> some View {
         let editor = environment.livePlacementEditor
         Picker(selection: Binding(get: { editor.layer }, set: { editor.layer = $0 })) {
-            ForEach(PlacedLayer.allCases, id: \.self) { layer in
-                Text(verbatim: layer.title).tag(layer)
+            ForEach(PlacedLayer.editable, id: \.self) { layer in
+                Text(verbatim: environment.placementTitle(layer)).tag(layer)
             }
         } label: {
             EmptyView()
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(width: 150)
-        if ribbon {
-            RibbonPlacementControls()
-        } else {
-            Menu {
-                ForEach(LivePlacementPreset.presets(for: layer)) { preset in
-                    Button {
-                        apply(preset.frame, geometry)
-                    } label: {
-                        Text(verbatim: preset.title)
-                    }
+        .frame(width: 170)
+        Menu {
+            ForEach(LivePlacementPreset.presets(for: environment.storedPlacementLayer(layer))) { preset in
+                Button {
+                    apply(preset.frame, geometry)
+                } label: {
+                    Text(verbatim: preset.title)
                 }
-            } label: {
-                Text("Đặt sẵn")
             }
-            .fixedSize()
-            .menuHover()
-            .disabled(geometry == nil)
+        } label: {
+            Text("Đặt sẵn")
         }
+        .fixedSize()
+        .menuHover()
+        .disabled(geometry == nil)
     }
 
     @ViewBuilder
@@ -592,9 +524,10 @@ struct LivePlacementToolbar: View {
     }
 
     private func warning(_ layer: PlacedLayer, _ geometry: LivePlacementGeometry?) -> String? {
-        if layer == .zoom, environment.isZoomRibbonLive {
-            return environment.zoomRibbonStyle.lift > 0.4
-                ? String(localized: "Dải đang ở nửa trên màn: chữ không lùi lên nữa, dải nằm đè lên chữ.") : nil
+        if environment.storedPlacementLayer(layer) == .ribbon {
+            // Dải luôn nằm đè, chữ giữ nguyên cỡ (Phuoc 2026-12-31): chỉ nhắc khi dải đang che chữ.
+            return environment.zoomRibbonCoversText
+                ? String(localized: "Dải đang che chữ trang chiếu: kéo dải lên đỉnh hay thu hẹp sang góc.") : nil
         }
         guard let geometry else {
             return layer == .zoom
@@ -621,7 +554,7 @@ struct LivePlacementToolbar: View {
 
     private func confirmSave(_ layer: PlacedLayer) {
         let alert = NSAlert()
-        alert.messageText = UIText.s("Lưu vị trí khối %@ vào Cảnh?", "\(layer.title)")
+        alert.messageText = UIText.s("Lưu vị trí khối %@ vào Cảnh?", environment.placementTitle(layer))
         alert.informativeText =
             String(
                 localized: "Cảnh đang chiếu sẽ dùng vị trí này cho mọi buổi sau. Vị trí trực tiếp được bỏ sau khi lưu.")
@@ -629,61 +562,5 @@ struct LivePlacementToolbar: View {
         alert.addButton(withTitle: String(localized: "Huỷ"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         environment.saveLivePlacementToLook(layer)
-    }
-}
-
-/// Điều khiển Dải Zoom ở hàng Chỉnh vị trí: đặt sẵn chỗ dải, ô Cao và Nâng (theo % chiều cao màn LED).
-struct RibbonPlacementControls: View {
-    @Environment(AppEnvironment.self) private var environment
-
-    var body: some View {
-        let style = environment.zoomRibbonStyle
-        HStack(spacing: 8) {
-            Menu {
-                Button {
-                    set(\.lift, 0)
-                } label: {
-                    Text("Sát dưới (chỗ mặc định)")
-                }
-                Button {
-                    set(\.lift, 0.35)
-                } label: {
-                    Text("Giữa màn")
-                }
-                Button {
-                    set(\.lift, ZoomRibbonStyle.liftRange.upperBound)
-                } label: {
-                    Text("Mép trên")
-                }
-            } label: {
-                Text("Đặt sẵn")
-            }
-            .fixedSize()
-            .menuHover()
-            percentField("Cao", style.tileHeight) { set(\.tileHeight, $0) }
-            percentField(String(localized: "Nâng"), style.lift) { set(\.lift, $0) }
-        }
-    }
-
-    private func set(_ key: WritableKeyPath<ZoomRibbonStyle, Double>, _ value: Double) {
-        var style = environment.zoomRibbonStyle
-        style[keyPath: key] = value
-        environment.updateZoomRibbonStyle(style)
-    }
-
-    private func percentField(_ title: String, _ value: Double, _ apply: @escaping (Double) -> Void) -> some View {
-        HStack(spacing: 3) {
-            Text(verbatim: title).foregroundStyle(Palette.text3)
-            TextField(
-                value: Binding(get: { (value * 1000).rounded() / 10 }, set: { apply($0 / 100) }),
-                format: .number.precision(.fractionLength(0...1))
-            ) {
-                Text(verbatim: title)
-            }
-            .labelsHidden()
-            .textFieldStyle(.roundedBorder)
-            .frame(width: 46)
-            .accessibilityLabel(Text(verbatim: "\(title) (%)"))
-        }
     }
 }

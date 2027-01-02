@@ -12,23 +12,21 @@ struct ZoomRibbonReelTests {
         .milliseconds(Int64((seconds * 1000).rounded()))
     }
 
-    @Test("Mặc định: dải ngay trên phần khuất, chữ co lên trên dải")
+    @Test("Mặc định: dải ngay trên phần khuất")
     func placementAboveBlindZone() {
         let canvas = PixelSize(width: 3840, height: 2160)
         let placement = ZoomRibbonPlacement.make(canvas: canvas, area: .hallLED, style: ZoomRibbonStyle())
         // Vùng xem chính 1800, khe 54, dải 292.
         #expect(placement.band == PixelRect(x: 77, y: 1454, width: 3686, height: 292))
-        #expect(abs(placement.textArea.rect(in: canvas).height - 1400) <= 1)
     }
 
-    @Test("Tràn xuống phần khuất: dải gọn trong phần khuất thì chữ giữ nguyên vùng xem chính")
+    @Test("Tràn xuống phần khuất: dải sát đáy màn")
     func placementInBlindZone() {
         let canvas = PixelSize(width: 3840, height: 2160)
         let style = ZoomRibbonStyle(tileHeight: 0.12, entersBlindZone: true)
         let placement = ZoomRibbonPlacement.make(canvas: canvas, area: .hallLED, style: style)
         #expect(placement.band.y + placement.band.height == 2117)
         #expect(placement.band.y >= 1800)
-        #expect(placement.textArea == .hallLED)
     }
 
     @Test("Cỡ khung kẹp trong 8 đến 25%, giá trị hỏng về mặc định")
@@ -216,7 +214,7 @@ struct ZoomRibbonSceneTests {
         ).band
     }
 
-    @Test("Bật dải: lớp Zoom là nguồn Dải ở khung dải, chữ nằm trên dải, nền không mờ")
+    @Test("Bật dải: lớp Zoom là nguồn Dải ở khung dải, chữ giữ nguyên cỡ và chỗ, nền không mờ")
     func ribbonOnLED() throws {
         let harness = Self.live()
         let before = try #require(harness.layer(.slide)).items
@@ -225,25 +223,83 @@ struct ZoomRibbonSceneTests {
         let zoom = try #require(harness.layer(.zoom))
         #expect(zoom.items == [.input(InputRef(id: .zoomFeed(.ribbon)), frame: Self.band(harness), fit: .fill)])
         let slide = try #require(harness.layer(.slide))
-        // Trang co theo vùng xem chính còn lại (1/6 khuất cộng dải): cỡ chữ nhỏ lại, khối chữ dời lên trên dải.
-        let area = try #require(
-            SceneResolver.ribbonPlacement(
-                state: harness.controller.state, canvas: harness.program.canvasSize, area: .hallLED)
-        ).textArea
-        let ratio = area.rect(in: harness.program.canvasSize).height / 600
-        for (old, new) in zip(before, slide.items) {
-            guard case .text(let oldBlock, let oldFrame) = old, case .text(let newBlock, let newFrame) = new else {
-                continue
-            }
-            #expect(abs(newBlock.style.fontSize - oldBlock.style.fontSize * ratio) < 0.01)
-            #expect(newFrame.y + newFrame.height / 2 < oldFrame.y + oldFrame.height / 2)
-            #expect(newFrame.y + newFrame.height / 2 < Self.band(harness).y)
-        }
+        // Dải nằm đè (Phuoc 2026-12-31 "khi bật thì không bóp lớp khác"): trang giữ nguyên cỡ chữ và chỗ.
+        #expect(slide.items == before)
         #expect(harness.layer(.background)?.effects == nil)
         #expect(slide.effects == nil)
         // Hình gửi Zoom không mang dải.
         let broadcast = try #require(harness.sink.outputs.last?.broadcast)
         #expect(!broadcast.layers.contains { $0.kind == .zoom })
+    }
+
+    @Test("Dải đã chỉnh vị trí ở Cảnh đang dùng: lớp Zoom ở khung đã chỉnh, khối Chỉnh vị trí khớp dải")
+    func placedRibbon() throws {
+        let harness = Self.live()
+        harness.controller.send(.setZoomRibbon(true))
+        let look = OutputLook.fullScreenID
+        var settings = harness.controller.state.settings
+        var placements = settings.livePlacements
+        placements.set(
+            LivePlacement(frame: UnitRect(x: 0.5, y: 0.1, width: 0.4, height: 0.2)), look: look, layer: .ribbon)
+        settings.livePlacements = placements
+        harness.controller.updateSettings(settings)
+        harness.controller.tick()
+        let zoom = try #require(harness.layer(.zoom))
+        let band = harness.resolver.zoomRibbonBand(
+            state: harness.controller.state, provider: harness.library.provider)
+        #expect(zoom.items == [.input(InputRef(id: .zoomFeed(.ribbon)), frame: band, fit: .fill)])
+        #expect(band.x == harness.program.canvasSize.width * 0.5)
+        let geometry = try #require(
+            harness.resolver.livePlacementGeometry(
+                .ribbon, state: harness.controller.state, provider: harness.library.provider))
+        #expect(geometry.isPlaced)
+        let shown = geometry.pixelFrame
+        #expect(abs(shown.x - band.x) < 0.5 && abs(shown.y - band.y) < 0.5)
+        #expect(abs(shown.width - band.width) < 0.5 && abs(shown.height - band.height) < 0.5)
+        let canvas = harness.program.canvasSize
+        #expect(
+            ZoomRibbonPlacement.covers(
+                text: harness.program, band: PixelRect(x: 0, y: 0, width: canvas.width, height: canvas.height)))
+        #expect(!ZoomRibbonPlacement.covers(text: harness.program, band: PixelRect(x: 0, y: 0, width: 1, height: 1)))
+        // Dải tắt thì không còn khối Dải Zoom để chỉnh.
+        harness.controller.send(.setZoomRibbon(false))
+        #expect(
+            harness.resolver.livePlacementGeometry(
+                .ribbon, state: harness.controller.state, provider: harness.library.provider) == nil)
+    }
+
+    @Test("Dải tràn xuống phần khuất: khối Chỉnh vị trí vẫn trong vùng xem chính, mép dưới ở đáy vùng")
+    func bleedGeometryStaysInArea() throws {
+        let harness = Self.live()
+        harness.controller.send(.setZoomRibbon(true))
+        var settings = harness.controller.state.settings
+        var placements = settings.livePlacements
+        placements.set(
+            LivePlacement(frame: UnitRect(x: 0.2, y: 0.85, width: 0.5, height: 0.15), bleed: true),
+            look: OutputLook.fullScreenID, layer: .ribbon)
+        settings.livePlacements = placements
+        harness.controller.updateSettings(settings)
+        harness.controller.tick()
+        let band = harness.resolver.zoomRibbonBand(
+            state: harness.controller.state, provider: harness.library.provider)
+        let geometry = try #require(
+            harness.resolver.livePlacementGeometry(
+                .ribbon, state: harness.controller.state, provider: harness.library.provider))
+        // Dải thật xuống quá vùng xem chính (tràn), khối vẽ thì dừng ở đáy vùng, cùng cao với dải.
+        #expect(band.y + band.height > geometry.area.y + geometry.area.height)
+        #expect(abs(geometry.frame.y + geometry.frame.height - 1) < 1e-9)
+        #expect(abs(geometry.frame.height * geometry.area.height - band.height) < 0.5)
+        // Kéo góc trên trái từ khối đó (mép dưới giữ ở đáy vùng) thì dải vẫn sát đáy màn, mép dưới đứng yên.
+        var dragged = geometry.frame
+        dragged.y += 0.05
+        dragged.height -= 0.05
+        let moved = ZoomRibbonPlacement.make(
+            canvas: harness.program.canvasSize, area: .hallLED,
+            style: harness.controller.state.settings.zoomRibbonStyle,
+            placement: LivePlacement(frame: dragged, bleed: true)
+        ).band
+        #expect(abs((moved.y + moved.height) - (band.y + band.height)) < 0.5)
+        #expect(moved.y < harness.program.canvasSize.height)
     }
 
     @Test("Bật Zoom toàn màn thì thôi dải; tắt dải gỡ lớp Zoom")
@@ -327,29 +383,81 @@ struct ZoomRibbonQuickTileTests {
 struct ZoomRibbonLiftTests {
     let canvas = PixelSize(width: 3840, height: 2160)
 
-    @Test("Nâng dải: dải lên cao, chữ lùi lên trên dải; nâng quá nửa trên thì chữ giữ vùng cũ")
+    @Test("Nâng dải (Cảnh chưa chỉnh khối Dải Zoom): dải lên cao, không ra khỏi mép trên")
     func lift() {
         let base = ZoomRibbonPlacement.make(canvas: canvas, area: .hallLED, style: ZoomRibbonStyle())
         let raised = ZoomRibbonPlacement.make(canvas: canvas, area: .hallLED, style: ZoomRibbonStyle(lift: 0.1))
         #expect(abs(base.band.y - raised.band.y - 216) < 1)
-        #expect(raised.textArea.bottomInset > base.textArea.bottomInset)
         let top = ZoomRibbonPlacement.make(canvas: canvas, area: .hallLED, style: ZoomRibbonStyle(lift: 0.85))
         #expect(top.band.y >= 0)
-        #expect(top.textArea == .hallLED)
         #expect(ZoomRibbonStyle(lift: 2).lift == ZoomRibbonStyle.liftRange.upperBound)
         #expect(ZoomRibbonStyle(lift: -1).lift == 0)
     }
 
-    @Test("Kéo dải tới mép trên và độ cao bất kỳ thì ra đúng kiểu; tệp cũ không có lift đọc ra 0")
-    func styleForBand() throws {
-        let style = ZoomRibbonPlacement.style(
-            ZoomRibbonStyle(), top: 400, bandHeight: 300, canvas: canvas, area: .hallLED)
-        let placement = ZoomRibbonPlacement.make(canvas: canvas, area: .hallLED, style: style)
-        #expect(abs(placement.band.y - 400) <= 1)
-        #expect(placement.band.height == 300)
+    @Test("Tệp cũ không có lift đọc ra 0, ghi rồi đọc lại giữ nguyên")
+    func liftCodable() throws {
         let old = try JSONDecoder().decode(ZoomRibbonStyle.self, from: Data(#"{"tileHeight":0.2}"#.utf8))
         #expect(old.lift == 0)
+        let style = ZoomRibbonStyle(lift: 0.3)
         let round = try JSONDecoder().decode(ZoomRibbonStyle.self, from: JSONEncoder().encode(style))
         #expect(round == style)
+    }
+}
+
+/// Dải Zoom kéo tự do như lớp Zoom, không bóp lớp khác (Phuoc 2026-12-31 chọn A "Luôn đè").
+@Suite("Dải Zoom: vị trí tự do theo Cảnh")
+struct ZoomRibbonFreePlacementTests {
+    let canvas = PixelSize(width: 3840, height: 2160)
+
+    @Test("Vị trí đã chỉnh: dải đúng khung trong vùng xem chính, cả bề rộng")
+    func placedFrame() {
+        let placement = LivePlacement(frame: UnitRect(x: 0.5, y: 0.1, width: 0.4, height: 0.15))
+        let band = ZoomRibbonPlacement.make(
+            canvas: canvas, area: .hallLED, style: ZoomRibbonStyle(), placement: placement
+        ).band
+        // Vùng xem chính 3840 × 1800.
+        #expect(band == PixelRect(x: 1920, y: 180, width: 1536, height: 270))
+    }
+
+    @Test("Cao kẹp theo cỡ khung người dự 8–25%, rộng ít nhất một khung 16:9")
+    func clampsSize() {
+        let tall = ZoomRibbonPlacement.make(
+            canvas: canvas, area: .hallLED, style: ZoomRibbonStyle(),
+            placement: LivePlacement(frame: UnitRect(x: 0, y: 0, width: 0.05, height: 0.9))
+        ).band
+        #expect(tall.height == 540)
+        #expect(tall.width == 960)
+        let thin = ZoomRibbonPlacement.make(
+            canvas: canvas, area: .hallLED, style: ZoomRibbonStyle(),
+            placement: LivePlacement(frame: UnitRect(x: 0, y: 0, width: 0.5, height: 0.05))
+        ).band
+        #expect(thin.height == (2160 * 0.08).rounded())
+    }
+
+    @Test("Không tràn: dải không xuống phần khuất; tràn và chạm đáy thì xuống sát đáy màn")
+    func bleed() {
+        let frame = UnitRect(x: 0.1, y: 0.85, width: 0.8, height: 0.15)
+        let kept = ZoomRibbonPlacement.make(
+            canvas: canvas, area: .hallLED, style: ZoomRibbonStyle(), placement: LivePlacement(frame: frame)
+        ).band
+        #expect(kept.y + kept.height <= 1800)
+        let bled = ZoomRibbonPlacement.make(
+            canvas: canvas, area: .hallLED, style: ZoomRibbonStyle(),
+            placement: LivePlacement(frame: frame, bleed: true)
+        ).band
+        #expect(bled.y + bled.height == 2160 - (2160 * ZoomRibbonPlacement.bottomMargin).rounded())
+    }
+
+    @Test("Khối Dải Zoom lưu theo Cảnh, tệp cũ không biết khối này vẫn đọc được phần còn lại")
+    func codable() throws {
+        let look = UUID()
+        var placements = LivePlacements()
+        placements.set(
+            LivePlacement(frame: UnitRect(x: 0.1, y: 0.1, width: 0.5, height: 0.2)), look: look, layer: .ribbon)
+        let round = try JSONDecoder().decode(LivePlacements.self, from: JSONEncoder().encode(placements))
+        #expect(round == placements)
+        let unknown = #"{"\#(look.uuidString)":{"laLung":{"frame":[0,0,1,1]},"ribbon":{"frame":[0.1,0.1,0.5,0.2]}}}"#
+        let parsed = try JSONDecoder().decode(LivePlacements.self, from: Data(unknown.utf8))
+        #expect(parsed.placement(look: look, layer: .ribbon) != nil)
     }
 }
