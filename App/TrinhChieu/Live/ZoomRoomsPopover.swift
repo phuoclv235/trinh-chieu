@@ -385,7 +385,8 @@ enum ZoomStatusText {
         // Ở phòng phụ (thử thật 2/1/2027): nói rõ thay vì "chưa có ai bật camera" hay "đang nối lại".
         if let message = breakout.message {
             switch status {
-            case .receiving, .needsRecordingPermission, .reconnecting: return message
+            // Thử thật 2/1/2027: lúc đổi phòng SDK báo "đang vào" thoáng qua, chen "Đang vào phòng Zoom…" giữa hai câu.
+            case .receiving, .needsRecordingPermission, .reconnecting, .joining: return message
             default: break
             }
         }

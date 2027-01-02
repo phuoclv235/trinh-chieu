@@ -140,7 +140,8 @@ import RenderEngine
         phase = .running(done: 0, total: screenBusy ? 0 : mediaCount, file: "")
         // Bộ điều khiển sống suốt phiên ứng dụng: giữ mạnh `self` trong tác vụ (có hạn) là an toàn.
         task = Task {
-            var complete = await MachineFactsReader.complete(facts, libraryRoot: libraryRoot)
+            var complete = await MachineFactsReader.complete(
+                facts, libraryRoot: libraryRoot, probesScreenCapture: showsPanel)
             complete.silentPTZCameras = await MachineFactsReader.silentCameras(cameras)
             complete.recording = await MachineFactsReader.recordingFolder(
                 recordingFolder, chosen: recordingSettings.folderPath != nil, settings: recordingSettings)
@@ -311,7 +312,11 @@ enum MachineFactsReader {
     }
 
     /// Phần chậm, chạy ở nền: khoá trong Keychain (đọc tên, không đọc giá trị), mạng, đĩa, phông đã cài.
-    static func complete(_ captured: PreflightMachineFacts, libraryRoot: URL?) async -> PreflightMachineFacts {
+    /// `probesScreenCapture`: bạn vừa bấm Kiểm tra, được hỏi thẳng ScreenCaptureKit; tự kiểm lúc mở app thì không (mỗi lần
+    /// hỏi khi chưa có quyền làm macOS hiện hộp xin quyền, Phuoc 02/01/2027).
+    static func complete(
+        _ captured: PreflightMachineFacts, libraryRoot: URL?, probesScreenCapture: Bool = true
+    ) async -> PreflightMachineFacts {
         var facts = captured
         let stored = Set(await KeychainSecrets.storedNames())
         facts.missingInterpretationKeys = interpretationKeys.filter { !stored.contains($0) }
@@ -324,7 +329,7 @@ enum MachineFactsReader {
         }
         // Quyền vừa bật lúc app đang chạy: preflight của macOS còn trả "chưa có" tới khi mở lại app (Phuoc 30/12).
         if facts.needsScreenCapture && !facts.hasScreenCapturePermission {
-            facts.hasScreenCapturePermission = await ScreenCaptureAccess.confirm(userInitiated: true)
+            facts.hasScreenCapturePermission = await ScreenCaptureAccess.confirm(userInitiated: probesScreenCapture)
         }
         if let libraryRoot {
             // Hỏi ổ ở hàng đợi nền có hạn: ổ NAS treo không giữ phép kiểm mãi (dò lỗi 25/12, R4).

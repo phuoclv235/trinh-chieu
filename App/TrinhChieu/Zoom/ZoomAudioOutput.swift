@@ -2,6 +2,7 @@ import AVFoundation
 import CoreAudio
 import CoreModel
 import Foundation
+import QuartzCore
 import os
 
 /// Tiếng Zoom ra hội trường (TZ.13a, bản tối thiểu): nhận tiếng trộn của cả phòng từ Cầu nối (PCM 16 bit, 48 kHz,
@@ -50,6 +51,21 @@ final class ZoomAudioOutput: @unchecked Sendable {
     }
 
     private let ring = OSAllocatedUnfairLock(initialState: Ring())
+
+    /// Đo tiếng nhận về để kiểm bằng nhật ký (thử thật 2/1/2027: không biết tiếng về có chạy lại sau đổi phòng không).
+    private struct Meter {
+        var windowStart: CFTimeInterval = 0
+        var lastPacket: CFTimeInterval = 0
+        var peak: Float = 0
+        var sumSquares: Double = 0
+        var samples = 0
+        var packets = 0
+    }
+
+    private let meter = OSAllocatedUnfairLock(initialState: Meter())
+    /// Ngưng nhận lâu hơn mức này rồi có lại thì ghi một dòng "tiếng về chạy lại".
+    static let resumeGap: CFTimeInterval = 2
+    static let meterWindow: CFTimeInterval = 60
     private let logger = Logger(.zoom, "ZoomAudio")
     /// Hàng đợi mở, đóng bộ máy tiếng (các lệnh Core Audio có thể chờ lâu; không chạy trên luồng chính).
     private let engineQueue = DispatchQueue(label: "TrinhChieu.ZoomAudioOutput", qos: .userInitiated)
@@ -221,6 +237,8 @@ final class ZoomAudioOutput: @unchecked Sendable {
     func receive(_ pcm: Data, sampleRate: Int, channels: Int) {
         guard sampleRate == Int(Self.sampleRate), (1...2).contains(channels), pcm.count >= 2 * channels else { return }
         let frames = pcm.count / (2 * channels)
+        var peak: Float = 0
+        var sumSquares: Double = 0
         pcm.withUnsafeBytes { raw in
             let input = raw.bindMemory(to: Int16.self)
             ring.withLockUnchecked { ring in
@@ -231,6 +249,8 @@ final class ZoomAudioOutput: @unchecked Sendable {
                         value += Float(input[frame * channels + channel])
                     }
                     let sample = value / (32_768 * Float(channels))
+                    peak = max(peak, abs(sample))
+                    sumSquares += Double(sample * sample)
                     if ring.count == capacity {
                         ring.read = (ring.read + 1) % capacity
                         ring.count -= 1
@@ -244,6 +264,39 @@ final class ZoomAudioOutput: @unchecked Sendable {
                     ring.count -= drop
                 }
             }
+        }
+        measure(peak: peak, sumSquares: sumSquares, samples: frames)
+    }
+
+    /// Ghi nhật ký mỗi phút mức tiếng về (đỉnh, trung bình, số gói), và một dòng khi tiếng về có lại sau khi ngưng.
+    private func measure(peak: Float, sumSquares: Double, samples: Int) {
+        let now = CACurrentMediaTime()
+        let report = meter.withLock { meter -> (resumedAfter: Double?, minute: (Float, Double, Int)?) in
+            let gap = meter.lastPacket > 0 ? now - meter.lastPacket : 0
+            meter.lastPacket = now
+            if meter.windowStart == 0 { meter.windowStart = now }
+            meter.peak = max(meter.peak, peak)
+            meter.sumSquares += sumSquares
+            meter.samples += samples
+            meter.packets += 1
+            var minute: (Float, Double, Int)?
+            if now - meter.windowStart >= Self.meterWindow {
+                let rms = meter.samples > 0 ? (meter.sumSquares / Double(meter.samples)).squareRoot() : 0
+                minute = (meter.peak, rms, meter.packets)
+                meter = Meter(windowStart: now, lastPacket: now)
+            }
+            return (gap > Self.resumeGap ? gap : nil, minute)
+        }
+        if let gap = report.resumedAfter {
+            logger.info("Tiếng Zoom về chạy lại sau \(String(format: "%.1f", gap), privacy: .public) giây ngưng")
+        }
+        if let minute = report.minute {
+            let peakDB = 20 * log10(max(Double(minute.0), 1e-6))
+            let rmsDB = 20 * log10(max(minute.1, 1e-6))
+            let packets = minute.2
+            // giữ tiếng Việt: nhật ký
+            let text = String(format: "đỉnh %.1f dBFS, trung bình %.1f dBFS, %d gói", peakDB, rmsDB, packets)
+            logger.info("Tiếng Zoom về 1 phút: \(text, privacy: .public)")
         }
     }
 

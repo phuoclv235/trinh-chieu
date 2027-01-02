@@ -140,8 +140,7 @@ extension AppEnvironment {
         }
         let media = MediaID(value)
         guard let info = library.media[media] else { return false }
-        let layer: QuickMediaLayer = info.kind == .audio ? .audio : (info.role == .overlay ? .overlay : .background)
-        return pinQuickTarget(.media(media, layer: layer), at: index)
+        return pinQuickTarget(quickMediaTarget(info), at: index)
     }
 
     /// Ghim một đích vào vị trí tuyệt đối `index` (đã có thì dời tới đó). Trang đó đầy thì vào trang còn chỗ kế tiếp;
@@ -170,6 +169,16 @@ extension AppEnvironment {
             text: String(localized: "Trang này đã đủ 9 ô. Gỡ bớt một ô rồi kéo lại."), canUndo: false)
     }
 
+    /// Đổi nội dung của ô, giữ tên đặt riêng, hình, vị trí và phím tắt. Nội dung đã có ô khác: không đổi.
+    @discardableResult func replaceQuickTarget(_ id: UUID, with target: QuickTarget) -> Bool {
+        guard canEditQuickBoard, let board = library?.quickBoard else { return false }
+        if board.pinned.contains(where: { $0.id != id && QuickBoardEdit.sameTarget($0.target, target) }) {
+            return false
+        }
+        editQuickBoard { _ = $0.update(id) { $0.target = target } }
+        return true
+    }
+
     /// Thao tác nhanh của thư viện theo tên, để ghim.
     var quickMacroChoices: [Macro] {
         (library?.macros.values).map { $0.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
@@ -189,6 +198,31 @@ extension AppEnvironment {
                     ? keyLabel(.quickSlot(slot.index % QuickBoard.pageSize)) : nil,
                 quickItemID: slot.item.id)
         }
+    }
+
+    /// "Sửa ô ⌃n: <tên>" cho `⌘K`, mỗi ô ghim của trang đang mở một dòng.
+    func paletteQuickEditCommands() -> [PaletteCommand] {
+        guard canEditQuickBoard else { return [] }
+        return quickBoardAllSlots.filter { $0.isPinned && QuickBoard.page(of: $0.index) == quickBoardPage }.map {
+            slot in
+            let title = QuickBoardEdit.title(for: slot, environment: self)
+            let key = "\(slot.index % QuickBoard.pageSize + 1)"
+            return PaletteCommand(
+                id: .editQuickItem, title: UIText.s("Sửa ô ⌃%@: %@", key, "\(title)"),
+                keywords: ["sua o", "edit cell", "bang bam nhanh", "quick board \(title)"], quickItemID: slot.item.id)
+        }
+    }
+
+    /// Mở bảng Sửa ô của ô `id` (từ `⌘K`): đưa bảng về trang của ô rồi mở sau khi Bảng lệnh đóng.
+    @discardableResult func openQuickCellEditor(_ id: UUID) -> Bool {
+        guard let slot = quickBoardAllSlots.first(where: { $0.item.id == id && $0.isPinned }),
+            let page = QuickBoard.page(of: slot.index)
+        else { return false }
+        quickBoardPage = page
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            self?.editingQuickItemID = id
+        }
+        return true
     }
 
     /// Bấm ô theo mã ô (từ `⌘K`). Ô không còn hoặc mất đích: `false`.

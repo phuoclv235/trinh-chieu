@@ -1,6 +1,7 @@
 import AppKit
 import CoreModel
 import NodeSync
+import RenderEngine
 import SwiftUI
 
 /// Tấm kết quả: đang kiểm, sẵn sàng, hoặc các điểm cần xem gộp theo loại, nặng nhất lên đầu.
@@ -396,6 +397,7 @@ private struct PreflightGroupRow: View {
             environment.preflight.isPanelShown = false
             environment.nodes.standby.requestHandover(environment)
         case .openScreenCapturePrivacy:
+            ScreenCaptureAccess.expectGrant()
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
                 NSWorkspace.shared.open(url)
             }
