@@ -416,6 +416,8 @@ struct QuickSlotCard: View {
 
     /// Ô thấp hơn mức này thì không in nhãn (nhãn đè số).
     static let labelMinHeight: CGFloat = 34
+    /// Ô hẹp hơn mức này thì ẩn nhãn (phương án D: ô co giãn, ô hẹp chỉ còn số).
+    static let labelMinWidth: CGFloat = 56
     /// Ô hẹp hơn mức này thì bỏ biểu tượng lớp ở góc.
     static let tagMinWidth: CGFloat = 52
 
@@ -457,7 +459,7 @@ struct QuickSlotCard: View {
                 }
                 .allowsHitTesting(false)
             }
-            if height >= Self.labelMinHeight {
+            if height >= Self.labelMinHeight, width >= Self.labelMinWidth {
                 Text(verbatim: title.uppercased())
                     .font(.system(size: 9, weight: .semibold))
                     .kerning(0.2)
