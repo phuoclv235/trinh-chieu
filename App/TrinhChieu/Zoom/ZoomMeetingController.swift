@@ -549,7 +549,11 @@ import os
         }
         stage.setSwitching(roomSwitching)
         // Câu ô Zoom lúc chưa có hình: ghi nhật ký khi đổi, để kiểm quãng đổi phòng (vài giây) bằng nhật ký.
-        let detail = ZoomStatusText.detail(bridge.status, breakout: bridge.breakout)
+        // Ô Zoom chỉ hiện câu khi chưa có hình (`ZoomMeetingFrame`): ghi đúng điều người điều khiển thấy.
+        let shown = bridge.status != .receiving || speakerID == nil
+        // giữ tiếng Việt: nhật ký
+        let hidden = "(có hình, không hiện câu)"
+        let detail = shown ? ZoomStatusText.detail(bridge.status, breakout: bridge.breakout) : hidden
         if detail != loggedDetail {
             loggedDetail = detail
             logger.info("Ô Zoom: \(detail, privacy: .public)")
