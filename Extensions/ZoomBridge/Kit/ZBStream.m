@@ -1,6 +1,7 @@
 #import "ZBStream.h"
 #import <Accelerate/Accelerate.h>
 #import <QuartzCore/QuartzCore.h>
+#import <os/lock.h>
 
 static const NSInteger kPoolSize = 3;
 
@@ -16,7 +17,9 @@ static ZoomSDKResolution SDKResolution(int resolution) {
 
 @implementation ZBStream {
     ZoomSDKRenderer *_renderer;
+    /// Z20: `destroy` (luồng chính) gán nil trong khi `onRawDataReceived` (luồng SDK) đang đọc; đọc, ghi qua `_sinkLock`.
     ZBFrameSink _sink;
+    os_unfair_lock _sinkLock;
     NSArray<IOSurface *> *_pool;
     NSInteger _next;
     int _poolWidth, _poolHeight;
@@ -36,6 +39,7 @@ static ZoomSDKResolution SDKResolution(int resolution) {
     s->_targetID = targetID;
     s->_type = type;
     s->_resolution = resolution;
+    s->_sinkLock = OS_UNFAIR_LOCK_INIT;
     s->_sink = [sink copy];
     s->_renderer = renderer;
     vImage_YpCbCrPixelRange range = {16, 128, 235, 240, 235, 16, 240, 16};
@@ -69,7 +73,12 @@ static ZoomSDKResolution SDKResolution(int resolution) {
 }
 
 - (void)destroy {
+    // Nhả block ngoài khoá: huỷ block có thể chạy mã tuỳ ý, không giữ khoá lúc đó.
+    os_unfair_lock_lock(&_sinkLock);
+    ZBFrameSink old = _sink;
     _sink = nil;
+    os_unfair_lock_unlock(&_sinkLock);
+    old = nil;
     if (!_renderer) return;
     _renderer.delegate = nil;
     [_renderer unSubscribe];
@@ -83,9 +92,14 @@ static ZoomSDKResolution SDKResolution(int resolution) {
 
 /// Zoom dặn không làm việc nặng ở đây: chỉ đổi màu vào IOSurface (vImage, vài trăm micro giây ở 720p) rồi báo.
 - (void)onRawDataReceived:(ZoomSDKYUVRawDataI420 *)data {
+    os_unfair_lock_lock(&_sinkLock);
     ZBFrameSink sink = _sink;
+    os_unfair_lock_unlock(&_sinkLock);
     if (!data || !sink) return;
     int w = (int)data.getStreamWidth, h = (int)data.getStreamHeight;
+    // Z19: mặt phẳng I420 xếp sát theo bề rộng gốc: Y `w` byte một dòng, U và V `(w + 1) / 2`. Bề rộng lẻ (cửa sổ
+    // chia sẻ 1281 px) mà lấy bước dòng theo bề rộng đã làm chẵn thì mỗi dòng lệch một byte, hình xô chéo.
+    const size_t yStride = (size_t)w, cStride = (size_t)(w + 1) / 2;
     const uint8_t *y = (const uint8_t *)data.getYBuffer, *u = (const uint8_t *)data.getUBuffer,
                   *v = (const uint8_t *)data.getVBuffer;
     // Khung cỡ lạ (0, lẻ, quá lớn) hoặc thiếu mặt phẳng: bỏ, không sập.
@@ -115,9 +129,9 @@ static ZoomSDKResolution SDKResolution(int resolution) {
     _next = (_next + 1) % kPoolSize;
     IOSurface *surface = _pool[index];
     [surface lockWithOptions:0 seed:NULL];
-    vImage_Buffer yb = {(void *)y, (vImagePixelCount)h, (vImagePixelCount)w, (size_t)w};
-    vImage_Buffer ub = {(void *)u, (vImagePixelCount)h / 2, (vImagePixelCount)w / 2, (size_t)w / 2};
-    vImage_Buffer vb = {(void *)v, (vImagePixelCount)h / 2, (vImagePixelCount)w / 2, (size_t)w / 2};
+    vImage_Buffer yb = {(void *)y, (vImagePixelCount)h, (vImagePixelCount)w, yStride};
+    vImage_Buffer ub = {(void *)u, (vImagePixelCount)h / 2, (vImagePixelCount)w / 2, cStride};
+    vImage_Buffer vb = {(void *)v, (vImagePixelCount)h / 2, (vImagePixelCount)w / 2, cStride};
     vImage_Buffer out = {surface.baseAddress, (vImagePixelCount)h, (vImagePixelCount)w, (size_t)surface.bytesPerRow};
     // ARGB -> BGRA trong bộ nhớ: đảo thứ tự 4 kênh, alpha 255.
     const uint8_t permute[4] = {3, 2, 1, 0};
