@@ -242,7 +242,8 @@ struct CommandPalette: View {
         let settings = environment.settings.value
         let commands = PaletteShortcuts.resolve(
             Self.commands + environment.paletteLookCommands() + environment.paletteTemplateCommands()
-                + environment.paletteQuickBoardCommands() + environment.paletteMacroCommands()
+                + environment.paletteQuickBoardCommands() + environment.paletteQuickEditCommands()
+                + environment.paletteMacroCommands()
                 + environment.paletteLightCommands(),
             bindings: settings.effectiveKeyBindings)
         return Self.ranker.rank(
@@ -317,6 +318,7 @@ struct CommandPalette: View {
         case .look: return "rectangle.3.group"
         case .planTemplate: return "doc.on.doc"
         case .quickItem: return "square.grid.3x3"
+        case .editQuickItem: return "slider.horizontal.3"
         case .macro: return "bolt"
         case .lightScene: return "lightbulb"
         }
@@ -347,6 +349,7 @@ struct CommandPalette: View {
         case .look: return "Apply"
         case .planTemplate: return "Create"
         case .quickItem: return "Run"
+        case .editQuickItem: return "Edit"
         case .macro: return "Run"
         case .lightScene: return "Run"
         }

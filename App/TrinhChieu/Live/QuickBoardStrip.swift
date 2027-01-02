@@ -363,6 +363,17 @@ struct QuickSlotCard: View {
     static let tagMinWidth: CGFloat = 52
 
     private var keyNumber: Int { slot.index % QuickBoard.pageSize + 1 }
+
+    /// Bảng Sửa ô mở từ chuột phải hay từ `⌘K` ("Sửa ô ⌃n: …").
+    private var editorShown: Binding<Bool> {
+        Binding(
+            get: { isEditing || environment.editingQuickItemID == slot.item.id },
+            set: { shown in
+                guard !shown else { return }
+                isEditing = false
+                if environment.editingQuickItemID == slot.item.id { environment.editingQuickItemID = nil }
+            })
+    }
     private var appearance: QuickAppearance? { slot.item.appearance }
     private var tones: QuickTones { QuickTones(hex: appearance?.color) }
 
@@ -431,10 +442,10 @@ struct QuickSlotCard: View {
         }
         .contextMenu { menu }
         .help(Text(verbatim: helpText(title)))
-        .popover(isPresented: $isEditing, arrowEdge: .bottom) {
-            QuickCellEditor(itemID: slot.item.id) { isEditing = false }
+        .popover(isPresented: editorShown, arrowEdge: .bottom) {
+            QuickCellEditor(itemID: slot.item.id) { editorShown.wrappedValue = false }
         }
-        .onChange(of: isEditing) { _, open in
+        .onChange(of: editorShown.wrappedValue) { _, open in
             if !open { QuickPopoverFocus.release() }
         }
         .accessibilityElement(children: .ignore)

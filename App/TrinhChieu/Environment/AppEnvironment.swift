@@ -853,6 +853,9 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         return result
     }
 
+    /// Ô Bảng bấm nhanh đang mở bảng Sửa ô từ `⌘K` (ô tự mở bảng nổi khi mã khớp, đóng thì về `nil`).
+    var editingQuickItemID: UUID?
+
     /// Trang Bảng bấm nhanh đang mở (0 đến 3; Phuoc 2027-01-01 "Ở trang nào thì bấm phím tắt ứng với trang đó"): `⌃1`
     /// đến `⌃9` bấm ô của trang này. Nhớ theo máy.
     var quickBoardPage: Int =
