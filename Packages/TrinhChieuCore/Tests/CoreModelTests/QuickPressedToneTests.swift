@@ -24,8 +24,20 @@ struct QuickPressedToneTests {
         for color in hard {
             let toned = QuickPressedTone.tone(color)
             let number = QuickPressedTone.number(dominant: color)
-            // Mức AA của WCAG cho chữ lớn là 3:1, chữ thường 4,5:1; nền trắng ép tối là ca khó nhất (khoảng 6,2:1).
+            // Mức AA của WCAG cho chữ lớn là 3:1, chữ thường 4,5:1; nền trắng ép tối là ca khó nhất (khoảng 5,3:1).
             #expect(QuickPressedTone.contrast(number, toned) >= 4.5)
+        }
+    }
+
+    /// Hoa văn dày (xen trắng và màu gắt từng điểm ảnh): số theo sắc chủ đạo của cả hình vẫn đọc rõ trên điểm ảnh sáng
+    /// nhất sau khi ép, kể cả khi chưa làm nhoè.
+    @Test func numberReadsOnDensePattern() {
+        let pattern: [RGB] = (0..<64).map { index in
+            [(1, 1, 1), (0.95, 0.1, 0.1), (1, 0.9, 0.1), (0.1, 0.2, 0.95)][index % 4]
+        }
+        let number = QuickPressedTone.number(dominant: QuickPressedTone.dominant(pattern))
+        for color in pattern {
+            #expect(QuickPressedTone.contrast(number, QuickPressedTone.tone(color)) >= 4.5)
         }
     }
 

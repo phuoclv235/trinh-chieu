@@ -14,7 +14,7 @@ public enum QuickPressedTone {
     public static let lightnessFloor = 0.1
     public static let lightnessRange = 0.2
     /// Số phím: độ sáng và độ rực (so với sắc chủ đạo, đã chặn ở 0,5).
-    public static let numberLightness = 0.86
+    public static let numberLightness = 0.8
     public static let numberSaturationScale = 0.22
 
     /// Ép một màu về dải tối, giữ sắc.

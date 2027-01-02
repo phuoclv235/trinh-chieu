@@ -490,13 +490,19 @@ struct QuickSlotCard: View {
     }
 
     /// Số phím lớn dập giữa ô, kiểu Ép tối (Phuoc chọn 2027-01-02, mẫu `so-dap-moi` hướng 1): hình ô đã ép về dải
-    /// tối, số sáng ngả theo sắc chủ đạo của hình, dập bằng bóng tối ở mép trên và đường sáng mờ ở mép dưới.
+    /// tối, số sáng ngả theo sắc chủ đạo của hình. Dập chìm: bóng trong ở mép trên của nét chữ (mặt chữ như bị ấn
+    /// xuống dưới mặt ô) và đường sáng mờ ngoài mép dưới. Ô đang lên: số thường mờ đi để nhịp thở (số trắng, hình tối)
+    /// khác hẳn các ô khác.
     private var number: some View {
         Text(verbatim: "\(keyNumber)")
             .font(.system(size: numberSize, weight: .heavy))
-            .foregroundStyle(numberColor)
-            .shadow(color: .black.opacity(0.6), radius: 0, x: 0, y: -1.3)
-            .shadow(color: .white.opacity(0.3), radius: 0, x: 0, y: 1)
+            .foregroundStyle(
+                numberColor.shadow(
+                    .inner(color: .black.opacity(0.8), radius: 0.8, x: 0, y: max(1.2, numberSize * 0.045)))
+            )
+            .shadow(color: .black.opacity(0.35), radius: 0, x: 0, y: -1)
+            .shadow(color: .white.opacity(0.22), radius: 0, x: 0, y: 1)
+            .opacity(slot.isActive ? 0.45 : 1)
             .offset(y: -height * 0.06)
             .accessibilityHidden(true)
     }
@@ -504,7 +510,7 @@ struct QuickSlotCard: View {
     /// Mặt sáng của nhịp thở: hình tối lại, số trắng phát quang cam, viền cam sáng hơn.
     private var pulseFace: some View {
         ZStack {
-            Color.black.opacity(0.55)
+            Color.black.opacity(0.7)
             Text(verbatim: "\(keyNumber)")
                 .font(.system(size: numberSize, weight: .heavy))
                 .foregroundStyle(.white)
