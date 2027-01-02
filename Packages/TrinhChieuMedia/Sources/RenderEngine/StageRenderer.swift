@@ -76,9 +76,11 @@ public final class StageRenderer: @unchecked Sendable {
     }
 
     /// Xoá `target` thành trong suốt rồi vẽ `tiles` (khung tiêu điểm trên cùng). Không gọi đồng thời từ hai luồng.
-    /// `clip`: vùng được vẽ (điểm ảnh của `target`).
+    /// `clip`: vùng được vẽ (điểm ảnh của `target`). `snapshot`: khung Sân khấu đóng băng lúc đổi phòng
+    /// (``ZoomSwitchHold``), phủ lên trên cùng cả mặt với độ đục `snapshotOpacity` để chuyển mờ.
     public func encode(
-        _ tiles: [Tile], into target: any MTLTexture, clip: PixelRect, commandBuffer: any MTLCommandBuffer
+        _ tiles: [Tile], into target: any MTLTexture, clip: PixelRect, commandBuffer: any MTLCommandBuffer,
+        snapshot: (any MTLTexture)? = nil, snapshotOpacity: Float = 0
     ) {
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = target
@@ -96,6 +98,11 @@ public final class StageRenderer: @unchecked Sendable {
         let ordered = tiles.filter { !$0.visual.isFocus } + tiles.filter(\.visual.isFocus)
         for tile in ordered {
             draw(tile, encoder: encoder, targetSize: size)
+        }
+        if let snapshot, snapshotOpacity > 0.002 {
+            compositor.drawQuad(
+                encoder, texture: snapshot, rect: CGRect(origin: .zero, size: size), targetSize: size,
+                opacity: min(snapshotOpacity, 1))
         }
         encoder.endEncoding()
     }
