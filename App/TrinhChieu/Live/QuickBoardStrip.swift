@@ -124,7 +124,10 @@ struct QuickBoardStrip: View {
                 QuickAddCell(position: page * QuickBoard.pageSize + slots.count, width: width, height: height)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // `minWidth: 0`: khung theo bề rộng được đưa xuống, không theo tổng bề rộng ô. Thiếu nó, khung không bao giờ hẹp
+        // hơn hàng ô vừa dựng, nên giãn khung Media ra rồi thu lại thì bề rộng đo được vẫn giữ số lớn, ô không co và ô cuối
+        // bị đẩy ra ngoài (Phuoc 02/01 19:00).
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .frame(height: height)
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
