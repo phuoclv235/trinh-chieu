@@ -12,8 +12,15 @@ extension AppEnvironment {
     var canShowZoomRibbon: Bool { zoomMeeting.isInMeeting }
 
     /// Bật hoặc gỡ dải. Lõi bỏ qua khi chưa vào phòng bằng Cầu nối (`.ignored(.notFound)`).
+    ///
+    /// Một lần bấm là dải lên, kể cả khi lớp Zoom chưa lên màn (LED F4 tắt; Phuoc chọn 2027-01-01): nguồn Sân khấu
+    /// chỉ có trong danh sách nguồn sau lần bấm F4 đầu, nên đăng ký nó trước khi gửi lệnh. Đang Tập dượt thì lõi vẫn
+    /// giữ LED thật như mọi lệnh khác.
     @discardableResult
     func setZoomRibbon(_ on: Bool) -> Bool {
+        if on, zoomMeeting.isInMeeting, content?.inputs[.zoomFeed(.stage)] == nil {
+            content?.inputs[.zoomFeed(.stage)] = InputRef(id: .zoomFeed(.stage))
+        }
         let applied = send(.setZoomRibbon(on)) == .applied
         syncZoomRibbon()
         return applied
