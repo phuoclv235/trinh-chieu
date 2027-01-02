@@ -5,9 +5,10 @@ import Foundation
 // vùng khuất (tuỳ chọn)"; "Cho phép điều chỉnh độ to nhỏ của khung hình"). Đặc tả:
 // `plans/giai-doan-2/TB.6-dai-zoom-duoi-led.md`.
 //
-// Dải là một kiểu hiện của lớp Zoom: người dự Zoom thành một hàng khung nhỏ ngay trên phần khuất, chữ trang chiếu co
-// lên trên để không bị che. Tệp này thuần: kiểu dải (lưu theo máy), chỗ đặt dải trên đầu ra, và chuyển động của các
-// khung (hàm thuần của thời gian, bộ dựng ở App chỉ gọi ``ZoomRibbonReel/visuals(at:)``).
+// Dải là một kiểu hiện của lớp Zoom: người dự Zoom thành một hàng khung nhỏ, mặc định ngay trên phần khuất, kéo tới
+// chỗ khác được bằng Chỉnh vị trí (khối "Dải Zoom", nhớ theo Cảnh). Dải nằm đè, chữ trang chiếu giữ nguyên cỡ. Tệp này
+// thuần: kiểu dải (lưu theo máy), chỗ đặt dải trên đầu ra, và chuyển động của các khung (hàm thuần của thời gian, bộ
+// dựng ở App chỉ gọi ``ZoomRibbonReel/visuals(at:)``).
 
 /// Dải chạy thế nào khi đông hơn chỗ.
 public enum ZoomRibbonMotion: String, Sendable, Hashable, Codable, CaseIterable {
@@ -73,7 +74,8 @@ public struct ZoomRibbonStyle: Sendable, Hashable, Codable {
         didSet { pageSeconds = Self.clamp(pageSeconds, Self.pageSecondsRange, fallback: 8) }
     }
     /// Dải nâng lên bao nhiêu so với chỗ mặc định, ``liftRange`` (Phuoc 2026-12-24: "xê lên dịch xuống của dải").
-    /// Dải không bao giờ ra khỏi mép trên màn.
+    /// Dải không bao giờ ra khỏi mép trên màn. Từ 2026-12-31 chỉ dùng cho Cảnh chưa chỉnh khối "Dải Zoom" (đọc tệp cũ):
+    /// giao diện kéo dải tự do bằng Vị trí trực tiếp.
     public var lift: Double {
         didSet { lift = Self.clamp(lift, Self.liftRange, fallback: 0) }
     }
@@ -129,44 +131,95 @@ public struct ZoomRibbonStyle: Sendable, Hashable, Codable {
     }
 }
 
-/// Chỗ của dải trên một đầu ra và vùng xem chính còn lại cho chữ.
+/// Chỗ của dải trên một đầu ra. Dải luôn nằm đè: chữ, phụ đề, đếm ngược giữ nguyên vùng xem chính (Phuoc 2026-12-31:
+/// "Dải Zoom có thể thay đổi vị trí như lớp Zoom và khi bật thì không bóp lớp khác", chọn A "Luôn đè"; mẫu
+/// `design/zoom-ribbon-move.html`). Trước đó dải ở nửa dưới màn làm chữ co lên trên dải.
 public struct ZoomRibbonPlacement: Sendable, Hashable {
     /// Lề trái phải và lề dưới khi tràn xuống phần khuất, theo bề rộng (lề ngang) và chiều cao (lề dưới) khung vẽ.
     public static let sideMargin = 0.02
     public static let bottomMargin = 0.02
-    /// Khoảng hở giữa dải với phần khuất và với chữ, theo chiều cao khung vẽ.
+    /// Khoảng hở giữa dải với phần khuất, theo chiều cao khung vẽ.
     public static let gap = 0.025
+    /// Mép dưới khối cách đáy vùng xem chính dưới mức này (theo chiều cao vùng) thì coi là chạm đáy: "Cho tràn" kéo dải
+    /// xuống sát đáy màn. Nhỏ hơn bước phím mũi tên (0,5%) để một lần ↑ là dải rời đáy (thử tay PR 700); kéo chuột đã
+    /// có hút mép ở ``LivePlacementSnap``.
+    public static let bottomSnap = 0.001
 
     /// Khung dải trên khung vẽ của đầu ra.
     public let band: PixelRect
-    /// Vùng xem chính cho chữ, phụ đề, đếm ngược: phần khuất cộng phần dải chiếm. Dải nằm gọn trong phần khuất thì
-    /// đúng bằng vùng xem chính cũ (chữ giữ cỡ).
-    public let textArea: ViewingArea
 
-    public init(band: PixelRect, textArea: ViewingArea) {
+    public init(band: PixelRect) {
         self.band = band
-        self.textArea = textArea
     }
 
-    /// Dải trên khung vẽ `canvas` có vùng xem chính `area`.
-    public static func make(canvas: PixelSize, area: ViewingArea, style: ZoomRibbonStyle) -> ZoomRibbonPlacement {
+    /// Dải trên khung vẽ `canvas` có vùng xem chính `area`. `placement` là Vị trí trực tiếp của dải ở Cảnh đang dùng
+    /// (khối "Dải Zoom" của Chỉnh vị trí, toạ độ đơn vị theo vùng xem chính); `nil` thì dải ở chỗ mặc định của kiểu
+    /// (rộng hết màn trừ lề, sát trên phần khuất, nâng theo ``ZoomRibbonStyle/lift``).
+    public static func make(
+        canvas: PixelSize, area: ViewingArea, style: ZoomRibbonStyle, placement: LivePlacement? = nil
+    ) -> ZoomRibbonPlacement {
         let width = max(canvas.width, 1)
         let height = max(canvas.height, 1)
-        let safeBottom = area.rect(in: canvas).height
-        let gap = (height * gap).rounded()
-        let bandHeight = (height * style.tileHeight).rounded()
-        let bottom = defaultBottom(canvas: canvas, area: area, style: style) - (height * style.lift).rounded()
-        let side = (width * sideMargin).rounded()
-        let band = PixelRect(
-            x: side, y: max(bottom - bandHeight, 0), width: max(width - side * 2, 1), height: bandHeight)
-        // Dải ở nửa dưới vùng xem chính: chữ lùi lên trên dải. Dải nâng lên nửa trên thì chữ giữ vùng cũ (dải nằm đè),
-        // không để chữ bị ép vào một khe hẹp trên đầu màn.
-        guard band.y + band.height / 2 >= safeBottom / 2 else {
-            return ZoomRibbonPlacement(band: band, textArea: area)
+        guard let placement else {
+            let bandHeight = (height * style.tileHeight).rounded()
+            let bottom = defaultBottom(canvas: canvas, area: area, style: style) - (height * style.lift).rounded()
+            let side = (width * sideMargin).rounded()
+            return ZoomRibbonPlacement(
+                band: PixelRect(
+                    x: side, y: max(bottom - bandHeight, 0), width: max(width - side * 2, 1), height: bandHeight))
         }
-        let textBottom = min(safeBottom, band.y - gap)
-        let inset = (height - textBottom) / height
-        return ZoomRibbonPlacement(band: band, textArea: ViewingArea(bottomInset: max(inset, area.bottomInset)))
+        let areaRect = area.rect(in: PixelSize(width: width, height: height))
+        let frame = placement.frame
+        // Cao: khung người dự đọc được trên LED (``ZoomRibbonStyle/tileHeightRange``); rộng: ít nhất một khung 16:9.
+        let range = ZoomRibbonStyle.tileHeightRange
+        let bandHeight = min(max(frame.height * areaRect.height, height * range.lowerBound), height * range.upperBound)
+            .rounded()
+        let bandWidth = min(max(frame.width * areaRect.width, bandHeight * ZoomRibbonReel.tileAspect), width).rounded()
+        let x = min(max(areaRect.x + frame.x * areaRect.width, 0), width - bandWidth).rounded()
+        var y = areaRect.y + frame.y * areaRect.height
+        let touchesBottom = frame.y + frame.height >= 1 - bottomSnap
+        if placement.bleed, touchesBottom {
+            y = height - (height * bottomMargin).rounded() - bandHeight
+        } else {
+            let floor = placement.bleed ? height : areaRect.y + areaRect.height
+            y = min(max(y, 0), max(floor - bandHeight, 0))
+        }
+        return ZoomRibbonPlacement(band: PixelRect(x: x, y: y.rounded(), width: bandWidth, height: bandHeight))
+    }
+
+    /// Dải `band` che lên chữ trang chiếu của cảnh `scene` (khối chữ của lớp Trang chiếu cắt khung dải). Chế độ Chỉnh
+    /// vị trí báo vàng ở màn điều khiển, không có gì lên LED.
+    public static func covers(text scene: RenderScene, band: PixelRect) -> Bool {
+        scene.layers.contains { layer in
+            layer.kind == .slide
+                && layer.items.contains { item in
+                    guard case .text(let block, let frame) = item, !block.string.isEmpty else { return false }
+                    let ink = inkFrame(block, in: frame)
+                    return ink.x < band.x + band.width && band.x < ink.x + ink.width
+                        && ink.y < band.y + band.height && band.y < ink.y + ink.height
+                }
+        }
+    }
+
+    /// Phần có chữ ước lượng trong khung chữ (thử tay PR 700: khung chữ của Mẫu trình bày thường cao gần hết màn, so cả
+    /// khung thì dải nằm dưới dòng chữ vẫn bị báo che). Số dòng theo xuống dòng và bề rộng ước (mỗi ký tự ~0,55 cỡ chữ),
+    /// cao mỗi dòng `fontSize × lineHeight`, canh theo canh dọc của kiểu; không biết cỡ co thì dùng cỡ gốc, nên ước lượng
+    /// chỉ lớn hơn chữ thật (không bỏ sót chỗ che). Bề ngang giữ cả khung.
+    static func inkFrame(_ block: TextBlock, in frame: PixelRect) -> PixelRect {
+        let size = max(block.style.fontSize, 1)
+        let charsPerLine = max(frame.width / (size * 0.55), 1)
+        var lines = block.string.split(separator: "\n", omittingEmptySubsequences: false).reduce(0.0) { total, line in
+            total + max((Double(line.count) / charsPerLine).rounded(.up), 1)
+        }
+        if let maxLines = block.maxLines, maxLines > 0 { lines = min(lines, Double(maxLines)) }
+        let height = min(lines * size * max(block.style.lineHeight, 1), frame.height)
+        let y: Double
+        switch block.style.verticalAlignment {
+        case .top: y = frame.y
+        case .middle: y = frame.y + (frame.height - height) / 2
+        case .bottom: y = frame.y + frame.height - height
+        }
+        return PixelRect(x: frame.x, y: y, width: frame.width, height: height)
     }
 
     /// Đáy dải khi chưa nâng (điểm ảnh khung vẽ): sát trên phần khuất, hay sát đáy màn khi tràn.
@@ -175,20 +228,6 @@ public struct ZoomRibbonPlacement: Sendable, Hashable {
         let safeBottom = area.rect(in: canvas).height
         return style.entersBlindZone
             ? height - (height * bottomMargin).rounded() : safeBottom - (height * gap).rounded()
-    }
-
-    /// Kiểu dải để dải có mép trên `top` và cao `bandHeight` (điểm ảnh khung vẽ): chế độ Chỉnh vị trí kéo dải lên
-    /// xuống, kéo mép trên dưới để đổi độ cao. Ngoài khoảng cho phép thì kẹp.
-    public static func style(
-        _ style: ZoomRibbonStyle, top: Double, bandHeight: Double, canvas: PixelSize, area: ViewingArea
-    ) -> ZoomRibbonStyle {
-        let height = max(canvas.height, 1)
-        var result = style
-        result.tileHeight = bandHeight / height
-        let actualHeight = (height * result.tileHeight).rounded()
-        let bottom = defaultBottom(canvas: canvas, area: area, style: result)
-        result.lift = (bottom - (top + actualHeight)) / height
-        return result
     }
 }
 

@@ -207,7 +207,7 @@ enum StandbyMasterToken {
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: AnyObject?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        let status = KeychainGate.copyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound { return .missing }
         guard status == errSecSuccess, let data = result as? Data else { return .unavailable }
         let token = String(decoding: data, as: UTF8.self)
@@ -215,10 +215,10 @@ enum StandbyMasterToken {
     }
 
     private static func blockingAdd(_ token: String) -> Bool {
-        SecItemDelete(base as CFDictionary)
+        KeychainGate.delete(base as CFDictionary)
         var item = base
         item[kSecValueData as String] = Data(token.utf8)
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+        return KeychainGate.add(item as CFDictionary, nil) == errSecSuccess
     }
 }

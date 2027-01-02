@@ -48,6 +48,8 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
     @ObservationIgnored let zoomAudio = ZoomAudioOutput()
     /// Sân khấu đang tản ra trước khi rời LED (`F4`), chặn bấm lại giữa chừng.
     @ObservationIgnored var zoomStageLeaving = false
+    /// ``RibbonSample``: đã đặt khối Dải Zoom theo `TC_DIAG_RIBBON_FRAME` (chỉ lần đầu).
+    @ObservationIgnored var ribbonSampleFrameApplied = false
     /// Dải tua dưới khung LED (T1.24): lớp người dùng chọn để tua; `nil` thì tự chọn (Clip, Nền, Lớp phủ, Âm thanh).
     var transportChoice: TransportLayer?
     /// Đích tua đang gộp từ lệnh tua bước (chưa gửi): dải tua hiện kim mờ ở đó.
@@ -849,6 +851,7 @@ enum WorkspaceMode: String, CaseIterable, Sendable {
         nodes.setAudioRehearsal(rehearsal)
         updateZoomAudio()
         refreshClipAudioForZoom()
+        syncZoomRibbonSize()
         diagnostics.context.set(rehearsal: rehearsal, showing: isShowingOnProgram)
         return result
     }

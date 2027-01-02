@@ -59,3 +59,5 @@ Packages/TrinhChieuCore/Sources/NodeSync/NodeSimulationFarLink.swift
 Packages/TrinhChieuMedia/Sources/ProbeApp/
 Packages/TrinhChieuMedia/Sources/SpeechProbe/
 Packages/TrinhChieuMedia/Sources/SpeechProbeKit/
+# Dữ liệu mẫu chỉ có ở bản Debug (chụp kiểm giao diện, 2027-01-02)
+App/TrinhChieu/Diagnostics/ZoomRoomsSample.swift

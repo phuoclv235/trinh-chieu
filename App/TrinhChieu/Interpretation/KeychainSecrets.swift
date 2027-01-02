@@ -51,20 +51,20 @@ struct KeychainSecrets: SecretProviding {
         ]
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            SecItemDelete(base as CFDictionary)
+            KeychainGate.delete(base as CFDictionary)
             var probe = base
             probe[kSecAttrService as String] = probeService
-            SecItemDelete(probe as CFDictionary)
+            KeychainGate.delete(probe as CFDictionary)
             store.withLock { $0.known[name] = .some(nil) }
             return true
         }
         let data = Data(trimmed.utf8)
-        var status = SecItemUpdate(base as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        var status = KeychainGate.update(base as CFDictionary, [kSecValueData as String: data] as CFDictionary)
         if status == errSecItemNotFound {
             var item = base
             item[kSecValueData as String] = data
             item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            status = SecItemAdd(item as CFDictionary, nil)
+            status = KeychainGate.add(item as CFDictionary, nil)
         }
         let saved = status == errSecSuccess
         store.withLock { $0.known[name] = saved ? .some(trimmed) : nil }
@@ -119,7 +119,8 @@ struct KeychainSecrets: SecretProviding {
             kSecMatchLimit as String: kSecMatchLimitOne,
         ]
         var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data else {
+        guard KeychainGate.copyMatching(query as CFDictionary, &result) == errSecSuccess, let data = result as? Data
+        else {
             return nil
         }
         let value = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -141,7 +142,7 @@ struct KeychainSecrets: SecretProviding {
             kSecReturnAttributes as String: true, kSecMatchLimit as String: kSecMatchLimitAll,
         ]
         var result: AnyObject?
-        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+        guard KeychainGate.copyMatching(query as CFDictionary, &result) == errSecSuccess,
             let items = result as? [[String: Any]]
         else { return [] }
         return items.compactMap { $0[kSecAttrAccount as String] as? String }
@@ -315,7 +316,7 @@ enum KeychainItemRead: Sendable, Equatable {
             kSecMatchLimit as String: kSecMatchLimitOne,
         ]
         var result: AnyObject?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        let status = KeychainGate.copyMatching(query as CFDictionary, &result)
         switch status {
         case errSecSuccess:
             guard let data = result as? Data else { return .unavailable }

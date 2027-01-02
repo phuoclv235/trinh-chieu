@@ -78833,6 +78833,127 @@
         }
       }
     },
+    "Dưới phải": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom right"
+          }
+        }
+      }
+    },
+    "Dưới trái": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom left"
+          }
+        }
+      }
+    },
+    "Dải Zoom nhớ theo từng Cảnh trên máy này, không ghi vào tệp Cảnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Zoom strip position is remembered per Look on this Mac and is not saved into the Look file"
+          }
+        }
+      }
+    },
+    "Dải đang che chữ trang chiếu: kéo dải lên đỉnh hay thu hẹp sang góc.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The strip is covering slide text: drag it to the top or narrow it into a corner."
+          }
+        }
+      }
+    },
+    "Dời dải, đổi bề rộng: Chỉnh vị trí ⌃⌘K, kéo khối Dải Zoom trên khung LED.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To move the strip or change its width: Adjust position ⌃⌘K, then drag the Zoom strip block on the LED preview."
+          }
+        }
+      }
+    },
+    "Giữa hẹp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Narrow center"
+          }
+        }
+      }
+    },
+    "Đáy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom"
+          }
+        }
+      }
+    },
+    "Đỉnh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top"
+          }
+        }
+      }
+    },
+    "Đỉnh phải": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top right"
+          }
+        }
+      }
+    },
+    "Gỡ Dải Zoom khỏi LED: hàng khung người dự nằm đè trên LED, chữ trang chiếu giữ nguyên (⌃⌘U)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the Zoom strip from the LED: a row of attendee tiles over the LED wall, slide text stays as is (⌃⌘U)"
+          }
+        }
+      }
+    },
+    "Đưa Dải Zoom lên LED: hàng khung người dự nằm đè trên LED, chữ trang chiếu giữ nguyên (⌃⌘U)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the Zoom strip on the LED: a row of attendee tiles over the LED wall, slide text stays as is (⌃⌘U)"
+          }
+        }
+      }
+    },
     "Bấm lần nữa": {
       "extractionState": "manual",
       "localizations": {
