@@ -8,8 +8,8 @@ import SwiftUI
 ///
 /// Một hàng đầu khung với bốn ngăn Nền, Clip, Lớp phủ, Âm thanh. Mỗi ảnh, video thuộc đúng một ngăn
 /// (``MediaAssetInfo/role``, chưa xếp thì theo ngăn gợi ý); bấm thẻ là lên đúng lớp của ngăn, chữ trên màn giữ nguyên.
-/// Dưới đầu khung là dải Bảng bấm nhanh (`⌃1` đến `⌃9`, TD.7), chung cho mọi ngăn. Bên trái là cột Danh sách phát
-/// (T1.21), đếm theo ngăn đang mở.
+/// Bảng bấm nhanh là khay riêng ngay trên khay này (``QuickBoardStrip``, Phuoc chốt 2027-01-02). Bên trái là cột Danh
+/// sách phát (T1.21), đếm theo ngăn đang mở.
 struct MediaPanel: View {
     /// Khung đang nhận phím (``LivePaneKey``): ô chọn bằng phím có viền cam.
     var hasKeys = false
@@ -208,7 +208,6 @@ struct MediaPanel: View {
             if missingOnly && !isSearching && !inputsOpen {
                 missingBar
             }
-            QuickBoardStrip()
             if isSearching {
                 EverythingResults(
                     result: everything, related: related, searchesMeaning: $searchesMeaning,

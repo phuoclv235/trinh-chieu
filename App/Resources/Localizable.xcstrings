@@ -79040,6 +79040,39 @@
           }
         }
       }
+    },
+    "Mở Bảng bấm nhanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand quick board"
+          }
+        }
+      }
+    },
+    "Gập Bảng bấm nhanh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapse quick board"
+          }
+        }
+      }
+    },
+    "Ô %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cells %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
