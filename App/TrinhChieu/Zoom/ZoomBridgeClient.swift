@@ -121,6 +121,9 @@ import os
     @ObservationIgnored private var policy = ZoomBridgeRestartPolicy()
     @ObservationIgnored private var watchdog: Task<Void, Never>?
     @ObservationIgnored private var joinDeadline: Task<Void, Never>?
+    /// Lần vào phòng này đã tự thử lại sau quá hạn chưa (thử thật 2/1/2027: SDK kẹt ở Connecting, không mã lỗi, khi vào
+    /// lại ít phút sau khi rời hay lần đầu sau khi cài gói Cầu nối mới). Đặt lại mỗi lần người điều khiển bấm Vào.
+    @ObservationIgnored private var timeoutRetried = false
     @ObservationIgnored private var restartTask: Task<Void, Never>?
     /// Hạn chờ trả lời của lệnh Tiêu điểm phòng Zoom.
     @ObservationIgnored private var roomSpotlightDeadline: Task<Void, Never>?
@@ -159,6 +162,7 @@ import os
     func join(meeting number: String, passcode: String) {
         meeting = (number, passcode)
         policy.reset()
+        timeoutRetried = false
         restartTask?.cancel()
         Task { await connectAndJoin() }
     }
@@ -497,8 +501,20 @@ import os
             try? await Task.sleep(for: timing.joinTimeout)
             guard let self, !Task.isCancelled, self.generation == current else { return }
             if self.status == .joining || self.status == .reconnecting(attempt: self.policy.attempts) {
-                self.logger.error("Cầu nối Zoom: vào phòng quá hạn")
                 self.lastSessionClean = false
+                if !self.timeoutRetried, self.meeting != nil {
+                    // Quá hạn lần đầu: thử lại một lần bằng Cầu nối mới (SDK sạch) trước khi báo lỗi.
+                    self.timeoutRetried = true
+                    self.logger.error("Cầu nối Zoom: vào phòng quá hạn, thử lại một lần bằng Cầu nối mới")
+                    // Cắt kết nối trước khi giết tiến trình: tin mất kết nối của Cầu nối cũ khi đó mang thế hệ cũ, không bị
+                    // tính là sập (``lost(generation:)``).
+                    let pid = self.connection?.processIdentifier ?? 0
+                    self.tearDown()
+                    if pid > 0, pid != getpid() { kill(pid, SIGKILL) }
+                    Task { await self.connectAndJoin() }
+                    return
+                }
+                self.logger.error("Cầu nối Zoom: vào phòng quá hạn")
                 self.send(.leave)
                 self.meeting = nil
                 self.status = .failed(.timedOut)
