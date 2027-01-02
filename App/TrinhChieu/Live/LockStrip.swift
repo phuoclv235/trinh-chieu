@@ -5,6 +5,8 @@ import SwiftUI
 /// - dòng giải thích khi một thao tác bị chặn, hiện ``LockFeedback/hintDuration`` giây rồi tự ẩn;
 /// - lời nhắc lúc tới giờ nhóm mà chưa khoá, có nút "Khoá" và "Bỏ qua", tự ẩn sau ``reminderDuration`` giây,
 ///   không bao giờ tự khoá.
+/// Nổi trên vùng làm việc thành khối gọn giữa mép trên (`MainWindow`), không đẩy bố cục xuống; dòng giải thích
+/// không nhận chuột, lời nhắc chỉ nhận chuột trên chính khối của nó.
 /// Chỉ đọc trạng thái, không chặn luồng chính; `TimelineView` thức đúng lúc dòng giải thích hết hạn, còn lại 15 giây một lần.
 struct LockStrip: View {
     @Environment(AppEnvironment.self) private var environment
@@ -53,12 +55,12 @@ private struct LockHintLine: View {
             Text("để mở khoá.")
                 .font(Typography.control)
                 .foregroundStyle(Palette.text2)
-            Spacer(minLength: 0)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 14)
         .frame(height: 30)
-        .background(Palette.bgRaised)
-        .overlay(alignment: .bottom) { Hairline() }
+        .floatingStripBackground()
+        // Chỉ để đọc: không nuốt cú bấm vào nút bên dưới.
+        .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("Đang khoá khi đang nhóm. Bấm Command L để mở khoá."))
     }
@@ -83,7 +85,7 @@ private struct LockReminderLine: View {
                 + Text("Khoá khi đang nhóm?").font(Typography.control)
                 .foregroundStyle(Palette.text3))
                 .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize()
             Button {
                 environment.toggleShowLock()
             } label: {
@@ -105,7 +107,6 @@ private struct LockReminderLine: View {
         .padding(.trailing, 12)
         .padding(.vertical, 4)
         .frame(minHeight: 38)
-        .background(Palette.bgRaised)
         .overlay(alignment: .bottom) {
             GeometryReader { proxy in
                 Rectangle()
@@ -114,6 +115,7 @@ private struct LockReminderLine: View {
             }
             .frame(height: 2)
         }
+        .floatingStripBackground()
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Nhắc khoá chương trình"))
         .task(id: planID) {
@@ -126,5 +128,18 @@ private struct LockReminderLine: View {
             guard !Task.isCancelled else { return }
             environment.lockFeedback.dismissReminder(for: planID)
         }
+    }
+}
+
+extension View {
+    /// Khối nổi của dải khoá: nền nút, bo góc, bóng nhẹ, cách mép trên 8 điểm (không đẩy bố cục, Phuoc từng góp ý
+    /// "thanh cảnh báo làm nhảy danh sách").
+    fileprivate func floatingStripBackground() -> some View {
+        self
+            .background(Palette.bgRaised)
+            .clipShape(RoundedRectangle(cornerRadius: Metrics.radius))
+            .shadow(color: .black.opacity(0.5), radius: 12, y: 6)
+            .padding(.top, 8)
+            .padding(.horizontal, 16)
     }
 }

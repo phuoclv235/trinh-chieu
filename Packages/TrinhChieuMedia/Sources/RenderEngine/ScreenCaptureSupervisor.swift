@@ -217,8 +217,10 @@ import os
             fail(id, .noTarget, attempt: attempt)
             return
         }
-        // Không dùng `CGPreflightScreenCaptureAccess()` thẳng: nó giữ kết quả cũ tới khi app mở lại (Phuoc 30/12).
-        guard await ScreenCaptureAccess.confirm() else {
+        // Vòng thử lại nền chỉ đọc quyền, không gọi ScreenCaptureKit khi chưa có quyền: mỗi lời gọi như vậy làm macOS
+        // hiện lại hộp xin quyền, từng hiện mãi mỗi 10 giây (Phuoc 02/01/2027). Quyền vừa bật lúc app đang chạy được
+        // nhận khi bạn bấm (Kiểm tra, Nguồn Zoom) hoặc lần đầu quay lại app sau khi bấm mở Cài đặt hệ thống.
+        guard ScreenCaptureAccess.isGranted else {
             fail(id, .notPermitted, attempt: attempt)
             return
         }
