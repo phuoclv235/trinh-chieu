@@ -1,4 +1,5 @@
 import AppKit
+import CoreModel
 import Foundation
 import SwiftUI
 

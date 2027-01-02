@@ -732,6 +732,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** đặt một `typealias` có nhãn (`QuickPressedImages.Made`) dùng chung cho hàm trả và hàm nhận, đọc theo nhãn thay vì `.0`, `.1`.
 - **Phòng:** trước khi đẩy thay đổi kiểu trong mã app, `grep` mọi chỗ viết lại kiểu đó (kiểu bộ viết tay); kiểu bộ dùng ở hai chỗ trở lên thì đặt `typealias`.
 
+### CI-86. Tệp App thiếu `import CoreModel` khi mới dùng kiểu của lõi
+
+- **Dấu hiệu:** `error: cannot find '(UIText|QuickBoard[A-Za-z]*|ShowCommand|LayerKind)' in scope`
+- **Lần gặp:** 1 (02/01/2027, PR 727 `Views/Workspaces.swift`, build trên Mac Studio).
+- **Nguyên nhân:** tệp App trước đó chỉ dùng kiểu của App (`AppKit`, `SwiftUI`), PR thêm `UIText.s(…)` của CoreModel; Linux không biên dịch App nên chỉ Mac thấy. Cùng họ với CI-26.
+- **Cách sửa:** thêm `import CoreModel` ở đầu tệp.
+- **Phòng:** trước khi đẩy, với mọi tệp App đã đổi, tệp có `UIText.`, `ShowCommand`, `LayerKind`, `Quick…` của lõi phải có `import CoreModel` (kể cả dạng thụt trong `#if DEBUG`): `for f in $(git diff --name-only origin/main -- App); do grep -q 'UIText\.' $f && ! grep -q 'import CoreModel' $f && echo $f; done`.
+
 ## 5. Mẫu thêm mục mới
 
 ```
