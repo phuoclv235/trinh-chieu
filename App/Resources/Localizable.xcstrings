@@ -2833,6 +2833,22 @@
         }
       }
     },
+    "Edit": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        }
+      }
+    },
     "Edit lyrics": {
       "localizations": {
         "vi": {
@@ -8445,6 +8461,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Top %lld%% · Bottom %lld%%"
+          }
+        }
+      }
+    },
+    "Trang ô": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trang"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page"
           }
         }
       }
@@ -78632,6 +78664,171 @@
           "stringUnit": {
             "state": "translated",
             "value": "Already in cell %@"
+          }
+        }
+      }
+    },
+    "Chuyển sang trang %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to page %@"
+          }
+        }
+      }
+    },
+    "Gỡ ô": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove cell"
+          }
+        }
+      }
+    },
+    "Khi bấm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On press"
+          }
+        }
+      }
+    },
+    "Lên lớp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Layer"
+          }
+        }
+      }
+    },
+    "Sửa ô ⌃%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit cell ⌃%@"
+          }
+        }
+      }
+    },
+    "Sửa ô…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit cell…"
+          }
+        }
+      }
+    },
+    "Trang này đã đủ 9 ô": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This page already has 9 cells"
+          }
+        }
+      }
+    },
+    "Tên nhãn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Label"
+          }
+        }
+      }
+    },
+    "Đang khoá: mở khoá để sửa ô.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked: unlock to edit the cell."
+          }
+        }
+      }
+    },
+    "Đang theo ngăn của media": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follows the media's tab"
+          }
+        }
+      }
+    },
+    "Đổi nội dung, giữ tên, hình, vị trí và phím tắt của ô": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change the content, keeping the cell's label, look, position and shortcut"
+          }
+        }
+      }
+    },
+    "Đổi…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change…"
+          }
+        }
+      }
+    },
+    "Sửa ô ⌃%@: %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit cell ⌃%@: %@"
+          }
+        }
+      }
+    },
+    "Trang %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page %@"
+          }
+        }
+      }
+    },
+    "Trang %@ · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page %@ · %@"
           }
         }
       }

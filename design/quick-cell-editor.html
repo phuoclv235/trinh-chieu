@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi" data-v="a">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu bảng Sửa ô · Bảng bấm nhanh</title>
+<style>
+:root{color-scheme:dark;--desk:#000;--tray:#17181d;--stage:#0a0b0d;--raised:#2a2c33;--hover:#33363e;--pressed:#3a3d46;--overlay:#202228;
+--text:#ecebe9;--t2:#a7a6aa;--t3:#9a999f;--dis:#5a5a61;--accent:#f0814a;--asoft:rgb(240 129 74/.13);--aline:rgb(240 129 74/.5);--danger:#f47272;--new:#8fd4f4;
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif}
+*{box-sizing:border-box;margin:0}
+body{background:#050506;color:var(--text);font:13px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;background:#0d0e11;border-bottom:1px solid #1d1f25}
+.bar h1{font-size:14px;font-weight:600;margin-right:8px}
+.seg{display:inline-flex;background:var(--raised);border-radius:4px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:5px 11px;font-size:12px;font-weight:500;color:var(--t2);position:relative}
+.seg button+button{box-shadow:inset 1px 0 0 var(--tray)}
+.seg button:hover{background:var(--hover)}
+.seg button[aria-pressed=true]{background:var(--pressed);color:var(--text)}
+.seg button[aria-pressed=true]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent)}
+.seg.fill{display:flex}.seg.fill button{flex:1;text-align:center;padding:4px 4px}
+.spacer{flex:1}
+.note{max-width:1100px;margin:14px auto 0;padding:0 16px;color:var(--t2);font-size:12.5px}
+.note b{color:var(--text);font-weight:600}
+.viewport{overflow:hidden;margin:12px auto 0;max-width:100%}
+.stage{width:1180px;height:640px;transform-origin:top left;background:var(--desk);position:relative;padding:8px}
+/* khung Bảng bấm nhanh mô phỏng */
+.tray{background:var(--tray);border-radius:10px;padding:10px 12px}
+.qhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.qhead .t{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
+.pages{display:flex;gap:2px;background:var(--stage);border-radius:4px;padding:2px}
+.pages span{width:20px;height:18px;display:grid;place-items:center;font-size:11px;color:var(--t3);border-radius:3px}
+.pages span.on{background:var(--pressed);color:var(--text)}
+.row{display:flex;gap:6px}
+.cell{position:relative;width:144px;height:72px;border-radius:6px;overflow:hidden;flex:none;cursor:default}
+.cell .num{position:absolute;inset:0;display:grid;place-items:center;font:700 52px/1 var(--font);color:rgb(0 0 0/.38);text-shadow:0 1px 0 rgb(255 255 255/.18),0 -1px 0 rgb(0 0 0/.35);transform:translateY(-4px)}
+.cell .lab{position:absolute;left:4px;right:4px;bottom:4px;text-align:center;font:600 9px/1.2 var(--font);letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgb(0 0 0/.6)}
+.cell .sym{position:absolute;left:5px;top:4px;font-size:12px;opacity:.9}
+.cell.picked{outline:2px solid var(--accent);outline-offset:-2px}
+.add{width:144px;height:72px;border-radius:6px;border:1px dashed rgb(154 153 159/.5);display:grid;place-items:center;color:var(--t3);font-size:18px;font-weight:300}
+.bgA{background:linear-gradient(135deg,#6b4a2a,#3b2a1d 60%,#24303a)}
+.bgB{background:linear-gradient(135deg,#1f3d2a,#2d5a3a 55%,#0f1a14)}
+.bgC{background:linear-gradient(135deg,#1f618d,#173e5b)}
+/* bảng nổi */
+.pop{position:absolute;background:var(--overlay);border-radius:12px;box-shadow:0 18px 48px rgb(0 0 0/.55),0 0 0 .5px rgb(255 255 255/.08);color:var(--text)}
+.pop::before{content:"";position:absolute;top:-7px;width:14px;height:14px;background:var(--overlay);transform:rotate(45deg);border-radius:2px;left:var(--arrow,60px);box-shadow:-.5px -.5px 0 rgb(255 255 255/.08)}
+.ph{display:flex;align-items:center;gap:10px;padding:12px 14px 10px}
+.ph .mini{width:72px;height:36px;border-radius:4px;position:relative;overflow:hidden;flex:none}
+.ph .mini .num{position:absolute;inset:0;display:grid;place-items:center;font:700 26px/1 var(--font);color:rgb(0 0 0/.38);transform:translateY(-2px)}
+.ph .mini .lab{position:absolute;left:2px;right:2px;bottom:2px;text-align:center;font:600 6px/1.2 var(--font);text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph h2{font-size:13px;font-weight:600}
+.ph .sub{font-size:11px;color:var(--t3)}
+.sec{padding:10px 14px;border-top:1px solid rgb(255 255 255/.05)}
+.sec h3{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--t3);margin-bottom:7px;display:flex;align-items:center;gap:6px}
+.fld{display:flex;align-items:center;gap:8px;min-height:26px}
+.fld+.fld{margin-top:7px}
+.fld>label{width:104px;display:flex;align-items:center;gap:5px;white-space:nowrap;flex:none;color:var(--t2);font-size:12px}
+.fld>.ctl{flex:1;min-width:0}
+input.txt{all:unset;box-sizing:border-box;width:100%;height:24px;background:var(--raised);border-radius:4px;padding:0 8px;font-size:12px;color:var(--text)}
+input.txt::placeholder{color:var(--t3)}
+input.txt:focus{box-shadow:0 0 0 2px var(--aline)}
+.target{display:flex;align-items:center;gap:7px;height:26px;background:var(--stage);border-radius:4px;padding:0 4px 0 8px}
+.target .ic{font-size:11px;color:var(--t2)}
+.target .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.btn{all:unset;cursor:pointer;height:22px;padding:0 9px;border-radius:4px;background:var(--raised);font-size:12px;font-weight:500;color:var(--text);display:inline-flex;align-items:center}
+.btn:hover{background:var(--hover)}
+.btn.ghost{background:none;color:var(--t2)}.btn.ghost:hover{background:var(--hover);color:var(--text)}
+.btn.danger{background:none;color:var(--danger)}.btn.danger:hover{background:rgb(244 114 114/.12)}
+.btn.primary{background:var(--accent);color:#1e0d03;font-weight:600}
+.sw{display:flex;gap:6px;margin-top:8px}
+.sw i{width:18px;height:18px;border-radius:50%;display:block;cursor:pointer}
+.sw i.on{box-shadow:0 0 0 2px var(--overlay),0 0 0 4px #fff}
+.sy{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:8px}
+.sy span{height:24px;border-radius:4px;background:var(--raised);display:grid;place-items:center;font-size:12px;color:var(--t2);cursor:pointer}
+.sy span.on{background:var(--pressed);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.slider{display:flex;align-items:center;gap:8px}
+.slider .track{flex:1;height:3px;border-radius:2px;background:var(--raised);position:relative}
+.slider .track b{position:absolute;left:0;top:0;bottom:0;width:80%;background:var(--t2);border-radius:2px}
+.slider .track i{position:absolute;left:80%;top:50%;width:12px;height:12px;border-radius:50%;background:#e8e8ea;transform:translate(-50%,-50%)}
+.slider .v{width:34px;text-align:right;font-size:11px;color:var(--t2);font-variant-numeric:tabular-nums}
+.sel{all:unset;box-sizing:border-box;height:24px;width:100%;background:var(--raised);border-radius:4px;padding:0 24px 0 8px;font-size:12px;display:flex;align-items:center;position:relative;cursor:pointer}
+.sel::after{content:"⌄";position:absolute;right:8px;top:1px;color:var(--t3)}
+.sel small{color:var(--t3);margin-left:4px}
+.new{font:600 9px/1 var(--font);letter-spacing:.04em;color:var(--new);border:1px solid rgb(143 212 244/.45);border-radius:3px;padding:2px 4px;text-transform:uppercase}
+.pf{display:flex;align-items:center;gap:6px;padding:10px 14px 12px;border-top:1px solid rgb(255 255 255/.05)}
+.chips{display:flex;gap:4px}
+.chips span{min-width:26px;height:22px;padding:0 7px;border-radius:4px;background:var(--raised);display:grid;place-items:center;font-size:11.5px;color:var(--t2)}
+.chips span.on{background:var(--asoft);color:var(--accent)}
+.chips span.full{opacity:.4}
+.hint{font-size:11px;color:var(--t3);margin-top:4px}
+/* menu kiểu C */
+.menu{position:absolute;background:rgb(40 41 46/.97);border-radius:8px;padding:5px;box-shadow:0 14px 40px rgb(0 0 0/.55),0 0 0 .5px rgb(255 255 255/.1);font-size:13px;width:250px}
+.menu div{padding:3px 10px;border-radius:4px;display:flex;justify-content:space-between;color:var(--text)}
+.menu div.h{background:#2f6fd6}
+.menu div span{color:var(--t3)}
+.menu hr{border:0;border-top:1px solid rgb(255 255 255/.1);margin:4px 6px}
+.menu .dim{color:var(--t3)}
+.sub2{left:auto}
+[data-v] .va,[data-v] .vb,[data-v] .vc{display:none}
+[data-v=a] .va,[data-v=b] .vb,[data-v=c] .vc{display:block}
+table.cmp{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+table.cmp th,table.cmp td{text-align:left;padding:7px 8px;border-bottom:1px solid #1d1f25;vertical-align:top}
+table.cmp th{color:var(--t3);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.wrap{max-width:1100px;margin:18px auto 40px;padding:0 16px}
+.wrap h2{font-size:14px;margin:18px 0 6px}
+.wrap li{margin:3px 0 3px 18px;color:var(--t2)}
+.wrap li b{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Bảng Sửa ô · Bảng bấm nhanh</h1>
+  <div class="seg" id="vs">
+    <button data-v="a" aria-pressed="true">A · Bảng nổi gộp (khuyến nghị)</button>
+    <button data-v="b">B · Bảng nổi hai cột</button>
+    <button data-v="c">C · Menu chuột phải mở rộng</button>
+  </div>
+  <div class="seg" id="ks">
+    <button data-k="video" aria-pressed="true">Ô video</button>
+    <button data-k="slide">Ô trang chiếu</button>
+  </div>
+  <span class="spacer"></span>
+  <div class="seg" id="zs"><button data-z="fit" aria-pressed="true">Vừa màn</button><button data-z="1">100%</button></div>
+</div>
+
+<p class="note" id="desc"></p>
+
+<div class="viewport" id="vp"><div class="stage" id="stage">
+  <div class="tray">
+    <div class="qhead"><span class="t">Bảng bấm nhanh</span><div class="pages"><span class="on">1</span><span>2</span><span>3</span><span>4</span></div></div>
+    <div class="row">
+      <div class="cell bgB"><div class="num">1</div><div class="lab">Nền xanh.jpg</div></div>
+      <div class="cell bgA picked" id="c2"><div class="num">2</div><div class="lab" data-bind="label">Vang lời ca loop</div></div>
+      <div class="cell bgC"><span class="sym">✚</span><div class="num">3</div><div class="lab">Cầu nguyện</div></div>
+      <div class="add">+</div>
+    </div>
+  </div>
+
+  <!-- A: bảng nổi gộp, một cột -->
+  <div class="pop va" style="left:118px;top:112px;width:316px;--arrow:92px">
+    <div class="ph"><div class="mini bgA"><div class="num">2</div><div class="lab" data-bind="label">Vang lời ca loop</div></div>
+      <div><h2>Sửa ô ⌃2</h2><div class="sub">Trang 1 · ô thứ 2</div></div></div>
+    <div class="sec">
+      <div class="fld"><label>Tên nhãn</label><div class="ctl"><input class="txt" id="lblA" value="Vang lời ca loop" placeholder="Theo tên của nội dung"></div></div>
+      <div class="fld"><label>Nội dung</label><div class="ctl"><div class="target"><span class="ic" data-bind="ic">▶︎</span><span class="nm" data-bind="target">VANG-LOI-CA-LOOP-NO-TEXT.mp4</span><button class="btn ghost">Đổi…</button></div></div></div>
+    </div>
+    <div class="sec">
+      <h3>Hình ô</h3>
+      <div class="seg fill"><button aria-pressed="false">Media</button><button aria-pressed="true">Biểu tượng</button><button aria-pressed="false">Ảnh</button></div>
+      <div class="sw"><i style="background:#C0392B"></i><i style="background:#D35400"></i><i style="background:#B7950B"></i><i style="background:#1E8449"></i><i style="background:#148F77"></i><i class="on" style="background:#1F618D"></i><i style="background:#6C3483"></i><i style="background:#5D6D7E"></i></div>
+      <div class="sy"><span>🎤</span><span>♪</span><span>✚</span><span>◷</span><span>♡</span><span>▤</span><span>🔔</span><span class="on">▶︎</span><span>★</span><span>🎁</span><span>👥</span><span>☀︎</span></div>
+    </div>
+    <div class="sec kvideo">
+      <h3>Khi bấm</h3>
+      <div class="fld"><label>Lên lớp</label><div class="ctl"><div class="seg fill"><button aria-pressed="false">Nền</button><button aria-pressed="true">Clip</button><button aria-pressed="false">Lớp phủ</button></div></div></div>
+      <div class="fld"><label>Khi phát hết</label><div class="ctl"><div class="sel">Lặp<small>· theo media</small></div></div></div>
+      <div class="fld"><label>Âm lượng <span class="new">mới</span></label><div class="ctl slider"><div class="track"><b></b><i></i></div><span class="v">80%</span></div></div>
+      <div class="fld"><label>Bấm lần nữa <span class="new">mới</span></label><div class="ctl"><div class="seg fill"><button aria-pressed="true">Tắt lớp</button><button aria-pressed="false">Phát lại</button></div></div></div>
+    </div>
+    <div class="sec kslide" style="display:none">
+      <h3>Khi bấm</h3>
+      <div class="fld"><label>Chuyển cảnh <span class="new">mới</span></label><div class="ctl"><div class="sel">Theo chương trình<small>· Hoà tan</small></div></div></div>
+      <div class="fld"><label>Bấm lần nữa <span class="new">mới</span></label><div class="ctl"><div class="seg fill"><button aria-pressed="true">Xoá trang</button><button aria-pressed="false">Giữ nguyên</button></div></div></div>
+    </div>
+    <div class="pf">
+      <span style="font-size:12px;color:var(--t2);margin-right:2px">Trang</span>
+      <div class="chips"><span class="on">1</span><span>2</span><span>3</span><span class="full" title="Trang đã đủ 9 ô">4</span></div>
+      <span class="spacer"></span>
+      <button class="btn danger">Gỡ ô</button>
+    </div>
+  </div>
+
+  <!-- B: hai cột -->
+  <div class="pop vb" style="left:118px;top:112px;width:600px;--arrow:92px">
+    <div class="ph"><h2>Sửa ô ⌃2</h2><div class="sub" style="margin-left:6px">Trang 1 · ô thứ 2</div><span class="spacer"></span>
+      <div class="chips"><span class="on">1</span><span>2</span><span>3</span><span class="full">4</span></div></div>
+    <div style="display:grid;grid-template-columns:250px 1fr;border-top:1px solid rgb(255 255 255/.05)">
+      <div class="sec" style="border-top:0;border-right:1px solid rgb(255 255 255/.05)">
+        <div class="cell bgA" style="width:222px;height:111px"><div class="num" style="font-size:72px">2</div><div class="lab" data-bind="label" style="font-size:11px">Vang lời ca loop</div></div>
+        <div class="seg fill" style="margin-top:10px"><button aria-pressed="true">Media</button><button aria-pressed="false">Biểu tượng</button><button aria-pressed="false">Ảnh</button></div>
+        <div class="hint">Ô dùng hình của nội dung đã ghim.</div>
+      </div>
+      <div class="sec" style="border-top:0">
+        <div class="fld"><label>Tên nhãn</label><div class="ctl"><input class="txt" id="lblB" value="Vang lời ca loop" placeholder="Theo tên của nội dung"></div></div>
+        <div class="fld"><label>Nội dung</label><div class="ctl"><div class="target"><span class="ic" data-bind="ic">▶︎</span><span class="nm" data-bind="target">VANG-LOI-CA-LOOP-NO-TEXT.mp4</span><button class="btn ghost">Đổi…</button></div></div></div>
+        <div class="kvideo">
+        <div class="fld"><label>Lên lớp</label><div class="ctl"><div class="seg fill"><button aria-pressed="false">Nền</button><button aria-pressed="true">Clip</button><button aria-pressed="false">Lớp phủ</button></div></div></div>
+        <div class="fld"><label>Khi phát hết</label><div class="ctl"><div class="sel">Lặp<small>· theo media</small></div></div></div>
+        <div class="fld"><label>Âm lượng <span class="new">mới</span></label><div class="ctl slider"><div class="track"><b></b><i></i></div><span class="v">80%</span></div></div>
+        <div class="fld"><label>Bấm lần nữa <span class="new">mới</span></label><div class="ctl"><div class="seg fill"><button aria-pressed="true">Tắt lớp</button><button aria-pressed="false">Phát lại</button></div></div></div>
+        </div>
+        <div class="kslide" style="display:none">
+        <div class="fld"><label>Chuyển cảnh <span class="new">mới</span></label><div class="ctl"><div class="sel">Theo chương trình<small>· Hoà tan</small></div></div></div>
+        <div class="fld"><label>Bấm lần nữa <span class="new">mới</span></label><div class="ctl"><div class="seg fill"><button aria-pressed="true">Xoá trang</button><button aria-pressed="false">Giữ nguyên</button></div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="pf"><span class="spacer"></span><button class="btn danger">Gỡ ô</button></div>
+  </div>
+
+  <!-- C: menu -->
+  <div class="vc">
+    <div class="menu" style="left:200px;top:96px">
+      <div>Đổi tên…</div><div>Đổi nội dung…</div><div>Hình ô…</div><hr>
+      <div class="kvideo-m h">Lên lớp <span>›</span></div>
+      <div>Khi phát hết <span>›</span></div>
+      <div>Âm lượng <span>›</span></div>
+      <div>Bấm lần nữa <span>›</span></div><hr>
+      <div>Dời sang trái</div><div>Dời sang phải</div><div>Chuyển sang trang <span>›</span></div><hr>
+      <div>Gán phím tắt…</div><div>Gỡ khỏi Bảng bấm nhanh</div>
+    </div>
+    <div class="menu" style="left:446px;top:183px;width:160px"><div>Nền</div><div>✓ Clip</div><div>Lớp phủ</div></div>
+  </div>
+</div></div>
+
+<div class="wrap">
+  <h2>So sánh</h2>
+  <table class="cmp">
+    <tr><th></th><th>Ưu điểm</th><th>Khuyết điểm</th></tr>
+    <tr><td><b>A · Bảng nổi gộp</b> (khuyến nghị)</td><td>Một chỗ sửa mọi thứ, mở bằng nhấp đúp hoặc chuột phải › Sửa ô…; hẹp 316 nên vừa cửa sổ 1180; thay luôn bảng Hình ô hiện có.</td><td>Cao hơn bảng Hình ô cũ (~470 điểm), che phần dưới khung trong lúc sửa.</td></tr>
+    <tr><td><b>B · Hai cột</b></td><td>Thấy ô xem trước to; thấp hơn A.</td><td>Rộng 560, ở 1180 dễ tràn khi ô nằm gần mép phải; nhiều khoảng trống với ô trang chiếu.</td></tr>
+    <tr><td><b>C · Menu mở rộng</b></td><td>Không thêm bảng mới, quen tay.</td><td>Menu dài 13 dòng, mỗi lần đổi một mục phải mở lại; không có chỗ cho thanh âm lượng; khó thấy ô đang cài gì.</td></tr>
+  </table>
+  <h2>Chi tiết phương án A</h2>
+  <ul>
+    <li><b>Mở:</b> nhấp đúp vào ô, hoặc chuột phải › <b>Sửa ô…</b> (thay cho "Đổi tên…" và "Hình ô…"). Các mục Dời, Chuyển trang, Gỡ, Gán phím tắt vẫn giữ trong menu chuột phải.</li>
+    <li><b>Đổi ngay:</b> mọi thay đổi áp ngay lên ô, không có nút Lưu; ⌘Z hoàn tác. Khi <b>Đang khoá</b>, bảng vẫn mở được để xem nhưng các ô sửa bị mờ, có dòng nhắc "Đang khoá, mở khoá để sửa ô" (hiện nay mục menu chỉ mờ đi mà không nói vì sao).</li>
+    <li><b>Đổi nội dung…</b> mở ô tìm không dấu (media, trang, bài hát, Thao tác nhanh), giữ nguyên tên nhãn, hình, vị trí và phím tắt của ô.</li>
+    <li><b>Khi bấm</b> đổi theo loại ô: video có Lên lớp, Khi phát hết (mặc định theo media), Âm lượng, Bấm lần nữa; trang chiếu có Chuyển cảnh và Bấm lần nữa; Thao tác nhanh chỉ có tên và hình.</li>
+    <li>Mục gắn nhãn <span class="new">mới</span> cần thêm trường vào tệp <code>quick-board.json</code> (chỉ thêm, đọc khoan dung, giữ <code>.bak</code>); các mục còn lại dùng dữ liệu đã có.</li>
+  </ul>
+  <h2>Cần xác nhận</h2>
+  <ul>
+    <li>Âm lượng riêng từng ô có cần không, hay để theo media như hiện nay?</li>
+    <li>"Bấm lần nữa" mặc định là tắt lớp (như hiện nay) hay phát lại từ đầu?</li>
+    <li>Khi phát hết đặt trên ô có đè lên cài đặt của media không (ví dụ cùng một clip: ô này lặp, ô khác dừng)?</li>
+  </ul>
+</div>
+
+<script>
+const root=document.documentElement,desc=document.getElementById('desc');
+const D={a:'<b>A · Bảng nổi gộp.</b> Nhấp đúp ô hoặc chuột phải › Sửa ô… mở một bảng nổi rộng 316 điểm: tên nhãn, nội dung, hình ô, cách chạy khi bấm, trang và Gỡ. Thay bảng Hình ô hiện có.',
+b:'<b>B · Bảng nổi hai cột.</b> Cột trái là ô xem trước to và chọn hình; cột phải là tên, nội dung, cách chạy.',
+c:'<b>C · Menu chuột phải mở rộng.</b> Giữ kiểu menu hiện nay, thêm menu con cho từng cài đặt.'};
+function setV(v){root.dataset.v=v;document.querySelectorAll('#vs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));desc.innerHTML=D[v]}
+document.querySelectorAll('#vs button').forEach(b=>b.onclick=()=>setV(b.dataset.v));
+document.querySelectorAll('#ks button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#ks button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  const s=b.dataset.k==='slide';
+  document.querySelectorAll('.kvideo').forEach(e=>e.style.display=s?'none':'');
+  document.querySelectorAll('.kslide').forEach(e=>e.style.display=s?'':'none');
+  document.querySelectorAll('[data-bind=target]').forEach(e=>e.textContent=s?'Chào mừng · trang 1':'VANG-LOI-CA-LOOP-NO-TEXT.mp4');
+  document.querySelectorAll('[data-bind=ic]').forEach(e=>e.textContent=s?'▭':'▶︎');
+});
+document.querySelectorAll('.pop .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)))));
+document.querySelectorAll('.sw i').forEach(i=>i.onclick=()=>{i.parentNode.querySelectorAll('i').forEach(x=>x.classList.toggle('on',x===i));document.querySelectorAll('.bgA').forEach(c=>c.style.background=i.style.background)});
+document.querySelectorAll('.sy span').forEach(s=>s.onclick=()=>s.parentNode.querySelectorAll('span').forEach(x=>x.classList.toggle('on',x===s)));
+['lblA','lblB'].forEach(id=>{const el=document.getElementById(id);el.oninput=()=>document.querySelectorAll('[data-bind=label]').forEach(l=>l.textContent=el.value||'Vang-loi-ca-loop-no-text')});
+let zoom='fit';const st=document.getElementById('stage'),vp=document.getElementById('vp');
+function fit(){const w=1180,h=640,s=zoom==='fit'?Math.min(1,(window.innerWidth-16)/w):1;st.style.transform='scale('+s+')';vp.style.width=(w*s)+'px';vp.style.height=(h*s)+'px';vp.style.overflow=zoom==='fit'?'hidden':'auto';if(zoom!=='fit'){vp.style.width='100%';vp.style.height=h+'px'}}
+document.querySelectorAll('#zs button').forEach(b=>b.onclick=()=>{zoom=b.dataset.z;document.querySelectorAll('#zs button').forEach(x=>x.setAttribute('aria-pressed',x===b));fit()});
+window.onresize=fit;setV('a');fit();
+</script>
+</body>
+</html>

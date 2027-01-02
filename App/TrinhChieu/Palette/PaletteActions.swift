@@ -343,6 +343,8 @@ extension AppEnvironment {
             return .close
         case .quickItem(let id):
             return runQuickItem(id) ? .close : .unavailable
+        case .editQuickItem(let id):
+            return openQuickCellEditor(id) ? .close : .unavailable
         case .lightScene(let id):
             guard lighting.sceneDirectory.scene(id) != nil else { return .unavailable }
             lighting.pressScene(id)
@@ -452,7 +454,7 @@ extension AppEnvironment {
         case .openSettings: host.openSettings()
         case .identifyScreens: outputs.identifyScreens()
         // Mỗi cảnh một dòng, đích `.look(id:)`; không có dòng nào mang đích `.command(.setLook)`.
-        case .setLook, .newPlanFromTemplate, .runQuickItem, .runMacro, .runLightScene: break
+        case .setLook, .newPlanFromTemplate, .runQuickItem, .editQuickItem, .runMacro, .runLightScene: break
         case .releaseLightOverlays: lighting.releaseAllOverlays()
         case .toggleZoomSource: Task { await toggleZoomSource() }
         case .attachMainOutput: setMainOutputLive(true)

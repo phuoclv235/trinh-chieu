@@ -200,6 +200,31 @@ extension AppEnvironment {
         }
     }
 
+    /// "Sửa ô ⌃n: <tên>" cho `⌘K`, mỗi ô ghim của trang đang mở một dòng.
+    func paletteQuickEditCommands() -> [PaletteCommand] {
+        guard canEditQuickBoard else { return [] }
+        return quickBoardAllSlots.filter { $0.isPinned && QuickBoard.page(of: $0.index) == quickBoardPage }.map {
+            slot in
+            let title = QuickBoardEdit.title(for: slot, environment: self)
+            let key = "\(slot.index % QuickBoard.pageSize + 1)"
+            return PaletteCommand(
+                id: .editQuickItem, title: UIText.s("Sửa ô ⌃%@: %@", key, "\(title)"),
+                keywords: ["sua o", "edit cell", "bang bam nhanh", "quick board \(title)"], quickItemID: slot.item.id)
+        }
+    }
+
+    /// Mở bảng Sửa ô của ô `id` (từ `⌘K`): đưa bảng về trang của ô rồi mở sau khi Bảng lệnh đóng.
+    @discardableResult func openQuickCellEditor(_ id: UUID) -> Bool {
+        guard let slot = quickBoardAllSlots.first(where: { $0.item.id == id && $0.isPinned }),
+            let page = QuickBoard.page(of: slot.index)
+        else { return false }
+        quickBoardPage = page
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            self?.editingQuickItemID = id
+        }
+        return true
+    }
+
     /// Bấm ô theo mã ô (từ `⌘K`). Ô không còn hoặc mất đích: `false`.
     @discardableResult func runQuickItem(_ id: UUID) -> Bool {
         guard let slot = quickBoardAllSlots.first(where: { $0.item.id == id }) else { return false }

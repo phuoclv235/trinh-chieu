@@ -68,6 +68,9 @@ public enum PaletteCommandID: String, Sendable, Hashable, Codable, CaseIterable 
     /// Bấm một ô của Bảng bấm nhanh (TD.7): mỗi ô một dòng mang đích ``PaletteTarget/quickItem(id:)``, không có trong
     /// danh sách lệnh cố định.
     case runQuickItem
+    /// "Sửa ô ⌃n: <tên>": mở bảng Sửa ô của một ô trang đang mở (2027-01-02, dùng được khi không tiện chuột phải).
+    /// Mỗi ô một dòng mang đích ``PaletteTarget/editQuickItem(id:)``.
+    case editQuickItem
     /// "Chạy Thao tác nhanh: <tên>" (TD.4 PR 2b): mỗi Thao tác nhanh một dòng mang đích ``PaletteTarget/macro(id:)``.
     case runMacro
     /// Nút LIVE (T1.25, `⌘B`): gắn lại hoặc gỡ màn LED của Đầu ra chính. Hai dòng riêng để gõ được đúng việc.
@@ -156,6 +159,8 @@ public enum PaletteTarget: Sendable, Hashable, Codable {
     case planTemplate(id: UUID)
     /// Bấm một ô của Bảng bấm nhanh (TD.7), theo mã ô.
     case quickItem(id: UUID)
+    /// Mở bảng Sửa ô của một ô Bảng bấm nhanh, theo mã ô.
+    case editQuickItem(id: UUID)
     /// Chạy một Thao tác nhanh (TD.4 PR 2b).
     case macro(id: UUID)
     /// Bấm một Cảnh đèn như ở ô Đèn (TL.8 PR 3).
@@ -166,7 +171,8 @@ public enum PaletteTarget: Sendable, Hashable, Codable {
         switch self {
         case .scripture(let translation, _): return translation != nil
         case .presentation, .media, .planItem: return true
-        case .bookCompletion, .command, .look, .planTemplate, .quickItem, .macro, .lightScene: return false
+        case .bookCompletion, .command, .look, .planTemplate, .quickItem, .editQuickItem, .macro, .lightScene:
+            return false
         }
     }
 
@@ -175,7 +181,8 @@ public enum PaletteTarget: Sendable, Hashable, Codable {
         switch self {
         case .scripture(let translation, _): return translation != nil
         case .presentation, .media, .planItem: return true
-        case .bookCompletion, .command, .look, .planTemplate, .quickItem, .macro, .lightScene: return false
+        case .bookCompletion, .command, .look, .planTemplate, .quickItem, .editQuickItem, .macro, .lightScene:
+            return false
         }
     }
 
@@ -191,6 +198,7 @@ public enum PaletteTarget: Sendable, Hashable, Codable {
         case .look(let id): return "look:\(id.uuidString)"
         case .planTemplate(let id): return "plan-template:\(id.uuidString)"
         case .quickItem(let id): return "quick:\(id.uuidString)"
+        case .editQuickItem(let id): return "quick-edit:\(id.uuidString)"
         case .macro(let id): return "macro:\(id.uuidString)"
         case .lightScene(let id): return "light:\(id.uuidString)"
         }
@@ -240,7 +248,7 @@ public struct PaletteCommand: Sendable, Hashable {
             return .planTemplate(id: templateID)
         }
         if let quickItemID {
-            return .quickItem(id: quickItemID)
+            return id == .editQuickItem ? .editQuickItem(id: quickItemID) : .quickItem(id: quickItemID)
         }
         if let macroID {
             return .macro(id: macroID)
