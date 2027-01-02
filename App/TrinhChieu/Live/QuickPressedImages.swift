@@ -147,9 +147,16 @@ import os
             return true
         }
         guard drawn else { return [(1, 1, 1)] }
-        return stride(from: 0, to: pixels.count, by: 4).map { index in
-            (Double(pixels[index]) / 255, Double(pixels[index + 1]) / 255, Double(pixels[index + 2]) / 255)
+        // Tách từng kênh: biểu thức bộ ba trong closure làm trình biên dịch CI GitHub quá thời hạn suy kiểu (CI-88).
+        var samples: [QuickPressedTone.RGB] = []
+        samples.reserveCapacity(side * side)
+        for index in stride(from: 0, to: pixels.count, by: 4) {
+            let red: Double = Double(pixels[index]) / 255
+            let green: Double = Double(pixels[index + 1]) / 255
+            let blue: Double = Double(pixels[index + 2]) / 255
+            samples.append((red: red, green: green, blue: blue))
         }
+        return samples
     }
 }
 

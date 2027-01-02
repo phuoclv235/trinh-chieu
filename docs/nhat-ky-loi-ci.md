@@ -748,6 +748,14 @@ Cột "Dấu hiệu" là biểu thức chính quy (grep -E) mà `scripts/tra-loi
 - **Cách sửa:** kiểu an toàn luồng theo tài liệu Apple (`CIContext`) thì `nonisolated(unsafe) static let` kèm chú thích lý do; kiểu không an toàn thì tạo mới trong hàm hay giữ trong actor.
 - **Phòng:** hằng tĩnh dùng ngoài luồng chính phải là kiểu Sendable, hoặc `nonisolated(unsafe)` có chú thích; PR đụng đồng thời phía App chờ cả job macos của GitHub, không chỉ `--full` local.
 
+### CI-88. Biểu thức bộ ba trong closure `map` quá thời hạn suy kiểu
+
+- **Dấu hiệu:** `error: the compiler is unable to type-check this expression in reasonable time`
+- **Lần gặp:** 1 (02/01/2027, PR 728, `QuickPressedImages.swift` `samples`: `stride(...).map { (Double(p[i]) / 255, …) }` trả bộ ba có nhãn; Mac Studio build đạt, job macos GitHub lỗi).
+- **Nguyên nhân:** closure một biểu thức trả bộ ba gồm ba phép chia `Double(UInt8) / 255`, kết quả phải khớp kiểu bộ có nhãn: trình biên dịch trên máy CI thử quá nhiều cách nạp chồng.
+- **Cách sửa:** tách thành vòng `for`, mỗi kênh một `let` có kiểu `Double`, rồi `append((red: …, green: …, blue: …))`.
+- **Phòng:** phép số có ép kiểu và literal trong closure một biểu thức (nhất là trả bộ nhiều giá trị) thì tách biến có kiểu rõ ngay từ đầu; Linux không build App nên chỉ job macos thấy.
+
 ## 5. Mẫu thêm mục mới
 
 ```
