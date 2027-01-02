@@ -236,6 +236,7 @@ Mô hình dữ liệu (`Document/`), lệnh và trạng thái trình chiếu (`S
 | `Zoom/ZoomBreakoutPresence.swift` | `ZoomBreakoutPresence`: Cầu nối đang ở phòng phụ (breakout room) của Zoom hay không, theo tin `room` của Cầu nối. |
 | `Zoom/ZoomBridgeKit.swift` | `ZoomBridgeKit`, `ZoomBridgeKitPresence`, `ZoomBridgeKitStatus`, `ZoomBridgeKitAsset`, `ZoomBridgeKitFailure`: Gói Cầu nối Zoom tải riêng (TZ.16, `plans/giai-doan-1b/TZ.16-cai-cau-noi-trong-app.md`): quy ước tên trên kho riêng tư, đọc bản phát hành của GitHub, đánh giá gói trên máy và lời báo lỗi khi cài. |
 | `Zoom/ZoomFeed.swift` | `ZoomFeed`, `InputSourceID` (mở rộng): Một luồng hình Zoom nhận riêng qua Cầu nối (TZ.6), đưa lên như một Nguồn vào có mã cố định. |
+| `Zoom/ZoomJoinError.swift` | `ZoomJoinError`: Lời báo cho các mã lỗi vào phòng của Zoom Meeting SDK mà Cầu nối gửi qua dạng `sdk` (Phuoc gặp lỗi 63 ngày 1/1/2027, lời báo cũ chỉ có số và bảo "Thử nối lại" dù nối lại không giúp gì). |
 | `Zoom/ZoomOAuth.swift` | `ZoomOAuth`, `ZoomAccountProfile`, `ZoomZAKCache`: Đăng nhập tài khoản Zoom cho Cầu nối (TZ.17) |
 | `Zoom/ZoomReceiveFeedback.swift` | `ZoomReceiveFeedback`, `ZoomRejectionGuard`: Đối chiếu kế hoạch nhận với cỡ Cầu nối báo đang chạy thật (tin `streams`, TZ.15 mục 4.4, 4.5). |
 | `Zoom/ZoomRoom.swift` | `ZoomRoom`, `ZoomRoomBook`, `ZoomInvite`, `String` (mở rộng): Phòng Zoom đã lưu (TZ.8): tên gợi nhớ và số phòng. |

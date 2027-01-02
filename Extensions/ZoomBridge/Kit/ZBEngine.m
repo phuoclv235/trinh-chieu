@@ -541,6 +541,13 @@
     ZoomSDKMeetingService *ms = ZoomSDK.sharedSDK.getMeetingService;
     reminder.delegate = self;
     bo.delegate = self;
+    if (![when isEqualToString:@"phiên mới"]) {
+        // Thử thật 2/1/2027 (8029118f): gán lại delegate và hỏi bộ trợ lý, bộ ghi trước khi vào phòng thì kẹt ở trạng
+        // thái 1 (72662a82 chỉ gán hai delegate này vào được trong 1,2 giây). Lúc vào phòng chỉ gán hai delegate trên.
+        NSLog(@"Cầu nối Zoom: gán delegate (%@): bảng nhắc %@, phòng phụ %@", when, reminder ? @"có" : @"nil",
+            bo ? @"có" : @"nil");
+        return;
+    }
     // Phiên mới sau khi đổi phòng có thể dựng bộ ghi, bộ thao tác mới: gán lại để không lỡ tin quyền ghi, đồng chủ trì.
     ms.delegate = self;
     ms.getMeetingActionController.delegate = self;
@@ -798,14 +805,17 @@
     NSLog(@"Cầu nối Zoom: xin quyền ghi cục bộ: được ghi = %d, xin = %d, vừa về bằng leaveBO = %d", (int)can, (int)e,
         _returnedByLeaveBO);
     _returnedByLeaveBO = NO;
-    _privilegePolls = 30;
+    // Thử thật 2/1/2027: về phòng chính thì quyền ghi có lại sau khoảng 2 giây, lượt kiểm 2 giây làm trễ thêm. Kiểm mỗi
+    // 0,4 giây trong 4 giây đầu (10 lượt), rồi mỗi 2 giây tới khoảng 64 giây.
+    _privilegePolls = 40;
     [self pollPrivilege];
 }
 
 - (void)pollPrivilege {
     if (_rawStarted || !_inMeeting || _leaving || _privilegePolls <= 0) return;
     _privilegePolls--;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    int64_t delay = _privilegePolls >= 30 ? 400 * NSEC_PER_MSEC : 2 * NSEC_PER_SEC;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delay), dispatch_get_main_queue(), ^{
         if (self->_rawStarted || !self->_inMeeting || self->_leaving) return;
         [self tryStartRaw];
         if (self->_rawStarted) NSLog(@"Cầu nối Zoom: đã có quyền ghi cục bộ (kiểm lại), nhận hình");
