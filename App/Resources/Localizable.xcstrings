@@ -8465,6 +8465,22 @@
         }
       }
     },
+    "Trang ô": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trang"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page"
+          }
+        }
+      }
+    },
     "Translation": {
       "localizations": {
         "vi": {
@@ -78791,6 +78807,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edit cell ⌃%@: %@"
+          }
+        }
+      }
+    },
+    "Trang %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page %@"
+          }
+        }
+      }
+    },
+    "Trang %@ · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page %@ · %@"
           }
         }
       }

@@ -113,7 +113,10 @@ struct QuickContentPicker: View {
             .frame(height: 200)
             .thinScrollers()
         }
-        .onAppear { searchFocused = true }
+        .onAppear {
+            // Đợi một nhịp: mở từ nút "Đổi…" của bảng Sửa ô thì ô Tên nhãn vừa nhả con trỏ (Mac Studio 02/01).
+            DispatchQueue.main.async { searchFocused = true }
+        }
     }
 
     private func row(_ choice: QuickContentChoice) -> some View {
@@ -241,6 +244,7 @@ struct QuickCellEditor: View {
     @State private var draftTitle = ""
     @State private var isChangingContent = false
     @State private var isPickingCue = false
+    @FocusState private var titleFocused: Bool
 
     private var item: QuickItem? {
         environment.library?.quickBoard.pinned.first { $0.id == itemID }
@@ -262,6 +266,7 @@ struct QuickCellEditor: View {
                             Text("Tên nhãn")
                         }
                         .textFieldStyle(.roundedBorder)
+                        .focused($titleFocused)
                         .onSubmit(commitTitle)
                     }
                     field(String(localized: "Nội dung")) {
@@ -278,6 +283,7 @@ struct QuickCellEditor: View {
                     pressSection(item)
                 }
                 .disabled(!editable)
+                .opacity(editable ? 1 : 0.5)
                 Divider()
                 footer(item, editable: editable)
             }
@@ -322,6 +328,10 @@ struct QuickCellEditor: View {
                 .truncationMode(.middle)
             Spacer(minLength: 4)
             Button {
+                if !isChangingContent {
+                    commitTitle()
+                    titleFocused = false
+                }
                 isChangingContent.toggle()
             } label: {
                 if isChangingContent { Text("Xong") } else { Text("Đổi…") }
@@ -377,7 +387,7 @@ struct QuickCellEditor: View {
     private func footer(_ item: QuickItem, editable: Bool) -> some View {
         let page = (item.position ?? 0) / QuickBoard.pageSize
         return HStack(spacing: 4) {
-            Text("Trang")
+            Text("Trang ô")  // bản Việt hiện "Trang", bản Anh "Page" (khoá "Trang" đã là "Slide")
                 .font(Typography.control)
                 .foregroundStyle(Palette.text2)
                 .padding(.trailing, 2)
