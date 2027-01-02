@@ -490,19 +490,16 @@ struct QuickSlotCard: View {
     }
 
     /// Số phím lớn dập giữa ô, kiểu Ép tối (Phuoc chọn 2027-01-02, mẫu `so-dap-moi` hướng 1): hình ô đã ép về dải
-    /// tối, số sáng ngả theo sắc chủ đạo của hình. Dập chìm: bóng trong ở mép trên của nét chữ (mặt chữ như bị ấn
-    /// xuống dưới mặt ô) và đường sáng mờ ngoài mép dưới. Ô đang lên: số thường mờ đi để nhịp thở (số trắng, hình tối)
-    /// khác hẳn các ô khác.
+    /// tối, số sáng ngả theo sắc chủ đạo của hình. Dập chìm theo ``QuickDeboss``. Ô đang lên: số thường mờ đi để nhịp
+    /// thở (số trắng, hình tối) khác hẳn các ô khác.
     private var number: some View {
-        Text(verbatim: "\(keyNumber)")
+        let style = QuickDeboss.style(forKey: keyNumber)
+        let color = numberColor
+        return Text(verbatim: "\(keyNumber)")
             .font(.system(size: numberSize, weight: .heavy))
-            .foregroundStyle(
-                numberColor
-                    .shadow(.inner(color: .black.opacity(0.95), radius: 0.4, x: 0, y: max(2, numberSize * 0.08)))
-                    .shadow(.inner(color: .white.opacity(0.28), radius: 0, x: 0, y: -1))
-            )
-            .shadow(color: .black.opacity(0.5), radius: 0, x: 0, y: -1)
-            .shadow(color: .white.opacity(0.3), radius: 0, x: 0, y: 1.2)
+            .foregroundStyle(style.fill(color, size: numberSize))
+            .shadow(color: .black.opacity(style.outerShadow), radius: 0, x: 0, y: -1)
+            .shadow(color: style.rimColor(color), radius: 0, x: 0, y: 1)
             .opacity(slot.isActive ? 0.45 : 1)
             .offset(y: -height * 0.06)
             .accessibilityHidden(true)
@@ -1122,5 +1119,68 @@ enum QuickPopoverFocus {
             else { return }
             window.makeFirstResponder(nil)
         }
+    }
+}
+
+/// Độ dập chìm của số phím (coordinator 2027-01-02 sau ảnh Mac Studio: bản bóng trong cứng gãy nét số 4, 5, 6).
+///
+/// Mặc định là mức ``soft``: chiều sâu đến từ thân số chuyển sắc dọc (trên tối, dưới sáng, như mặt lõm hứng sáng từ
+/// trên) và bóng trong mềm lệch 1 điểm, nhoè 1,75, không dày theo cỡ số. Vùng tối chỉ rộng chừng 2 đến 3 điểm và nhạt
+/// dần, nên không cắt ngang nét ngang của số 5 (dày khoảng 6 điểm ở cỡ ô 2:1) hay tạo bậc trong khe số 4, 6 như bóng
+/// cứng nhoè 0,4 lệch 8 % cỡ số. Mép dưới ngoài là đường sáng 1 điểm cùng sắc với số (lấy từ màu ô), không phải trắng.
+///
+/// Bản Debug so các mức trong một lần chụp: `TC_DIAG_QUICK_DEBOSS=cycle` (ô ⌃1 mức 0, ⌃2 mức 1, ⌃3 mức 2, ⌃4 mức 3,
+/// ⌃5 lại mức 0…), hay `TC_DIAG_QUICK_DEBOSS=0…3` cho mọi ô một mức.
+struct QuickDeboss {
+    /// Đậm của bóng trong mép trên.
+    var inner: Double
+    /// Nhoè và lệch của bóng trong; `grow` là phần lệch thêm theo cỡ số (chỉ mức cứng cũ).
+    var blur: CGFloat
+    var offset: CGFloat
+    var grow: CGFloat = 0
+    /// Đỉnh thân số tối đi bao nhiêu (0: không chuyển sắc).
+    var gradient: Double
+    var outerShadow: Double
+    /// Đường sáng mép dưới: đục bao nhiêu; `white` thì trắng như bản cũ, không thì cùng sắc với số.
+    var rim: Double
+    var whiteRim = false
+
+    /// Mức 0: bản 98fdfa8d (bóng cứng nhẹ, trông phẳng ở màn 1x).
+    static let flat = QuickDeboss(
+        inner: 0.8, blur: 0.8, offset: 1.2, grow: 0.045, gradient: 0, outerShadow: 0.35, rim: 0.22, whiteRim: true)
+    /// Mức 1, mặc định: mềm, thân chuyển sắc.
+    static let soft = QuickDeboss(inner: 0.5, blur: 1.75, offset: 1, gradient: 0.2, outerShadow: 0.3, rim: 0.35)
+    /// Mức 2: sâu hơn mức 1 một bậc, vẫn mềm.
+    static let deeper = QuickDeboss(inner: 0.58, blur: 2, offset: 1.3, gradient: 0.3, outerShadow: 0.4, rim: 0.42)
+    /// Mức 3: bản ad713256 (quá tay, gãy nét), chỉ để so.
+    static let hard = QuickDeboss(
+        inner: 0.95, blur: 0.4, offset: 2, grow: 0.08, gradient: 0, outerShadow: 0.5, rim: 0.3, whiteRim: true)
+
+    static let levels = [flat, soft, deeper, hard]
+
+    static func style(forKey key: Int) -> QuickDeboss {
+        #if DEBUG
+            switch diagnostic {
+            case "cycle": return levels[(max(key, 1) - 1) % levels.count]
+            case let value?: if let level = Int(value), levels.indices.contains(level) { return levels[level] }
+            case nil: break
+            }
+        #endif
+        return soft
+    }
+
+    #if DEBUG
+        private static let diagnostic = ProcessInfo.processInfo.environment["TC_DIAG_QUICK_DEBOSS"]
+    #endif
+
+    /// Mặt số: màu số, đỉnh tối đi theo ``gradient``, kèm bóng trong.
+    func fill(_ color: Color, size: CGFloat) -> some ShapeStyle {
+        let top = gradient > 0 ? color.mix(with: .black, by: gradient) : color
+        return LinearGradient(colors: [top, color], startPoint: .top, endPoint: .bottom)
+            .shadow(.inner(color: .black.opacity(inner), radius: blur, x: 0, y: max(offset, size * grow)))
+    }
+
+    func rimColor(_ color: Color) -> Color {
+        whiteRim ? .white.opacity(rim) : color.opacity(rim)
     }
 }
