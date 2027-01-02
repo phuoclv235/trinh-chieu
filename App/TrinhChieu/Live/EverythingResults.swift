@@ -8,6 +8,9 @@ import SwiftUI
 struct EverythingResults: View {
     /// Khoá nhớ công tắc "Tìm theo nghĩa" (TA.5 PR 3).
     static let meaningKey = "search.meaning"
+    /// Khung hẹp hơn chừng này thì hai cột xếp chồng (media trên, nội dung dưới): ở cửa sổ 1180 mỗi cột chỉ còn chỗ cho
+    /// "…" ở cột tên (Mac Studio 01/01). `nonisolated`: đọc trong closure `onGeometryChange` (CI-79).
+    nonisolated static let stackBelow: CGFloat = 560
 
     let result: EverythingResult
     /// Nhóm "Gần nghĩa" (mẫu `design/library-meaning.html`): dưới kết quả khớp chữ ở cột phải.
@@ -17,6 +20,7 @@ struct EverythingResults: View {
     let selectedID: String?
     /// Bấm một dòng: `true` là bấm đúp (lên màn ngay với bài hát, câu Kinh Thánh).
     let onPick: (EverythingRow, Bool) -> Void
+    @State private var stacked = false
 
     var body: some View {
         if result.isEmpty && !result.scriptureSearchedButEmpty && showsNearRows == false {
@@ -34,7 +38,11 @@ struct EverythingResults: View {
         } else {
             ScrollViewReader { proxy in
                 ScrollView {
-                    HStack(alignment: .top, spacing: 20) {
+                    let layout =
+                        stacked
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+                        : AnyLayout(HStackLayout(alignment: .top, spacing: 20))
+                    layout {
                         column(.media)
                         column(.content)
                     }
@@ -44,6 +52,11 @@ struct EverythingResults: View {
                     .thinScrollers()
                 }
                 .scrollIndicators(.visible)
+                .onGeometryChange(for: Bool.self) {
+                    $0.size.width < Self.stackBelow
+                } action: {
+                    stacked = $0
+                }
                 .onChange(of: selectedID) { _, id in
                     guard let id else { return }
                     proxy.scrollTo(id)
